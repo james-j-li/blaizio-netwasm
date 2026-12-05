@@ -321,6 +321,47 @@ if (await has('Message scroller')) {
   await shot('message-scroller', '[data-section="Message scroller"]');
 }
 
+// ---- Chart -------------------------------------------------------------------------------------
+if (await has('Chart')) {
+  const bar = '#chart-bar';
+  check((await page.$$(`${bar} rect.bz-chart-bar`)).length === 12, 'chart: 12 bars');
+  const heights = await page.$$eval(`${bar} rect.bz-chart-bar`, (rs) => rs.map((r) => r.getBoundingClientRect().height));
+  check(heights.every((h) => h > 0), 'chart: a bar has no height on screen');
+  // Hovering a band shows its tooltip, inside the chart, and dims the other bars.
+  // Element screenshots scroll a taller target into view, which moves it out from under the pointer.
+  await page.$eval(bar, (e) => e.scrollIntoView({ block: 'center' }));
+  const hit = (await page.$$(`${bar} rect.bz-chart-hit`))[1];
+  await hit.hover();
+  await page.waitForSelector(`${bar} [data-slot=chart-tooltip]`);
+  check((await page.$eval(`${bar} .bz-chart-tooltip-label`, (e) => e.textContent)) === 'Feb', 'chart: tooltip label');
+  const inside = await page.$eval(bar, (root) => {
+    const c = root.getBoundingClientRect(), t = root.querySelector('[data-slot=chart-tooltip]').getBoundingClientRect();
+    return t.width > 0 && t.left >= c.left - 1 && t.right <= c.right + 1;
+  });
+  check(inside, 'chart: tooltip outside the chart');
+  check((await page.$$eval(`${bar} rect.bz-chart-bar[opacity="0.55"]`, (r) => r.length)) === 10, 'chart: other bars not dimmed');
+  await page.waitForTimeout(300);
+  await shot('chart-hover', bar);
+  await page.mouse.move(0, 0);
+  await page.waitForFunction((b) => !document.querySelector(`${b} [data-slot=chart-tooltip]`), bar);
+  // New data redraws the bars.
+  const before = await page.$eval(`${bar} rect.bz-chart-bar`, (r) => r.getAttribute('height'));
+  await page.click('#chart-shuffle');
+  await page.waitForFunction(([b, h]) => document.querySelector(`${b} rect.bz-chart-bar`).getAttribute('height') !== h, [bar, before]);
+  // Areas, scatter, donut.
+  check((await page.$$('#chart-area path.bz-chart-area-gradient')).length === 2, 'chart: two gradient areas');
+  check((await page.$$('#chart-area linearGradient')).length === 2, 'chart: gradient defs');
+  check((await page.$$('#chart-scatter circle.bz-chart-point')).length === 6, 'chart: scatter points');
+  check((await page.$$('#chart-pie path.bz-chart-slice')).length === 5, 'chart: five slices');
+  const slice = (await page.$$('#chart-pie path.bz-chart-slice'))[0];
+  await slice.hover();
+  await page.waitForSelector('#chart-pie [data-slot=chart-tooltip]');
+  check((await page.$eval('#chart-pie [data-slot=chart-tooltip]', (e) => e.textContent)).includes('Chrome'), 'chart: pie tooltip');
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(300);
+  await shot('chart', '[data-section="Chart"]');
+}
+
 if (errors.length) fail('console errors:\n' + errors.join('\n'));
 await browser.close();
 server.close();
