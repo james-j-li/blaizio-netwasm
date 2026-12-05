@@ -123,6 +123,35 @@ if (await has('Tree')) {
   await shot('tree', '[data-section=Tree]');
 }
 
+// ---- Carousel ------------------------------------------------------------------------------------
+if (await has('Carousel')) {
+  const c = '#carousel-default';
+  await page.waitForSelector(`${c} [data-slot=carousel-dots] button`);
+  check((await page.$$(`${c} [data-slot=carousel-dots] button`)).length === 5, 'carousel: expected 5 dots');
+  check(await page.$eval(`${c} [aria-label="Previous slide"]`, (b) => b.disabled), 'carousel: previous enabled at the start');
+  await page.click(`${c} [aria-label="Next slide"]`);
+  await page.waitForFunction(() => document.querySelector('#carousel-index').textContent === 'Slide 2');
+  check((await attr(`${c} [data-slot=carousel-dots] button:nth-child(2)`, 'aria-current')) === 'true', 'carousel: dot 2 not current');
+  // Arrow keys on a focused control move it too.
+  await page.focus(`${c} [aria-label="Next slide"]`);
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => document.querySelector('#carousel-index').textContent === 'Slide 3');
+  await page.click(`${c} [data-slot=carousel-dots] button:nth-child(5)`);
+  await page.waitForFunction(() => document.querySelector('#carousel-index').textContent === 'Slide 5');
+  await page.waitForFunction((s) => document.querySelector(`${s} [aria-label="Next slide"]`).disabled, c);
+  check((await attr(`${c} [role=group]:nth-child(5)`, 'aria-label')) === '5 of 5', 'carousel: slide label');
+
+  const a = '#carousel-autoplay';
+  const pp = `${a} .bz-carousel-play-pause`;
+  await page.waitForSelector(pp);
+  await page.click(pp);
+  await page.waitForFunction((s) => document.querySelector(s).getAttribute('aria-label')?.startsWith('Start') || document.querySelector(s).getAttribute('aria-label')?.startsWith('Stop'), pp);
+  const label1 = await attr(pp, 'aria-label');
+  await page.click(pp);
+  await page.waitForFunction(([s, l]) => document.querySelector(s).getAttribute('aria-label') !== l, [pp, label1]);
+  await shot('carousel', '[data-section=Carousel]');
+}
+
 if (errors.length) fail('console errors:\n' + errors.join('\n'));
 await browser.close();
 server.close();
