@@ -4,10 +4,7 @@
 // - The provider's first readings (mobile breakpoint, persisted cookie) are taken while it builds,
 //   through BrowserReadings, instead of after the first render; without a browser they fall back
 //   to desktop and DefaultOpen.
-// - BzSidebarInput is a plain <input> with BzInputText's classes (InputText belongs to another
-//   porting group); bind it with Value / OnValueChange.
-// - BzSidebarSeparator and BzSidebarMenuSkeleton draw Separator's and Skeleton's markup themselves
-//   (both families belong to another group). The skeleton uses the pulse animation.
+// - BzSidebarInput wraps BzInputText; bind it with Value / OnValueChange.
 // - EventCallback / @bind-Open become Signal<bool> Open + OnOpenChange.
 using System;
 using System.Globalization;
@@ -394,28 +391,26 @@ public sealed class BzSidebarInput : Component
 {
     public Signal<string>? Value { get; set; }
 
+    public string DefaultValue { get; set; } = "";
+
     public Action<string>? OnValueChange { get; set; }
 
     public string? Placeholder { get; set; }
 
-    private const string Classes =
-        "bz-input w-full min-w-0 outline-none file:inline-flex file:border-0 file:bg-transparent " +
-        "file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none " +
-        "disabled:cursor-not-allowed disabled:opacity-50 bz-sidebar-input h-8 bg-background shadow-none";
-
-    protected override Node Build()
+    protected override Node Build() => new BzInputText
     {
-        var value = Value ?? new Signal<string>("");
-        var onChange = OnValueChange;
-        return Input(
-            Attr("type", "text"),
+        Value = Value,
+        DefaultValue = DefaultValue,
+        OnValueChange = OnValueChange,
+        Placeholder = Placeholder,
+        Attributes =
+        [
+            Class("bz-sidebar-input h-8 w-full bg-background shadow-none"),
             Attr("data-slot", "sidebar-input"),
             Attr("data-sidebar", "input"),
-            Placeholder is null ? Spread() : Attr("placeholder", Placeholder),
-            Spread(Bind(value)),
-            OnInput(_ => onChange?.Invoke(value.Peek())),
-            Primitive.Splat(Attributes, Classes));
-    }
+            Splat(Attributes),
+        ],
+    }.Render();
 }
 
 public sealed class BzSidebarHeader : Component
@@ -435,12 +430,16 @@ public sealed class BzSidebarFooter : Component
 /// <summary>A hairline between sections.</summary>
 public sealed class BzSidebarSeparator : Component
 {
-    protected override Node Build() => Div(
-        Attr("role", "none"),
-        Attr("data-orientation", "horizontal"),
-        Attr("data-slot", "sidebar-separator"),
-        Attr("data-sidebar", "separator"),
-        Primitive.Splat(Attributes, "bz-sidebar-separator mx-2 h-px w-auto shrink-0 bg-sidebar-border"));
+    protected override Node Build() => new BzSeparator
+    {
+        Attributes =
+        [
+            Class("bz-sidebar-separator mx-2 w-auto bg-sidebar-border"),
+            Attr("data-slot", "sidebar-separator"),
+            Attr("data-sidebar", "separator"),
+            Splat(Attributes),
+        ],
+    }.Render();
 }
 
 /// <summary>The scrolling middle that holds the groups.</summary>
@@ -675,13 +674,17 @@ public sealed class BzSidebarMenuSkeleton : Component
             Attr("data-sidebar", "menu-skeleton"),
             Primitive.Splat(Attributes, "bz-sidebar-menu-skeleton flex h-8 items-center gap-2 px-2"),
             ShowIcon
-                ? Div(Attr("data-slot", "skeleton"), Attr("data-sidebar", "menu-skeleton-icon"), Class("bz-skeleton motion-safe:animate-pulse size-4 rounded-md"))
+                ? new BzSkeleton { Attributes = [Class("size-4 rounded-md"), Attr("data-sidebar", "menu-skeleton-icon")] }.Render()
                 : Spread(),
-            Div(
-                Attr("data-slot", "skeleton"),
-                Attr("data-sidebar", "menu-skeleton-text"),
-                Class("bz-skeleton motion-safe:animate-pulse h-4 max-w-(--skeleton-width) flex-1"),
-                Style("--skeleton-width:" + width)));
+            new BzSkeleton
+            {
+                Attributes =
+                [
+                    Class("h-4 max-w-(--skeleton-width) flex-1"),
+                    Attr("data-sidebar", "menu-skeleton-text"),
+                    Style("--skeleton-width:" + width),
+                ],
+            }.Render());
     }
 }
 
