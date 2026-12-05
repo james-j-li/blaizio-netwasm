@@ -327,6 +327,9 @@ if (await has('Sidebar')) await check('sidebar', async () => {
   const badge = await box('#sidebar-demo [data-sidebar=menu-badge]');
   const inbox = await box('[data-testid=row-inbox]');
   if (badge.top < inbox.top || badge.bottom > inbox.bottom) fail(`badge not on its row (${badge.top}..${badge.bottom} vs ${inbox.top}..${inbox.bottom})`);
+  // The separator's mx-2 insets it from both edges; a w-full left beside it overhangs the panel.
+  const sep = await box('#sidebar-demo [data-slot=sidebar-separator]');
+  if (Math.abs(sep.left - panel.left - 8) > 2 || Math.abs(panel.right - sep.right - 8) > 2) fail(`separator not inset 8px inside the panel (${sep.left}..${sep.right} vs ${panel.left}..${panel.right})`);
   await shot('sidebar');
   // Choosing a row makes it the current page.
   await page.click('[data-testid=row-search]');

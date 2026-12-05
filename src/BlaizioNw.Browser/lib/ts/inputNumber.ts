@@ -66,8 +66,30 @@ export const guardNumeric = (input: HTMLInputElement | null, options: NumericOpt
     if (!acceptable(next, options)) event.preventDefault();
   };
 
+  // Tabbing into a text field selects its whole text, so typing replaces the value. The field then
+  // swaps its formatted text ("1,000%") for the raw one ("1000") in its focusin handler, and
+  // writing `value` collapses the selection to the end: typing appended instead ("100" -> "10040").
+  // The selection the browser made is already in place at `focus`, which fires before `focusin`;
+  // a one-shot window listener for the same focusin runs after the framework's (delegated from the
+  // document) has rewritten the text, and selects it all again. A click or a programmatic focus
+  // places a caret instead and is left alone.
+  const onFocus = (): void => {
+    const whole = input.value !== '' && input.selectionStart === 0 && input.selectionEnd === input.value.length;
+    if (!whole) return;
+    window.addEventListener('focusin', () => {
+      if (document.activeElement === input && input.value !== '' &&
+          !(input.selectionStart === 0 && input.selectionEnd === input.value.length)) {
+        input.select();
+      }
+    }, { once: true });
+  };
+
   input.addEventListener('beforeinput', onBeforeInput as EventListener);
-  guards.set(input, () => input.removeEventListener('beforeinput', onBeforeInput as EventListener));
+  input.addEventListener('focus', onFocus);
+  guards.set(input, () => {
+    input.removeEventListener('beforeinput', onBeforeInput as EventListener);
+    input.removeEventListener('focus', onFocus);
+  });
 };
 
 /** Drop the guard on an input - call from the component's dispose. */
