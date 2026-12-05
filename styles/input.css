@@ -89,6 +89,20 @@
     margin: 0;
     cursor: pointer;
   }
+  /* Form controls that are a part, or sit inside one (a stepper's field and buttons, an OTP or
+     tags input, a caption <select>): preflight's reset, so they take the page's font and colour
+     and draw only the borders and padding their own classes give. The number field's parts carry
+     no data-slot upstream, so its group is named. */
+  :is(input, textarea, select)[data-slot],
+  :is([data-slot], [data-bz-input-number-group]) :is(input, textarea, select, button) {
+    box-sizing: border-box;
+    font: inherit;
+    color: inherit;
+    margin: 0;
+    padding: 0;
+    border: 0 solid var(--color-border);
+    background-color: transparent;
+  }
   [data-slot] :where(h1, h2, h3, h4, p) {
     margin: 0;
     font: inherit;
