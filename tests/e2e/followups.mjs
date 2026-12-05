@@ -132,6 +132,22 @@ await page.keyboard.press('Enter');
 await until('month pick did not move the grid', () => document.querySelector('#calendar-dropdown button[aria-label=Month]')?.textContent.includes('July'));
 await expect('focus stays on the month picker', page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Month');
 
+// ---- Combobox: a new Items list re-renders the options -----------------------------------------
+const shown = () => {
+  const list = document.getElementById(document.querySelector('[data-test=cbs-input]').getAttribute('aria-controls'));
+  return [...(list?.querySelectorAll('[role=option]:not([hidden])') ?? [])].map((o) => o.textContent).join();
+};
+await page.click('[data-test=cbs-input]');
+await page.keyboard.type('Gr');
+await until('combobox did not show the new list', `(${shown})() === 'Greece'`);
+await page.keyboard.press('Backspace');
+await page.keyboard.press('Backspace');
+await page.keyboard.type('Fr');
+await until('combobox did not follow the next list', `(${shown})() === 'France'`);
+await page.keyboard.press('ArrowDown');
+await page.keyboard.press('Enter');
+await expect('combobox picked from the new list', page.inputValue('[data-test=cbs-input]'), 'France');
+
 if (errors.length) fail('console errors:\n' + errors.join('\n'));
 await browser.close();
 server.close();

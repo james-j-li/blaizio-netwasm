@@ -18,6 +18,7 @@ internal static class ComboboxSection
     {
         var value = new Signal<string?>(null);
         var values = new Signal<IReadOnlyList<string>>(new[] { "Remix" });
+        var found = new Signal<IReadOnlyList<string>>(Countries.Take(5).ToArray());
         Slot T(string s) => new(() => s);
         return Div(Class("row"),
             Div(Style("width:16rem"),
@@ -79,6 +80,33 @@ internal static class ComboboxSection
                         },
                     }),
                 }),
+            // Items from a "server": the search hands back a new list, and the list follows it.
+            Div(Style("width:16rem"),
+                new BzCombobox<string>
+                {
+                    Items = found,
+                    ShouldFilter = false,
+                    OnSearchChange = q => found.Value = Countries.Where(c => c.StartsWith(q ?? "", System.StringComparison.OrdinalIgnoreCase)).Take(5).ToArray(),
+                    Label = "Country",
+                    ChildContent = new Slot(() => new Content[]
+                    {
+                        new BzComboboxInput { Placeholder = "Search countries", Attributes = [Attr("data-test", "cbs-input")] },
+                        new BzComboboxContent
+                        {
+                            ChildContent = new Slot(() => new Content[]
+                            {
+                                new BzComboboxEmpty { ChildContent = T("No country found.") },
+                                new BzComboboxList<string>
+                                {
+                                    ChildContent = new Slot<string>(f => new BzComboboxItem<string> { Value = f, ChildContent = T(f) }),
+                                },
+                            }),
+                        },
+                    }),
+                }),
             P(Id("cb-state"), Text(() => "value: " + (value.Value ?? "none") + "; values: " + string.Join(",", values.Value))));
     }
+
+    private static readonly string[] Countries =
+        ["Argentina", "Australia", "Austria", "Belgium", "Brazil", "Canada", "Chile", "Denmark", "Finland", "France", "Germany", "Greece", "Norway", "Portugal", "Spain", "Sweden"];
 }

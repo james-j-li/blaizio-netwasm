@@ -13,11 +13,11 @@ public class ComboboxTests
 
     private static readonly Fruit[] Fruits = [new(1, "Apple"), new(2, "Banana"), new(3, "Cherry")];
 
-    private static TestRenderer Single(Signal<Fruit?> value, FakeScripts scripts, string? name = null) =>
+    private static TestRenderer Single(Signal<Fruit?> value, FakeScripts scripts, string? name = null, Prop<IReadOnlyList<Fruit>>? items = null) =>
         TestRenderer.Render(
             new BzCombobox<Fruit>
             {
-                Items = Fruits,
+                Items = items ?? Fruits,
                 ItemToStringValue = f => f.Name,
                 Value = value,
                 Name = name,
@@ -154,7 +154,7 @@ public class ComboboxTests
         using var r = TestRenderer.Render(
             new BzCombobox<string>
             {
-                Items = ["Apple", "Banana", "Cherry"],
+                Items = new[] { "Apple", "Banana", "Cherry" },
                 SelectionMode = SelectionMode.Multiple,
                 Values = values,
                 ChildContent = new Slot(() => new Content[]
@@ -197,5 +197,29 @@ public class ComboboxTests
         r.KeyDown(input, "Backspace");
         Assert.Empty(values.Value);
         Assert.Empty(r.FindAll("[data-slot=combobox-chip]"));
+    }
+
+    [Fact]
+    public void New_items_re_render_the_list_and_a_pick_from_them_sticks()
+    {
+        var scripts = new FakeScripts();
+        var value = new Signal<Fruit?>(null);
+        var items = new Signal<IReadOnlyList<Fruit>>(Fruits);
+        using var r = Single(value, scripts, items: items);
+        r.Click(r.Find("input[role=combobox]"));
+        Assert.Equal(3, r.FindAll("[role=option]").Count);
+
+        // A server-side search hands over a new list while the popup is open.
+        items.Value = [new(4, "Date"), new(5, "Elderberry")];
+        Assert.Equal(["Date", "Elderberry"], r.FindAll("[role=option]").Select(o => o.Text).ToArray());
+        r.Click(r.Find("[data-test=Elderberry]"));
+        Assert.Equal(5, value.Value?.Id);
+
+        // The pick stays shown when the list moves on without it.
+        items.Value = Fruits;
+        Assert.Equal("Elderberry", r.Find("input[role=combobox]").Value);
+        r.Click(r.Find("input[role=combobox]"));
+        Assert.Equal(3, r.FindAll("[role=option]").Count);
+        Assert.Empty(r.FindAll("[role=option][aria-selected=true]"));
     }
 }
