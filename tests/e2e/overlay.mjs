@@ -308,6 +308,72 @@ if (await has('Toast')) await check('toast', async () => {
   await until(0, 8000);
 });
 
+// ---- ThemeSwitcher ----------------------------------------------------------------------------
+if (await has('ThemeSwitcher')) await check('theme switcher', async () => {
+  const dark = () => page.evaluate(() => document.documentElement.classList.contains('dark'));
+  const checked = (sel) => page.$$eval(`${sel} [role=radio][aria-checked=true]`, (b) => b.map((x) => x.getAttribute('aria-label')));
+  const shown = (sel) => page.$$eval(`${sel} [data-theme-icon]`, (s) => s.filter((x) => getComputedStyle(x).display !== 'none').map((x) => x.getAttribute('data-theme-icon')));
+  // The first reading comes from the page: nothing stored = system, and the OS here is light.
+  await page.waitForFunction(() => document.querySelector('#theme-switcher [aria-checked=true]'));
+  if ((await checked('#theme-switcher')).join() !== 'System theme') fail('switcher did not start on system');
+  if ((await shown('#theme-toggle')).join() !== 'light') fail(`toggle shows ${await shown('#theme-toggle')} on a light page`);
+  // Dark from one switcher shows in all of them.
+  await page.click('#theme-switcher [aria-label="Dark theme"]');
+  await page.waitForFunction(() => document.documentElement.classList.contains('dark'));
+  await page.waitForFunction(() => document.querySelector('#theme-switcher-nosystem [aria-label="Dark theme"]').getAttribute('aria-checked') === 'true');
+  if ((await shown('#theme-toggle')).join() !== 'dark') fail('toggle did not follow to dark');
+  if ((await shown('#theme-cycle')).join() !== 'dark') fail('cycle did not follow to dark');
+  if ((await page.evaluate(() => localStorage.getItem('blaizio-theme'))) !== 'dark') fail('dark not persisted');
+  if ((await checked('#theme-switcher')).join() !== 'Dark theme') fail(`switcher shows ${await checked('#theme-switcher')} after choosing dark`);
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(400);
+  await page.$eval('[data-section=ThemeSwitcher]', (e) => e.scrollIntoView());
+  await shot('theme-dark');
+  // The flip toggle returns to light; the cycle goes light -> dark -> system.
+  await page.click('#theme-toggle');
+  await page.waitForFunction(() => !document.documentElement.classList.contains('dark'));
+  await page.click('#theme-cycle');
+  await page.waitForFunction(() => document.documentElement.classList.contains('dark'));
+  await page.click('#theme-cycle');
+  await page.waitForFunction(() => localStorage.getItem('blaizio-theme') === 'system');
+  if (await dark()) fail('system did not resolve to the light OS');
+  if ((await checked('#theme-switcher')).join() !== 'System theme') fail('switcher did not follow the cycle to system');
+  // The OS flipping while on system moves every control.
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.waitForFunction(() => document.documentElement.classList.contains('dark'));
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#theme-toggle [data-theme-icon=dark]')).display !== 'none');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.waitForFunction(() => !document.documentElement.classList.contains('dark'));
+});
+
+// ---- Dark pass: the overlays in dark ----------------------------------------------------------
+if (await has('Popover')) await check('dark pass', async () => {
+  await page.evaluate(() => document.documentElement.classList.add('dark'));
+  const darkBg = async (sel) => {
+    const c = await page.$eval(sel, (e) => getComputedStyle(e).backgroundColor);
+    const n = c.match(/[\d.]+/g).map(Number);
+    const light = c.startsWith('oklch') ? n[0] > 0.5 : n[0] + n[1] + n[2] > 300;
+    if (light) fail(`${sel} is light in dark mode (${c})`);
+  };
+  await page.click('#open-popover');
+  await page.waitForSelector('#popover-form[data-state=open]');
+  await settle('#popover-form');
+  await darkBg('#popover-form');
+  await shot('popover-dark');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#popover-form', { state: 'detached' });
+  if (await has('Sheet')) {
+    await page.click('#open-sheet-end');
+    await page.waitForSelector('[data-testid=sheet-end][data-state=open]');
+    await settle('[data-testid=sheet-end]');
+    await darkBg('[data-testid=sheet-end]');
+    await shot('sheet-dark');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-testid=sheet-end]', { state: 'detached' });
+  }
+  await page.evaluate(() => document.documentElement.classList.remove('dark'));
+});
+
 if (shots) await page.screenshot({ path: join(shots, 'overlay-gallery.png'), fullPage: true });
 if (errors.length) fail('console errors:\n' + errors.join('\n'));
 await browser.close();
