@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using NetWasm.UI;
 
 namespace BlaizioNw;
@@ -89,6 +90,32 @@ public sealed class BzArgs
         var index = _elements.Count;
         _elements.Add(element);
         _items.Add((w, _) => w.BeginObject().Name("$bzEl").Number(index).EndObject());
+        return this;
+    }
+
+    /// <summary>
+    /// An array of elements as one argument (<c>readPanelOrder(panels, handles)</c>). Elements beyond
+    /// three are staged ahead of the call, so a list may be any length.
+    /// </summary>
+    public BzArgs ElementList(IEnumerable<Element> elements)
+    {
+        var indices = new List<int>();
+        foreach (var element in elements)
+        {
+            indices.Add(_elements.Count);
+            _elements.Add(element);
+        }
+
+        _items.Add((w, _) =>
+        {
+            w.BeginArray();
+            foreach (var index in indices)
+            {
+                w.BeginObject().Name("$bzEl").Number(index).EndObject();
+            }
+
+            w.EndArray();
+        });
         return this;
     }
 
@@ -201,6 +228,49 @@ public static class BzScripts
         {
         }
     }
+}
+
+/// <summary>
+/// Scripts that can answer: the port of <c>IJSObjectReference.InvokeAsync&lt;T&gt;</c>. Call it through
+/// <see cref="BzScriptResults.CallAsync"/>, which also works on scripts that cannot answer.
+/// </summary>
+public interface IBzScriptResults
+{
+    /// <summary>
+    /// Calls <c>module[function](...args)</c> and resolves with what it returned (awaited if it is a
+    /// promise), as JSON. <see cref="BzJsonValue.Null"/> when it returned nothing or failed.
+    /// </summary>
+    Task<BzJsonValue> CallAsync(string module, string function, BzArgs args);
+}
+
+/// <summary>A script handle that can answer. Call it through <see cref="BzScriptResults.InvokeAsync"/>.</summary>
+public interface IBzScriptHandleResults
+{
+    /// <summary>
+    /// Calls a method on the script's object and resolves with its result, as JSON;
+    /// <see cref="BzJsonValue.Null"/> when it returned nothing, failed, or the handle was disposed first.
+    /// </summary>
+    Task<BzJsonValue> InvokeAsync(string method, BzArgs? args = null);
+}
+
+/// <summary>
+/// Getting a value back from a script. Where the scripts cannot answer (<see cref="BzScripts.None"/>,
+/// prerendering, a test fake that does not implement it) the result is <see cref="BzJsonValue.Null"/>,
+/// at once, so a component keeps its default.
+/// </summary>
+public static class BzScriptResults
+{
+    /// <summary>
+    /// Calls <c>module[function](...args)</c> and resolves with its result (<c>hotkeys.getPlatform</c>).
+    /// It may take no callbacks. Capture <c>BzScripts.Current</c> while building, then call this
+    /// from <c>OnMount</c> or an event: the continuation runs batched, outside the build.
+    /// </summary>
+    public static Task<BzJsonValue> CallAsync(this IBzScripts scripts, string module, string function, BzArgs args) =>
+        scripts is IBzScriptResults results ? results.CallAsync(module, function, args) : Task.FromResult(BzJsonValue.Null);
+
+    /// <summary>Calls a method on the script's object and resolves with its result.</summary>
+    public static Task<BzJsonValue> InvokeAsync(this IBzScriptHandle handle, string method, BzArgs? args = null) =>
+        handle is IBzScriptHandleResults results ? results.InvokeAsync(method, args) : Task.FromResult(BzJsonValue.Null);
 }
 
 /// <summary>Loading ahead of first use.</summary>
