@@ -35,12 +35,11 @@ styles stay as they are.
 
 ## Status
 
-73 of Blaizio's 77 component families are ported, each with a gallery section and browser
-checks. [PORTING.md](PORTING.md) tracks every family, names each gap, and holds the recipe for the
-rest.
+All 77 of Blaizio's component families are ported, each with a gallery section and browser
+checks; a few are marked partial. [PORTING.md](PORTING.md) tracks every family, names each gap,
+and holds the porting recipe.
 
-Scripts cannot hand a value back to C# yet, so a few places read the page in other ways; each
-is noted in the file's header comment.
+Scripts answer C# through `CallAsync` / `InvokeAsync` (`Interop/BzScripts.cs`).
 
 ## Build
 

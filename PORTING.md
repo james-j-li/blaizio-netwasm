@@ -92,7 +92,7 @@ workarounds, `JSDisconnectedException` handling, `OnParametersSet` reconciliatio
 | CodeBlock | — | partial: no syntax highlighting yet |
 | Collapsible | done | done |
 | ColorArea | done | — |
-| ColorPicker | — | todo |
+| ColorPicker | — | partial: no Image surface |
 | Combobox | done | done |
 | Command | done | done |
 | ContextMenu | done | done |
@@ -105,16 +105,16 @@ workarounds, `JSDisconnectedException` handling, `OnParametersSet` reconciliatio
 | Field | — | done |
 | HoverCard | done | done |
 | Image | done | done |
-| InputColor | — | todo |
-| InputDate | — | todo |
+| InputColor | — | done |
+| InputDate | — | done |
 | InputGroup | — | done |
 | InputNumber | done | done |
 | InputOtp | done | done |
 | InputTags | done | done |
 | InputText | — | done |
-| InputTime | — | todo |
+| InputTime | — | done |
 | Item | — | done |
-| Kbd | — | partial: platform is a static setting |
+| Kbd | — | done |
 | Label | — | done |
 | Marker | — | done |
 | Menubar | done | done |
@@ -141,12 +141,12 @@ workarounds, `JSDisconnectedException` handling, `OnParametersSet` reconciliatio
 | Table | done | partial: BzDataTable not yet |
 | TableOfContents | done | done |
 | Tabs | done | done |
-| ThemeSwitcher | — | partial: BzThemeMenu not yet |
+| ThemeSwitcher | — | done |
 | Toast | done | done |
 | Toggle | done | done |
 | ToggleGroup | done | done |
 | Toolbar | done | done |
 | Tooltip | done | done |
-| Trace | — | partial: TraceCollapsible parts not yet |
+| Trace | — | done |
 | Tree | done | done |
 | Virtualizer | — | done |
