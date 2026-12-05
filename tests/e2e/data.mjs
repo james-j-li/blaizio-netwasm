@@ -247,6 +247,42 @@ if (await has('Attachment')) {
   await shot('attachment', '[data-section=Attachment]');
 }
 
+// ---- Virtualizer ---------------------------------------------------------------------------------
+if (await has('Virtualizer')) {
+  const rows = (id) => page.$$eval(`${id} [data-bz-virtual-index]`, (els) => els.map((e) => +e.getAttribute('data-bz-virtual-index')));
+  const scrollBox = (id, top) => page.$eval(id, (el, t) => { el.parentElement.scrollTop = t === 'end' ? el.parentElement.scrollHeight : t; }, top);
+
+  const f = '#virtualizer-fixed';
+  await page.waitForFunction((s) => document.querySelectorAll(`${s} [data-bz-virtual-index]`).length > 0, f);
+  const first = await rows(f);
+  check(first.length > 0 && first.length < 30, `virtualizer: fixed list rendered ${first.length} rows`);
+  check(await page.$eval(f, (el) => el.parentElement.scrollHeight >= 10000 * 40), 'virtualizer: spacers do not cover 10,000 rows');
+  await scrollBox(f, 5000 * 40);
+  await page.waitForSelector(`${f} [data-bz-virtual-index="5000"]`);
+  check((await page.textContent(`${f} [data-bz-virtual-index="5000"]`)).includes('Row 5000'), 'virtualizer: row 5000 text');
+
+  const d = '#virtualizer-dynamic';
+  await page.waitForSelector(`${d} [data-bz-virtual-index="0"]`);
+  for (let i = 0; i < 6; i++) { await scrollBox(d, 'end'); await page.waitForTimeout(100); }
+  await page.waitForSelector(`${d} [data-bz-virtual-index="999"]`);
+  check(await page.$eval(d, (el) => {
+    const box = el.parentElement.getBoundingClientRect();
+    const last = el.querySelector('[data-bz-virtual-index="999"]').getBoundingClientRect();
+    return last.bottom <= box.bottom + 1 && last.bottom > box.top;
+  }), 'virtualizer: the last dynamic row is not in view at the end');
+
+  const p = '#virtualizer-provider';
+  await page.waitForSelector(`${p} [data-bz-virtual-index="0"]`);
+  await scrollBox(p, 50000 * 40);
+  await page.waitForFunction((s) => [...document.querySelectorAll(`${s} [data-bz-virtual-index]`)].some((e) => e.textContent === 'Record 50000'), p);
+  check((await page.$$(`${p} [data-slot=skeleton]`)).length === 0, 'virtualizer: placeholders left after the window loaded');
+  await scrollBox(f, 0);
+  await scrollBox(d, 0);
+  await scrollBox(p, 0);
+  await page.waitForSelector(`${p} [data-bz-virtual-index="0"]`);
+  await shot('virtualizer', '[data-section=Virtualizer]');
+}
+
 if (errors.length) fail('console errors:\n' + errors.join('\n'));
 await browser.close();
 server.close();
