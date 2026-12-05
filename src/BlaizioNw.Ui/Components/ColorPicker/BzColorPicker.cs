@@ -849,8 +849,8 @@ public sealed class BzColorOpacityInput : Component
             Buttons = false,
             Disabled = ctx.Disabled,
             Label = AriaLabel,
-            FieldClass = "px-1 text-center font-mono text-xs",
-            Attributes = [Class("w-13 h-7 shrink-0"), Attr("data-slot", "color-opacity"), Splat(Attributes)],
+            FieldClass = "px-1! text-center! font-mono text-xs!",
+            Attributes = [Class("w-13! h-7! shrink-0"), Attr("data-slot", "color-opacity"), Splat(Attributes)],
         }.Render();
     }
 }
@@ -885,7 +885,7 @@ public sealed class BzColorInput : Component
         "bz-color-input h-full w-full min-w-0 grow bg-transparent font-mono outline-none placeholder:text-muted-foreground uppercase";
 
     internal const string ChannelClasses =
-        "h-full min-w-0 flex-1 rounded-none border-0 bg-transparent shadow-none focus-within:ring-0";
+        "h-full! min-w-0 flex-1 rounded-none! border-0! bg-transparent! shadow-none! focus-within:ring-0!";
 
     protected override Node Build()
     {
@@ -949,7 +949,7 @@ public sealed class BzColorInput : Component
                     Buttons = false,
                     Disabled = ctx.Disabled,
                     Label = labels[index],
-                    FieldClass = "px-1 text-center font-mono",
+                    FieldClass = "px-1! text-center! font-mono",
                     Attributes = [Class(ChannelClasses), Attr("data-slot", "color-channel")],
                 };
             }
@@ -1550,8 +1550,8 @@ public sealed class BzColorGradientType : Component
             Buttons = false,
             Disabled = ctx.Disabled || !hasAngle,
             Label = angleLabel,
-            FieldClass = "px-1 text-center font-mono text-xs",
-            Attributes = [Class("h-9 w-16 shrink-0"), Attr("data-slot", "color-gradient-angle")],
+            FieldClass = "px-1! text-center! font-mono text-xs!",
+            Attributes = [Class("h-9 w-16! shrink-0"), Attr("data-slot", "color-gradient-angle")],
         }.Render();
 
         return Div(

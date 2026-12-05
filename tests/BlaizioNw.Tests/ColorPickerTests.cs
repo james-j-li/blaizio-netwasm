@@ -256,3 +256,24 @@ public class ColorPickerTests
         Assert.StartsWith("oklch(0.628 0.258 29.2", value.Value);
     }
 }
+
+public class ColorPickerChannelTests
+{
+    [Fact]
+    public void Editing_one_channel_rewrites_the_value()
+    {
+        var value = new Signal<string>("#2563eb");
+        var format = new Signal<ColorFormat>(ColorFormat.Hex);
+        using var r = TestHost.Render(new BzColorPicker { Value = value, Format = format, ShowAlpha = true });
+        format.Value = ColorFormat.Hsl;
+        var fields = r.FindAll("[data-slot=color-channel] input");
+        Assert.Equal(["221°", "83%", "53%"], fields.Select(f => f.Value));
+
+        r.Focus(fields[1]);
+        r.Input(fields[1], "40");
+        Assert.Equal("hsl(221.21 40% 53.33%)", value.Value);
+        r.KeyDown(fields[1], "Enter");
+
+        Assert.Equal("hsl(221.21 40% 53.33%)", value.Value);
+    }
+}
