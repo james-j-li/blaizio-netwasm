@@ -87,9 +87,9 @@ workarounds, `JSDisconnectedException` handling, `OnParametersSet` reconciliatio
 | Calendar | done | done |
 | Card | — | done |
 | Carousel | done | done |
-| Chart | — | partial: radar and radial-bar not yet |
+| Chart | — | done |
 | Checkbox | done | done |
-| CodeBlock | — | partial: no syntax highlighting yet |
+| CodeBlock | — | done (highlighting in BlaizioNw.Syntax) |
 | Collapsible | done | done |
 | ColorArea | done | — |
 | ColorPicker | — | partial: no Image surface |
@@ -138,7 +138,7 @@ workarounds, `JSDisconnectedException` handling, `OnParametersSet` reconciliatio
 | Sortable | done | done |
 | Spinner | — | done |
 | Switch | done | done |
-| Table | done | partial: BzDataTable not yet |
+| Table | done | partial: BzDataTable has no cell editing, column sizing, pinning or reordering |
 | TableOfContents | done | done |
 | Tabs | done | done |
 | ThemeSwitcher | — | done |
