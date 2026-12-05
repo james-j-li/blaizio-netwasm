@@ -9,6 +9,10 @@
     <PackageVersion Include="NwUi.Testing" Version="[0.19.0, 0.20.0)" />
   </ItemGroup>
   <ItemGroup>
+    <!-- QR code encoding for BzQrCode (netstandard2.0, no dependencies, no reflection), as upstream. -->
+    <PackageVersion Include="Net.Codecrete.QrCodeGenerator" Version="3.2.1" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.1" />

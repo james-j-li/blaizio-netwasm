@@ -5,7 +5,7 @@ namespace BlaizioNw.Ui;
 /// glyph app-wide. The bodies are Tabler Icons (MIT, https://tabler.io/icons), outline, copied from
 /// Blaizio.Icons.Tabler; only the ones the components use are here.
 /// </summary>
-public static class BzGlyphs
+public static partial class BzGlyphs
 {
     public static Icon Check { get; set; } = new("""<path d="M5 12l5 5l10 -10" />""", IconKind.Outline);
 

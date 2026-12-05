@@ -108,3 +108,39 @@
     font: inherit;
   }
 }
+
+/* More preflight defaults, for the display families' own elements (lists, links, pre, fieldset,
+   table, img). */
+@layer base {
+  :where(ul, ol)[data-slot] {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  a[data-slot] {
+    color: inherit;
+    text-decoration: inherit;
+  }
+  :where(pre, p, fieldset, figure)[data-slot] {
+    margin: 0;
+  }
+  fieldset[data-slot] {
+    padding: 0;
+    min-width: 0;
+  }
+  legend[data-slot] {
+    padding: 0;
+  }
+  table[data-slot] {
+    border-collapse: collapse;
+    text-indent: 0;
+    border-color: inherit;
+  }
+  :where(img, svg)[data-slot] {
+    display: block;
+    max-width: 100%;
+  }
+  :where(pre, code, kbd)[data-slot] {
+    font-family: var(--font-mono, ui-monospace, monospace);
+  }
+}
