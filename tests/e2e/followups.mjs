@@ -148,6 +148,28 @@ await page.keyboard.press('ArrowDown');
 await page.keyboard.press('Enter');
 await expect('combobox picked from the new list', page.inputValue('[data-test=cbs-input]'), 'France');
 
+// ---- Theme menu: marks the preference; a choice applies it and closes the menu -------------------
+await page.click('[data-test=theme-menu-trigger]');
+await page.waitForSelector('#theme-menu [role=menuitemradio]');
+const checked = () => page.$$eval('#theme-menu [role=menuitemradio][aria-checked=true]', (els) => els.map((e) => e.textContent));
+await expect('theme menu marks the preference', checked(), ['System']);
+await page.locator('#theme-menu [role=menuitemradio]', { hasText: 'Dark' }).click();
+await page.waitForSelector('#theme-menu', { state: 'detached' });
+await until('dark theme not applied', () => document.documentElement.classList.contains('dark'));
+await page.click('[data-test=theme-menu-trigger]');
+await page.waitForSelector('#theme-menu [role=menuitemradio]');
+await expect('theme menu follows the choice', checked(), ['Dark']);
+await page.locator('#theme-menu [role=menuitemradio]', { hasText: 'System' }).click();
+await page.waitForSelector('#theme-menu', { state: 'detached' });
+
+// ---- Trace: a collapsible row follows the running step until the reader toggles it ---------------
+const rowTrigger = '#trace-collapsible [data-slot=trace-collapsible-trigger]';
+await expect('trace row open while the step runs', attr(rowTrigger, 'aria-expanded'), 'true');
+await page.click('#trace-finish');
+await until('trace row did not close when the step finished', (sel) => document.querySelector(sel)?.getAttribute('aria-expanded') === 'false', rowTrigger);
+await page.click(rowTrigger);
+await expect('reader opens the row', attr(rowTrigger, 'aria-expanded'), 'true');
+
 if (errors.length) fail('console errors:\n' + errors.join('\n'));
 await browser.close();
 server.close();
