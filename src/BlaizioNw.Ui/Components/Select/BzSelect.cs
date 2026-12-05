@@ -279,7 +279,8 @@ public sealed class BzSelectContent : Component
 
     private const string ScrollbarStructural = "overflow-x-hidden overflow-y-auto scrollbar-thin";
 
-    private const string ButtonsStructural = "flex flex-col overflow-hidden";
+    // [&[hidden]]:hidden is not upstream: see BzCommandItem.HiddenWins (a closed list is hidden).
+    private const string ButtonsStructural = "flex flex-col overflow-hidden " + BzCommandItem.HiddenWins;
 
     private const string ScrollButtonClasses =
         "text-muted-foreground flex h-6 shrink-0 cursor-default items-center justify-center [&_svg]:pointer-events-none";

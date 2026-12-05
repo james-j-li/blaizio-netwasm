@@ -232,6 +232,49 @@ await section('[data-test=sel-trigger]', async () => {
   check((await text('#sel-state')).includes('size: l'), 'select: item-aligned pick failed');
 });
 
+await section('[data-test=cmd-input]', async () => {
+  await page.locator('[data-test=cmd]').scrollIntoViewIfNeeded();
+  await page.click('[data-test=cmd-input]');
+  await page.keyboard.press('ArrowDown');
+  const activeOption = () => page.evaluate(() => {
+    const id = document.querySelector('[data-test=cmd-input]').getAttribute('aria-activedescendant');
+    return id ? document.getElementById(id)?.textContent.trim() : '';
+  });
+  check((await activeOption()) !== '', 'command: no virtual highlight after ArrowDown');
+  check((await activeTest()) === 'cmd-input', 'command: focus left the input');
+  await page.keyboard.type('prof');
+  await settle();
+  const shown = await page.$$eval('[data-test=cmd] [role=option]', (els) => els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.textContent.trim()));
+  check(shown.length === 1 && shown[0].startsWith('Profile'), 'command: filter shows ' + JSON.stringify(shown));
+  check((await page.$$eval('[data-test=cmd] [data-bz-command-group]', (els) => els.filter((e) => e.getBoundingClientRect().height > 0).length)) === 1, 'command: the empty group did not hide');
+  check(await page.$eval('[data-test=cmd] [data-bz-command-separator]', (e) => e.getBoundingClientRect().height === 0), 'command: separator shown while filtering');
+  check((await activeOption()).startsWith('Profile'), 'command: highlight did not move to the first match, at ' + await activeOption());
+  await shotBoth('command');
+  await page.keyboard.press('Enter');
+  check((await text('#cmd-state')).includes('selected: Profile'), 'command: Enter did not select');
+  await page.fill('[data-test=cmd-input]', 'smiley');
+  await settle();
+  const byKeyword = await page.$$eval('[data-test=cmd] [role=option]', (els) => els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.textContent.trim()));
+  check(byKeyword.length === 1 && byKeyword[0] === 'Search Emoji', 'command: keyword search shows ' + JSON.stringify(byKeyword));
+  await page.fill('[data-test=cmd-input]', 'zzzz');
+  await wait('[data-test=cmd-empty]');
+  await page.fill('[data-test=cmd-input]', '');
+  await wait('[data-test=cmd-empty]', { state: 'detached' });
+  check((await page.$$eval('[data-test=cmd] [role=option]', (els) => els.filter((e) => e.getBoundingClientRect().height > 0).length)) === 5, 'command: clearing the search did not bring every item back');
+  // The palette in a dialog: the input takes focus, a click selects.
+  await page.click('[data-test=cmd-dialog-open]');
+  await wait('[role=dialog][data-state=open]');
+  await settle();
+  check((await activeTest()) === 'cmd-dialog-input', 'command: the dialog did not focus its input, at ' + await activeTest());
+  await page.keyboard.type('cal');
+  await settle();
+  await shotBoth('command-dialog');
+  await page.click('[role=dialog] [role=option]:not([hidden]) >> text=Calendar');
+  check((await text('#cmd-state')).includes('selected: Calendar'), 'command: click in the dialog did not select');
+  await page.keyboard.press('Escape');
+  await wait('[role=dialog]', { state: 'detached' });
+});
+
 if (errors.length) fail('console errors:\n' + errors.join('\n'));
 await browser.close();
 server.close();
