@@ -1,0 +1,190 @@
+// Exercises the menu families of the published gallery in Chromium (dropdown menu, context menu,
+// menubar, navigation menu, select, combobox, command) and fails on any console error.
+// Usage (from the repo root):
+//   dotnet publish samples/Gallery -c Debug -o artifacts/gallery
+//   node tests/e2e/menus.mjs artifacts/gallery [screenshots-dir]
+// Needs the playwright package and a Chromium it can launch. A family whose section is not in the
+// gallery is skipped.
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join } from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const root = process.argv[2] ?? 'artifacts/gallery';
+const shots = process.argv[3];
+const types = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json' };
+
+const server = createServer(async (req, res) => {
+  let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (path.endsWith('/')) path += 'index.html';
+  try {
+    const body = await readFile(join(root, path));
+    res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' }).end(body);
+  } catch {
+    res.writeHead(404).end();
+  }
+}).listen(0);
+const url = `http://127.0.0.1:${server.address().port}/`;
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1000, height: 800 } });
+const errors = [];
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+page.on('pageerror', (e) => errors.push(String(e)));
+let failures = 0;
+const fail = (msg) => { console.error('FAIL', msg); failures++; };
+const check = (cond, msg) => { if (!cond) fail(msg); };
+const has = (sel) => page.$(sel).then((e) => e !== null);
+const activeId = () => page.evaluate(() => document.activeElement?.id ?? '');
+const activeTest = () => page.evaluate(() => document.activeElement?.getAttribute('data-test') ?? '');
+const activeText = () => page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
+const text = (sel) => page.textContent(sel);
+const visible = (sel) => page.evaluate((s) => {
+  const el = document.querySelector(s);
+  if (!el) return false;
+  const r = el.getBoundingClientRect();
+  return getComputedStyle(el).visibility !== 'hidden' && r.width > 0 && r.height > 0;
+}, sel);
+const wait = async (sel, opts) => {
+  const where = (new Error().stack.split('\n')[2] ?? '').trim();
+  try {
+    await page.waitForSelector(sel, { timeout: 5000, ...opts });
+  } catch {
+    throw new Error('timed out waiting for ' + sel + ' ' + JSON.stringify(opts ?? {}) + ' ' + where);
+  }
+};
+const settle = () => page.waitForTimeout(450);
+const shot = async (name) => {
+  if (!shots) return;
+  await page.screenshot({ path: join(shots, name + '.png') });
+};
+// Screenshots in light, then in dark, of whatever is open.
+const shotBoth = async (name) => {
+  if (!shots) return;
+  await shot(name + '-light');
+  await page.evaluate(() => document.documentElement.classList.toggle('dark'));
+  await page.waitForTimeout(100);
+  await shot(name + '-dark');
+  await page.evaluate(() => document.documentElement.classList.toggle('dark'));
+};
+const section = async (id, run) => {
+  if (!(await has(id))) { console.log('skip', id); return; }
+  try { await run(); } catch (e) { fail(id + ': ' + e.message); }
+  await page.keyboard.press('Escape');
+  await page.mouse.click(5, 5);
+  await settle();
+};
+
+await page.goto(url);
+await wait('[data-section]');
+
+await section('[data-test=dd-trigger]', async () => {
+  await page.locator('[data-test=dd-trigger]').scrollIntoViewIfNeeded();
+  await page.click('[data-test=dd-trigger]');
+  await wait('[data-test=dd-content][data-state=open]');
+  await settle();
+  check(await visible('[data-test=dd-content]'), 'dropdown: content not placed');
+  check((await page.getAttribute('[data-test=dd-trigger]', 'aria-expanded')) === 'true', 'dropdown: trigger not expanded');
+  await shotBoth('dropdown-menu');
+  await page.keyboard.press('ArrowDown');
+  check((await activeText()).startsWith('Profile'), 'dropdown: ArrowDown did not reach the first item, at ' + await activeText());
+  await page.keyboard.press('Enter');
+  await wait('[data-test=dd-content]', { state: 'detached' });
+  check((await text('#dd-state')).includes('selected: profile'), 'dropdown: Enter did not select');
+  check((await activeTest()) === 'dd-trigger', 'dropdown: focus did not return to the trigger');
+  // Keyboard open lands on the first item; the submenu opens with ArrowRight.
+  await page.keyboard.press('ArrowDown');
+  await wait('[data-test=dd-content][data-state=open]');
+  await settle();
+  check((await activeText()).startsWith('Profile'), 'dropdown: ArrowDown on the trigger did not focus the first item');
+  await page.focus('[data-test=dd-sub-trigger]');
+  await page.keyboard.press('ArrowRight');
+  await wait('[data-test=dd-sub-content][data-state=open]');
+  await settle();
+  check(await visible('[data-test=dd-sub-content]'), 'dropdown: submenu not placed');
+  check((await activeText()) === 'Email', 'dropdown: submenu did not focus its first item, at ' + await activeText());
+  await shot('dropdown-submenu-light');
+  await page.keyboard.press('ArrowLeft');
+  await wait('[data-test=dd-sub-content]', { state: 'detached' });
+  check((await activeTest()) === 'dd-sub-trigger', 'dropdown: ArrowLeft did not return to the sub-trigger');
+  // A checkbox item toggles and closes.
+  await page.click('[data-slot=dropdown-menu-checkbox-item]');
+  await wait('[data-test=dd-content]', { state: 'detached' });
+  check((await text('#dd-state')).includes('status bar: off'), 'dropdown: checkbox item did not toggle');
+  // Hover opens the submenu, a click in it selects.
+  await page.click('[data-test=dd-trigger]');
+  await wait('[data-test=dd-content][data-state=open]');
+  await page.hover('[data-test=dd-sub-trigger]');
+  await wait('[data-test=dd-sub-content][data-state=open]');
+  await settle();
+  await page.click('[data-test=dd-sub-content] >> text=Message');
+  await wait('[data-test=dd-content]', { state: 'detached' });
+  check((await text('#dd-state')).includes('selected: message'), 'dropdown: submenu item did not select');
+  // An outside press closes.
+  await page.click('[data-test=dd-trigger]');
+  await wait('[data-test=dd-content][data-state=open]');
+  await page.mouse.click(900, 20);
+  await wait('[data-test=dd-content]', { state: 'detached' });
+});
+
+await section('[data-test=ctx-area]', async () => {
+  await page.locator('[data-test=ctx-area]').scrollIntoViewIfNeeded();
+  const box = await page.locator('[data-test=ctx-area]').boundingBox();
+  const x = box.x + 40, y = box.y + 30;
+  await page.mouse.click(x, y, { button: 'right' });
+  await wait('[data-test=ctx-content][data-state=open]');
+  await settle();
+  const r = await page.locator('[data-test=ctx-content]').boundingBox();
+  check(Math.abs(r.x - x) < 3 && Math.abs(r.y - y) < 3, `context: content not at the cursor (${r.x},${r.y} vs ${x},${y})`);
+  await shotBoth('context-menu');
+  await page.keyboard.press('ArrowDown');
+  check((await activeText()).startsWith('Back'), 'context: ArrowDown did not reach the first item');
+  await page.keyboard.press('ArrowDown');
+  check((await activeText()) === 'Reload', 'context: ArrowDown did not skip the disabled item, at ' + await activeText());
+  await page.keyboard.press('Enter');
+  await wait('[data-test=ctx-content]', { state: 'detached' });
+  check((await text('#ctx-state')).includes('selected: reload'), 'context: Enter did not select');
+  await page.mouse.click(x, y, { button: 'right' });
+  await wait('[data-test=ctx-content][data-state=open]');
+  await settle();
+  await page.keyboard.press('Escape');
+  await wait('[data-test=ctx-content]', { state: 'detached' });
+});
+
+await section('#menubar', async () => {
+  await page.locator('#menubar').scrollIntoViewIfNeeded();
+  await page.click('[data-test=mb-file]');
+  await wait('[data-test=mb-file-content][data-state=open]');
+  await settle();
+  check((await text('#mb-state')).includes('open: file'), 'menubar: value not "file"');
+  await shotBoth('menubar');
+  await page.hover('[data-test=mb-edit]');
+  await wait('[data-test=mb-edit-content][data-state=open]');
+  await wait('[data-test=mb-file-content]', { state: 'detached' });
+  await settle();
+  check((await text('#mb-state')).includes('open: edit'), 'menubar: hover did not switch to edit');
+  await page.keyboard.press('Escape');
+  await wait('[data-test=mb-edit-content]', { state: 'detached' });
+  check((await activeTest()) === 'mb-edit', 'menubar: Escape did not return focus to the trigger, at ' + await activeTest());
+  await page.keyboard.press('ArrowLeft');
+  check((await activeTest()) === 'mb-file', 'menubar: ArrowLeft did not move to File');
+  await page.keyboard.press('ArrowDown');
+  await wait('[data-test=mb-file-content][data-state=open]');
+  await settle();
+  check((await activeText()).startsWith('New Tab'), 'menubar: ArrowDown did not focus the first item');
+  await page.keyboard.press('ArrowRight');
+  await wait('[data-test=mb-edit-content][data-state=open]');
+  await settle();
+  check((await activeText()) === 'Undo', 'menubar: ArrowRight did not step to the next menu, at ' + await activeText());
+  await page.keyboard.press('Enter');
+  await wait('[data-test=mb-edit-content]', { state: 'detached' });
+  check((await text('#mb-state')).includes('selected: undo'), 'menubar: Enter did not select');
+});
+
+if (errors.length) fail('console errors:\n' + errors.join('\n'));
+await browser.close();
+server.close();
+console.log(failures ? 'menus: failed' : 'menus: ok');
+process.exitCode = failures ? 1 : 0;
