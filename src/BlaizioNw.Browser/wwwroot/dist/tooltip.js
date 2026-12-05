@@ -1,0 +1,1 @@
+var n=-1/0,t=!1;window.addEventListener("focus",()=>{n=performance.now()});document.addEventListener("focusin",()=>{t=performance.now()-n<100},!0);var s=o=>{if(t)return!1;let e=document.querySelector(`[data-bz-tooltip-anchor='${o}']`);return e instanceof HTMLElement&&e.matches(":focus-visible")};export{s as hasVisibleFocus};

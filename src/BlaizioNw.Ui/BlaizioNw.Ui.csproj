@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The styled layer: Blaizio.Ui's components over BlaizioNw.Base, with Blaizio's look compiled to
+    plain CSS (wwwroot/blaizio.css, built from ../../styles and committed). Upstream copies these
+    components into the app as source; here they are a package, and an app restyles them through
+    the CSS variables (background, primary, radius and the rest) or its own stylesheet, linked after.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <RootNamespace>BlaizioNw.Ui</RootNamespace>
+    <PackageId>BlaizioNw.Ui</PackageId>
+    <Description>Styled NetWasm.UI components ported from Blaizio.Ui, on BlaizioNw.Base.</Description>
+    <PackageTags>netwasm;netwasm-ui;components;blaizio</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../BlaizioNw.Base/BlaizioNw.Base.csproj" />
+    <NwUiAsset Include="wwwroot/blaizio.css" />
+    <InternalsVisibleTo Include="BlaizioNw.Tests" />
+  </ItemGroup>
+</Project>

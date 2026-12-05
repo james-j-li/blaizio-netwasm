@@ -1,0 +1,146 @@
+using System.Runtime.InteropServices.JavaScript;
+using NetWasm.UI;
+using NetWasm.UI.Browser;
+using NetWasm.UI.Reactive;
+
+namespace BlaizioNw.Browser;
+
+/// <summary>
+/// <see cref="IBzScripts"/> in the browser: Blaizio's TypeScript modules through bridge.mjs.
+/// Register it once with <see cref="BlaizioServices.AddBlaizio"/>.
+/// </summary>
+public sealed class BrowserScripts : IBzScripts, IBzScriptPreloader
+{
+    private readonly Dictionary<int, IBzCallbacks> _callbacks = new();
+    private int _nextCallback = 1;
+    private JSSubscription? _dispatch;
+
+    public IBzScriptHandle Create(string module, string function, BzArgs args)
+    {
+        EnsureDispatcher();
+        var ids = new int[args.CallbackObjects.Count];
+        for (var i = 0; i < ids.Length; i++)
+        {
+            ids[i] = _nextCallback++;
+            _callbacks[ids[i]] = args.CallbackObjects[i];
+        }
+
+        var json = args.ToJson(i => ids[i]);
+        int handle;
+        using (var els = new ElementHandles(args.Elements))
+        {
+            handle = BridgeJs.Create(module, function, json, els.E0, els.E1, els.E2);
+        }
+
+        return new Handle(this, handle, ids);
+    }
+
+    public void Call(string module, string function, BzArgs args)
+    {
+        if (args.CallbackObjects.Count > 0)
+        {
+            throw new ArgumentException("A fire-and-forget call cannot take callbacks; use Create.", nameof(args));
+        }
+
+        using var els = new ElementHandles(args.Elements);
+        BridgeJs.Call(module, function, args.ToJson(), els.E0, els.E1, els.E2);
+    }
+
+    /// <summary>Starts loading modules before their first use.</summary>
+    public void Preload(string[] modules) => BridgeJs.Preload(string.Join(",", modules));
+
+    private void EnsureDispatcher() => _dispatch ??= BridgeJs.OnDispatch(Dispatch);
+
+    private void Dispatch(string message)
+    {
+        // A callback arrives outside the framework's event handlers: batch its signal writes.
+        BzJsonValue msg;
+        try
+        {
+            msg = BzJsonValue.Parse(message);
+        }
+        catch (FormatException)
+        {
+            return;
+        }
+
+        var id = msg["id"].AsInt();
+        if (!_callbacks.TryGetValue(id, out var target))
+        {
+            return;   // released: a script reporting after its component went away
+        }
+
+        string? result = null;
+        Scheduler.Batch(() => result = target.OnScriptCall(msg["method"].AsString() ?? "", msg["args"]));
+        if (result is not null)
+        {
+            BridgeJs.Resolve(msg["call"].AsInt(), result);
+        }
+    }
+
+    private sealed class Handle(BrowserScripts owner, int id, int[] callbackIds) : IBzScriptHandle
+    {
+        private bool _disposed;
+
+        public void Invoke(string method, BzArgs? args = null)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            args ??= new BzArgs();
+            using var els = new ElementHandles(args.Elements);
+            BridgeJs.Invoke(id, method, args.ToJson(), els.E0, els.E1, els.E2);
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            BridgeJs.Dispose(id);
+            foreach (var c in callbackIds)
+            {
+                owner._callbacks.Remove(c);
+            }
+        }
+    }
+
+    private readonly struct ElementHandles : IDisposable
+    {
+        public readonly JSObject? E0;
+        public readonly JSObject? E1;
+        public readonly JSObject? E2;
+
+        public ElementHandles(IReadOnlyList<Element> elements)
+        {
+            if (elements.Count > 3)
+            {
+                throw new ArgumentException("A script call takes at most three elements.");
+            }
+
+            E0 = elements.Count > 0 ? BrowserDom.GetHandle(elements[0]) : null;
+            E1 = elements.Count > 1 ? BrowserDom.GetHandle(elements[1]) : null;
+            E2 = elements.Count > 2 ? BrowserDom.GetHandle(elements[2]) : null;
+        }
+
+        public void Dispose()
+        {
+            E0?.Dispose();
+            E1?.Dispose();
+            E2?.Dispose();
+        }
+    }
+}
+
+/// <summary>Registration.</summary>
+public static class BlaizioServices
+{
+    /// <summary>Registers <see cref="IBzScripts"/> for the browser. Call where the app builds its services.</summary>
+    public static Services AddBlaizio(this Services services) =>
+        services.Add<IBzScripts>(new BrowserScripts());
+}

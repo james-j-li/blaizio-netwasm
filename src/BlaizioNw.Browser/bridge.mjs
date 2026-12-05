@@ -1,0 +1,136 @@
+// The bridge between BlaizioNw's C# components and Blaizio's TypeScript modules (wwwroot/dist).
+//
+// Blaizio's modules were written for Blazor: a factory takes DOM elements, options and a
+// DotNetObjectReference, and calls back with ref.invokeMethodAsync(method, ...args). This module
+// gives them exactly that shape, so they run unchanged:
+//   - C# sends the arguments as JSON, where {"$bzEl": i} is the i-th element handle passed alongside
+//     and {"$bzRef": id} is a C# callback object (IBzCallbacks) registered under id;
+//   - a callback is one JSON message to the single C# dispatcher, which answers a call whose result
+//     the script awaits by calling resolve() before it returns.
+// Modules load on first use; calls on a handle made while its module is still loading are queued.
+
+const modules = new Map();
+const moduleBase = new URL('_content/BlaizioNw.Browser/wwwroot/dist/', document.baseURI);
+
+function load(name) {
+  let p = modules.get(name);
+  if (!p) {
+    p = import(new URL(name + '.js', moduleBase).href);
+    modules.set(name, p);
+    p.catch(() => modules.delete(name));
+  }
+  return p;
+}
+
+// ---- callbacks into C# ---------------------------------------------------------------------------
+
+let dispatcher = null;
+const pending = new Map();
+let nextCall = 1;
+
+/** Registers the C# dispatcher. One per app. */
+export function onDispatch(fn) {
+  dispatcher = fn;
+  return { dispose() { if (dispatcher === fn) dispatcher = null; } };
+}
+
+/** C# answering a callback whose result the script awaits. */
+export function resolve(call, json) {
+  const done = pending.get(call);
+  if (!done) return;
+  pending.delete(call);
+  done(json == null || json === '' ? undefined : JSON.parse(json));
+}
+
+function dotNetRef(id) {
+  return {
+    invokeMethodAsync(method, ...args) {
+      // The same rejection Blazor gives for a disposed reference: Blaizio's core.ts swallows it.
+      if (!dispatcher) return Promise.reject(new Error('There is no tracked object with id ' + id));
+      const call = nextCall++;
+      let result;
+      const promise = new Promise((r) => { result = r; });
+      pending.set(call, result);
+      try {
+        dispatcher(JSON.stringify({ id, call, method, args }));
+      } finally {
+        // A void callback: C# did not resolve, so there is nothing to wait for.
+        if (pending.delete(call)) result(undefined);
+      }
+      return promise;
+    },
+    dispose() {},
+  };
+}
+
+function revive(value, elements) {
+  if (Array.isArray(value)) return value.map((v) => revive(v, elements));
+  if (value && typeof value === 'object') {
+    if ('$bzEl' in value) return elements[value.$bzEl];
+    if ('$bzRef' in value) return dotNetRef(value.$bzRef);
+    const out = {};
+    for (const key of Object.keys(value)) out[key] = revive(value[key], elements);
+    return out;
+  }
+  return value;
+}
+
+// ---- handles -------------------------------------------------------------------------------------
+
+const handles = new Map();
+let nextHandle = 1;
+
+function report(module, fn, e) {
+  console.error(`BlaizioNw: ${module}.${fn} failed`, e);
+}
+
+/** Calls module[fn](...args) and keeps what it returns under a new handle id. */
+export function create(module, fn, json, e0, e1, e2) {
+  const id = nextHandle++;
+  const entry = { obj: null, queue: [], disposed: false };
+  handles.set(id, entry);
+  const args = revive(JSON.parse(json), [e0, e1, e2]);
+  load(module)
+    .then((m) => {
+      if (entry.disposed) return;
+      entry.obj = m[fn](...args);
+      for (const [method, a] of entry.queue) entry.obj?.[method]?.(...a);
+      entry.queue = null;
+    })
+    .catch((e) => report(module, fn, e));
+  return id;
+}
+
+/** Calls a method on a handle's object, or queues it until the object exists. */
+export function invoke(id, method, json, e0, e1, e2) {
+  const entry = handles.get(id);
+  if (!entry) return;
+  const args = revive(JSON.parse(json), [e0, e1, e2]);
+  if (entry.queue) entry.queue.push([method, args]);
+  else entry.obj?.[method]?.(...args);
+}
+
+/** Disposes a handle's object (now, or as soon as it exists). */
+export function dispose(id) {
+  const entry = handles.get(id);
+  if (!entry) return;
+  handles.delete(id);
+  entry.disposed = true;
+  const obj = entry.obj;
+  if (!obj) return;
+  if (typeof obj.dispose === 'function') obj.dispose();
+  else if (typeof obj.restore === 'function') obj.restore();
+}
+
+/** Calls module[fn](...args) and forgets it. */
+export function call(module, fn, json, e0, e1, e2) {
+  const args = revive(JSON.parse(json), [e0, e1, e2]);
+  load(module)
+    .then((m) => m[fn](...args))
+    .catch((e) => report(module, fn, e));
+}
+
+/** Starts loading modules ahead of their first use, so a first open does not wait for the network. */
+export function preload(names) {
+  for (const name of names.split(',')) if (name) load(name).catch(() => {});
+}

@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BlaizioNw.Base/BlaizioNw.Base.csproj" />
+    <Project Path="src/BlaizioNw.Browser/BlaizioNw.Browser.csproj" />
+    <Project Path="src/BlaizioNw.Ui/BlaizioNw.Ui.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/Gallery/Gallery.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BlaizioNw.Tests/BlaizioNw.Tests.csproj" />
+  </Folder>
+</Solution>

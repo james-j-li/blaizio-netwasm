@@ -1,0 +1,1340 @@
+/*
+  Blaizio's Tailwind contract - the project's base Tailwind layer. Import this once in
+  the app's Tailwind input (before the style-*.css files): it defines the data-* custom variants
+  the components and style sheets target, the shared keyframes (accordion height, skeleton
+  shimmer), the global reduced-motion gate, and the opt-in `scrollbar-thin` utility. The variants
+  map the `data-state` attributes Blaizio.Base emits (plus the bare-attribute forms).
+*/
+
+@theme inline {
+  /* These redefine tw-animate's vars (same names, our --bz-* height keyframes), so they must keep
+     the --tw-animation-fill-mode hook: shared.css pins it to `forwards` on [data-state='closed'] to
+     hold the exit's last frame (height 0) while the removal roundtrip is in flight. A plain
+     shorthand here silently drops that hook - the panel snaps back to full height for a frame
+     (or ~1s on a cold circuit): the close blink. */
+  --animate-accordion-down: accordion-down 0.2s ease-out var(--tw-animation-fill-mode, none);
+  --animate-accordion-up: accordion-up 0.2s ease-out var(--tw-animation-fill-mode, none);
+  --animate-collapsible-down: collapsible-down 0.2s ease-out var(--tw-animation-fill-mode, none);
+  --animate-collapsible-up: collapsible-up 0.2s ease-out var(--tw-animation-fill-mode, none);
+  --animate-tree-down: tree-down 0.2s ease-out var(--tw-animation-fill-mode, none);
+  --animate-tree-up: tree-up 0.2s ease-out var(--tw-animation-fill-mode, none);
+  --animate-caret-blink: caret-blink 1.25s ease-out infinite;
+  --animate-progress-indeterminate: progress-indeterminate 1.4s ease-in-out infinite;
+  --animate-progress-indeterminate-vertical: progress-indeterminate-vertical 1.4s ease-in-out infinite;
+
+  /* Indeterminate Progress: the 40%-wide fill band sweeps across the track (off-screen left to
+     off-screen right; the track clips). RTL reverses the animation direction on the indicator.
+     The vertical variant runs the same sweep top to bottom. */
+  @keyframes progress-indeterminate {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
+  }
+
+  @keyframes progress-indeterminate-vertical {
+    from {
+      transform: translateY(-100%);
+    }
+    to {
+      transform: translateY(250%);
+    }
+  }
+
+  /* The blinking fake caret in the active Input OTP slot (the real input's caret is transparent). */
+  @keyframes caret-blink {
+    0%,
+    70%,
+    100% {
+      opacity: 1;
+    }
+    20%,
+    50% {
+      opacity: 0;
+    }
+  }
+
+  /* The height variables are measured by ts/collapse.ts when a panel opens (the heights the styles
+     animate to). The accordion's panel is a collapsible panel
+     with extra semantics, so both share the same measurement module. */
+  @keyframes accordion-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--bz-accordion-content-height, var(--accordion-panel-height, auto));
+    }
+  }
+
+  @keyframes accordion-up {
+    from {
+      height: var(--bz-accordion-content-height, var(--accordion-panel-height, auto));
+    }
+    to {
+      height: 0;
+    }
+  }
+
+  @keyframes collapsible-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--bz-collapsible-content-height, auto);
+    }
+  }
+
+  @keyframes collapsible-up {
+    from {
+      height: var(--bz-collapsible-content-height, auto);
+    }
+    to {
+      height: 0;
+    }
+  }
+
+  /* The tree's children containers: the collapsible height pair with a fade folded in, so sub
+     items dissolve in and out as the branch opens instead of being guillotined by the height clip.
+     Same measured height var, same fill-mode hook (the global [data-state='closed'] pin keeps the
+     exit's last frame - height 0, opacity 0 - painted until the removal lands). */
+  @keyframes tree-down {
+    from {
+      height: 0;
+      opacity: 0;
+    }
+    to {
+      height: var(--bz-collapsible-content-height, auto);
+      opacity: 1;
+    }
+  }
+
+  @keyframes tree-up {
+    from {
+      height: var(--bz-collapsible-content-height, auto);
+      opacity: 1;
+    }
+    to {
+      height: 0;
+      opacity: 0;
+    }
+  }
+
+}
+
+/*
+  Reduced motion (OS/browser setting): collapse every animation and transition to a near-zero
+  duration. The animate-in/out utilities are not gated one by one, so the gate lives here
+  once instead of on every utility. Near-zero rather than
+  `none` so animation events still fire - the presence machinery (ts/presence.ts, ts/collapse.ts)
+  removes overlays and accordion panels on animationend.
+*/
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* MARK: Exit animations
+   Hold the exit animation's final frame (tw-animate's fill-mode default is none). Presence-managed
+   surfaces stay rendered at data-state="closed" until C# removes them a SignalR roundtrip after
+   animationend - with fill-mode none the surface snaps back to its fully-visible resting styles
+   for that whole gap (a cold circuit stretches it to ~1s): the close-blink ghost. Forwards keeps
+   the last keyframe (opacity 0) painted no matter how late the removal lands. */
+[data-state='closed'] {
+  --tw-animation-fill-mode: forwards;
+}
+
+/* MARK: Portal hop
+   A dialog, sheet or drawer surface (window and overlay) renders at its declaration site first and
+   moves to <body> one interop roundtrip later (ts/portal.ts). Moving a node restarts its CSS
+   animations, so the entry would play twice: a few frames in place, then again from zero at body -
+   a visible first-open stutter, worst on a cold Blazor Server circuit where the hop lands two
+   roundtrips after the render. Keep the surface invisible until it has arrived: nothing paints in
+   place, and the one entry animation that shows is the one that starts at body (or inside a
+   data-bz-portal-frame theme scope, which is also a direct body child). Base stamps data-bz-portal
+   on every portaled surface; Inline surfaces never carry it. Focus waits for this too - the focus
+   scope holds its autofocus while the container is visibility:hidden. */
+[data-bz-portal]:not(body > *):not([data-bz-portal-frame] > *) {
+  visibility: hidden;
+}
+
+/* MARK: Marquee
+   Contract-owned: ts/marquee.ts measures elements marked data-bz-marquee and stamps
+   data-truncated on the ones whose text overflows. The element rests as a normal ellipsis
+   truncation; this rule only swaps the ellipsis for a hard clip while hovered. The slide itself
+   (inline logical text-indent, so RTL reveals toward its own overflow side) is driven by the
+   module in a rAF loop, NOT by a CSS transition: Chromium does not repaint glyphs for
+   interpolated text-indent transition frames on an ellipsised line box, so a transition here
+   animates layout while the pixels stay frozen. Reduced motion is honored by the module (it
+   jumps straight to the revealed position). Non-truncated labels never move. */
+[data-bz-marquee][data-truncated]:hover {
+  text-overflow: clip;
+}
+
+/* MARK: Chart
+   Contract-owned: chart parts keep their bz-chart-* classes in shipped markup (the v3 inliner
+   substitutes only mapped tokens, and the chart family is deliberately unmapped) so these rules
+   keep matching. Style-varying values ride theme vars the init bakes into the tokens file:
+   --bz-chart-bar-radius, --bz-chart-grid-dash. */
+/* MARK: Chart */
+.bz-chart-tick {
+  @apply fill-muted-foreground;
+  font-size: 11px;
+}
+
+.bz-chart-grid-line {
+  @apply stroke-border;
+  stroke-dasharray: var(--bz-chart-grid-dash, 3 3);
+}
+
+.bz-chart-cursor {
+  @apply fill-muted/60;
+}
+
+.bz-chart-cursor-line {
+  @apply stroke-muted-foreground/40;
+}
+
+.bz-chart-line {
+  @apply fill-none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bz-chart-area {
+  fill-opacity: 0.4;
+}
+
+/* Gradient fills carry their own alpha in the stops - don't dim them twice. */
+.bz-chart-area-gradient {
+  fill-opacity: 1;
+}
+
+.bz-chart-dot {
+  @apply stroke-background stroke-2;
+}
+
+.bz-chart-slice {
+  @apply stroke-background stroke-2;
+  transition: opacity 0.15s ease;
+}
+
+.bz-chart-bar {
+  rx: var(--bz-chart-bar-radius, 0);
+  transition: opacity 0.15s ease;
+}
+
+.bz-chart-radar-shape {
+  fill-opacity: 0.25;
+  stroke-linejoin: round;
+}
+
+.bz-chart-radial-track {
+  @apply stroke-muted;
+}
+
+.bz-chart-radial-bar {
+  stroke-linecap: round;
+  transition: opacity 0.15s ease;
+}
+
+.bz-chart-point {
+  @apply stroke-background;
+  stroke-width: 1.5;
+  transition: opacity 0.15s ease;
+}
+
+.bz-chart-level-label {
+  font-size: 9px;
+}
+
+/* Chart motion: CSS-only entry animation (draw-in strokes via pathLength=1, grow-in bars,
+   fade-in fills) plus smooth geometry transitions on data changes. Scoped to data-animate
+   so Animate="false" opts out; reduced-motion always wins (see below). */
+[data-slot='chart'][data-animate='true'] .bz-chart-bar {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: bz-chart-grow-y 0.5s ease-out;
+  transition: x 0.25s ease, y 0.25s ease, width 0.25s ease, height 0.25s ease, opacity 0.15s ease;
+}
+
+[data-slot='chart'][data-animate='true'] .bz-chart-line {
+  stroke-dasharray: 1;
+  animation: bz-chart-draw 0.8s ease-out;
+}
+
+[data-slot='chart'][data-animate='true'] .bz-chart-area {
+  animation: bz-chart-fade-in 0.6s ease-out;
+}
+
+[data-slot='chart'][data-animate='true'] .bz-chart-slice,
+[data-slot='chart'][data-animate='true'] .bz-chart-point,
+[data-slot='chart'][data-animate='true'] .bz-chart-dot {
+  animation: bz-chart-fade-in 0.3s ease-out;
+}
+
+[data-slot='chart'][data-animate='true'] [data-slot='chart-tooltip'] {
+  animation: bz-chart-tooltip-in 0.15s ease-out;
+}
+
+[data-slot='chart'][data-animate='true'] .bz-chart-radar-shape {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bz-chart-scale-in 0.5s ease-out;
+}
+
+[data-slot='chart'][data-animate='true'] .bz-chart-radial-bar {
+  stroke-dasharray: 1;
+  animation: bz-chart-draw 0.8s ease-out;
+}
+
+@keyframes bz-chart-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes bz-chart-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes bz-chart-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes bz-chart-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes bz-chart-tooltip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='chart'] * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/*
+  Virtualization owns the scroll position. BaseWindowVirtualizer (DataTable Virtualize) renders only the
+  visible rows and resizes the spacer rows above/below as you scroll - so the browser's own scroll
+  anchoring must NOT also adjust the scroll to "keep content stable", or the two compound into a
+  runaway that keeps scrolling on its own. Opt the virtualized body (window mode) and any
+  virtualization scroll box (MaxHeight mode) out of scroll anchoring.
+*/
+[data-bz-virtualizer],
+.bz-table-container-scroll,
+[data-slot="virtualizer-viewport"] {
+  overflow-anchor: none;
+}
+
+@custom-variant data-open {
+  &:where([data-state="open"]),
+  &:where([data-open]:not([data-open="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-closed {
+  &:where([data-state="closed"]),
+  &:where([data-closed]:not([data-closed="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-checked {
+  &:where([data-state="checked"]),
+  &:where([data-checked]:not([data-checked="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-unchecked {
+  &:where([data-state="unchecked"]),
+  &:where([data-unchecked]:not([data-unchecked="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-selected {
+  &:where([data-selected="true"]) {
+    @slot;
+  }
+}
+
+@custom-variant data-disabled {
+  &:where([data-disabled="true"]),
+  &:where([data-disabled]:not([data-disabled="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-active {
+  &:where([data-state="active"]),
+  &:where([data-active]:not([data-active="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-horizontal {
+  &:where([data-orientation="horizontal"]) {
+    @slot;
+  }
+}
+
+@custom-variant data-vertical {
+  &:where([data-orientation="vertical"]) {
+    @slot;
+  }
+}
+
+/*
+  Thin themed scrollbar - a PROJECT-LEVEL opt-in. Components ship `scrollbar-thin` on their
+  overflow containers (select and command lists, menus, the virtualizer, every table's scroll
+  box, the sidebar), but this stub deliberately styles nothing: without the opt-in every container keeps the
+  browser's own scrollbar. Opting in (the CLI's --scrollbar flag, or pasting the block from the
+  docs' Scrollbar page) REDEFINES this utility in the app's own Tailwind input with the real look:
+  a slim theme-aware bar - transparent track, rounded pill thumb floating inside a transparent
+  border (background-clip: padding-box), resting on the border stepped 30% toward
+  --color-muted-foreground (lighter than the border in dark mode, darker in light) and firming to
+  the full muted-foreground on hover. Both definitions emit; the stub carries only this inert
+  custom property, so whichever order Tailwind writes them in, the opt-in's declarations win and
+  the stub never fights back. (The gate must live at the utility, not behind CSS variables: a
+  ::-webkit-scrollbar rule with variable values still CLAIMS the pseudo-elements, and a browser
+  stops painting its native bar wherever an author rule matches - see scrollbar-auto below.)
+*/
+@utility scrollbar-thin {
+  --bz-scrollbar-thin: off;
+}
+
+/*
+  Like `scrollbar-thin`, but the bar stays fully invisible at rest and only fades in while the
+  pointer is over the scroll container (the gutter is still reserved, so there's no layout shift -
+  the thumb just goes from transparent to coloured). Used for the docs nav + table-of-contents
+  rails, where a permanent scrollbar would clutter a quiet sidebar. WebKit/Blink get the
+  pseudo-element treatment; Firefox toggles scrollbar-color on hover.
+*/
+@utility scrollbar-hover {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+
+  &:hover {
+    scrollbar-color: color-mix(in oklab, var(--color-border) 70%, var(--color-muted-foreground)) transparent;
+  }
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background-color: transparent;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  /* Same step off the border as scrollbar-thin - this bar is the same bar, just revealed late. */
+  &:hover::-webkit-scrollbar-thumb {
+    background-color: color-mix(in oklab, var(--color-border) 70%, var(--color-muted-foreground));
+  }
+  &:hover::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-muted-foreground);
+  }
+}
+
+/*
+  Activity scrollbar: the bar is invisible at rest and only shows WHILE the container is being
+  scrolled, then fades back out after the scrolling stops. A tiny global script (see the docs host)
+  toggles the `.is-scrolling` class on any element marked `data-scroll-activity` and clears it after
+  ~900ms of inactivity; the gutter is always reserved, so the fade never shifts layout.
+*/
+@utility scrollbar-activity {
+  /* `color-scheme` pins the native scrollbar to our palette so the OS default (often a black/grey
+     thumb) can never flash in before the custom colours apply. */
+  color-scheme: light dark;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+
+  &.is-scrolling {
+    scrollbar-color: var(--color-muted-foreground) transparent;
+  }
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background-color: transparent;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    transition: background-color 0.4s ease;
+  }
+  &.is-scrolling::-webkit-scrollbar-thumb {
+    background-color: var(--color-muted-foreground);
+  }
+}
+
+/*
+  Soft fade at the edges of a scroll area, so content dissolves as it scrolls past the ends instead
+  of cutting off hard. A mask, not an overlay, so it works over any background and costs nothing.
+
+  Scroll-aware with no script: each edge's depth is a registered custom property animated on a
+  scroll-driven timeline of the element itself. The start edge eases in over the first stretch of
+  scrolling; the end edge eases out over the last. Because a scroll timeline is INACTIVE when there
+  is nothing to scroll, a container whose content fits gets no fade at all - the base state fades
+  neither edge, and the animations only apply once the element actually overflows.
+
+    scroll-fade / scroll-fade-y   both vertical edges       scroll-fade-x   both horizontal edges
+    scroll-fade-t / -b            one vertical edge         scroll-fade-s / -e   one logical edge
+    scroll-fade-8 / -[3rem]       fade depth                scroll-fade-t-8 / -b-2   per-edge depth
+    scroll-fade-reveal-24         how far the ease runs     scroll-fade-none  no fade
+
+  Browsers without scroll-driven animations fall back to a static fade on whichever edges the
+  utility tracks.
+*/
+@property --bz-fade-start {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --bz-fade-end {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes bz-scroll-fade-start {
+  from {
+    --bz-fade-start: 0px;
+  }
+  to {
+    --bz-fade-start: var(--bz-scroll-fade-start, var(--bz-scroll-fade-size, 2.5rem));
+  }
+}
+@keyframes bz-scroll-fade-end {
+  from {
+    --bz-fade-end: var(--bz-scroll-fade-end, var(--bz-scroll-fade-size, 2.5rem));
+  }
+  to {
+    --bz-fade-end: 0px;
+  }
+}
+
+/*
+  Longhands, never the `animation` shorthand: the shorthand resets animation-timeline, and it also
+  resets the duration to 0s - which on a progress timeline finishes the animation the moment the
+  element is scrolled and leaves both edges frozen at their end values. `auto` is what ties the
+  animation's length to the timeline's range.
+*/
+@utility scroll-fade-y {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    black var(--bz-fade-start),
+    black calc(100% - var(--bz-fade-end)),
+    transparent 100%
+  );
+  animation-name: bz-scroll-fade-start, bz-scroll-fade-end;
+  animation-duration: auto;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  animation-timeline: scroll(self block);
+  animation-range:
+    0 var(--bz-scroll-fade-reveal, 96px),
+    calc(100% - var(--bz-scroll-fade-reveal, 96px)) 100%;
+
+  @supports not (animation-timeline: scroll()) {
+    --bz-fade-start: var(--bz-scroll-fade-start, var(--bz-scroll-fade-size, 2.5rem));
+    --bz-fade-end: var(--bz-scroll-fade-end, var(--bz-scroll-fade-size, 2.5rem));
+  }
+}
+
+/* The bare alias. Spelled out rather than @applied: Tailwind reads one utility applying another as
+   a cycle in its dependency graph and refuses to compile. */
+@utility scroll-fade {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    black var(--bz-fade-start),
+    black calc(100% - var(--bz-fade-end)),
+    transparent 100%
+  );
+  animation-name: bz-scroll-fade-start, bz-scroll-fade-end;
+  animation-duration: auto;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  animation-timeline: scroll(self block);
+  animation-range:
+    0 var(--bz-scroll-fade-reveal, 96px),
+    calc(100% - var(--bz-scroll-fade-reveal, 96px)) 100%;
+
+  @supports not (animation-timeline: scroll()) {
+    --bz-fade-start: var(--bz-scroll-fade-start, var(--bz-scroll-fade-size, 2.5rem));
+    --bz-fade-end: var(--bz-scroll-fade-end, var(--bz-scroll-fade-size, 2.5rem));
+  }
+}
+
+/* Only the top edge: the bottom one keeps its 0 base, so dropping its animation is enough. */
+@utility scroll-fade-t {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    black var(--bz-fade-start),
+    black calc(100% - var(--bz-fade-end)),
+    transparent 100%
+  );
+  animation-name: bz-scroll-fade-start;
+  animation-duration: auto;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  animation-timeline: scroll(self block);
+  animation-range: 0 var(--bz-scroll-fade-reveal, 96px);
+
+  @supports not (animation-timeline: scroll()) {
+    --bz-fade-start: var(--bz-scroll-fade-start, var(--bz-scroll-fade-size, 2.5rem));
+    --bz-fade-end: 0px;
+  }
+}
+
+@utility scroll-fade-b {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    black var(--bz-fade-start),
+    black calc(100% - var(--bz-fade-end)),
+    transparent 100%
+  );
+  animation-name: bz-scroll-fade-end;
+  animation-duration: auto;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  animation-timeline: scroll(self block);
+  animation-range: calc(100% - var(--bz-scroll-fade-reveal, 96px)) 100%;
+
+  @supports not (animation-timeline: scroll()) {
+    --bz-fade-start: 0px;
+    --bz-fade-end: var(--bz-scroll-fade-end, var(--bz-scroll-fade-size, 2.5rem));
+  }
+}
+
+/* Horizontal: the gradient is physical, so RTL paints it the other way and "start" stays the edge
+   the content scrolls away from. */
+@utility scroll-fade-x {
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    black var(--bz-fade-start),
+    black calc(100% - var(--bz-fade-end)),
+    transparent 100%
+  );
+  animation-name: bz-scroll-fade-start, bz-scroll-fade-end;
+  animation-duration: auto;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  animation-timeline: scroll(self inline);
+  animation-range:
+    0 var(--bz-scroll-fade-reveal, 96px),
+    calc(100% - var(--bz-scroll-fade-reveal, 96px)) 100%;
+
+  &:dir(rtl) {
+    mask-image: linear-gradient(
+      to left,
+      transparent 0,
+      black var(--bz-fade-start),
+      black calc(100% - var(--bz-fade-end)),
+      transparent 100%
+    );
+  }
+
+  @supports not (animation-timeline: scroll()) {
+    --bz-fade-start: var(--bz-scroll-fade-start, var(--bz-scroll-fade-size, 2.5rem));
+    --bz-fade-end: var(--bz-scroll-fade-end, var(--bz-scroll-fade-size, 2.5rem));
+  }
+}
+
+@utility scroll-fade-s {
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    black var(--bz-fade-start),
+    black calc(100% - var(--bz-fade-end)),
+    transparent 100%
+  );
+  animation-name: bz-scroll-fade-start;
+  animation-duration: auto;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  animation-timeline: scroll(self inline);
+  animation-range: 0 var(--bz-scroll-fade-reveal, 96px);
+
+  &:dir(rtl) {
+    mask-image: linear-gradient(
+      to left,
+      transparent 0,
+      black var(--bz-fade-start),
+      black calc(100% - var(--bz-fade-end)),
+      transparent 100%
+    );
+  }
+
+  @supports not (animation-timeline: scroll()) {
+    --bz-fade-start: var(--bz-scroll-fade-start, var(--bz-scroll-fade-size, 2.5rem));
+    --bz-fade-end: 0px;
+  }
+}
+
+@utility scroll-fade-e {
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    black var(--bz-fade-start),
+    black calc(100% - var(--bz-fade-end)),
+    transparent 100%
+  );
+  animation-name: bz-scroll-fade-end;
+  animation-duration: auto;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  animation-timeline: scroll(self inline);
+  animation-range: calc(100% - var(--bz-scroll-fade-reveal, 96px)) 100%;
+
+  &:dir(rtl) {
+    mask-image: linear-gradient(
+      to left,
+      transparent 0,
+      black var(--bz-fade-start),
+      black calc(100% - var(--bz-fade-end)),
+      transparent 100%
+    );
+  }
+
+  @supports not (animation-timeline: scroll()) {
+    --bz-fade-start: 0px;
+    --bz-fade-end: var(--bz-scroll-fade-end, var(--bz-scroll-fade-size, 2.5rem));
+  }
+}
+
+/* Depths: `scroll-fade-8` on the spacing scale, `scroll-fade-[3rem]` / `-[15%]` for anything else. */
+@utility scroll-fade-* {
+  --bz-scroll-fade-size: --spacing(--value(integer));
+  --bz-scroll-fade-size: --value([length], [percentage]);
+}
+@utility scroll-fade-t-* {
+  --bz-scroll-fade-start: --spacing(--value(integer));
+  --bz-scroll-fade-start: --value([length], [percentage]);
+}
+@utility scroll-fade-s-* {
+  --bz-scroll-fade-start: --spacing(--value(integer));
+  --bz-scroll-fade-start: --value([length], [percentage]);
+}
+@utility scroll-fade-b-* {
+  --bz-scroll-fade-end: --spacing(--value(integer));
+  --bz-scroll-fade-end: --value([length], [percentage]);
+}
+@utility scroll-fade-e-* {
+  --bz-scroll-fade-end: --spacing(--value(integer));
+  --bz-scroll-fade-end: --value([length], [percentage]);
+}
+
+/* How much scrolling the ease covers before an edge reaches full depth. */
+@utility scroll-fade-reveal-* {
+  --bz-scroll-fade-reveal: --spacing(--value(integer));
+  --bz-scroll-fade-reveal: --value([length]);
+}
+
+/* The opt-out, for overriding a fade a component ships. Declared last so it wins the cascade, and
+   the class merge treats every `scroll-fade-*` utility as one group so it replaces rather than
+   fights. */
+@utility scroll-fade-none {
+  mask-image: none;
+  animation-name: none;
+}
+
+/*
+  These fades are scroll-linked, not autonomous motion - nothing moves unless the reader scrolls it,
+  so reduced motion has no reason to switch them off. It would, though: the global gate above forces
+  every animation to a 0.01ms duration, which on a progress timeline lands the animation at its end
+  state instantly. Hand the duration back.
+*/
+@media (prefers-reduced-motion: reduce) {
+  [class*='scroll-fade'] {
+    animation-duration: auto !important;
+  }
+}
+
+/* Hide the scrollbar entirely (the content still scrolls) - used by a select listbox in scroll-button
+   mode, where the up/down chevrons replace the bar. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/*
+  Opt OUT of Blaizio's scrollbar styling: the container gets the browser's own bar back. Components
+  that ship `scrollbar-thin` (select and command lists, the menu contents, the virtualizer's scroll
+  box, a table's container) accept this through their Class / ViewportClass / ContainerClass - the class merge treats
+  every `scrollbar-*` utility as one group, so passing this REPLACES the default rather than fighting
+  it. That is also the way in for a scrollbar of your own: pass `scrollbar-auto your-class` and style
+  the bar however you like, with nothing of ours left to override.
+
+  Deliberately declares NOTHING for ::-webkit-scrollbar: a browser paints its own bar only where no
+  author rule claims those pseudo-elements, so the opt-out has to leave them alone rather than try to
+  reset them. (Resetting them looked right and rendered an invisible bar - `background: initial` is
+  transparent, not the UA's grey, so the gutter was reserved with nothing drawn in it.) Since the
+  class merge drops the utility this replaces, there is nothing of ours left on the element anyway.
+*/
+@utility scrollbar-auto {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+
+/*
+  A highlight that sweeps across something still being produced - the usual "thinking", "generating"
+  or "loading" state. Two modes, one mechanism: `shimmer` paints TEXT (the band is clipped to the
+  glyphs), `shimmer-block` paints a SURFACE (a skeleton, a placeholder tile). Both ride the same
+  keyframe and answer to the same knobs.
+
+    shimmer / shimmer-block   shimmer-color-primary   shimmer-duration-1200
+    shimmer-spread-20         shimmer-angle-60        shimmer-once / shimmer-reverse / shimmer-none
+
+  In text mode `color` is left alone and the glyphs are emptied with -webkit-text-fill-color:
+  setting `color: transparent` would make the currentColor in the gradient transparent too, and the
+  sweep would vanish along with the text. The solid base travels as background-COLOR rather than a
+  second gradient layer, which keeps the keyframe to a single background-position - the one both
+  modes share - and keeps the resting text at full contrast.
+
+  Every knob is a class; the custom properties behind them are internal.
+*/
+@keyframes bz-shimmer-sweep {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+@utility shimmer {
+  /* The glyphs are painted at FULL strength by the background-colour underneath, and the band is a
+     sheen mixed towards the page behind it. Two earlier shapes were wrong: mixing the band towards
+     the foreground token did nothing on text already painted in that token, and dimming the base to
+     make a full-strength band visible dropped the resting text below the contrast floor (axe caught
+     it). Keeping the base at currentColor means shimmer text measures exactly like plain text. */
+  background-color: currentColor;
+  background-image: linear-gradient(
+    var(--bz-shimmer-angle, 100deg),
+    transparent calc(50% - var(--bz-shimmer-spread, 12%)),
+    var(--bz-shimmer-highlight, color-mix(in srgb, currentColor 45%, var(--color-background))) 50%,
+    transparent calc(50% + var(--bz-shimmer-spread, 12%))
+  );
+  background-repeat: no-repeat;
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: bz-shimmer-sweep var(--bz-shimmer-duration, 2s) linear;
+  animation-iteration-count: var(--bz-shimmer-iterations, infinite);
+  animation-fill-mode: forwards;
+  animation-direction: var(--bz-shimmer-direction, normal);
+
+  /* The sweep follows the reading direction. */
+  &:dir(rtl) {
+    animation-direction: var(--bz-shimmer-direction-rtl, reverse);
+  }
+}
+
+/*
+  Surface mode. The band paints over whatever background the element already has (a background-image
+  layer sits on top of its background-color), so a skeleton keeps its own fill and just gains the
+  sweep - no overlay child, no extra element. The default highlight is a wash of the text colour
+  rather than the full-strength band text mode uses: over a filled block, full contrast reads as a
+  stripe rather than a sheen.
+*/
+@utility shimmer-block {
+  background-image: linear-gradient(
+    var(--bz-shimmer-angle, 100deg),
+    transparent calc(50% - var(--bz-shimmer-spread, 12%)),
+    var(--bz-shimmer-highlight, color-mix(in srgb, currentColor 15%, transparent)) 50%,
+    transparent calc(50% + var(--bz-shimmer-spread, 12%))
+  );
+  background-repeat: no-repeat;
+  background-size: 200% 100%;
+  animation: bz-shimmer-sweep var(--bz-shimmer-duration, 2s) linear;
+  animation-iteration-count: var(--bz-shimmer-iterations, infinite);
+  animation-fill-mode: forwards;
+  animation-direction: var(--bz-shimmer-direction, normal);
+
+  &:dir(rtl) {
+    animation-direction: var(--bz-shimmer-direction-rtl, reverse);
+  }
+}
+
+@utility shimmer-color-* {
+  --bz-shimmer-highlight: --value(--color-*);
+  --bz-shimmer-highlight: --value([color]);
+}
+
+@utility shimmer-duration-* {
+  --bz-shimmer-duration: calc(--value(integer) * 1ms);
+  --bz-shimmer-duration: --value([duration]);
+}
+
+@utility shimmer-spread-* {
+  --bz-shimmer-spread: calc(--value(integer) * 1%);
+  --bz-shimmer-spread: --value([percentage], [length]);
+}
+
+@utility shimmer-angle-* {
+  --bz-shimmer-angle: calc(--value(integer) * 1deg);
+  --bz-shimmer-angle: --value([angle]);
+}
+
+/* Direction and repeat are custom properties rather than rules of their own, so pairing them with
+   `shimmer` never comes down to which class the cascade happens to see last. */
+@utility shimmer-once {
+  --bz-shimmer-iterations: 1;
+}
+
+@utility shimmer-reverse {
+  --bz-shimmer-direction: reverse;
+  --bz-shimmer-direction-rtl: normal;
+}
+
+/*
+  The opt-out: plain text (or a plain surface) again, whatever a component shipped. It deliberately
+  does NOT reset background-color - text mode's dimmed base is already invisible once the glyphs are
+  filled with currentColor again, and a block may well have a background of its own to keep.
+*/
+@utility shimmer-none {
+  background-image: none;
+  animation-name: none;
+  -webkit-text-fill-color: currentColor;
+}
+
+/* Unlike the scroll fades, this one moves on its own: reduced motion gets the static thing back. */
+@media (prefers-reduced-motion: reduce) {
+  .shimmer,
+  .shimmer-block {
+    background-image: none;
+    animation-name: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
+/*
+  Table of contents - the floating panel's entrance. The variants themselves are expressed as
+  utilities on the component (their geometry arrives as custom properties from ts/toc.ts); only this
+  needs a keyframe, because the slide has to follow the reading direction and the animate-in
+  utilities are physical.
+*/
+.bz-toc[data-position^='start'] {
+  --bz-toc-enter-x: -0.75rem;
+}
+.bz-toc[data-position^='end'] {
+  --bz-toc-enter-x: 0.75rem;
+}
+.bz-toc[data-position^='start']:dir(rtl) {
+  --bz-toc-enter-x: 0.75rem;
+}
+.bz-toc[data-position^='end']:dir(rtl) {
+  --bz-toc-enter-x: -0.75rem;
+}
+.bz-toc:not([data-position='inline']) {
+  animation: bz-toc-enter 0.35s ease-out both;
+}
+
+@keyframes bz-toc-enter {
+  from {
+    opacity: 0;
+    translate: var(--bz-toc-enter-x, 0) 0;
+  }
+}
+
+/*
+  Toolbar - a floating bar's entrance. Same shape as the TOC's: slide in from the edge the bar is
+  pinned to, with the horizontal legs direction-aware so a Start* bar enters from the correct side
+  in RTL. Inline bars (data-position="inline") do not animate.
+*/
+.bz-toolbar[data-position^='top'] {
+  --bz-toolbar-enter: 0 -0.75rem;
+}
+.bz-toolbar[data-position^='bottom'] {
+  --bz-toolbar-enter: 0 0.75rem;
+}
+.bz-toolbar[data-position^='start'] {
+  --bz-toolbar-enter: -0.75rem 0;
+}
+.bz-toolbar[data-position^='end'] {
+  --bz-toolbar-enter: 0.75rem 0;
+}
+.bz-toolbar[data-position^='start']:dir(rtl) {
+  --bz-toolbar-enter: 0.75rem 0;
+}
+.bz-toolbar[data-position^='end']:dir(rtl) {
+  --bz-toolbar-enter: -0.75rem 0;
+}
+.bz-toolbar:not([data-position='inline']) {
+  animation: bz-toolbar-enter 0.35s ease-out both;
+}
+
+@keyframes bz-toolbar-enter {
+  from {
+    opacity: 0;
+    translate: var(--bz-toolbar-enter, 0 0);
+  }
+}
+
+/*
+  The Peek variant's dock wave (the Wave parameter stamps .bz-toc-wave on the nav). Each link
+  carries --bz-toc-wave, a length the mark ADDS to its level-scaled width (the calc sits in the
+  mark's utility classes and is 0rem everywhere else). The pointed-at line takes the full term
+  (--bz-toc-wave-amp, the component's WaveAmplitude knob, 1rem stock), the pair beside it half,
+  the pair beyond a quarter - and the mark's own width transition turns
+  the steps into a smooth swell that follows the cursor down the column. This lives here rather
+  than in utilities because the falloff needs sibling chains in BOTH directions: `+` reaches the
+  lines after the hot one, `:has(+ ...)` the ones before it. :focus-visible mirrors the whole set
+  so keyboard travel gets the same wave.
+*/
+.bz-toc-wave [data-slot='toc-link'] {
+  --bz-toc-wave: 0rem;
+}
+.bz-toc-wave [data-slot='toc-link']:hover,
+.bz-toc-wave [data-slot='toc-link']:focus-visible {
+  --bz-toc-wave: var(--bz-toc-wave-amp, 1rem);
+}
+.bz-toc-wave [data-slot='toc-link']:hover + [data-slot='toc-link'],
+.bz-toc-wave [data-slot='toc-link']:has(+ [data-slot='toc-link']:hover),
+.bz-toc-wave [data-slot='toc-link']:focus-visible + [data-slot='toc-link'],
+.bz-toc-wave [data-slot='toc-link']:has(+ [data-slot='toc-link']:focus-visible) {
+  --bz-toc-wave: calc(var(--bz-toc-wave-amp, 1rem) * 0.5);
+}
+.bz-toc-wave [data-slot='toc-link']:hover + [data-slot='toc-link'] + [data-slot='toc-link'],
+.bz-toc-wave [data-slot='toc-link']:has(+ [data-slot='toc-link'] + [data-slot='toc-link']:hover),
+.bz-toc-wave [data-slot='toc-link']:focus-visible + [data-slot='toc-link'] + [data-slot='toc-link'],
+.bz-toc-wave [data-slot='toc-link']:has(+ [data-slot='toc-link'] + [data-slot='toc-link']:focus-visible) {
+  --bz-toc-wave: calc(var(--bz-toc-wave-amp, 1rem) * 0.25);
+}
+
+/*
+  Toast layout engine. The stacking, enter / exit,
+  hover-to-expand and swipe-to-dismiss are driven entirely by custom properties that ts/toast.ts
+  writes on each <li data-bz-toast> and its <ol data-bz-toaster> stack (--index, --offset,
+  --front-toast-height, --swipe-amount-*, …). This is the preset-agnostic ENGINE: positioning,
+  transforms and the spinner mechanics, all keyed off data-attributes. Colour, radius, shadow and the
+  inner content chrome are the style's job (each style-*.css `.bz-toast*`).
+*/
+[data-bz-toaster] {
+  --gap: 14px;
+  --width: 356px;
+  --bz-toast-offset: 24px;
+  --bz-toast-mobile-offset: 16px;
+  position: fixed;
+  width: var(--width);
+  z-index: 999999999;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  outline: none;
+  box-sizing: border-box;
+  transition: transform 400ms ease;
+}
+
+/* Logical insets so the stack MIRRORS under RTL (a bottom-right toaster moves to bottom-left),
+   matching the rest of Blaizio's RTL treatment - the toast content already mirrors. */
+[data-bz-toaster][data-x-position="right"] {
+  inset-inline-end: var(--bz-toast-offset);
+}
+[data-bz-toaster][data-x-position="left"] {
+  inset-inline-start: var(--bz-toast-offset);
+}
+[data-bz-toaster][data-x-position="center"] {
+  left: 50%;
+  transform: translateX(-50%);
+}
+[data-bz-toaster][data-y-position="top"] {
+  top: var(--bz-toast-offset);
+}
+[data-bz-toaster][data-y-position="bottom"] {
+  bottom: var(--bz-toast-offset);
+}
+
+[data-bz-toast] {
+  --y: translateY(100%);
+  --lift-amount: calc(var(--lift) * var(--gap));
+  position: absolute;
+  z-index: var(--z-index);
+  width: var(--width);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  transform: var(--y);
+  touch-action: none;
+  /* A toast is a surface you hover / swipe, not a paragraph - keep the arrow over its text
+     (buttons inside inherit it, matching every other Blaizio control). */
+  cursor: default;
+  transition: transform 400ms, opacity 400ms, height 400ms, box-shadow 200ms;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+
+[data-bz-toast][data-y-position="top"] {
+  top: 0;
+  --y: translateY(-100%);
+  --lift: 1;
+  --lift-amount: calc(1 * var(--gap));
+}
+[data-bz-toast][data-y-position="bottom"] {
+  bottom: 0;
+  --y: translateY(100%);
+  --lift: -1;
+  --lift-amount: calc(var(--lift) * var(--gap));
+}
+[data-bz-toast][data-x-position="right"] {
+  inset-inline-end: 0;
+}
+[data-bz-toast][data-x-position="left"] {
+  inset-inline-start: 0;
+}
+
+/* Children fade together; hidden entirely on the collapsed toasts behind the front one. */
+[data-bz-toast] > * {
+  transition: opacity 400ms;
+}
+[data-bz-toast][data-expanded="false"][data-front="false"] > * {
+  opacity: 0;
+}
+
+/* Enter: `mounted` flips the off-edge translate + opacity to the resting state. */
+[data-bz-toast][data-mounted="true"] {
+  --y: translateY(0);
+  opacity: 1;
+}
+
+/* Collapsed behind the front toast: scaled down, lifted by the gap, clipped to the front height. */
+[data-bz-toast][data-expanded="false"][data-front="false"] {
+  --scale: var(--toasts-before) * 0.05 + 1;
+  --y: translateY(calc(var(--lift-amount) * var(--toasts-before))) scale(calc(-1 * var(--scale)));
+  height: var(--front-toast-height);
+}
+
+/* Expanded (hover / focus): each toast lifts to its own offset at its full height. */
+[data-bz-toast][data-mounted="true"][data-expanded="true"] {
+  --y: translateY(calc(var(--lift) * var(--offset)));
+  height: var(--initial-height);
+}
+
+[data-bz-toast][data-visible="false"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Exit: slide off the anchored edge (front), or settle down behind (collapsed). */
+[data-bz-toast][data-removed="true"][data-front="true"]:not([data-swipe-out="true"]) {
+  --y: translateY(calc(var(--lift) * -100%));
+  opacity: 0;
+}
+[data-bz-toast][data-removed="true"][data-front="false"]:not([data-swipe-out="true"])[data-expanded="true"] {
+  --y: translateY(calc(var(--lift) * var(--offset) + var(--lift) * -100%));
+  opacity: 0;
+}
+[data-bz-toast][data-removed="true"][data-front="false"]:not([data-swipe-out="true"])[data-expanded="false"] {
+  --y: translateY(40%);
+  opacity: 0;
+  transition: transform 500ms, opacity 200ms;
+}
+
+/* Swipe: follow the pointer with no transition; a stretched ::before keeps the gap swipeable. */
+[data-bz-toast][data-swiping="true"] {
+  transform: var(--y) translateY(var(--swipe-amount-y, 0px)) translateX(var(--swipe-amount-x, 0px));
+  transition: none;
+}
+[data-bz-toast][data-swiped="true"] {
+  user-select: none;
+}
+[data-bz-toast][data-swiping="true"]::before {
+  content: "";
+  position: absolute;
+  left: -100%;
+  right: -100%;
+  height: 100%;
+  z-index: -1;
+}
+[data-bz-toast][data-y-position="top"][data-swiping="true"]::before {
+  bottom: 50%;
+  transform: scaleY(3) translateY(50%);
+}
+[data-bz-toast][data-y-position="bottom"][data-swiping="true"]::before {
+  top: 50%;
+  transform: scaleY(3) translateY(-50%);
+}
+
+/* A removing toast keeps a hit area so the pointer can't slip into a gap mid-exit (would collapse
+   the stack and snap the layout). */
+[data-bz-toast][data-swiping="false"][data-removed="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: scaleY(2);
+}
+[data-bz-toast][data-removed="true"][data-front="false"]::before {
+  height: calc(var(--initial-height) + 20%);
+}
+
+/* Gap bridge: an invisible strip filling the gap ABOVE each expanded toast, so moving the cursor
+   through the gaps between lifted toasts never leaves the hover region (the stack stays expanded). */
+[data-bz-toast][data-expanded="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  height: calc(var(--gap) + 1px);
+  bottom: 100%;
+  width: 100%;
+}
+
+/* Swipe-out: animate fully off the swiped edge. */
+[data-bz-toast][data-swipe-out="true"] {
+  animation-duration: 200ms;
+  animation-timing-function: ease-out;
+  animation-fill-mode: forwards;
+}
+[data-bz-toast][data-swipe-out="true"][data-swipe-direction="left"] {
+  animation-name: bz-toast-swipe-left;
+}
+[data-bz-toast][data-swipe-out="true"][data-swipe-direction="right"] {
+  animation-name: bz-toast-swipe-right;
+}
+[data-bz-toast][data-swipe-out="true"][data-swipe-direction="up"] {
+  animation-name: bz-toast-swipe-up;
+}
+[data-bz-toast][data-swipe-out="true"][data-swipe-direction="down"] {
+  animation-name: bz-toast-swipe-down;
+}
+
+@keyframes bz-toast-swipe-left {
+  from {
+    transform: var(--y) translateX(var(--swipe-amount-x));
+    opacity: 1;
+  }
+  to {
+    transform: var(--y) translateX(calc(var(--swipe-amount-x) - 100%));
+    opacity: 0;
+  }
+}
+@keyframes bz-toast-swipe-right {
+  from {
+    transform: var(--y) translateX(var(--swipe-amount-x));
+    opacity: 1;
+  }
+  to {
+    transform: var(--y) translateX(calc(var(--swipe-amount-x) + 100%));
+    opacity: 0;
+  }
+}
+@keyframes bz-toast-swipe-up {
+  from {
+    transform: var(--y) translateY(var(--swipe-amount-y));
+    opacity: 1;
+  }
+  to {
+    transform: var(--y) translateY(calc(var(--swipe-amount-y) - 100%));
+    opacity: 0;
+  }
+}
+@keyframes bz-toast-swipe-down {
+  from {
+    transform: var(--y) translateY(var(--swipe-amount-y));
+    opacity: 1;
+  }
+  to {
+    transform: var(--y) translateY(calc(var(--swipe-amount-y) + 100%));
+    opacity: 0;
+  }
+}
+
+/* Mobile: full-width stacks pinned to the screen edges. */
+@media (max-width: 600px) {
+  [data-bz-toaster] {
+    right: var(--bz-toast-mobile-offset);
+    left: var(--bz-toast-mobile-offset);
+    width: auto;
+  }
+  [data-bz-toaster][data-x-position="center"] {
+    transform: none;
+  }
+  [data-bz-toast] {
+    width: 100%;
+  }
+}
+
+/* Loading spinner - a 12-bar loader, painted in the toast's current colour. The inner element
+   is offset to the box centre (top/left 50%) so the bars rotate around the middle, not the corner. */
+.bz-toast-spinner {
+  position: relative;
+  display: inline-block;
+  height: 16px;
+  width: 16px;
+}
+.bz-toast-spinner-spin {
+  display: block; /* a bare <span> is inline and would ignore width/height, collapsing the bars to 0 */
+  position: relative;
+  top: 50%;
+  left: 50%;
+  height: 16px;
+  width: 16px;
+}
+.bz-toast-spinner-bar {
+  position: absolute;
+  top: -3.9%;
+  left: -10%;
+  width: 24%;
+  height: 8%;
+  border-radius: 6px;
+  background: currentColor;
+  animation: bz-toast-spin 1.2s linear infinite;
+}
+.bz-toast-spinner-bar:nth-child(1) { animation-delay: -1.2s; transform: rotate(0.0001deg) translate(146%); }
+.bz-toast-spinner-bar:nth-child(2) { animation-delay: -1.1s; transform: rotate(30deg) translate(146%); }
+.bz-toast-spinner-bar:nth-child(3) { animation-delay: -1s; transform: rotate(60deg) translate(146%); }
+.bz-toast-spinner-bar:nth-child(4) { animation-delay: -0.9s; transform: rotate(90deg) translate(146%); }
+.bz-toast-spinner-bar:nth-child(5) { animation-delay: -0.8s; transform: rotate(120deg) translate(146%); }
+.bz-toast-spinner-bar:nth-child(6) { animation-delay: -0.7s; transform: rotate(150deg) translate(146%); }
+.bz-toast-spinner-bar:nth-child(7) { animation-delay: -0.6s; transform: rotate(180deg) translate(146%); }
+.bz-toast-spinner-bar:nth-child(8) { animation-delay: -0.5s; transform: rotate(210deg) translate(146%); }
+.bz-toast-spinner-bar:nth-child(9) { animation-delay: -0.4s; transform: rotate(240deg) translate(146%); }
+.bz-toast-spinner-bar:nth-child(10) { animation-delay: -0.3s; transform: rotate(270deg) translate(146%); }
+.bz-toast-spinner-bar:nth-child(11) { animation-delay: -0.2s; transform: rotate(300deg) translate(146%); }
+.bz-toast-spinner-bar:nth-child(12) { animation-delay: -0.1s; transform: rotate(330deg) translate(146%); }
+
+@keyframes bz-toast-spin {
+  0% { opacity: 1; }
+  100% { opacity: 0.15; }
+}

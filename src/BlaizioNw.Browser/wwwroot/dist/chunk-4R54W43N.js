@@ -1,0 +1,1 @@
+var e="blaizio-theme";function n(t){try{return localStorage.getItem(t)}catch{return null}}function r(){let t=n(e);return t==="light"||t==="dark"?t:"system"}function o(){return document.documentElement.classList.contains("dark")?"dark":"light"}function i(){return[r(),o()]}export{e as a,n as b,r as c,o as d,i as e};

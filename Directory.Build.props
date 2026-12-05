@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <Authors>blaizio-netwasm contributors</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <!-- One version for every package, as upstream Blaizio does. -->
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+</Project>

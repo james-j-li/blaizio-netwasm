@@ -1,0 +1,893 @@
+/*
+  Blaizio style "ash" - only where this style differs from shared.css (the utilities every style
+  agrees on live there and must be imported first). Scoped under .style-ash so these rules win
+  over the shared defaults. Sections are appended as new components land. Requires the data-*
+  custom variants and theme tokens from the consuming app's Tailwind input (see Blaizio.Docs
+  Styles/app.css).
+*/
+.style-ash {
+  /* Chart theme vars on the root token - the contract's svg rules read them
+     (they inherit); in v3 they inline onto the chart root with the rest. */
+  .bz-chart {
+    @apply [--bz-chart-bar-radius:0] [--bz-chart-grid-dash:none];
+  }
+
+  /* MARK: Accordion */
+  .bz-accordion-trigger {
+    @apply focus-visible:ring-ring/30 focus-visible:border-ring rounded-none gap-6 py-4 text-sm font-semibold
+      focus-visible:ring-2 **:data-[slot=accordion-trigger-icon]:size-3.5;
+  }
+
+  .bz-accordion-content {
+    @apply text-sm;
+  }
+
+  .bz-accordion-content-inner {
+    @apply pb-4;
+  }
+
+  /* MARK: Alert */
+  .bz-alert {
+    @apply gap-1 bg-background px-4 py-3 text-sm has-[>svg]:gap-x-2.5 *:[svg]:translate-y-0.5
+      *:[svg:not([class*='size-'])]:size-4 relative after:-inset-y-px after:-start-px after:w-0.5 after:absolute
+      has-data-[slot=alert-action]:relative;
+  }
+
+  .bz-alert-variant-default {
+    @apply after:bg-foreground bg-card;
+  }
+
+  .bz-alert-variant-accent {
+    @apply after:bg-accent-foreground bg-accent;
+  }
+
+  .bz-alert-variant-destructive {
+    @apply after:bg-destructive bg-card;
+  }
+
+  .bz-alert-variant-success {
+    @apply after:bg-success bg-card;
+  }
+
+  .bz-alert-variant-warning {
+    @apply after:bg-warning bg-card;
+  }
+
+  .bz-alert-variant-info {
+    @apply after:bg-info bg-card;
+  }
+
+  .bz-alert-title {
+    @apply font-semibold text-sm;
+  }
+
+  .bz-alert-description {
+    @apply text-sm [&>p:not(:last-child)]:mb-4;
+  }
+
+  .bz-alert-action {
+    @apply top-2.5 end-3;
+  }
+
+  /* MARK: Alert Dialog */
+  .bz-alert-dialog-overlay {
+    @apply bg-black/20 supports-backdrop-filter:backdrop-blur-sm;
+  }
+
+  .bz-alert-dialog-content {
+    @apply ring-foreground/10 gap-6 rounded-none p-6 shadow-md data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-md
+      data-[size=default]:max-w-xs;
+  }
+
+  .bz-alert-dialog-header {
+    @apply gap-2 has-data-[slot=alert-dialog-media]:gap-x-6;
+  }
+
+  .bz-alert-dialog-media {
+    @apply size-16 rounded-none *:[svg:not([class*='size-'])]:size-8;
+  }
+
+  .bz-alert-dialog-title {
+    @apply text-lg font-semibold uppercase tracking-wider;
+  }
+
+  .bz-alert-dialog-description {
+    @apply text-sm leading-relaxed mt-0.5;
+  }
+
+  /* MARK: Avatar */
+  .bz-avatar-group-count {
+    @apply text-sm;
+  }
+
+  /* MARK: Badge */
+  .bz-badge {
+    @apply gap-1.5 rounded-none border-0 bg-transparent px-0 py-0 text-[0.625rem] font-semibold uppercase tracking-widest transition-colors has-data-[icon=inline-end]:pe-0 has-data-[icon=inline-start]:ps-0 [&>svg]:size-3!;
+  }
+
+  .bz-badge-variant-default {
+    @apply text-foreground [a]:hover:text-foreground/70;
+  }
+
+  .bz-badge-variant-secondary {
+    @apply text-muted-foreground [a]:hover:text-foreground;
+  }
+
+  /* Fades less than its neighbours: at /70 a light theme's accent text lands 3.65:1. */
+  .bz-badge-variant-accent {
+    @apply text-accent-foreground [a]:hover:text-accent-foreground/85;
+  }
+
+  .bz-badge-variant-outline {
+    @apply [a]:hover:text-foreground/70 text-foreground;
+  }
+
+  /* Status labels start close to AA, so a link hover moves them away from the surface instead of fading. */
+  .bz-badge-variant-destructive {
+    @apply text-[color:color-mix(in_oklab,var(--destructive),black_20%)] dark:text-destructive
+      [a]:hover:text-[color:color-mix(in_oklab,var(--destructive),black_40%)]
+      dark:[a]:hover:text-[oklch(from_var(--destructive)_calc(l+0.1)_c_h)];
+  }
+
+  .bz-badge-variant-success {
+    @apply text-[color:color-mix(in_oklab,var(--success),black_20%)] dark:text-success
+      [a]:hover:text-[color:color-mix(in_oklab,var(--success),black_40%)]
+      dark:[a]:hover:text-[oklch(from_var(--success)_calc(l+0.1)_c_h)];
+  }
+
+  .bz-badge-variant-warning {
+    @apply text-[color:color-mix(in_oklab,var(--warning),black_20%)] dark:text-warning
+      [a]:hover:text-[color:color-mix(in_oklab,var(--warning),black_40%)]
+      dark:[a]:hover:text-[oklch(from_var(--warning)_calc(l+0.1)_c_h)];
+  }
+
+  .bz-badge-variant-info {
+    @apply text-[color:color-mix(in_oklab,var(--info),black_20%)] dark:text-info
+      [a]:hover:text-[color:color-mix(in_oklab,var(--info),black_40%)]
+      dark:[a]:hover:text-[oklch(from_var(--info)_calc(l+0.1)_c_h)];
+  }
+
+  .bz-badge-variant-ghost {
+    @apply text-muted-foreground hover:text-foreground;
+  }
+
+  .bz-badge-variant-link {
+    @apply text-foreground;
+  }
+
+  /* MARK: Breadcrumb */
+  /* Minimal + typographic: tiny uppercase, wide tracking, no chrome. */
+  .bz-breadcrumb-list {
+    @apply gap-2.5 text-[0.6875rem] font-medium uppercase tracking-widest;
+  }
+
+  .bz-breadcrumb-item {
+    @apply gap-2.5;
+  }
+
+  .bz-breadcrumb-link {
+    @apply hover:text-foreground focus-visible:text-foreground focus-visible:underline
+      focus-visible:underline-offset-4;
+  }
+
+  .bz-breadcrumb-page {
+    @apply font-semibold;
+  }
+
+  /* Slash - a thin typographic divider. */
+  .bz-breadcrumb-separator {
+    @apply text-muted-foreground/40 [&>svg]:size-3;
+  }
+
+  .bz-breadcrumb-separator:empty::after {
+    content: "/";
+  }
+
+  .bz-breadcrumb-ellipsis {
+    @apply text-muted-foreground hover:text-foreground size-6 transition-colors [&>svg]:size-3.5;
+  }
+
+  /* MARK: Calendar */
+  .bz-calendar {
+    @apply [--cell-size:2rem] [--cell-radius:var(--radius-sm)];
+  }
+
+  /* MARK: Bubble */
+  .bz-bubble-content {
+    @apply rounded-none;
+  }
+
+  .bz-bubble-reactions {
+    @apply rounded-none;
+  }
+
+  /* MARK: Button */
+  .bz-button {
+    @apply focus-visible:ring-ring/30 rounded-none text-xs font-semibold uppercase tracking-widest
+      focus-visible:ring-2 aria-invalid:ring-2 [&_svg:not([class*='size-'])]:size-3.5 aria-invalid:ring-destructive/20
+      dark:aria-invalid:ring-destructive/40;
+  }
+
+  .bz-button-variant-outline {
+    @apply bg-transparent hover:bg-muted dark:hover:bg-input/30 aria-expanded:bg-muted;
+  }
+
+  .bz-button-variant-link {
+    @apply underline hover:underline;
+  }
+
+  .bz-button-size-xs {
+    @apply h-7 px-3 has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2
+      [&_svg:not([class*='size-'])]:size-3;
+  }
+
+  .bz-button-size-sm {
+    @apply h-9 px-4 has-data-[icon=inline-end]:pe-3 has-data-[icon=inline-start]:ps-3;
+  }
+
+  .bz-button-size-default {
+    @apply h-10 gap-1.5 px-6 has-data-[icon=inline-end]:pe-4 has-data-[icon=inline-start]:ps-4;
+  }
+
+  .bz-button-size-lg {
+    @apply h-11 gap-1.5 px-8 has-data-[icon=inline-end]:pe-5 has-data-[icon=inline-start]:ps-5;
+  }
+
+  .bz-button-size-icon-xs {
+    @apply size-7 [&_svg:not([class*='size-'])]:size-3;
+  }
+
+  .bz-button-size-icon-sm {
+    @apply size-9;
+  }
+
+  .bz-button-size-icon {
+    @apply size-10;
+  }
+
+  .bz-button-size-icon-lg {
+    @apply size-11;
+  }
+
+  /* MARK: Button Group */
+  .bz-button-group-text {
+    @apply rounded-none;
+  }
+
+  /* MARK: Card */
+  .bz-card {
+    @apply ring-foreground/5 text-sm shadow-sm [--card-spacing:--spacing(8)]
+      data-[size=sm]:[--card-spacing:--spacing(5)] *:[img:first-child]:rounded-none *:[img:last-child]:rounded-none;
+  }
+
+  .bz-card-header {
+    @apply gap-1.5 rounded-none;
+  }
+
+  .bz-card-title {
+    @apply text-lg font-semibold tracking-wider uppercase;
+  }
+
+  .bz-card-description {
+    @apply text-sm leading-relaxed;
+  }
+
+  .bz-card-footer {
+    @apply px-(--card-spacing) [.border-t]:pt-(--card-spacing);
+  }
+
+  .bz-chart-swatch {
+    @apply rounded-none;
+  }
+
+  .bz-chart-tooltip {
+    @apply rounded-none shadow-md;
+  }
+
+  /* MARK: Checkbox */
+  .bz-checkbox {
+    @apply border-input bg-transparent focus-visible:ring-ring/30 size-4.5 rounded-none transition-shadow
+      focus-visible:ring-2 aria-invalid:ring-2 data-checked:bg-primary dark:data-checked:bg-primary
+      data-checked:border-primary aria-invalid:aria-checked:border-primary aria-invalid:border-destructive
+      dark:aria-invalid:border-destructive/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40;
+  }
+
+  /* MARK: Dialog */
+  .bz-dialog-overlay {
+    @apply bg-black/20 supports-backdrop-filter:backdrop-blur-sm;
+  }
+
+  /* MARK: Input Group */
+  .bz-input-group {
+    @apply border-transparent border-b-input bg-transparent
+      has-[[data-slot=input-group-control]:focus-visible]:border-b-ring
+      has-[[data-slot][aria-invalid=true]]:border-b-destructive
+      dark:has-[[data-slot][aria-invalid=true]]:border-b-destructive/50 h-10 rounded-none
+      transition-[color,border-color] has-data-[align=block-end]:rounded-none
+      has-data-[align=block-start]:rounded-none has-[textarea]:rounded-none
+      in-data-[slot=combobox-content]:focus-within:border-inherit in-data-[slot=combobox-content]:focus-within:ring-0
+      has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-start]]:h-auto;
+  }
+
+  .bz-input-group-addon {
+    @apply **:data-[slot=kbd]:bg-muted-foreground/10 gap-2 py-2 text-sm **:data-[slot=kbd]:rounded-none
+      **:data-[slot=kbd]:px-1.5 [&>svg:not([class*='size-'])]:size-3.5;
+  }
+
+  /* .bz-input-group-addon-align-inline-start {
+    @apply has-[>button]:-ms-1 has-[>kbd]:-ms-1;
+  }
+
+  .bz-input-group-addon-align-inline-end {
+    @apply has-[>button]:-me-1 has-[>kbd]:-me-1;
+  } */
+  .bz-input-group-addon-align-block-start {
+    @apply pt-3 group-has-[>input]/input-group:pt-3.5 [.border-b]:pb-3.5;
+  }
+
+  .bz-input-group-addon-align-block-end {
+    @apply pb-3 group-has-[>input]/input-group:pb-3.5 [.border-t]:pt-3.5;
+  }
+
+  .bz-input-group-button {
+    @apply rounded-none text-sm;
+  }
+
+  .bz-input-group-button-size-xs {
+    @apply h-6 rounded-none px-1.5 [&>svg:not([class*='size-'])]:size-3.5 text-xs;
+  }
+
+  .bz-input-group-button-size-icon-xs {
+    @apply text-xs;
+  }
+
+  .bz-input-group-button-size-icon-sm {
+    @apply size-8;
+  }
+
+  .bz-input-group-text {
+    @apply text-sm [&_svg:not([class*='size-'])]:size-3.5;
+  }
+
+  .bz-input-group-input.bz-input-group-input {
+    @apply group-has-[>[data-align=inline-start]]/input-group:ps-2
+      group-has-[>[data-align=inline-end]]/input-group:pe-2 bg-transparent dark:bg-transparent;
+  }
+
+  .bz-input-group-textarea.bz-input-group-textarea {
+    @apply py-2.5 bg-transparent dark:bg-transparent;
+  }
+
+  /* MARK: Combobox */
+  .bz-combobox-content {
+    @apply rounded-none min-w-36 data-[chips=true]:min-w-[var(--bz-anchor-width)];
+  }
+
+  .bz-combobox-list {
+    @apply scroll-py-1.5 p-1.5;
+  }
+
+  .bz-combobox-item {
+    @apply gap-2.5 rounded-none py-2 pe-8 ps-3 text-sm [&_svg:not([class*='size-'])]:size-3.5;
+  }
+
+  .bz-combobox-label {
+    @apply px-3 py-2 uppercase tracking-wider font-semibold;
+  }
+
+  .bz-combobox-separator {
+    @apply bg-border/50 -mx-1.5 my-1.5;
+  }
+
+  .bz-combobox-trigger-icon {
+    @apply size-3.5;
+  }
+
+  .bz-combobox-chips {
+    @apply border-transparent border-b-input bg-transparent focus-within:border-b-ring
+      has-aria-invalid:border-b-destructive dark:has-aria-invalid:border-b-destructive/50 min-h-10 gap-1.5
+      rounded-none px-0 py-1.5 text-sm transition-[color,border-color] has-data-[slot=combobox-chip]:px-0;
+  }
+
+  .bz-combobox-chip {
+    @apply bg-muted h-[calc(--spacing(5.5))] rounded-none px-2 text-xs has-data-[slot=combobox-chip-remove]:pe-0;
+  }
+
+  .bz-combobox-chip-remove {
+    @apply -ms-1;
+  }
+
+  /* MARK: Input Tags */
+  .bz-input-tags {
+    @apply border-transparent border-b-input bg-transparent focus-within:border-b-ring
+      has-aria-invalid:border-b-destructive dark:has-aria-invalid:border-b-destructive/50 min-h-10 gap-1.5
+      rounded-none px-0 py-1.5 text-sm transition-[color,border-color] has-data-[slot=input-tags-chip]:px-0;
+  }
+
+
+  /* MARK: Command */
+  .bz-command {
+    @apply rounded-none;
+  }
+
+  .bz-command-item {
+    @apply rounded-none px-2 py-1;
+  }
+
+  /* Shared by PopoverContent + HoverCardContent (same floating card look). */
+  .bz-popover-content,
+  .bz-hover-card-content {
+    @apply rounded-none p-4 text-sm shadow-md ring-foreground/10;
+  }
+
+  /* Shared by DropdownMenuContent + DropdownMenuSubContent. */
+  .bz-dropdown-menu-content,
+  .bz-context-menu-content,
+  .bz-menubar-content {
+    @apply min-w-48 rounded-none p-1.5 shadow-md ring-foreground/10;
+  }
+
+  .bz-dialog-content {
+    @apply ring-foreground/10 gap-6 rounded-none p-6 text-sm shadow-md sm:max-w-md max-w-[calc(100%-2rem)];
+  }
+
+  .bz-dialog-close {
+    @apply top-5 end-5 bg-secondary;
+  }
+
+  .bz-dialog-header {
+    @apply gap-2;
+  }
+
+  .bz-dialog-footer {
+    @apply gap-2;
+  }
+
+  .bz-dialog-title {
+    @apply text-lg font-semibold leading-none uppercase tracking-wider;
+  }
+
+  .bz-dialog-description {
+    @apply text-sm leading-relaxed mt-0.5;
+  }
+
+  /* MARK: Empty */
+  .bz-empty {
+    @apply rounded-none;
+  }
+
+  .bz-empty-media-variant-icon {
+    @apply size-12 rounded-none;
+  }
+
+  .bz-empty-title {
+    @apply text-base font-semibold uppercase tracking-wider;
+  }
+
+  /* MARK: Field */
+  .bz-field-set {
+    @apply gap-6;
+  }
+
+  .bz-field-legend {
+    @apply mb-3 font-semibold uppercase data-[variant=label]:text-xs data-[variant=legend]:text-xs;
+  }
+
+  .bz-field-group {
+    @apply gap-10 *:data-[slot=field-group]:gap-4;
+  }
+
+  .bz-field {
+    @apply gap-3;
+  }
+
+  .bz-field-content {
+    @apply gap-1;
+  }
+
+  .bz-field-label {
+    @apply has-data-checked:bg-primary/5 has-data-checked:border-primary/30 dark:has-data-checked:border-primary/20
+      dark:has-data-checked:bg-primary/10 has-[>[data-slot=field]]:rounded-none *:data-[slot=field]:p-4
+      leading-relaxed;
+  }
+
+  .bz-field-title {
+    @apply leading-normal font-semibold uppercase in-data-[slot=field-label]:font-semibold text-xs;
+  }
+
+  .bz-field-description {
+    @apply text-sm normal-case tracking-normal;
+  }
+
+  .bz-field-separator {
+    @apply text-sm;
+  }
+
+  .bz-field-error {
+    @apply text-sm;
+  }
+
+  /* MARK: Input */
+  .bz-input {
+    @apply border-transparent border-b-input bg-transparent focus-visible:border-b-ring
+      aria-invalid:border-b-destructive dark:aria-invalid:border-b-destructive/50 h-10 px-0 py-1 text-base
+      transition-[color,border-color] file:h-7 file:text-sm md:text-sm;
+  }
+
+  /* MARK: Item */
+  .bz-item {
+    @apply rounded-none;
+  }
+
+  .bz-item-media-variant-icon {
+    @apply size-8 rounded-none;
+  }
+
+  .bz-item-media-variant-image {
+    @apply size-10 rounded-none;
+  }
+
+  /* MARK: Kbd */
+  .bz-kbd {
+    @apply h-6.5 min-w-6.5 rounded-none px-1.5 in-data-[slot=input-group]:bg-input bg-muted
+      in-data-[slot=tooltip-content]:bg-current/20 in-data-[slot=tooltip-content]:border in-data-[slot=tooltip-content]:border-current/25;
+  }
+
+  /* MARK: Label */
+  .bz-label {
+    @apply font-semibold peer-data-[slot=checkbox]:text-sm peer-data-[slot=radio-group-item]:text-sm
+      peer-data-[slot=switch]:text-sm leading-relaxed peer-data-[slot=checkbox]:font-normal
+      peer-data-[slot=radio-group-item]:font-normal peer-data-[slot=switch]:font-normal uppercase text-xs
+      tracking-wide peer-data-[slot=checkbox]:normal-case peer-data-[slot=checkbox]:tracking-normal
+      peer-data-[slot=radio-group-item]:normal-case peer-data-[slot=radio-group-item]:tracking-normal
+      peer-data-[slot=switch]:normal-case peer-data-[slot=switch]:tracking-normal;
+  }
+
+  /* MARK: Pagination */
+  .bz-pagination-content {
+    @apply gap-1;
+  }
+
+  .bz-pagination-link {
+    @apply focus-visible:ring-ring/30 focus-visible:border-ring dark:focus-visible:border-ring h-9 min-w-9
+      rounded-none border border-transparent text-xs font-semibold tracking-wide uppercase
+      focus-visible:ring-2 [&_svg:not([class*='size-'])]:size-3.5;
+  }
+
+  .bz-pagination-link[data-active="true"] {
+    @apply border-input bg-transparent;
+  }
+
+  .bz-pagination-prev,
+  .bz-pagination-next,
+  .bz-pagination-first,
+  .bz-pagination-last {
+    @apply px-3;
+  }
+
+  .bz-pagination-ellipsis {
+    @apply size-9 [&>svg]:size-3.5;
+  }
+
+  /* MARK: Progress */
+  .bz-progress {
+    @apply h-0.5 rounded-none;
+  }
+
+  .bz-progress[data-orientation='vertical'] {
+    @apply h-full w-0.5;
+  }
+
+  .bz-progress-track {
+    @apply h-0.5 rounded-none;
+  }
+
+  .bz-progress-label {
+    @apply text-xs font-semibold tracking-wide uppercase;
+  }
+
+  .bz-progress-value {
+    @apply text-sm;
+  }
+
+  /* MARK: Radio */
+  .bz-radio-group {
+    @apply gap-3;
+  }
+
+  .bz-radio-group-item {
+    @apply border-input bg-transparent data-checked:border-foreground aria-invalid:aria-checked:border-foreground
+      focus-visible:ring-ring/30 size-4.5 rounded-full border focus-visible:ring-2 aria-invalid:ring-2
+      aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40
+      dark:aria-invalid:border-destructive/50;
+  }
+
+  .bz-radio-group-indicator {
+    @apply size-4.5;
+  }
+
+  .bz-radio-group-indicator-icon {
+    @apply bg-foreground size-2;
+  }
+
+  /* MARK: Select */
+  .bz-select-trigger {
+    @apply border-transparent border-b-input bg-transparent focus-visible:border-b-ring
+      aria-invalid:border-b-destructive dark:aria-invalid:border-b-destructive/50 data-[size=default]:h-10
+      data-[size=sm]:h-9 px-0 py-2 transition-[color,border-color] hover:border-b-foreground/50;
+  }
+
+  .bz-select-content {
+    @apply rounded-none p-1 shadow-md ring-foreground/10;
+  }
+
+  /* MARK: Sheet */
+  .bz-sheet-content {
+    @apply shadow-md;
+  }
+
+  .bz-sheet-header {
+    @apply gap-1.5 p-8;
+  }
+
+  .bz-sheet-footer {
+    @apply p-8;
+  }
+
+  .bz-sheet-title {
+    @apply text-foreground text-lg font-semibold uppercase tracking-wider;
+  }
+
+  .bz-sheet-description {
+    @apply text-sm;
+  }
+
+  .bz-sheet-close {
+    @apply top-4 end-4;
+  }
+
+  /* MARK: Drawer */
+  .bz-drawer-content {
+    @apply shadow-md;
+  }
+
+  .bz-drawer-header {
+    @apply gap-1.5 p-8;
+  }
+
+  .bz-drawer-footer {
+    @apply p-8;
+  }
+
+  .bz-drawer-title {
+    @apply text-foreground text-lg font-semibold uppercase tracking-wider;
+  }
+
+  .bz-drawer-description {
+    @apply text-sm;
+  }
+
+  .bz-drawer-close {
+    @apply top-4 end-4;
+  }
+
+  /* MARK: Slider */
+  .bz-slider {
+    @apply [--bz-slider-thumb-size:0.75rem];
+  }
+
+  .bz-slider-track {
+    @apply bg-input/50 data-horizontal:h-0.5 data-vertical:w-0.5;
+  }
+
+  .bz-slider-thumb {
+    @apply size-3 border-none bg-primary transition-colors hover:ring-2 hover:ring-ring/30 focus-visible:ring-2 focus-visible:ring-ring/30;
+  }
+
+  /* MARK: Switch */
+  .bz-switch {
+    @apply data-unchecked:bg-input data-checked:border-primary border data-unchecked:border-input/50
+      focus-visible:ring-ring/30 rounded-none focus-visible:ring-2 aria-invalid:ring-2 data-[size=default]:h-4.5
+      data-[size=default]:w-8.25 data-[size=sm]:h-3.5 data-[size=sm]:w-6.25 data-[size=lg]:h-5.5 data-[size=lg]:w-10.25 aria-invalid:ring-destructive/20
+      dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50;
+  }
+
+  .bz-switch-thumb {
+    @apply group-data-[size=default]/switch:size-3.5 group-data-[size=sm]/switch:size-2.5 group-data-[size=lg]/switch:size-4.5
+      data-checked:translate-x-[calc(100%+2px)] rtl:data-checked:-translate-x-[calc(100%+2px)]
+      data-unchecked:translate-x-0.25 rtl:data-unchecked:-translate-x-0.25;
+  }
+
+  /* MARK: Tabs */
+  .bz-tabs-list {
+    @apply p-1 group-data-horizontal/tabs:h-10;
+  }
+
+  .bz-tabs-trigger {
+    @apply gap-2 border-transparent px-4 py-1.5 text-xs font-semibold group-data-vertical/tabs:px-4
+      group-data-vertical/tabs:py-2 [&_svg:not([class*='size-'])]:size-3.5 has-data-[icon=inline-end]:pe-2.5
+      has-data-[icon=inline-start]:ps-2.5 uppercase tracking-wider;
+  }
+
+  .bz-tabs-content {
+    @apply text-sm;
+  }
+
+  /* MARK: Textarea */
+  .bz-textarea {
+    @apply border-transparent border-b-input bg-transparent focus-visible:border-b-ring
+      aria-invalid:border-b-destructive dark:aria-invalid:border-b-destructive/50 resize-none rounded-none px-0 py-3
+      text-base transition-[color,border-color] md:text-sm;
+  }
+
+  /* MARK: Toggle */
+  .bz-toggle {
+    @apply focus-visible:ring-ring/30 gap-1.5 rounded-none text-xs font-semibold uppercase tracking-widest
+      transition-colors [&_svg:not([class*='size-'])]:size-3.5 aria-pressed:bg-accent aria-pressed:text-accent-foreground aria-invalid:ring-destructive/20
+      dark:aria-invalid:ring-destructive/40;
+  }
+
+  .bz-toggle-size-default {
+    @apply h-10 min-w-10 px-6 has-data-[icon=inline-end]:pe-4 has-data-[icon=inline-start]:ps-4;
+  }
+
+  .bz-toggle-size-sm {
+    @apply h-9 min-w-9 px-4 has-data-[icon=inline-end]:pe-3 has-data-[icon=inline-start]:ps-3;
+  }
+
+  .bz-toggle-size-lg {
+    @apply h-11 min-w-11 px-8 has-data-[icon=inline-end]:pe-5 has-data-[icon=inline-start]:ps-5;
+  }
+
+  /* MARK: Toggle Group */
+  .bz-toggle-group {
+    @apply data-[spacing=0]:data-[variant=outline]:rounded-none;
+  }
+
+  .bz-toggle-group-item {
+    @apply data-[state=on]:bg-accent data-[state=on]:text-accent-foreground group-data-[spacing=0]/toggle-group:px-6
+      group-data-[spacing=0]/toggle-group:shadow-none
+      group-data-horizontal/toggle-group:data-[spacing=0]:first:rounded-none
+      group-data-vertical/toggle-group:data-[spacing=0]:first:rounded-none
+      group-data-horizontal/toggle-group:data-[spacing=0]:last:rounded-none
+      group-data-vertical/toggle-group:data-[spacing=0]:last:rounded-none
+      group-data-[spacing=0]/toggle-group:has-data-[icon=inline-end]:pe-4
+      group-data-[spacing=0]/toggle-group:has-data-[icon=inline-start]:ps-4
+      group-data-[spacing=0]/toggle-group:rounded-none;
+  }
+
+  /* MARK: Tooltip */
+  .bz-tooltip-content {
+    @apply rounded-none;
+  }
+
+  /* MARK: Table - minimal: tiny uppercase headers, hairline rows, no chrome */
+  .bz-table {
+    @apply text-[0.8125rem];
+  }
+
+  .bz-table-caption {
+    @apply mt-4 text-xs;
+  }
+
+  .bz-table-header {
+    @apply border-border [&_tr]:border-b;
+  }
+
+  .bz-table-body {
+    @apply [&_tr:last-child]:border-0;
+  }
+
+  .bz-table-footer {
+    @apply border-t text-xs font-medium uppercase tracking-wide;
+  }
+
+  .bz-table-row {
+    @apply border-border/60 hover:bg-muted/40 data-[state=selected]:bg-muted border-b data-editing:bg-primary/5;
+  }
+
+  /* An editable table in Cell mode (on its body): the cell under the pointer takes the row hover
+     tint as well, unless it is editing or holds a refused value. A spanning cell (empty state,
+     virtual spacer) never does. */
+  .bz-table-body-hover {
+    @apply *:*:not-[[colspan]]:not-data-editing:not-data-invalid:hover:bg-muted/40;
+  }
+
+  /* The edit drawer's field list, padded like the sheet's header. */
+  .bz-data-table-edit-drawer-body {
+    @apply px-8;
+  }
+
+  .bz-table-head {
+    @apply text-muted-foreground h-9 px-2 text-[0.6875rem] font-medium tracking-widest uppercase;
+  }
+
+  .bz-table-cell {
+    @apply px-2 py-2.5;
+  }
+
+  .bz-table-sticky th {
+    @apply bg-background;
+  }
+
+  .bz-table-sort-button {
+    @apply hover:text-foreground focus-visible:text-foreground h-7 text-start text-[0.6875rem] font-medium
+      tracking-widest uppercase underline-offset-4 hover:underline focus-visible:underline;
+  }
+
+  .bz-table-sort-icon {
+    @apply size-3 opacity-50;
+  }
+
+  .bz-table-empty {
+    @apply h-24 text-xs uppercase tracking-wide;
+  }
+
+  .bz-data-table {
+    @apply space-y-3;
+  }
+
+  .bz-data-table-status {
+    @apply text-xs uppercase tracking-wide;
+  }
+
+  /* MARK: Toast */
+  .bz-toast {
+    @apply ring-foreground/10 rounded-none shadow-md;
+  }
+
+  .bz-toast-action {
+    @apply rounded-none;
+  }
+
+  .bz-toast-cancel {
+    @apply rounded-none;
+  }
+
+  .bz-toast-close {
+    @apply rounded-none;
+  }
+
+  /* MARK: Sidebar */
+  .bz-sidebar-menu-button,
+  .bz-sidebar-menu-sub-button,
+  .bz-sidebar-menu-action,
+  .bz-sidebar-menu-badge,
+  .bz-sidebar-menu-skeleton,
+  .bz-sidebar-group-action,
+  .bz-sidebar-group-label {
+    @apply rounded-none;
+  }
+
+  /* MARK: Input OTP */
+  .bz-input-otp-slot:first-child {
+    @apply rounded-s-none;
+  }
+
+  .bz-input-otp-slot:last-child {
+    @apply rounded-e-none;
+  }
+
+  /* MARK: Carousel */
+  .bz-carousel-dot {
+    @apply rounded-none;
+  }
+
+  /* MARK: Code Block */
+  .bz-code-block {
+    @apply rounded-none has-[>[data-slot=code-block-content]:focus-visible]:ring-ring/30;
+  }
+
+  /* MARK: Trace */
+  .bz-trace {
+    @apply gap-3 *:has-[>[data-slot=trace-line]]:rounded-none *:has-[>[data-slot=trace-line]]:focus-visible:ring-ring/30;
+  }
+
+  .bz-trace-collapsible-trigger {
+    @apply rounded-none focus-visible:ring-ring/30;
+  }
+
+  .bz-trace-collapsible-content-inner {
+    @apply mt-3;
+  }
+}
