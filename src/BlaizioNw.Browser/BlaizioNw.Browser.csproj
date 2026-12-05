@@ -20,6 +20,7 @@
   <ItemGroup>
     <!-- The bridge is bundled into the app's module; the behaviour modules are served and imported on first use. -->
     <NwUiAsset Include="bridge.mjs" Module="blaizio.bridge" />
+    <NwUiAsset Include="eyeDropper.mjs" Module="blaizio.eyedropper" />
     <NwUiAsset Include="wwwroot/dist/*.js" Exclude="wwwroot/dist/boot.js" />
     <None Remove="lib/**" />
     <Compile Remove="lib/**" />
