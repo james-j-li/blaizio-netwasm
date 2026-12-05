@@ -86,6 +86,34 @@ public class ThemeSwitcherTests
         }
     }
 
+    [Fact]
+    public void The_menu_marks_the_preference_and_a_choice_sets_it_and_closes_the_menu()
+    {
+        var open = new NetWasm.UI.Reactive.Signal<bool>(true);
+        var (r, scripts) = Render(() => new BzDropdownMenu
+        {
+            Open = open,
+            ChildContent = new Slot(() => new Content[]
+            {
+                new BzDropdownMenuTrigger { ChildContent = new Slot(() => "Account") },
+                new BzDropdownMenuContent { ChildContent = new Slot(() => new BzThemeMenu { ShowSystem = false }.Render()) },
+            }),
+        }.Render());
+        using (r)
+        {
+            Assert.Equal(2, r.FindAll("[role=menuitemradio]").Count);
+            Assert.All(r.FindAll("[role=menuitemradio]"), i => Assert.Equal("false", i.GetAttribute("aria-checked")));
+
+            scripts.Find("theme.watchTheme").Callback("OnThemeChangedAsync", """["light","light"]""");
+            var light = r.FindAll("[role=menuitemradio]").Single(i => i.Text == "Light");
+            Assert.Equal("true", light.GetAttribute("aria-checked"));
+
+            r.Click(r.FindAll("[role=menuitemradio]").Single(i => i.Text == "Dark"));
+            Assert.Contains("theme.setTheme", scripts.Calls);
+            Assert.False(open.Value);
+        }
+    }
+
     private sealed class Host(Func<Node> build) : Component
     {
         protected override Node Build() => build();

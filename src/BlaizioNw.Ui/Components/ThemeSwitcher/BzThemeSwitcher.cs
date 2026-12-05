@@ -1,7 +1,8 @@
-// Port of Blaizio.Ui's BzThemeSwitcher and BzThemeToggle over ThemeService. Left out: BzThemeMenu
-// (a DropdownMenu, owned by another porting group), ThemeSwitcherBase's per-component JS watch
-// (ThemeService watches once for the page) and Blazor's prerender handling.
+// Port of Blaizio.Ui's BzThemeSwitcher, BzThemeToggle and BzThemeMenu over ThemeService. Left out:
+// ThemeSwitcherBase's per-component JS watch (ThemeService watches once for the page) and Blazor's
+// prerender handling.
 using NetWasm.UI;
+using NetWasm.UI.Reactive;
 using static NetWasm.UI.Html;
 
 namespace BlaizioNw.Ui;
@@ -113,6 +114,60 @@ public sealed class BzThemeToggle : Component
                 Glyph("dark", BzGlyphs.Moon, "hidden dark:block"),
                 showSystem ? Glyph("system", BzGlyphs.DeviceDesktop, null) : Spread(),
                 Span(Class("sr-only"), Text(Label)),
+            }),
+        }.Render();
+    }
+}
+
+/// <summary>
+/// Menu-embeddable theme picker: a <see cref="BzDropdownMenuRadioGroup"/> of light / dark / system
+/// bound to the persisted preference. Put it inside any <see cref="BzDropdownMenuContent"/> (a
+/// profile or settings menu); choosing an option applies and persists the theme and, as menus do,
+/// closes the menu. Until the preference is known no choice is marked.
+/// </summary>
+public sealed class BzThemeMenu : Component
+{
+    /// <summary>Show the follow-the-OS option. Defaults to <see langword="true"/>.</summary>
+    public bool ShowSystem { get; set; } = true;
+
+    public string LightLabel { get; set; } = "Light";
+
+    public string DarkLabel { get; set; } = "Dark";
+
+    public string SystemLabel { get; set; } = "System";
+
+    protected override Node Build()
+    {
+        var theme = ThemeService.Current;
+        theme.Follow();
+
+        // The group's value follows the preference; a choice goes to the service, and the browser's
+        // answer comes back through the same signal.
+        var value = new Signal<string?>(theme.Theme.Peek());
+        _ = new Effect(() => value.Value = theme.Theme.Value);
+
+        static Node Option(string key, Icon icon, string label) => new BzDropdownMenuRadioItem
+        {
+            Value = key,
+            ChildContent = new Slot(() => new Content[] { new BzIcon { Icon = icon }, Span(Text(label)) }),
+        }.Render();
+
+        return new BzDropdownMenuRadioGroup
+        {
+            Value = value,
+            OnValueChange = v =>
+            {
+                if (v is not null)
+                {
+                    theme.SetTheme(v);
+                }
+            },
+            Attributes = Attributes,
+            ChildContent = new Slot(() => new Content[]
+            {
+                Option("light", BzGlyphs.Sun, LightLabel),
+                Option("dark", BzGlyphs.Moon, DarkLabel),
+                ShowSystem ? Option("system", BzGlyphs.DeviceDesktop, SystemLabel) : Spread(),
             }),
         }.Render();
     }
