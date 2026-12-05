@@ -1,3 +1,4 @@
+using BlaizioNw;
 using BlaizioNw.Ui;
 using NetWasm.UI;
 using NetWasm.UI.Reactive;
@@ -5,12 +6,14 @@ using static NetWasm.UI.Html;
 
 namespace Gallery;
 
-/// <summary>Every ported component family on one page, with a light/dark switch.</summary>
+/// <summary>Every ported component family on one page, with a light/dark switch that goes
+/// through <see cref="ThemeService"/> like the ThemeSwitcher does, so both stay in step.</summary>
 public sealed class App : Component
 {
     protected override Node Build()
     {
-        var dark = new Signal<bool>(false);
+        var theme = ThemeService.Current;
+        theme.Follow();
         var sections = new List<Content>
         {
             H1(Text("BlaizioNw gallery")),
@@ -21,10 +24,9 @@ public sealed class App : Component
                     Attributes = [Id("theme")],
                     OnClick = () =>
                     {
-                        dark.Value = !dark.Value;
-                        ThemeJs.Set(dark.Value);
+                        theme.SetTheme(theme.Resolved.Value == "dark" ? "light" : "dark");
                     },
-                    ChildContent = new Slot(() => Text(() => dark.Value ? "Light" : "Dark")),
+                    ChildContent = new Slot(() => (Content)Text(() => theme.Resolved.Value == "dark" ? "Light" : "Dark")),
                 }),
         };
         foreach (var (title, build) in Sections.All.Sections)
