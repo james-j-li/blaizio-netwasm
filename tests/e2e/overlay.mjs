@@ -73,6 +73,9 @@ if (await has('Popover')) await check('popover', async () => {
   if (!(await inside('#popover-form'))) fail('Tab left the popover');
   await shot('popover');
   await page.keyboard.press('Escape');
+  // The exit animation plays on a visible surface (positioning lets go only after it).
+  await page.waitForSelector('#popover-form[data-state=closed]');
+  if (!(await visible('#popover-form'))) fail('popover hidden during its exit animation');
   await page.waitForSelector('#popover-form', { state: 'detached' });
   if ((await activeId()) !== 'open-popover') fail('focus did not return to the popover trigger');
 
@@ -108,6 +111,57 @@ if (await has('Popover')) await check('popover', async () => {
   await page.click('#close-popover-anchored');
   await page.waitForSelector('#popover-anchored', { state: 'detached' });
   if ((await page.textContent('#popover-state')) !== 'closed') fail('controlled state not written back');
+});
+
+// ---- Tooltip ----------------------------------------------------------------------------------
+if (await has('Tooltip')) await check('tooltip', async () => {
+  // Hover: opens after the delay, on the side asked for, describes its trigger, leaves on leave.
+  await page.hover('#tooltip-bottom');
+  await page.waitForSelector('[data-tip=tooltip-bottom][data-state=open][data-side=bottom]');
+  const id = await page.getAttribute('[data-tip=tooltip-bottom]', 'id');
+  if ((await page.getAttribute('#tooltip-bottom', 'aria-describedby')) !== id) fail('tooltip does not describe its trigger');
+  await settle('[data-tip=tooltip-bottom]');
+  const [t, c] = await Promise.all(['#tooltip-bottom', '[data-tip=tooltip-bottom]'].map((s) => page.$eval(s, (e) => e.getBoundingClientRect().toJSON())));
+  if (c.top < t.bottom) fail('bottom tooltip is not below its trigger');
+  await shot('tooltip');
+  // Within the provider's skip window the next one opens at once.
+  await page.hover('#tooltip-right');
+  await page.waitForSelector('[data-tip=tooltip-right][data-state=open]', { timeout: 150 });
+  await page.mouse.move(5, 5);
+  await page.waitForSelector('[role=tooltip]', { state: 'detached' });
+  // A press dismisses it; keyboard focus opens it at once; Escape closes it.
+  await page.click('#tooltip-top');
+  await page.waitForTimeout(600);
+  if (await page.$('[data-tip=tooltip-top]')) fail('tooltip stayed open after a press');
+  await page.mouse.move(5, 5);
+  await page.keyboard.press('Tab');
+  await page.waitForSelector('[data-tip=tooltip-right][data-state=open]', { timeout: 300 });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-tip=tooltip-right]', { state: 'detached' });
+  // Disabled: never.
+  await page.hover('#tooltip-disabled');
+  await page.waitForTimeout(600);
+  if (await page.$('[role=tooltip]')) fail('a disabled tooltip opened');
+  await page.mouse.move(5, 5);
+});
+
+// ---- HoverCard --------------------------------------------------------------------------------
+if (await has('HoverCard')) await check('hover card', async () => {
+  await page.hover('#hover-card-trigger');
+  await page.waitForSelector('[data-testid=hover-card][data-state=open]');
+  await settle('[data-testid=hover-card]');
+  await shot('hover-card');
+  // Cross onto the card: it stays, and its link can be used.
+  await page.hover('#hover-card-link');
+  await page.waitForTimeout(400);
+  if (!(await page.$('[data-testid=hover-card]'))) fail('hover card closed while the pointer was on it');
+  await page.mouse.move(5, 5);
+  await page.waitForSelector('[data-testid=hover-card]', { state: 'detached' });
+  // Keyboard focus opens it; Escape dismisses it.
+  await page.focus('#hover-card-link-trigger');
+  await page.waitForSelector('[data-slot=hover-card-content][data-side=right]');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-slot=hover-card-content]', { state: 'detached' });
 });
 
 if (shots) await page.screenshot({ path: join(shots, 'overlay-gallery.png'), fullPage: true });
