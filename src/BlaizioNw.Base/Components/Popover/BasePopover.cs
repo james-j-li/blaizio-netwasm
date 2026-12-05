@@ -211,9 +211,9 @@ public sealed class BasePopoverContent : Component
             Attr("aria-labelledby", () => popover.HasTitle.Value ? popover.TitleId : null),
             Attr("aria-describedby", () => popover.HasDescription.Value ? popover.DescriptionId : null),
             portalDir is { } d ? Attr("dir", d.ToAttribute()) : Spread(),
-            // Fixed and hidden until the positioning script places it, so it never flashes in flow.
-            Style("position:fixed;top:0;left:0;visibility:hidden"),
-            Splat(attributes),
+            // Fixed and hidden until the positioning script places it (a caller's style is joined to it).
+            Style(AnchoredSurface.HiddenUntilPlaced),
+            Splat(attributes, baseStyle: AnchoredSurface.HiddenUntilPlaced),
             child is null ? Spread() : child);
 
         Surfaces.FocusScope(surface, trapped: false, loop: loop);

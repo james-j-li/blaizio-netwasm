@@ -362,8 +362,9 @@ public sealed class BaseTooltipContent : Component
                     Attr("data-side", () => side.Value),
                     Attr("data-align", () => align.Value),
                     !inline && dir is { } d ? Attr("dir", d.ToAttribute()) : Spread(),
-                    Style("position:fixed;top:0;left:0;visibility:hidden"),
-                    Splat(attributes),
+                    // Fixed and hidden until the positioning script places it (a caller's style is joined to it).
+                    Style(AnchoredSurface.HiddenUntilPlaced),
+                    Splat(attributes, baseStyle: AnchoredSurface.HiddenUntilPlaced),
                     child is null ? Spread() : child);
                 AnchoredSurface.Position(tooltip.AnchorSelector, el, options, (s, a) =>
                 {

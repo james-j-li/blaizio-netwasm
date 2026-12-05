@@ -23,7 +23,7 @@ internal static class PopoverSection
                     new BzPopoverTrigger { Variant = ButtonVariant.Outline, Attributes = [Id("open-popover")], ChildContent = new Slot(() => "Dimensions") },
                     new BzPopoverContent
                     {
-                        Attributes = [Class("w-80"), Id("popover-form")],
+                        Attributes = [Style("width:20rem"), Id("popover-form")],
                         ChildContent = new Slot(() => new Content[]
                         {
                             new BzPopoverHeader
@@ -34,7 +34,7 @@ internal static class PopoverSection
                                     new BzPopoverDescription { ChildContent = new Slot(() => "How wide the image sits in the page.") },
                                 }),
                             },
-                            Div(Class("mt-4 grid gap-3"),
+                            Div(Style("margin-top:1rem;display:grid;gap:.5rem"),
                                 Label(Attr("for", "pop-width"), "Width"),
                                 Input(Id("pop-width"), Attr("value", "100%"), Style(InputStyle)),
                                 Label(Attr("for", "pop-max-width"), "Max width"),
@@ -87,8 +87,8 @@ internal static class PopoverSection
                         ChildContent = new Slot(() => new Content[]
                         {
                             new BzPopoverTitle { ChildContent = new Slot(() => "Controlled") },
-                            P(Class("text-sm mt-2"), "Positioned against the dashed box, not the button."),
-                            Div(Class("mt-3"), new BzPopoverClose { Size = ButtonSize.Sm, Attributes = [Id("close-popover-anchored")], ChildContent = new Slot(() => "Done") }),
+                            P(Style("font-size:.875rem;margin:.5rem 0 0"), "Positioned against the dashed box, not the button."),
+                            Div(Style("margin-top:.75rem"), new BzPopoverClose { Size = ButtonSize.Sm, Attributes = [Id("close-popover-anchored")], ChildContent = new Slot(() => "Done") }),
                         }),
                     },
                 }),

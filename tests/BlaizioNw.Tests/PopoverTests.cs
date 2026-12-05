@@ -125,4 +125,20 @@ public class PopoverTests
             Assert.NotNull(r.Find("#a").GetAttribute("data-bz-popover-anchor"));
         }
     }
+
+    [Fact]
+    public void A_caller_style_is_joined_to_the_hidden_until_placed_style()
+    {
+        var scripts = new FakeScripts();
+        var app = new BasePopover
+        {
+            DefaultOpen = true,
+            ChildContent = new Slot(() => new BasePopoverContent { Inline = true, Attributes = [Style("width:20rem")] }),
+        };
+        using var r = TestRenderer.Render(app, new Services().Add<IBzScripts>(scripts));
+
+        var style = r.Find("[role=dialog]").GetAttribute("style")!;
+        Assert.Contains("visibility:hidden", style);
+        Assert.Contains("width:20rem", style);
+    }
 }

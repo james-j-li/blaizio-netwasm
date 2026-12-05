@@ -164,6 +164,107 @@ if (await has('HoverCard')) await check('hover card', async () => {
   await page.waitForSelector('[data-slot=hover-card-content]', { state: 'detached' });
 });
 
+// ---- AlertDialog ------------------------------------------------------------------------------
+if (await has('AlertDialog')) await check('alert dialog', async () => {
+  await page.click('#open-alert');
+  await page.waitForSelector('[role=alertdialog][data-state=open]');
+  await settle('[role=alertdialog]');
+  if ((await activeId()) !== 'alert-cancel') fail('focus did not land on Cancel');
+  await shot('alert-dialog');
+  // The backdrop ignores presses.
+  await page.mouse.click(5, 5);
+  await page.waitForTimeout(300);
+  if (!(await page.$('[role=alertdialog]'))) fail('a press on the backdrop closed the alert');
+  // Tab is trapped inside.
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  if (!(await inside('[role=alertdialog]'))) fail('Tab left the alert');
+  await page.click('#alert-action');
+  await page.waitForSelector('[role=alertdialog]', { state: 'detached' });
+  if ((await page.textContent('#alert-result')) !== 'deleted') fail('the action did not run');
+  if ((await activeId()) !== 'open-alert') fail('focus did not return to the alert trigger');
+  // Escape still closes it.
+  await page.click('#open-alert-sm');
+  await page.waitForSelector('[role=alertdialog][data-size=sm]');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[role=alertdialog]', { state: 'detached' });
+});
+
+// ---- Sheet ------------------------------------------------------------------------------------
+if (await has('Sheet')) await check('sheet', async () => {
+  for (const [side, edge] of [['end', 'right'], ['start', 'left'], ['top', 'top'], ['bottom', 'bottom']]) {
+    await page.click(`#open-sheet-${side}`);
+    const sel = `[data-testid=sheet-${side}]`;
+    await page.waitForSelector(`${sel}[data-state=open][data-side=${side}]`);
+    await settle(sel);
+    const r = await page.$eval(sel, (e) => e.getBoundingClientRect().toJSON());
+    const at = { right: Math.abs(r.right - 1000) < 1, left: Math.abs(r.left) < 1, top: Math.abs(r.top) < 1, bottom: Math.abs(r.bottom - 800) < 1 }[edge];
+    if (!at) fail(`${side} sheet not docked to the ${edge} edge`);
+    if (!(await inside(sel))) fail(`${side} sheet did not take focus`);
+    if (side === 'end') await shot('sheet-end');
+    if (side === 'bottom') {
+      await page.click('[data-testid=sheet-bottom] [data-slot=sheet-close].bz-sheet-close');
+    } else if (side === 'top') {
+      await page.mouse.click(500, 700);   // the backdrop
+    } else {
+      await page.keyboard.press('Escape');
+    }
+    await page.waitForSelector(sel, { state: 'detached' });
+  }
+});
+
+// ---- Drawer -----------------------------------------------------------------------------------
+if (await has('Drawer')) await check('drawer', async () => {
+  await page.click('#open-drawer-bottom');
+  await page.waitForSelector('[data-testid=drawer-bottom][data-state=open]');
+  await settle('[data-testid=drawer-bottom]');
+  const r = await page.$eval('[data-testid=drawer-bottom]', (e) => e.getBoundingClientRect().toJSON());
+  if (Math.abs(r.bottom - 800) > 1) fail('bottom drawer not docked to the bottom');
+  if (!(await page.$('[data-testid=drawer-bottom] [data-slot=drawer-handle]'))) fail('bottom drawer has no handle');
+  await shot('drawer');
+  // Drag it down by its handle: it follows, and a long drag dismisses it.
+  const h = await page.$eval('[data-testid=drawer-bottom] [data-slot=drawer-handle]', (e) => e.getBoundingClientRect().toJSON());
+  await page.mouse.move(h.x + h.width / 2, h.y + 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(h.x + h.width / 2, h.y + 2 + i * 30);
+  await page.mouse.up();
+  await page.waitForSelector('[data-testid=drawer-bottom]', { state: 'detached' });
+  if ((await activeId()) !== 'open-drawer-bottom') fail('focus did not return to the drawer trigger');
+  // A short drag springs back.
+  await page.click('#open-drawer-bottom');
+  await page.waitForSelector('[data-testid=drawer-bottom][data-state=open]');
+  await settle('[data-testid=drawer-bottom]');
+  const h2 = await page.$eval('[data-testid=drawer-bottom] [data-slot=drawer-handle]', (e) => e.getBoundingClientRect().toJSON());
+  await page.mouse.move(h2.x + h2.width / 2, h2.y + 2);
+  await page.mouse.down();
+  await page.mouse.move(h2.x + h2.width / 2, h2.y + 22, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForTimeout(600);
+  if (!(await page.$('[data-testid=drawer-bottom][data-state=open]'))) fail('a short drag closed the drawer');
+  await page.click('#close-drawer-bottom');
+  await page.waitForSelector('[data-testid=drawer-bottom]', { state: 'detached' });
+  // End drawer: Escape.
+  await page.click('#open-drawer-end');
+  await page.waitForSelector('[data-testid=drawer-end][data-side=end][data-state=open]');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid=drawer-end]', { state: 'detached' });
+  // Snap points: opens at the half snap; dragging up settles on the full one and writes it back.
+  await page.click('#open-drawer-snap');
+  await page.waitForSelector('[data-testid=drawer-snap][data-snap]');
+  await page.waitForTimeout(700);
+  const half = await page.$eval('[data-testid=drawer-snap]', (e) => e.getBoundingClientRect().toJSON());
+  if (half.top < 800 - half.height * 0.6) fail(`snap drawer did not open at half (${half.top})`);
+  const hs = await page.$eval('[data-testid=drawer-snap] [data-slot=drawer-handle]', (e) => e.getBoundingClientRect().toJSON());
+  await page.mouse.move(hs.x + hs.width / 2, hs.y + 2);
+  await page.mouse.down();
+  await page.mouse.move(hs.x + hs.width / 2, hs.y - half.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForFunction(() => document.querySelector('#drawer-snap-state').textContent === '1');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid=drawer-snap]', { state: 'detached' });
+  if ((await page.textContent('#drawer-snap-state')) !== '0.5') fail('snap not restored to where it first opened');
+});
+
 if (shots) await page.screenshot({ path: join(shots, 'overlay-gallery.png'), fullPage: true });
 if (errors.length) fail('console errors:\n' + errors.join('\n'));
 await browser.close();

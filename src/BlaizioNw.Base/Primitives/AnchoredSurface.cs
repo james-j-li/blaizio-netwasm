@@ -19,6 +19,12 @@ namespace BlaizioNw;
 public static class AnchoredSurface
 {
     /// <summary>
+    /// The inline style a positioned surface starts with: fixed and hidden, so it never shows in flow
+    /// before the script places it. Give it to the element and as <c>Splat</c>'s <c>baseStyle</c>.
+    /// </summary>
+    public const string HiddenUntilPlaced = "position:fixed;top:0;left:0;visibility:hidden";
+
+    /// <summary>
     /// Anchors <paramref name="floating"/> to the element matching <paramref name="anchorSelector"/>
     /// while the calling scope is alive, and until its exit animation has finished. The script
     /// always gets <c>inline: true</c>: a surface that must escape clipping is portalled by NetWasm.UI.
