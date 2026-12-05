@@ -62,89 +62,91 @@ workarounds, `JSDisconnectedException` handling, `OnParametersSet` reconciliatio
 
 1. `cd styles && pnpm install && pnpm build` (new utility classes reach `blaizio.css`).
 2. `dotnet build BlaizioNw.slnx` (warnings are errors) and `dotnet test tests/BlaizioNw.Tests`.
-3. Add its gallery section and check it in a browser (`node tests/e2e/smoke.mjs artifacts/gallery`, see README).
+3. Add its gallery section to `samples/Gallery/Sections/All.cs`, write its browser checks in
+   `tests/e2e/<group>.mjs`, and run every script there against the published gallery (see README):
+   a shared primitive changed for one family can break another.
 4. Update the table below.
 
 ## Progress
 
-`done` ported and checked in the gallery; `todo` not started; `—` upstream has no such layer.
+`done` ported and checked in the gallery (tests/e2e/*.mjs); `partial` ported with the gap named; `todo` not started; `—` upstream has no such layer. Each component file's header comment lists what was left out of upstream and why.
 
 | Family | Headless (Base) | Styled (Ui) |
 |---|---|---|
-| Accordion | todo | todo |
-| Alert | — | todo |
-| AlertDialog | — | todo |
-| AspectRatio | todo | todo |
-| Attachment | todo | todo |
-| Avatar | todo | todo |
-| Badge | — | todo |
-| Breadcrumb | — | todo |
-| Bubble | — | todo |
+| Accordion | done | done |
+| Alert | — | done |
+| AlertDialog | — | done |
+| AspectRatio | done | done |
+| Attachment | done | done |
+| Avatar | done | done |
+| Badge | — | done |
+| Breadcrumb | — | done |
+| Bubble | — | done |
 | Button | — | done |
-| ButtonGroup | — | todo |
-| Calendar | todo | todo |
-| Card | — | todo |
-| Carousel | todo | todo |
-| Chart | — | todo |
-| Checkbox | todo | todo |
-| CodeBlock | — | todo |
-| Collapsible | todo | todo |
-| ColorArea | todo | — |
+| ButtonGroup | — | done |
+| Calendar | done | done |
+| Card | — | done |
+| Carousel | done | done |
+| Chart | — | partial: radar and radial-bar not yet |
+| Checkbox | done | done |
+| CodeBlock | — | partial: no syntax highlighting yet |
+| Collapsible | done | done |
+| ColorArea | done | — |
 | ColorPicker | — | todo |
-| Combobox | todo | todo |
-| Command | todo | todo |
-| ContextMenu | todo | todo |
-| CopyButton | todo | — |
+| Combobox | done | done |
+| Command | done | done |
+| ContextMenu | done | done |
+| CopyButton | done | — |
 | Dialog | done | done |
-| DirectionProvider | — | todo |
-| Drawer | — | todo |
-| DropdownMenu | todo | todo |
-| Empty | — | todo |
-| Field | — | todo |
-| HoverCard | todo | todo |
-| Image | todo | todo |
+| DirectionProvider | — | done |
+| Drawer | — | done |
+| DropdownMenu | done | done |
+| Empty | — | done |
+| Field | — | done |
+| HoverCard | done | done |
+| Image | done | done |
 | InputColor | — | todo |
 | InputDate | — | todo |
-| InputGroup | — | todo |
-| InputNumber | todo | todo |
-| InputOtp | todo | todo |
-| InputTags | todo | todo |
-| InputText | — | todo |
+| InputGroup | — | done |
+| InputNumber | done | done |
+| InputOtp | done | done |
+| InputTags | done | done |
+| InputText | — | done |
 | InputTime | — | todo |
-| Item | — | todo |
-| Kbd | — | todo |
-| Label | — | todo |
-| Marker | — | todo |
-| Menubar | todo | todo |
-| Message | — | todo |
-| MessageScroller | todo | todo |
-| NavigationMenu | todo | todo |
-| Pagination | — | todo |
-| Panel | — | todo |
-| Popover | todo | todo |
-| Progress | todo | todo |
-| QrCode | — | todo |
-| RadioGroup | todo | todo |
-| Resizable | todo | todo |
-| ScrollArea | todo | todo |
-| Select | todo | todo |
-| Separator | todo | todo |
-| Sheet | — | todo |
-| Sidebar | — | todo |
-| Skeleton | — | todo |
-| Slider | todo | todo |
-| Sortable | todo | todo |
+| Item | — | done |
+| Kbd | — | partial: platform is a static setting |
+| Label | — | done |
+| Marker | — | done |
+| Menubar | done | done |
+| Message | — | done |
+| MessageScroller | done | done |
+| NavigationMenu | done | done |
+| Pagination | — | done |
+| Panel | — | done |
+| Popover | done | done |
+| Progress | done | done |
+| QrCode | — | done |
+| RadioGroup | done | done |
+| Resizable | done | done |
+| ScrollArea | done | done |
+| Select | done | done |
+| Separator | done | done |
+| Sheet | — | done |
+| Sidebar | — | done |
+| Skeleton | — | done |
+| Slider | done | done |
+| Sortable | done | done |
 | Spinner | — | done |
-| Switch | todo | todo |
-| Table | todo | todo |
-| TableOfContents | todo | todo |
-| Tabs | todo | todo |
-| ThemeSwitcher | — | todo |
-| Toast | todo | todo |
-| Toggle | todo | todo |
-| ToggleGroup | todo | todo |
-| Toolbar | todo | todo |
-| Tooltip | todo | todo |
-| Trace | — | todo |
-| Tree | todo | todo |
-| Virtualizer | — | todo |
+| Switch | done | done |
+| Table | done | partial: BzDataTable not yet |
+| TableOfContents | done | done |
+| Tabs | done | done |
+| ThemeSwitcher | — | partial: BzThemeMenu not yet |
+| Toast | done | done |
+| Toggle | done | done |
+| ToggleGroup | done | done |
+| Toolbar | done | done |
+| Tooltip | done | done |
+| Trace | — | partial: TraceCollapsible parts not yet |
+| Tree | done | done |
+| Virtualizer | — | done |

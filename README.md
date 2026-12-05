@@ -35,8 +35,12 @@ styles stay as they are.
 
 ## Status
 
-The bridge and the first families are working: Dialog, Button and Spinner. Every family is
-tracked in [PORTING.md](PORTING.md), along with the recipe for porting the next one.
+73 of Blaizio's 77 component families are ported, each with a gallery section and browser
+checks. [PORTING.md](PORTING.md) tracks every family, names each gap, and holds the recipe for the
+rest.
+
+Scripts cannot hand a value back to C# yet, so a few places read the page in other ways; each
+is noted in the file's header comment.
 
 ## Build
 
@@ -45,7 +49,7 @@ Requires .NET SDK 10.0.303 or later (NetWasm's minimum; pinned in `global.json`)
 ```sh
 dotnet build && dotnet test
 dotnet publish samples/Gallery -c Debug -o artifacts/gallery
-node tests/e2e/smoke.mjs artifacts/gallery      # needs the playwright package
+for t in tests/e2e/*.mjs; do node $t artifacts/gallery || break; done   # needs the playwright package
 ```
 
 Node is a development-only dependency, used in two places:
