@@ -221,6 +221,32 @@ if (await has('Table of contents')) {
   await shot('toc', '[data-section="Table of contents"]');
 }
 
+// ---- Attachment ----------------------------------------------------------------------------------
+if (await has('Attachment')) {
+  const z = '#attachment-dropzone';
+  const input = `${z} input[type=file]`;
+  const names = () => page.$$eval('#attachment-group [data-slot=attachment-title]', (els) => els.map((e) => e.textContent));
+  // Picking files goes through the same input a drop lands on.
+  await page.setInputFiles(input, [
+    { name: 'hello.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') },
+    { name: 'tool.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('MZ') },
+  ]);
+  await page.waitForFunction(() => [...document.querySelectorAll('#attachment-group [data-slot=attachment-title]')].some((e) => e.textContent === 'hello.txt'));
+  check((await page.textContent('#attachment-rejected')).includes('tool.exe: UnsupportedType'), 'attachment: exe not rejected');
+  // A dragenter on the zone lights it, a drop clears it.
+  await page.dispatchEvent(input, 'dragenter');
+  check((await attr(z, 'data-dragging')) === '', 'attachment: dragenter did not set data-dragging');
+  await page.dispatchEvent(input, 'dragleave');
+  check((await attr(z, 'data-dragging')) === null, 'attachment: dragleave did not clear data-dragging');
+  check((await attr('#attachment-group [data-name="archive.zip"]', 'data-state')) === 'error', 'attachment: error state not on the card');
+  await page.click('#attachment-group [aria-label="Remove archive.zip"]');
+  check(!(await names()).includes('archive.zip'), 'attachment: remove did not drop the card');
+  await page.mouse.move(0, 0);
+  await page.$eval('#attachment-group', (el) => el.scrollTo(0, 0));
+  await page.waitForTimeout(300);
+  await shot('attachment', '[data-section=Attachment]');
+}
+
 if (errors.length) fail('console errors:\n' + errors.join('\n'));
 await browser.close();
 server.close();
