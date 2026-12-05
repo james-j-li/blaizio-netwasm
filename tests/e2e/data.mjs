@@ -152,6 +152,52 @@ if (await has('Carousel')) {
   await shot('carousel', '[data-section=Carousel]');
 }
 
+// ---- Sortable ------------------------------------------------------------------------------------
+if (await has('Sortable')) {
+  const l = '#sortable-list';
+  const order = () => page.textContent('#sortable-order');
+  const item = (text) => `${l} [data-slot=sortable-item]:has-text("${text}")`;
+  // Keyboard: grab, move down twice, drop; focus stays on the moved item.
+  await page.focus(item('Write the spec'));
+  await page.keyboard.press('Space');
+  check((await attr(item('Write the spec'), 'aria-grabbed')) === 'true', 'sortable: Space did not grab');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Space');
+  check((await order()) === 'Port the component, Add tests, Write the spec, Check the screenshots, Commit', `sortable: keyboard move gave ${await order()}`);
+  check(await page.evaluate(() => document.activeElement?.textContent === 'Write the spec'), 'sortable: focus did not stay on the moved item');
+  check((await page.textContent('[data-section=Sortable] [role=status]')).startsWith('Dropped at position 3'), 'sortable: no drop announcement');
+  // Escape puts it back.
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Escape');
+  check((await order()).startsWith('Port the component, Add tests, Write the spec'), 'sortable: Escape did not restore the order');
+  // Arrows without a grab only move focus.
+  await page.keyboard.press('ArrowUp');
+  check(await page.evaluate(() => document.activeElement?.textContent === 'Add tests'), 'sortable: ArrowUp did not move focus');
+
+  const drag = async (fromSel, toSel, dy = 0) => {
+    const a = await (await page.$(fromSel)).boundingBox();
+    const b = await (await page.$(toSel)).boundingBox();
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2 + 6, { steps: 3 });
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + dy, { steps: 12 });
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+  };
+  // Pointer: drag "Commit" by its handle to the top.
+  await drag(`${item('Commit')} [data-slot=sortable-handle]`, `${item('Port the component')} [data-slot=sortable-handle]`, -10);
+  check((await order()).startsWith('Commit'), `sortable: pointer drag gave ${await order()}`);
+  check((await page.$$eval(`${l} [data-slot=sortable-item]`, (els) => els.every((e) => !e.style.transform))), 'sortable: transforms left behind after the drop');
+
+  // Cross-list: Design moves from To do into Done.
+  await drag('#sortable-todo [data-slot=sortable-item]:has-text("Design")', '#sortable-done [data-slot=sortable-item]:has-text("Plan")', 20);
+  const done = await page.$$eval('#sortable-done [data-slot=sortable-item]', (els) => els.map((e) => e.textContent));
+  check(done.includes('Design'), `sortable: cross-list drop gave ${done}`);
+  await shot('sortable', '[data-section=Sortable]');
+}
+
 if (errors.length) fail('console errors:\n' + errors.join('\n'));
 await browser.close();
 server.close();
