@@ -283,6 +283,44 @@ if (await has('Virtualizer')) {
   await shot('virtualizer', '[data-section=Virtualizer]');
 }
 
+// ---- Message scroller ----------------------------------------------------------------------------
+if (await has('Message scroller')) {
+  const s = '#message-scroller';
+  const vp = `${s} [data-slot=message-scroller-viewport]`;
+  const gap = () => page.$eval(vp, (el) => el.scrollHeight - el.clientHeight - el.scrollTop);
+  const endButton = `${s} [data-slot=message-scroller-button][data-direction=end]`;
+  await page.waitForFunction((v) => { const el = document.querySelector(v); return el.scrollHeight - el.clientHeight - el.scrollTop < 2; }, vp);
+  check((await attr(endButton, 'data-active')) === 'false', 'message scroller: end button shown at the end');
+  // Scrolling up shows the button; pressing it goes back to the end.
+  await page.$eval(vp, (el) => el.scrollTo(0, 0));
+  await page.waitForFunction((b) => document.querySelector(b).getAttribute('data-active') === 'true', endButton);
+  check((await attr(`${s} [data-slot=message-scroller-button][data-direction=start]`, 'data-active')) === 'false', 'message scroller: start button shown at the top');
+  await page.click(endButton);
+  await page.waitForFunction((v) => { const el = document.querySelector(v); return el.scrollHeight - el.clientHeight - el.scrollTop < 2; }, vp);
+  // A new anchored turn scrolls near the top of the viewport.
+  await page.click('#message-send');
+  await page.waitForSelector(`${s} [data-message-id=m30]`);
+  await page.waitForFunction(([v, id]) => {
+    const box = document.querySelector(v).getBoundingClientRect();
+    const turn = document.querySelector(`[data-message-id=${id}]`).getBoundingClientRect();
+    return turn.top >= box.top && turn.top < box.top + 60;
+  }, [vp, 'm30']);
+  // Prepending history: the engine shifts the scroll position by what was inserted above. (It
+  // measures the new rows while content-visibility:auto still sizes them at their 10rem estimate, so
+  // the reader drifts by the difference once they render - upstream behaviour, not checked here.)
+  await page.waitForTimeout(1000); // the anchor's smooth settle
+  await page.$eval('#message-earlier', (b) => b.scrollIntoView({ block: 'center' }));
+  await page.$eval(vp, (el) => el.scrollTo(0, 300));
+  await page.waitForFunction((b) => document.querySelector(b).getAttribute('data-active') === 'true', endButton);
+  await page.waitForTimeout(100);
+  await page.click('#message-earlier');
+  await page.waitForSelector(`${s} [data-message-id=m8]`);
+  check((await page.$eval(vp, (el) => el.scrollTop)) > 300, 'message scroller: prepend did not shift the scroll position');
+  check((await gap()) >= 0, 'message scroller: negative gap');
+  await page.waitForTimeout(400);
+  await shot('message-scroller', '[data-section="Message scroller"]');
+}
+
 if (errors.length) fail('console errors:\n' + errors.join('\n'));
 await browser.close();
 server.close();
