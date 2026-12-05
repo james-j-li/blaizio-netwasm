@@ -23,5 +23,5 @@ public sealed class BaseAspectRatio : Component
         Div(
             Attr("data-bz-aspect-ratio-wrapper", ""),
             Style("position:relative;width:100%;padding-bottom:" + PaddingBottom(Ratio) + "%"),
-            Div(Style("position:absolute;inset:0"), Splat(Attributes), ChildContent is null ? Spread() : ChildContent));
+            Div(Style("position:absolute;inset:0"), Splat(Attributes, baseStyle: "position:absolute;inset:0"), ChildContent is null ? Spread() : ChildContent));
 }
