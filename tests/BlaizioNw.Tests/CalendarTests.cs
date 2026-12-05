@@ -293,4 +293,34 @@ public class CalendarTests
             Assert.Equal(30, r.FindAll("[data-slot=calendar-day-button]").Count);
         }
     }
+
+    [Fact]
+    public void The_caption_pickers_are_selects_that_move_the_grid()
+    {
+        using var r = TestRenderer.Render(new BlaizioNw.Ui.BzCalendar
+        {
+            CaptionLayout = CalendarCaptionLayout.Dropdown,
+            FromYear = 2025,
+            ToYear = 2027,
+            Culture = CultureInfo.InvariantCulture,
+            Today = Today,
+            DefaultMonth = Today,
+        }, new Services().Add<IBzScripts>(new FakeScripts()));
+        var month = r.Find("button[aria-label=Month]");
+        Assert.Equal("combobox", month.GetAttribute("role"));
+        Assert.Contains("June", month.Text);
+        Assert.Contains("2026", r.Find("button[aria-label=Year]").Text);
+
+        r.Click(month);
+        r.Click(r.FindAll("[role=option]").Single(o => o.Text.Contains("July")));
+        Assert.Contains("July", r.Find("button[aria-label=Month]").Text);
+        Assert.Equal("Month", r.Focused?.GetAttribute("aria-label"));   // the new caption's picker
+        Assert.Equal(31, r.FindAll("[data-slot=calendar-day-button]").Count(b => !b.HasAttribute("data-outside")));   // June has 30
+
+        r.Click(r.Find("button[aria-label=Year]"));
+        r.Click(r.FindAll("[role=option]").Single(o => o.Text == "2027"));
+        Assert.Contains("2027", r.Find("button[aria-label=Year]").Text);
+        Assert.Equal("Year", r.Focused?.GetAttribute("aria-label"));
+        Assert.Contains("July", r.Find("button[aria-label=Month]").Text);
+    }
 }

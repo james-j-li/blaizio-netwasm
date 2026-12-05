@@ -124,6 +124,14 @@ await page.click('#resizable-outline-toggle');
 await page.waitForSelector('#panel-outline', { state: 'detached' });
 if (shots) await page.locator('#resizable').screenshot({ path: join(shots, 'followups-resizable.png') });
 
+// ---- Calendar: the caption pickers are BzSelects; a pick keeps focus on the picker ---------------
+await page.click('#calendar-dropdown button[aria-label=Month]');
+await page.waitForSelector('[role=listbox][data-state=open]');
+await page.keyboard.press('ArrowDown');
+await page.keyboard.press('Enter');
+await until('month pick did not move the grid', () => document.querySelector('#calendar-dropdown button[aria-label=Month]')?.textContent.includes('July'));
+await expect('focus stays on the month picker', page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Month');
+
 if (errors.length) fail('console errors:\n' + errors.join('\n'));
 await browser.close();
 server.close();

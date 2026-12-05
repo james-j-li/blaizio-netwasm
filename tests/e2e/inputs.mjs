@@ -115,8 +115,9 @@ if ((await page.locator('#calendar-range [data-range-middle][data-slot=calendar-
 
 // Dropdown caption + bounds: Min in June disables "previous"; picking July moves the grid.
 if ((await page.locator('#calendar-dropdown [aria-label="Go to the previous month"]').getAttribute('aria-disabled')) !== 'true') fail('previous not disabled at Min');
-await page.selectOption('#calendar-dropdown select[aria-label=Month]', '7');
-await page.waitForFunction(() => document.querySelector('#calendar-dropdown select[aria-label=Month]').value === '7');
+await page.click('#calendar-dropdown button[aria-label=Month]');
+await page.locator('[role=listbox][data-state=open] [role=option]', { hasText: 'July' }).click();
+await page.waitForFunction(() => document.querySelector('#calendar-dropdown button[aria-label=Month]').textContent.includes('July'));
 if ((await page.locator('#calendar-dropdown [aria-label="Go to the next month"]').getAttribute('aria-disabled')) !== 'true') fail('next not disabled at Max');
 if (!(await day('#calendar-dropdown', 21).first().getAttribute('aria-disabled'))) fail('a day after Max is not disabled');
 

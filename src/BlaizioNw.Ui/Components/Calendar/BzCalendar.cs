@@ -1,9 +1,6 @@
 // Port of Blaizio.Ui/Components/Calendar/BzCalendar.razor.
 // Left out / changed:
 // - Days are DateTime (see BaseCalendar).
-// - The caption pickers: upstream renders them with BzSelect, which is not ported yet (it needs
-//   Popover). Until it is, MonthCaption renders native <select>s with the same accessible names;
-//   swap them for BzSelect then, the CalendarCaptionContext they read is the same.
 // - @bind-ValueFormatted is OnValueFormattedChange: called with the formatted single value whenever
 //   it changes.
 using System;
@@ -179,6 +176,9 @@ public sealed class BzCalendar : Component
         }
 
         var (monthLabel, yearLabel) = (MonthDropdownLabel, YearDropdownLabel);
+        // A pick moves the grid, which rebuilds the caption: the picker that was used takes focus back
+        // in its new caption, as upstream's re-rendered select keeps it.
+        string? refocus = null;
         return new BaseCalendar
         {
             Mode = Mode,
@@ -216,40 +216,69 @@ public sealed class BzCalendar : Component
             Attributes = [Class(RootClasses), Splat(Attributes)],
             PreviousIcon = new Slot(() => new BzIcon { Icon = BzGlyphs.ChevronLeft }),
             NextIcon = new Slot(() => new BzIcon { Icon = BzGlyphs.ChevronRight }),
-            MonthCaption = new Slot<CalendarCaptionContext>(caption => Div(
-                Class("flex items-center justify-center gap-1 text-sm font-medium"),
-                caption.ShowMonthDropdown
-                    ? Picker(monthLabel, caption.MonthNumber, caption.Months, caption.MonthSelected)
-                    : Span(Class("px-1"), caption.MonthName),
-                caption.ShowYearDropdown
-                    ? Picker(yearLabel, caption.Year, caption.Years, caption.YearSelected)
-                    : Span(Class("px-1"), caption.YearLabel))),
+            MonthCaption = new Slot<CalendarCaptionContext>(caption =>
+            {
+                var row = Div(
+                    Class("flex items-center justify-center gap-1 text-sm font-medium"),
+                    caption.ShowMonthDropdown
+                        ? Picker(monthLabel, caption.MonthNumber, caption.Months, m => { refocus = "month"; caption.MonthSelected(m); })
+                        : Span(Class("px-1"), caption.MonthName),
+                    caption.ShowYearDropdown
+                        ? Picker(yearLabel, caption.Year, caption.Years, y => { refocus = "year"; caption.YearSelected(y); })
+                        : Span(Class("px-1"), caption.YearLabel));
+                if (refocus is { } which)
+                {
+                    refocus = null;
+                    OnMount(() =>
+                    {
+                        // The month picker comes first in the caption, the year picker last.
+                        if (which == "month")
+                        {
+                            row.FocusFirst();
+                        }
+                        else
+                        {
+                            row.FocusLast();
+                        }
+                    });
+                }
+
+                return row;
+            }),
         }.Render();
     }
 
-    // A native <select> standing in for BzSelect until Select is ported.
-    private static Element Picker(string label, int current, IReadOnlyList<CalendarOption> options, Action<int> commit)
+    // A caption picker: a BzSelect whose trigger is stripped to a compact caption button.
+    private static Node Picker(string label, int current, IReadOnlyList<CalendarOption> options, Action<int> commit)
     {
         var items = new Content[options.Count];
         for (var i = 0; i < options.Count; i++)
         {
             var o = options[i];
-            var value = o.Value.ToString(CultureInfo.InvariantCulture);
-            items[i] = Option(Attr("value", value), o.Value == current ? Attr("selected", "") : Spread(), o.Label);
+            items[i] = new BzSelectItem { Value = o.Value.ToString(CultureInfo.InvariantCulture), ChildContent = new Slot(() => o.Label) };
         }
 
-        return Select(
-            Attr("data-slot", "calendar-caption-select"),
-            Attr("aria-label", label),
-            Class(CaptionTrigger),
-            OnChange(e =>
+        return new BzSelect
+        {
+            DefaultValue = current.ToString(CultureInfo.InvariantCulture),
+            OnValueChange = v =>
             {
-                if (int.TryParse(e.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number))
+                if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number))
                 {
                     commit(number);
                 }
+            },
+            ChildContent = new Slot(() => new Content[]
+            {
+                new BzSelectTrigger
+                {
+                    AriaLabel = label,
+                    Attributes = [Class(CaptionTrigger)],
+                    ChildContent = new Slot(() => new BzSelectValue()),
+                },
+                new BzSelectContent { ChildContent = new Slot(() => items) },
             }),
-            Spread(items));
+        }.Render();
     }
 
     /// <summary>
