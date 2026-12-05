@@ -183,6 +183,55 @@ await section('#menubar', async () => {
   check((await text('#mb-state')).includes('selected: undo'), 'menubar: Enter did not select');
 });
 
+await section('[data-test=sel-trigger]', async () => {
+  await page.locator('[data-test=sel-trigger]').scrollIntoViewIfNeeded();
+  check((await page.getAttribute('[data-test=sel-trigger]', 'data-placeholder')) === '', 'select: no data-placeholder while empty');
+  check((await text('[data-test=sel-trigger]')).includes('Select a fruit'), 'select: placeholder not shown');
+  await page.click('[data-test=sel-trigger]');
+  await wait('[data-test=sel-content][data-state=open]');
+  await settle();
+  check(await visible('[data-test=sel-content]'), 'select: listbox not placed');
+  await shotBoth('select');
+  check((await activeText()) === 'Apple', 'select: opening without a value did not focus the first option, at ' + await activeText());
+  await page.keyboard.press('ArrowDown');
+  check((await activeText()) === 'Banana', 'select: ArrowDown did not move to Banana, at ' + await activeText());
+  await page.keyboard.press('Enter');
+  await wait('[data-test=sel-content]', { state: 'hidden' });
+  check((await text('#sel-state')).includes('fruit: banana'), 'select: Enter did not select');
+  check((await text('[data-test=sel-trigger]')).includes('Banana'), 'select: trigger does not show the label');
+  check((await activeTest()) === 'sel-trigger', 'select: focus did not return to the trigger, at ' + await activeTest());
+  // Reopening lands on the selected option.
+  await page.keyboard.press('ArrowDown');
+  await wait('[data-test=sel-content][data-state=open]');
+  await settle();
+  check((await activeText()) === 'Banana', 'select: reopening did not focus the selected option, at ' + await activeText());
+  await page.keyboard.press('Escape');
+  await wait('[data-test=sel-content]', { state: 'hidden' });
+  // Multiple: toggling keeps it open, the tokens follow.
+  await page.click('[data-test=sel-multi-trigger]');
+  await wait('[data-test=sel-multi-content][data-state=open]');
+  await settle();
+  await page.click('[data-test=sel-ham]');
+  await page.click('[data-test=sel-cheese]');
+  await settle();
+  check((await page.getAttribute('[data-test=sel-multi-content]', 'data-state')) === 'open', 'select: multiple closed on a pick');
+  check((await text('#sel-state')).includes('toppings: ham,'), 'select: multiple did not toggle, ' + await text('#sel-state'));
+  await shotBoth('select-multiple');
+  await page.keyboard.press('Escape');
+  await wait('[data-test=sel-multi-content]', { state: 'hidden' });
+  check((await page.$$('[data-test=sel-multi-trigger] [data-bz-token]')).length === 1, 'select: wrong token count');
+  // Item-aligned with scroll buttons.
+  await page.click('[data-test=sel-aligned-trigger]');
+  await wait('[data-test=sel-aligned-content][data-state=open]');
+  await settle();
+  check(await visible('[data-test=sel-aligned-content]'), 'select: item-aligned listbox not placed');
+  check((await activeText()) === 'Medium', 'select: item-aligned did not focus the selected option, at ' + await activeText());
+  await shotBoth('select-item-aligned');
+  await page.click('[data-test=sel-l]');
+  await wait('[data-test=sel-aligned-content]', { state: 'hidden' });
+  check((await text('#sel-state')).includes('size: l'), 'select: item-aligned pick failed');
+});
+
 if (errors.length) fail('console errors:\n' + errors.join('\n'));
 await browser.close();
 server.close();

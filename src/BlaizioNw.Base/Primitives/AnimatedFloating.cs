@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using NetWasm.UI;
 
 namespace BlaizioNw;
@@ -16,6 +17,11 @@ public static class AnimatedFloating
     /// <summary>How long a closing surface keeps its position: the longest exit animation in the styles, with margin.</summary>
     public const int ExitMilliseconds = 400;
 
+    // A surface that outlives its open state (a select's listbox stays rendered, hidden) can open again
+    // before the last release ran; that release would then hide the newly placed surface. Opening
+    // again releases the old placement at once instead.
+    private static readonly ConditionalWeakTable<Element, Action> PendingRelease = new();
+
     /// <summary>Call while building the surface (inside its <c>When</c> branch).</summary>
     /// <param name="factory"><c>createPositioning</c>, or <c>createItemAlignedPositioning</c> for a select over its trigger.</param>
     /// <param name="releaseAtOnce">
@@ -32,6 +38,11 @@ public static class AnimatedFloating
     {
         var scripts = BzScripts.Current;
         IBzScriptHandle? handle = null;
+        if (PendingRelease.TryGetValue(floating, out var releaseNow))
+        {
+            releaseNow();
+        }
+
         Html.OnMount(() => handle = scripts.Create("positioning", factory, new BzArgs()
             .String(anchorSelector)
             .Element(floating)
@@ -63,7 +74,16 @@ public static class AnimatedFloating
             }
             else
             {
-                Deferred.After(ExitMilliseconds, h.Dispose);
+                IDisposable? timer = null;
+                Action release = () =>
+                {
+                    timer?.Dispose();
+                    PendingRelease.Remove(floating);
+                    h.Dispose();
+                };
+                PendingRelease.Remove(floating);
+                PendingRelease.Add(floating, release);
+                timer = Deferred.After(ExitMilliseconds, release);
             }
         });
     }
