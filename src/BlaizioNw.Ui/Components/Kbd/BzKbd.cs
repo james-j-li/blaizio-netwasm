@@ -1,14 +1,15 @@
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using NetWasm.UI;
+using NetWasm.UI.Reactive;
 using static NetWasm.UI.Html;
 
 namespace BlaizioNw.Ui;
 
-// Left out from upstream: the platform probe (hotkeys.getPlatform) that switches the label to
-// macOS glyphs (⌘⇧K). The script bridge has no way to return a value to C#, so the label keeps
-// the text convention (Ctrl+Shift+K) on every platform; set Platform to "mac" to get the glyphs.
-// The hotkey itself still follows the real platform: "mod" is matched by the script.
+// As upstream, a chip with a Key and no content asks the script for the platform once mounted
+// (hotkeys.getPlatform) and relabels itself (Ctrl+K becomes ⌘K on a Mac). The answer is kept, so
+// chips built later label themselves right from the first paint.
 
 /// <summary>
 /// A keyboard-key chip. With <see cref="Key"/> (<c>"mod+k"</c>) it renders the combo's label and,
@@ -18,8 +19,16 @@ namespace BlaizioNw.Ui;
 /// </summary>
 public sealed class BzKbd : Component
 {
-    /// <summary>The label convention: <c>"windows"</c> (Ctrl+K), <c>"linux"</c>, or <c>"mac"</c> (⌘K).</summary>
-    public static string Platform { get; set; } = "windows";
+    // The last answer and who gave it: one IBzScripts per app, so this is the page's platform.
+    private static IBzScripts? _detectedBy;
+    private static string? _detected;
+
+    /// <summary>
+    /// Forces a label convention for every chip: <c>"windows"</c> (Ctrl+K), <c>"linux"</c>, or
+    /// <c>"mac"</c> (⌘K). <see langword="null"/> (the default) follows the browser's platform, read
+    /// from the script once a chip is mounted; until then, and without scripts, the Windows labels.
+    /// </summary>
+    public static string? Platform { get; set; }
 
     /// <summary>A key combo (<c>"mod+k"</c>, <c>"shift+?"</c>).</summary>
     public string? Key { get; set; }
@@ -56,9 +65,31 @@ public sealed class BzKbd : Component
             OnCleanup(() => handle?.Dispose());
         }
 
-        Slot? body = ChildContent ?? (key is null ? null : new Slot(() => FormatCombo(key, Platform)));
+        Slot? body = ChildContent;
+        if (body is null && key is not null)
+        {
+            var scripts = BzScripts.Current;
+            var platform = new Signal<string>(Platform ?? (ReferenceEquals(_detectedBy, scripts) ? _detected : null) ?? "windows");
+            if (Platform is null && !ReferenceEquals(_detectedBy, scripts))
+            {
+                OnMount(() => _ = DetectAsync(scripts, platform));
+            }
+
+            body = new Slot(() => Text(() => FormatCombo(key, platform.Value)));
+        }
+
         return SimplePart.Render("kbd", "kbd", "bz-kbd pointer-events-none inline-flex items-center justify-center select-none", Attributes, body, null,
             key is null ? Spread() : Attr("title", key));
+    }
+
+    private static async Task DetectAsync(IBzScripts scripts, Signal<string> platform)
+    {
+        var answer = (await scripts.CallAsync("hotkeys", "getPlatform", new BzArgs()).ConfigureAwait(false)).AsString();
+        if (answer is "mac" or "windows" or "linux")
+        {
+            (_detectedBy, _detected) = (scripts, answer);
+            platform.Value = answer;
+        }
     }
 
     internal static string FormatCombo(string combo, string platform)

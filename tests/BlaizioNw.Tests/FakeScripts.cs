@@ -43,14 +43,27 @@ public sealed class FakeScripts : IBzScripts, IBzScriptResults
     /// <summary>An answer computed from the call's arguments.</summary>
     public void Answer(string name, Func<BzArgs, string?> answer) => _answers[name] = answer;
 
-    /// <summary>Delivers the held results, in the order they were asked for.</summary>
+    /// <summary>
+    /// Delivers the held results, in the order they were asked for. The code awaiting them (with
+    /// <c>ConfigureAwait(false)</c>) continues before this returns, as in the browser.
+    /// </summary>
     public void Release()
     {
         var held = _held.ToArray();
         _held.Clear();
-        foreach (var deliver in held)
+        // The test runner's synchronization context would stop the continuations running inline.
+        var context = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(null);
+        try
         {
-            deliver();
+            foreach (var deliver in held)
+            {
+                deliver();
+            }
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(context);
         }
     }
 

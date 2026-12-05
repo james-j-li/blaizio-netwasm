@@ -263,7 +263,9 @@ public static class BzScriptResults
     /// <summary>
     /// Calls <c>module[function](...args)</c> and resolves with its result (<c>hotkeys.getPlatform</c>).
     /// It may take no callbacks. Capture <c>BzScripts.Current</c> while building, then call this
-    /// from <c>OnMount</c> or an event: the continuation runs batched, outside the build.
+    /// from <c>OnMount</c> or an event: the continuation runs batched, outside the build. Await it
+    /// with <c>ConfigureAwait(false)</c>, so it also continues inline under a test runner's
+    /// synchronization context (the browser has none).
     /// </summary>
     public static Task<BzJsonValue> CallAsync(this IBzScripts scripts, string module, string function, BzArgs args) =>
         scripts is IBzScriptResults results ? results.CallAsync(module, function, args) : Task.FromResult(BzJsonValue.Null);

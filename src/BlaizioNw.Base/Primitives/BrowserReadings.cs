@@ -3,9 +3,11 @@ using System;
 namespace BlaizioNw;
 
 /// <summary>
-/// Synchronous readings of the page that a component needs while it builds (IBzScripts cannot
-/// return a value). BlaizioNw.Browser fills these in when it loads; elsewhere (tests, prerender)
-/// they are <see langword="null"/> and a component falls back to its default.
+/// Synchronous readings of the page that a component needs while it builds, for its first paint:
+/// a script result (<see cref="BzScriptResults.CallAsync"/>) arrives after that paint, which for
+/// the sidebar would show it open and then snap it shut. BlaizioNw.Browser fills these in when it
+/// loads; elsewhere (tests, prerender) they are <see langword="null"/> and a component falls back
+/// to its default.
 /// </summary>
 public static class BrowserReadings
 {

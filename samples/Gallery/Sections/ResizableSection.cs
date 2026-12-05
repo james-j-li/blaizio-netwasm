@@ -14,7 +14,16 @@ internal static class ResizableSection
     public static Node Build()
     {
         var layout = new Signal<string>("");
+        var outline = new Signal<bool>(false);
         return Div(Class("flex flex-col"), Style("gap:.75rem;max-width:36rem"),
+            Div(new BzButton
+            {
+                Size = ButtonSize.Sm,
+                Variant = ButtonVariant.Outline,
+                OnClick = () => outline.Value = !outline.Value,
+                Attributes = [Id("resizable-outline-toggle")],
+                ChildContent = new Slot(() => Text(() => outline.Value ? "Hide outline" : "Show outline")),
+            }),
             Div(Class("rounded-lg border"), Style("height:12rem"),
                 new BzResizablePanelGroup
                 {
@@ -22,6 +31,9 @@ internal static class ResizableSection
                     Attributes = [Id("resizable")],
                     ChildContent = new Slot(() => new Content[]
                     {
+                        // Appears before the others: the group reads the document order back.
+                        When(() => outline.Value, () => new BzResizablePanel { DefaultSize = 20, MinSize = 10, Attributes = [Id("panel-outline")], ChildContent = new Slot(() => Pane("Outline")) }.Render()),
+                        When(() => outline.Value, () => new BzResizableHandle { AriaLabel = "Resize outline", Attributes = [Id("resize-outline")] }.Render()),
                         new BzResizablePanel { DefaultSize = 30, MinSize = 15, Collapsible = true, Attributes = [Id("panel-side")], ChildContent = new Slot(() => Pane("Sidebar")) },
                         new BzResizableHandle { Handle = ResizableHandleVariant.Grip, AriaLabel = "Resize sidebar", AriaControls = "panel-side", Attributes = [Id("resize-handle")] },
                         new BzResizablePanel

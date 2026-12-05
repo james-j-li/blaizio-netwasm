@@ -89,4 +89,46 @@ public class ResizableTests
         Assert.Equal("30", r.Find("#a").GetAttribute("data-panel-size"));
         Assert.Equal("70", r.Find("#b").GetAttribute("data-panel-size"));
     }
+
+    [Fact]
+    public void A_panel_that_appears_before_the_others_is_put_in_its_place_in_the_document()
+    {
+        var show = new Signal<bool>(false);
+        var layouts = new List<IReadOnlyList<double>>();
+        var scripts = new FakeScripts();
+        string? asked = null;
+        // Asked about [a, b, z] and [h, hz]; the document reads z, hz, a, h, b.
+        scripts.Answer("resizable.readPanelOrder", args =>
+        {
+            asked = args.ToJson();
+            return "[2,0,1,0,2]";
+        });
+        var group = new BasePanelGroup
+        {
+            OnLayout = layouts.Add,
+            ChildContent = new Slot(() => new Content[]
+            {
+                When(() => show.Value, () => new BasePanel { DefaultSize = 20, Attributes = [Id("z")] }.Render()),
+                When(() => show.Value, () => new BaseResizeHandle { Attributes = [Id("hz")] }.Render()),
+                new BasePanel { DefaultSize = 40, Attributes = [Id("a")] },
+                new BaseResizeHandle { Attributes = [Id("h")] },
+                new BasePanel { Attributes = [Id("b")] },
+            }),
+        };
+        using var r = TestHost.Render(group, scripts);
+        Assert.Null(asked);   // the first build is in document order already
+
+        show.Value = true;
+        Assert.Equal("[[{\"$bzEl\":0},{\"$bzEl\":1},{\"$bzEl\":2}],[{\"$bzEl\":3},{\"$bzEl\":4}]]", asked);
+        Assert.Equal("20", r.Find("#hz").GetAttribute("aria-valuenow"));
+
+        // The new handle moves space between z and a, the panels on either side of it.
+        var b = r.Find("#b").GetAttribute("data-panel-size");
+        r.KeyDown(r.Find("#hz"), "ArrowRight");
+        Assert.Equal("30", r.Find("#z").GetAttribute("data-panel-size"));
+        Assert.Equal("30", r.Find("#hz").GetAttribute("aria-valuenow"));
+        Assert.Equal(b, r.Find("#b").GetAttribute("data-panel-size"));
+        Assert.Equal(3, layouts[^1].Count);
+        Assert.Equal(30, layouts[^1][0], 3);
+    }
 }
