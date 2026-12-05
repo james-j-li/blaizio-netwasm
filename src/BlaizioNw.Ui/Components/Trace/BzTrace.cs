@@ -1,12 +1,13 @@
+using System;
 using NetWasm.UI;
 using NetWasm.UI.Reactive;
 using static NetWasm.UI.Html;
 
 namespace BlaizioNw.Ui;
 
-// Not ported yet: BzTraceCollapsible, BzTraceCollapsibleTrigger and BzTraceCollapsibleContent.
-// They are thin wrappers over the Collapsible family (another port group); add them on top of
-// BzCollapsible once it lands. Until then, wrap a line in any button, link or dialog trigger.
+// Port of Blaizio.Ui's Trace family. The collapsible rows (BzTraceCollapsible, ...Trigger,
+// ...Content) are thin wrappers over BzCollapsible, as upstream. @bind-Open becomes
+// Signal<bool> Open + OnOpenChange; AutoOpen is a Prop<bool>, so a signal drives it.
 
 public enum TraceStatus { Done, Running, Error, Pending }
 
@@ -109,4 +110,133 @@ public sealed class BzTraceStatusIcon : Component
             })),
         }.Render();
     }
+}
+
+/// <summary>
+/// A <see cref="BzTrace"/> row that expands: a <see cref="BzTraceCollapsibleTrigger"/> wrapping the
+/// <see cref="BzTraceLine"/>, then the detail in a <see cref="BzTraceCollapsibleContent"/>. Rows start
+/// closed; <see cref="DefaultOpen"/> starts one open and <see cref="Open"/> controls it.
+/// <see cref="AutoOpen"/> is for streaming work: the row opens while it is true and closes when it
+/// turns false; once the reader opens or closes the row themselves, their choice wins.
+/// </summary>
+public sealed class BzTraceCollapsible : Component
+{
+    /// <summary>Controlled open state. Leave <see langword="null"/> to let the row (and <see cref="AutoOpen"/>) own it.</summary>
+    public Signal<bool>? Open { get; set; }
+
+    public bool DefaultOpen { get; set; }
+
+    /// <summary>Raised with the new state when the reader toggles the row.</summary>
+    public Action<bool>? OnOpenChange { get; set; }
+
+    /// <summary>
+    /// Open the row while this is true and close it when it turns false (bind it to whether the step
+    /// is still running). Once the reader toggles the row, their choice wins. Ignored with <see cref="Open"/>.
+    /// </summary>
+    public Prop<bool> AutoOpen { get; set; }
+
+    public Prop<bool> Disabled { get; set; }
+
+    public Slot? ChildContent { get; set; }
+
+    protected override Node Build()
+    {
+        var onChange = OnOpenChange;
+        var open = Open;
+        if (open is null)
+        {
+            // The reader's own choice, once made; until then the row follows AutoOpen (or DefaultOpen).
+            var auto = AutoOpen;
+            var defaultOpen = DefaultOpen;
+            var readerChose = false;
+            var own = new Signal<bool>(defaultOpen);   // the effect below sets it at once
+            _ = new Effect(() =>
+            {
+                var follow = auto.Value || defaultOpen;
+                if (!readerChose)
+                {
+                    own.Value = follow;
+                }
+            });
+            open = own;
+            var callerChange = onChange;
+            onChange = v =>
+            {
+                readerChose = true;
+                callerChange?.Invoke(v);
+            };
+        }
+
+        return new BzCollapsible
+        {
+            Open = open,
+            OnOpenChange = onChange,
+            Disabled = Disabled,
+            ChildContent = ChildContent,
+            Attributes = [Class("bz-trace-collapsible flex w-full min-w-0 flex-col"), Attr("data-slot", "trace-collapsible"), Splat(Attributes)],
+        }.Render();
+    }
+}
+
+/// <summary>
+/// The button that opens and closes a <see cref="BzTraceCollapsible"/> row; put the
+/// <see cref="BzTraceLine"/> inside. It adds a chevron after the line that turns down when the row
+/// opens (mirrored in right-to-left pages). An error line inside turns the trigger destructive.
+/// </summary>
+public sealed class BzTraceCollapsibleTrigger : Component
+{
+    public Slot? ChildContent { get; set; }
+
+    private const string BaseClasses =
+        "bz-trace-collapsible-trigger group/trace-collapsible-trigger flex w-fit max-w-full min-w-0 cursor-pointer " +
+        "items-center text-start text-muted-foreground transition-colors outline-none hover:text-foreground " +
+        "has-[[data-status=error]]:text-destructive";
+
+    private const string ChevronClasses =
+        "transition-transform rtl:-scale-x-100 group-aria-expanded/trace-collapsible-trigger:rotate-90 " +
+        "group-aria-expanded/trace-collapsible-trigger:rtl:scale-x-100";
+
+    protected override Node Build()
+    {
+        var child = ChildContent;
+        return new BzCollapsibleTrigger
+        {
+            Attributes = [Class(BaseClasses), Attr("data-slot", "trace-collapsible-trigger"), Splat(Attributes)],
+            ChildContent = new Slot(() => new Content[]
+            {
+                child is null ? Spread() : child,
+                new BzTraceIcon
+                {
+                    Attributes = [Class(ChevronClasses)],
+                    ChildContent = new Slot(() => new BzIcon { Icon = BzGlyphs.ChevronRight }),
+                },
+            }),
+        }.Render();
+    }
+}
+
+/// <summary>
+/// The detail of a <see cref="BzTraceCollapsible"/> row, indented under a rail; it mutes its text.
+/// <see cref="KeepRendered"/> keeps it in the page while closed: nested rows keep their state, and
+/// find-in-page reaches the closed text and opens the row.
+/// </summary>
+public sealed class BzTraceCollapsibleContent : Component
+{
+    public bool KeepRendered { get; set; }
+
+    /// <summary>Extra classes for the detail (the inner wrapper).</summary>
+    public string? Class { get; set; }
+
+    public Slot? ChildContent { get; set; }
+
+    private const string InnerClasses =
+        "bz-trace-collapsible-content-inner min-w-0 wrap-break-word text-muted-foreground";
+
+    protected override Node Build() => new BzCollapsibleContent
+    {
+        KeepRendered = KeepRendered,
+        Class = Tw.Merge(InnerClasses, Class),
+        ChildContent = ChildContent,
+        Attributes = [Html.Class("bz-trace-collapsible-content min-w-0"), Attr("data-slot", "trace-collapsible-content"), Splat(Attributes)],
+    }.Render();
 }
