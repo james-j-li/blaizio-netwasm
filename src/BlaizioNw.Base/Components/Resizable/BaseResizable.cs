@@ -1,13 +1,14 @@
 // Port of Blaizio's BasePanelGroup, BasePanel, BaseResizeHandle and PanelInfo. The group's sizes are
 // signals, so panels and handles follow them without a re-render. Pointer drag is ts/resizable.ts
 // (it reports the movement as a % of the group); keys resize from C#.
-// Left out: reading the document order back for a panel that appears after the first build
-// (readPanelOrder needs a script result, which the bridge has no call for): a late panel is
-// appended at the end, so put conditional panels last. Also the unnamed-handle console diagnostic.
+// A panel or handle that appears after the first build registers last, whatever its place in the
+// markup; once it is mounted the group asks ts/resizable.ts (readPanelOrder) where everything sits
+// and follows the answer, as upstream. Left out: the unnamed-handle console diagnostic.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using NetWasm.UI;
 using NetWasm.UI.Reactive;
 using static NetWasm.UI.Html;
@@ -34,6 +35,9 @@ public sealed class PanelInfo
     public double CollapsedSize { get; init; }
 
     internal Signal<double> SizeSignal { get; } = new(0);
+
+    // The panel's element, which is how the group finds it in the document.
+    internal Element? Element { get; set; }
 
     /// <summary>The current size, a percentage of the group (tracked).</summary>
     public double Size
@@ -64,10 +68,28 @@ public sealed class BasePanelGroup : Component
     private double[] _snapshot = [];
     private bool _initialized;
     private readonly Signal<bool> _seeded = new(false);
+    private IBzScripts _scripts = BzScripts.None;
+    // Membership changed after the first build: the document order has to be read back.
+    private bool _orderStale;
+    private int _orderReads;
+    private bool _disposed;
 
     private sealed class HandleSlot
     {
         public PanelInfo? Before;
+        public Element? Element;
+        public bool Live = true;
+    }
+
+    /// <summary>
+    /// The answer of readPanelOrder: the asked panels' indices in document order, then for each
+    /// asked handle the index of the panel just before it (or -1).
+    /// </summary>
+    internal sealed class DocumentOrder(int[] panels, int[] before)
+    {
+        public int[] Panels { get; } = panels;
+
+        public int[] Before { get; } = before;
     }
 
     public Orientation Orientation { get; set; } = Orientation.Horizontal;
@@ -91,6 +113,8 @@ public sealed class BasePanelGroup : Component
     protected override Node Build()
     {
         Provide(Context, this);
+        _scripts = BzScripts.Current;
+        OnCleanup(() => _disposed = true);
         var root = Div(
             Attr("data-slot", "resizable-panel-group"),
             Attr("data-direction", IsHorizontal ? "horizontal" : "vertical"),
@@ -108,6 +132,7 @@ public sealed class BasePanelGroup : Component
         if (_initialized)
         {
             MakeRoomFor(info);
+            _orderStale = true;
         }
 
         _version.Value++;
@@ -143,6 +168,7 @@ public sealed class BasePanelGroup : Component
     internal int RegisterHandle()
     {
         _handles.Add(new HandleSlot { Before = _panels.Count > 0 ? _panels[^1] : null });
+        _orderStale |= _initialized;
         _version.Value++;
         return _handles.Count - 1;
     }
@@ -152,8 +178,117 @@ public sealed class BasePanelGroup : Component
         if (index >= 0 && index < _handles.Count)
         {
             _handles[index].Before = null;
+            _handles[index].Live = false;
             _version.Value++;
         }
+    }
+
+    /// <summary>A handle hands over its element, which is how the group finds it in the document.</summary>
+    internal void CaptureHandle(int index, Element element)
+    {
+        if (index >= 0 && index < _handles.Count)
+        {
+            _handles[index].Element = element;
+        }
+    }
+
+    /// <summary>
+    /// A panel or handle is in the document. If one joined after the first build, read the document
+    /// order back: every late arrival built in the same pass is mounted by now, so one read covers them.
+    /// </summary>
+    internal void Mounted()
+    {
+        if (!_orderStale)
+        {
+            return;
+        }
+
+        _orderStale = false;
+        _ = ReadOrderAsync();
+    }
+
+    private async Task ReadOrderAsync()
+    {
+        // The lists can change while the script answers, so the answer is matched against what was
+        // asked, and only the latest question counts.
+        var read = ++_orderReads;
+        var panels = _panels.Where(p => p.Element is not null).ToArray();
+        var slots = Enumerable.Range(0, _handles.Count)
+            .Where(i => _handles[i].Live && _handles[i].Element is not null)
+            .ToArray();
+        if (panels.Length == 0)
+        {
+            return;
+        }
+
+        var answer = await _scripts.CallAsync("resizable", "readPanelOrder", new BzArgs()
+            .ElementList(panels.Select(p => p.Element!))
+            .ElementList(slots.Select(i => _handles[i].Element!))).ConfigureAwait(false);
+        if (_disposed || read != _orderReads || answer.Kind != BzJsonKind.Array || answer.Count != panels.Length + slots.Length)
+        {
+            return;
+        }
+
+        var order = new DocumentOrder(
+            Enumerable.Range(0, panels.Length).Select(i => answer[i].AsInt(-1)).ToArray(),
+            Enumerable.Range(panels.Length, slots.Length).Select(i => answer[i].AsInt(-1)).ToArray());
+        if (ApplyOrder(panels, slots, order))
+        {
+            _version.Value++;
+            OnLayout?.Invoke(Sizes);
+        }
+    }
+
+    /// <summary>
+    /// Reorders the panels to the document order and puts each handle after the panel that precedes
+    /// it there. <paramref name="panels"/> and <paramref name="handleSlots"/> are what the script was
+    /// asked about; anything that joined since keeps its place at the end, anything that left is
+    /// skipped. Returns whether anything moved.
+    /// </summary>
+    internal bool ApplyOrder(IReadOnlyList<PanelInfo> panels, IReadOnlyList<int> handleSlots, DocumentOrder order)
+    {
+        var rank = new Dictionary<PanelInfo, int>();
+        for (var i = 0; i < order.Panels.Length; i++)
+        {
+            var asked = order.Panels[i];
+            if (asked >= 0 && asked < panels.Count && !rank.ContainsKey(panels[asked]))
+            {
+                rank.Add(panels[asked], i);
+            }
+        }
+
+        var sorted = _panels.Where(rank.ContainsKey).OrderBy(p => rank[p])
+            .Concat(_panels.Where(p => !rank.ContainsKey(p)))
+            .ToList();
+        var moved = !sorted.SequenceEqual(_panels);
+        if (moved)
+        {
+            _panels.Clear();
+            _panels.AddRange(sorted);
+            // A drag in flight holds sizes by position; they no longer line up, so it stops here.
+            _snapshot = [];
+        }
+
+        for (var i = 0; i < handleSlots.Count && i < order.Before.Length; i++)
+        {
+            var slot = handleSlots[i];
+            if (slot < 0 || slot >= _handles.Count || !_handles[slot].Live)
+            {
+                continue;
+            }
+
+            var asked = order.Before[i];
+            var before = asked >= 0 && asked < panels.Count && _panels.Contains(panels[asked]) ? panels[asked] : null;
+            if (ReferenceEquals(_handles[slot].Before, before))
+            {
+                continue;
+            }
+
+            _handles[slot].Before = before;
+            moved = true;
+        }
+
+        return moved;
     }
 
     private int PanelBefore(int handle) =>
@@ -328,13 +463,20 @@ public sealed class BasePanel : Component
             return "flex:" + flex + ";overflow:hidden";
         }
 
-        return Div(
+        var element = Div(
             Attr("data-slot", "resizable-panel"),
             Id is null ? Spread() : Html.Id(Id),
             Attr("data-panel-size", () => ((int)Math.Round(info.Size)).ToString(CultureInfo.InvariantCulture)),
             Attr("data-collapsed", () => info.IsCollapsed ? "true" : null),
             Splat([Style(Flex), Splat(Attributes)]),
             ChildContent is null ? Spread() : ChildContent);
+        info.Element = element;
+        if (group is not null)
+        {
+            OnMount(group.Mounted);
+        }
+
+        return element;
     }
 }
 
@@ -415,6 +557,12 @@ public sealed class BaseResizeHandle : Component
             OnKeyDown(OnKey),
             Splat(Attributes),
             ChildContent is null ? Spread() : ChildContent);
+
+        if (group is not null)
+        {
+            group.CaptureHandle(index, handle);
+            OnMount(group.Mounted);
+        }
 
         IBzScriptHandle? script = null;
         var cursor = DragCursor;

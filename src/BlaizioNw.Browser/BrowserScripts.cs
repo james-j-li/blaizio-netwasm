@@ -9,10 +9,12 @@ namespace BlaizioNw.Browser;
 /// <see cref="IBzScripts"/> in the browser: Blaizio's TypeScript modules through bridge.mjs.
 /// Register it once with <see cref="BlaizioServices.AddBlaizio"/>.
 /// </summary>
-public sealed class BrowserScripts : IBzScripts, IBzScriptPreloader
+public sealed class BrowserScripts : IBzScripts, IBzScriptPreloader, IBzScriptResults
 {
     private readonly Dictionary<int, IBzCallbacks> _callbacks = new();
+    private readonly Dictionary<int, TaskCompletionSource<BzJsonValue>> _results = new();
     private int _nextCallback = 1;
+    private int _nextResult = 1;
     private JSSubscription? _dispatch;
 
     public IBzScriptHandle Create(string module, string function, BzArgs args)
@@ -46,6 +48,29 @@ public sealed class BrowserScripts : IBzScripts, IBzScriptPreloader
         BridgeJs.Call(module, function, args.ToJson(), els.E0, els.E1, els.E2);
     }
 
+    public Task<BzJsonValue> CallAsync(string module, string function, BzArgs args)
+    {
+        if (args.CallbackObjects.Count > 0)
+        {
+            throw new ArgumentException("A call that returns a value cannot take callbacks; use Create.", nameof(args));
+        }
+
+        var (id, task) = Expect();
+        using var els = new ElementHandles(args.Elements);
+        BridgeJs.CallAsync(module, function, args.ToJson(), els.E0, els.E1, els.E2, id);
+        return task;
+    }
+
+    // A result arrives through the dispatcher, so it must be listening before the call goes out.
+    private (int Id, Task<BzJsonValue> Task) Expect()
+    {
+        EnsureDispatcher();
+        var id = _nextResult++;
+        var source = new TaskCompletionSource<BzJsonValue>();
+        _results[id] = source;
+        return (id, source.Task);
+    }
+
     /// <summary>Starts loading modules before their first use.</summary>
     public void Preload(string[] modules) => BridgeJs.Preload(string.Join(",", modules));
 
@@ -64,6 +89,19 @@ public sealed class BrowserScripts : IBzScripts, IBzScriptPreloader
             return;
         }
 
+        if (msg["result"].Kind == BzJsonKind.Number)
+        {
+            var resultId = msg["result"].AsInt();
+            if (_results.TryGetValue(resultId, out var source))
+            {
+                _results.Remove(resultId);
+                // The awaiting code continues here, synchronously: batch what it writes.
+                Scheduler.Batch(() => source.TrySetResult(msg["value"]));
+            }
+
+            return;
+        }
+
         var id = msg["id"].AsInt();
         if (!_callbacks.TryGetValue(id, out var target))
         {
@@ -78,7 +116,7 @@ public sealed class BrowserScripts : IBzScripts, IBzScriptPreloader
         }
     }
 
-    private sealed class Handle(BrowserScripts owner, int id, int[] callbackIds) : IBzScriptHandle
+    private sealed class Handle(BrowserScripts owner, int id, int[] callbackIds) : IBzScriptHandle, IBzScriptHandleResults
     {
         private bool _disposed;
 
@@ -92,6 +130,20 @@ public sealed class BrowserScripts : IBzScripts, IBzScriptPreloader
             args ??= new BzArgs();
             using var els = new ElementHandles(args.Elements);
             BridgeJs.Invoke(id, method, args.ToJson(), els.E0, els.E1, els.E2);
+        }
+
+        public Task<BzJsonValue> InvokeAsync(string method, BzArgs? args = null)
+        {
+            if (_disposed)
+            {
+                return Task.FromResult(BzJsonValue.Null);
+            }
+
+            args ??= new BzArgs();
+            var (result, task) = owner.Expect();
+            using var els = new ElementHandles(args.Elements);
+            BridgeJs.InvokeAsync(id, method, args.ToJson(), els.E0, els.E1, els.E2, result);
+            return task;
         }
 
         public void Dispose()
@@ -120,7 +172,15 @@ public sealed class BrowserScripts : IBzScripts, IBzScriptPreloader
         {
             if (elements.Count > 3)
             {
-                throw new ArgumentException("A script call takes at most three elements.");
+                // More than fit beside the call: staged one by one, and the call passes none.
+                foreach (var element in elements)
+                {
+                    using var staged = BrowserDom.GetHandle(element);
+                    BridgeJs.StageElement(staged);
+                }
+
+                E0 = E1 = E2 = null;
+                return;
             }
 
             E0 = elements.Count > 0 ? BrowserDom.GetHandle(elements[0]) : null;

@@ -41,6 +41,31 @@ internal static class TraceSection
                             new BzTraceTitle { ChildContent = new Slot(() => Text(() => status.Value == TraceStatus.Running ? "Running dotnet build" : "Ran dotnet build")) },
                         }),
                     },
+                    // Open while the build runs; once the reader toggles it, their choice wins.
+                    new BzTraceCollapsible
+                    {
+                        AutoOpen = new Prop<bool>(() => status.Value == TraceStatus.Running),
+                        Attributes = [Id("trace-collapsible")],
+                        ChildContent = new Slot(() => new Content[]
+                        {
+                            new BzTraceCollapsibleTrigger
+                            {
+                                ChildContent = new Slot(() => new BzTraceLine
+                                {
+                                    ChildContent = new Slot(() => new Content[]
+                                    {
+                                        new BzTraceIcon { ChildContent = new Slot(() => new BzIcon { Icon = BzGlyphs.Copy }) },
+                                        new BzTraceTitle { ChildContent = new Slot(() => "Build output") },
+                                        new BzTraceDescription { ChildContent = new Slot(() => "3 lines") },
+                                    }),
+                                }),
+                            },
+                            new BzTraceCollapsibleContent
+                            {
+                                ChildContent = new Slot(() => Pre(Style("font-size:.75rem;margin:0"), "Restored 12 packages\nBuilt Shop.Web\n0 warnings, 0 errors")),
+                            },
+                        }),
+                    },
                     A(Href("#trace"), new BzTraceLine
                     {
                         ChildContent = new Slot(() => new Content[]

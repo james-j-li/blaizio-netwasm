@@ -7,6 +7,10 @@
 //     and {"$bzRef": id} is a C# callback object (IBzCallbacks) registered under id;
 //   - a callback is one JSON message to the single C# dispatcher, which answers a call whose result
 //     the script awaits by calling resolve() before it returns.
+//   - a call whose result C# awaits (callAsync, invokeAsync) answers with one message to the same
+//     dispatcher, {"result": id, "value": ...}, once the function returned (or its promise settled);
+//     a failure answers null, so C# never waits forever;
+//   - up to three elements travel as arguments; a call with more stages them first (stageElement).
 // Modules load on first use; calls on a handle made while its module is still loading are queued.
 
 const modules = new Map();
@@ -63,6 +67,56 @@ function dotNetRef(id) {
   };
 }
 
+// ---- results to C# -------------------------------------------------------------------------------
+
+// Always on a later microtask, never inside the C# call that asked: C# gets its Task back first.
+function answer(result, value) {
+  if (!result) return;
+  queueMicrotask(() => deliver(result, value));
+}
+
+function deliver(result, value) {
+  if (!dispatcher) return;
+  let json;
+  try {
+    json = JSON.stringify({ result, value: value === undefined ? null : value });
+  } catch {
+    json = JSON.stringify({ result, value: null });   // not JSON (a DOM node, a cycle)
+  }
+  dispatcher(json);
+}
+
+function settle(result, run, module, fn) {
+  let value;
+  try {
+    value = run();
+  } catch (e) {
+    report(module, fn, e);
+    answer(result, null);
+    return;
+  }
+  Promise.resolve(value).then(
+    (v) => answer(result, v),
+    (e) => { report(module, fn, e); answer(result, null); },
+  );
+}
+
+// ---- elements beyond three -----------------------------------------------------------------------
+
+let staged = [];
+
+/** Stages one element for the next call: C# does this when a call has more than three. */
+export function stageElement(el) {
+  staged.push(el);
+}
+
+function elementsOf(e0, e1, e2) {
+  if (staged.length === 0) return [e0, e1, e2];
+  const out = staged;
+  staged = [];
+  return out;
+}
+
 function revive(value, elements) {
   if (Array.isArray(value)) return value.map((v) => revive(v, elements));
   if (value && typeof value === 'object') {
@@ -89,25 +143,47 @@ export function create(module, fn, json, e0, e1, e2) {
   const id = nextHandle++;
   const entry = { obj: null, queue: [], disposed: false };
   handles.set(id, entry);
-  const args = revive(JSON.parse(json), [e0, e1, e2]);
+  const args = revive(JSON.parse(json), elementsOf(e0, e1, e2));
   load(module)
     .then((m) => {
       if (entry.disposed) return;
       entry.obj = m[fn](...args);
-      for (const [method, a] of entry.queue) entry.obj?.[method]?.(...a);
+      const queue = entry.queue;
       entry.queue = null;
+      for (const [method, a, result] of queue) run(entry, method, a, result);
     })
-    .catch((e) => report(module, fn, e));
+    .catch((e) => {
+      report(module, fn, e);
+      const queue = entry.queue ?? [];
+      entry.queue = null;
+      for (const [, , result] of queue) answer(result, null);
+    });
   return id;
+}
+
+function run(entry, method, args, result) {
+  if (!result) {
+    entry.obj?.[method]?.(...args);
+    return;
+  }
+  settle(result, () => entry.obj?.[method]?.(...args), 'handle', method);
 }
 
 /** Calls a method on a handle's object, or queues it until the object exists. */
 export function invoke(id, method, json, e0, e1, e2) {
+  invokeAsync(id, method, json, e0, e1, e2, 0);
+}
+
+/** invoke, answering C# under `result` with what the method returned. */
+export function invokeAsync(id, method, json, e0, e1, e2, result) {
+  const args = revive(JSON.parse(json), elementsOf(e0, e1, e2));
   const entry = handles.get(id);
-  if (!entry) return;
-  const args = revive(JSON.parse(json), [e0, e1, e2]);
-  if (entry.queue) entry.queue.push([method, args]);
-  else entry.obj?.[method]?.(...args);
+  if (!entry) {
+    answer(result, null);
+    return;
+  }
+  if (entry.queue) entry.queue.push([method, args, result]);
+  else run(entry, method, args, result);
 }
 
 /** Disposes a handle's object (now, or as soon as it exists). */
@@ -116,6 +192,8 @@ export function dispose(id) {
   if (!entry) return;
   handles.delete(id);
   entry.disposed = true;
+  for (const [, , result] of entry.queue ?? []) answer(result, null);
+  entry.queue = null;
   const obj = entry.obj;
   if (!obj) return;
   if (typeof obj.dispose === 'function') obj.dispose();
@@ -124,10 +202,18 @@ export function dispose(id) {
 
 /** Calls module[fn](...args) and forgets it. */
 export function call(module, fn, json, e0, e1, e2) {
-  const args = revive(JSON.parse(json), [e0, e1, e2]);
+  const args = revive(JSON.parse(json), elementsOf(e0, e1, e2));
   load(module)
     .then((m) => m[fn](...args))
     .catch((e) => report(module, fn, e));
+}
+
+/** Calls module[fn](...args) and answers C# under `result` with what it returned. */
+export function callAsync(module, fn, json, e0, e1, e2, result) {
+  const args = revive(JSON.parse(json), elementsOf(e0, e1, e2));
+  load(module)
+    .then((m) => settle(result, () => m[fn](...args), module, fn))
+    .catch((e) => { report(module, fn, e); answer(result, null); });
 }
 
 /** Starts loading modules ahead of their first use, so a first open does not wait for the network. */

@@ -1,8 +1,10 @@
 // Port of Blaizio.Ui/Components/Combobox.
 // Left out: the OverlayLayer z-index cascade (BzComboboxContent's popup style inside a dialog);
-// @bind's EventCallback plumbing (a Signal<TItem?> is the binding here). Changed: the items are fixed
-// when the combobox is built - Blazor re-renders the list when the parent hands it a new Items; here a
-// server-side search would rebuild the combobox. The InputGroup shell is written out in BzComboboxInput,
+// @bind's EventCallback plumbing (a Signal<TItem?> is the binding here). Changed: Items is a
+// Prop<IReadOnlyList<TItem>> (as Tree's and Chart's are); hand it a signal and the list re-renders
+// with each new list, as Blazor's does when the parent hands it a new Items (a server-side search
+// sets the signal). An array converts implicitly; an IReadOnlyList-typed value needs
+// new Prop<IReadOnlyList<TItem>>(list). The InputGroup shell is written out in BzComboboxInput,
 // with upstream's InputGroup and InputGroupAddon classes, since InputGroup is not ported yet.
 using System;
 using System.Collections.Generic;
@@ -18,10 +20,33 @@ namespace BlaizioNw.Ui;
 /// bridge an item to the string key the headless engine filters and selects on, and back.
 /// </summary>
 public sealed record ComboboxData<TItem>(
-    IReadOnlyList<TItem> Items,
+    Prop<IReadOnlyList<TItem>> ItemsSource,
     Func<TItem, string> ItemToStringValue,
     Func<string, TItem?> FindItem)
 {
+    /// <summary>The current items (tracked when the source is reactive).</summary>
+    public IReadOnlyList<TItem> Items => ItemsSource.Value ?? Array.Empty<TItem>();
+
+    /// <summary>
+    /// The items through <paramref name="template"/>, rebuilt whenever the list itself changes: one
+    /// <c>display:contents</c> span, keyed on the list, as before the items were reactive.
+    /// </summary>
+    internal static Node Render(Func<IReadOnlyList<TItem>> items, Slot<TItem> template) =>
+        Contents.Of([], new Slot(() => Each(
+            () => new[] { new ListKey(items() ?? Array.Empty<TItem>()) },
+            k => k,
+            k => Contents.Of([], new Slot(() => k.List.Select(i => (Content)template.With(i)).ToArray())))));
+
+    // A list compared by reference, so a new list (even an equal one) rebuilds and the same one does not.
+    private sealed class ListKey(IReadOnlyList<TItem> list)
+    {
+        public IReadOnlyList<TItem> List { get; } = list;
+
+        public override bool Equals(object? obj) => obj is ListKey other && ReferenceEquals(other.List, List);
+
+        public override int GetHashCode() => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(List);
+    }
+
     internal static readonly Context<ComboboxData<TItem>?> Context = new("BlaizioNw.ComboboxData", null);
 
     internal static string Key(ComboboxData<TItem>? data, TItem item) =>
@@ -35,7 +60,8 @@ public sealed record ComboboxData<TItem>(
 /// </summary>
 public sealed class BzCombobox<TItem> : Component
 {
-    public IReadOnlyList<TItem> Items { get; set; } = Array.Empty<TItem>();
+    /// <summary>The items; a signal (or <c>new Prop&lt;...&gt;(() =&gt; ...)</c>) re-renders the list when it changes.</summary>
+    public Prop<IReadOnlyList<TItem>> Items { get; set; } = new(Array.Empty<TItem>());
 
     public Func<TItem, string>? ItemToStringValue { get; set; }
 
@@ -85,7 +111,7 @@ public sealed class BzCombobox<TItem> : Component
 
     protected override Node Build()
     {
-        var items = Items;
+        var itemsSource = Items;
         var toString = ItemToStringValue ?? (i => i?.ToString() ?? "");
         var (value, onValueChange, values, onValuesChange) = (Value, OnValueChange, Values, OnValuesChange);
 
@@ -106,7 +132,7 @@ public sealed class BzCombobox<TItem> : Component
 
         bool TryFind(string key, out TItem item)
         {
-            foreach (var candidate in items)
+            foreach (var candidate in itemsSource.Value ?? Array.Empty<TItem>())
             {
                 if (string.Equals(toString(candidate), key, StringComparison.Ordinal))
                 {
@@ -181,7 +207,7 @@ public sealed class BzCombobox<TItem> : Component
             onValuesChange?.Invoke(list);
         }
 
-        Provide(ComboboxData<TItem>.Context, new ComboboxData<TItem>(items, toString, Find));
+        Provide(ComboboxData<TItem>.Context, new ComboboxData<TItem>(itemsSource, toString, Find));
         return new BaseCombobox
         {
             Value = baseValue,
@@ -352,7 +378,7 @@ public sealed class BzComboboxList<TItem> : Component
             ChildContent = new Slot(() => new Content[]
             {
                 content is null ? Spread() : content,
-                template is null || data is null ? Spread() : Contents.Of([], new Slot(() => data.Items.Select(i => (Content)template.With(i)).ToArray())),
+                template is null || data is null ? Spread() : ComboboxData<TItem>.Render(() => data.Items, template),
             }),
         }.Render();
     }
@@ -364,7 +390,8 @@ public sealed class BzComboboxList<TItem> : Component
 /// </summary>
 public sealed class BzComboboxCollection<TItem> : Component
 {
-    public IReadOnlyList<TItem> Items { get; set; } = Array.Empty<TItem>();
+    /// <summary>The group's items; a signal re-renders them when it changes.</summary>
+    public Prop<IReadOnlyList<TItem>> Items { get; set; } = new(Array.Empty<TItem>());
 
     public Func<TItem, string>? ItemToStringValue { get; set; }
 
@@ -376,7 +403,7 @@ public sealed class BzComboboxCollection<TItem> : Component
         var toString = ItemToStringValue ?? (i => i?.ToString() ?? "");
         TItem? Find(string key)
         {
-            foreach (var item in items)
+            foreach (var item in items.Value ?? Array.Empty<TItem>())
             {
                 if (string.Equals(toString(item), key, StringComparison.Ordinal))
                 {
@@ -387,11 +414,10 @@ public sealed class BzComboboxCollection<TItem> : Component
             return default;
         }
 
-        Provide(ComboboxData<TItem>.Context, new ComboboxData<TItem>(items, toString, Find));
+        var data = new ComboboxData<TItem>(items, toString, Find);
+        Provide(ComboboxData<TItem>.Context, data);
         var template = ChildContent;
-        return Contents.Of([], new Slot(() => template is null
-            ? Array.Empty<Content>()
-            : items.Select(i => (Content)template.With(i)).ToArray()));
+        return template is null ? Contents.Of([], null) : ComboboxData<TItem>.Render(() => data.Items, template);
     }
 }
 

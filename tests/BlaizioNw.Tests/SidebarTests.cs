@@ -162,6 +162,28 @@ public class SidebarTests
             r.Input(r.Find("#q"), "inbox");
             Assert.Equal("inbox", value.Peek());
             Assert.Equal("input", r.Find("#q").GetAttribute("data-sidebar"));
+            Assert.Equal("sidebar-input", r.Find("#q").GetAttribute("data-slot"));
+            Assert.Contains("bz-input", r.Find("#q").GetAttribute("class"));
+        }
+    }
+
+    [Fact]
+    public void The_separator_and_the_skeleton_are_the_shared_components_tagged_for_the_sidebar()
+    {
+        var (r, _) = Render(() => NetWasm.UI.Html.Div(
+            new BzSidebarSeparator { Attributes = [Id("sep")] },
+            new BzSidebarMenuSkeleton { ShowIcon = true, Attributes = [Id("sk")] }));
+        using (r)
+        {
+            var sep = r.Find("#sep");
+            Assert.Equal("sidebar-separator", sep.GetAttribute("data-slot"));
+            Assert.Equal("separator", sep.GetAttribute("data-sidebar"));
+            Assert.Equal("none", sep.GetAttribute("role"));
+            Assert.Contains("bg-sidebar-border", sep.GetAttribute("class"));
+
+            var bars = r.FindAll("#sk [data-slot=skeleton]");
+            Assert.Equal(["menu-skeleton-icon", "menu-skeleton-text"], bars.Select(b => b.GetAttribute("data-sidebar")!).ToArray());
+            Assert.StartsWith("--skeleton-width:", bars[1].GetAttribute("style"));
         }
     }
 
