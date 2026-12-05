@@ -275,6 +275,56 @@ await section('[data-test=cmd-input]', async () => {
   await wait('[role=dialog]', { state: 'detached' });
 });
 
+await section('[data-test=cb-input]', async () => {
+  const input = '[data-test=cb-input]';
+  await page.locator(input).scrollIntoViewIfNeeded();
+  await page.click(input);
+  await wait('[data-test=cb-content][data-state=open]');
+  await settle();
+  check(await visible('[data-test=cb-content]'), 'combobox: the popup is not visible');
+  check((await activeTest()) === 'cb-input', 'combobox: focus left the input on open, at ' + await activeTest());
+  const anchorWidth = await page.$eval('[data-slot=input-group][data-bz-combobox-anchor]', (e) => e.getBoundingClientRect().width);
+  const popupWidth = await page.$eval('[data-test=cb-content]', (e) => e.getBoundingClientRect().width);
+  check(popupWidth >= anchorWidth - 1, 'combobox: popup narrower than its anchor ' + popupWidth + ' < ' + anchorWidth);
+  await page.keyboard.type('nu');
+  await settle();
+  const shown = await page.$$eval('[data-test=cb-content] [role=option]', (els) => els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.textContent.trim()));
+  check(shown.length === 1 && shown[0] === 'Nuxt.js', 'combobox: filter shows ' + JSON.stringify(shown));
+  await page.keyboard.press('ArrowDown');
+  const active = await page.evaluate(() => {
+    const id = document.querySelector('[data-test=cb-input]').getAttribute('aria-activedescendant');
+    return id ? document.getElementById(id)?.textContent.trim() : '';
+  });
+  check(active === 'Nuxt.js', 'combobox: ArrowDown did not highlight the match, at ' + JSON.stringify(active));
+  await shotBoth('combobox');
+  await page.keyboard.press('Enter');
+  await wait('[data-test=cb-content]', { state: 'detached' });
+  check((await text('#cb-state')).includes('value: Nuxt.js'), 'combobox: Enter did not pick, ' + await text('#cb-state'));
+  check((await page.inputValue(input)) === 'Nuxt.js', 'combobox: the input does not echo the pick');
+  // Clear, then a miss shows the empty state; Escape closes and drops the search.
+  await page.click('[data-slot=combobox-clear]');
+  check((await text('#cb-state')).includes('value: none'), 'combobox: clear did not drop the value');
+  await page.click(input);
+  await settle();
+  await page.keyboard.type('zzz');
+  await wait('[data-test=cb-empty]');
+  await page.keyboard.press('Escape');
+  await wait('[data-test=cb-content]', { state: 'detached' });
+  check((await page.inputValue(input)) === '', 'combobox: Escape left the abandoned search');
+  // Multiple: chips; a pick adds one and keeps the popup open; Backspace removes the last.
+  await page.click('[data-test=cbm-input]');
+  await settle();
+  await page.click('[data-bz-combobox-content] [role=option] >> text=Astro');
+  check((await text('#cb-state')).includes('values: Remix,Astro'), 'combobox: multiple pick, ' + await text('#cb-state'));
+  check((await page.$$('[data-slot=combobox-chip]')).length === 2, 'combobox: no second chip');
+  check(await has('[data-bz-combobox-content]'), 'combobox: a multiple pick closed the popup');
+  await shotBoth('combobox-multiple');
+  await page.keyboard.press('Escape');
+  await page.focus('[data-test=cbm-input]');
+  await page.keyboard.press('Backspace');
+  check((await text('#cb-state')).endsWith('values: Remix'), 'combobox: Backspace did not remove the last chip, ' + await text('#cb-state'));
+});
+
 if (errors.length) fail('console errors:\n' + errors.join('\n'));
 await browser.close();
 server.close();
