@@ -176,9 +176,24 @@ if (await has('Sortable')) {
   await page.keyboard.press('ArrowUp');
   check(await page.evaluate(() => document.activeElement?.textContent === 'Add tests'), 'sortable: ArrowUp did not move focus');
 
+  // page.mouse does not scroll: a press outside the viewport reaches no element at all, and the
+  // drag silently does nothing. Which part of the page is on screen depends on the checks above
+  // (the Carousel's clicks scroll the page up to it, so focusing the list only brings its upper
+  // items into view and "Commit" sat below the fold), so bring both ends on screen and say so if
+  // they cannot be.
   const drag = async (fromSel, toSel, dy = 0) => {
-    const a = await (await page.$(fromSel)).boundingBox();
-    const b = await (await page.$(toSel)).boundingBox();
+    const fromEl = await page.$(fromSel);
+    const toEl = await page.$(toSel);
+    await page.evaluate(([f, t]) => {
+      const a = f.getBoundingClientRect();
+      const b = t.getBoundingClientRect();
+      window.scrollBy({ top: (Math.min(a.top, b.top) + Math.max(a.bottom, b.bottom)) / 2 - innerHeight / 2, behavior: 'instant' });
+    }, [fromEl, toEl]);
+    const a = await fromEl.boundingBox();
+    const b = await toEl.boundingBox();
+    const vh = page.viewportSize().height;
+    const onScreen = (r) => r.y >= 0 && r.y + r.height <= vh;
+    check(onScreen(a) && onScreen(b), `sortable: drag ends not both on screen (${a.y}, ${b.y})`);
     await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
     await page.mouse.down();
     await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2 + 6, { steps: 3 });
