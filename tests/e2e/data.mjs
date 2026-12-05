@@ -198,6 +198,29 @@ if (await has('Sortable')) {
   await shot('sortable', '[data-section=Sortable]');
 }
 
+// ---- Table of contents ---------------------------------------------------------------------------
+if (await has('Table of contents')) {
+  const t = '#toc-rail';
+  await page.waitForSelector(`${t} a[data-toc-id=overview]`);
+  check((await page.$$(`${t} a[data-slot=toc-link]`)).length === 9, 'toc: expected 9 links (6 h2 + 3 h3)');
+  check((await attr(t, 'hidden')) === null, 'toc: nav still hidden');
+  check((await page.$eval('#toc-doc h2', (h) => h.id)) === 'overview', 'toc: heading not given an id');
+  await page.waitForSelector(`${t} a[data-toc-id=overview][data-active]`);
+  await page.click(`${t} a[data-toc-id=usage]`);
+  await page.waitForFunction(() => document.querySelector('#toc-doc').scrollTop > 100);
+  await page.waitForSelector(`${t} a[data-toc-id=usage][data-active]`);
+  await page.waitForSelector('#toc-marks a[data-toc-id=usage][data-active]');
+  check(await page.$eval(t, (n) => parseFloat(n.style.getPropertyValue('--bz-toc-indicator-h')) > 0), 'toc: indicator not measured');
+  // Marks open their labels on hover.
+  await page.hover('#toc-marks');
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#toc-marks [data-slot=toc-label]')).opacity === '1');
+  await page.mouse.move(0, 0);
+  await page.$eval('#toc-doc', (el) => el.scrollTo(0, 0));
+  await page.waitForSelector(`${t} a[data-toc-id=overview][data-active]`);
+  await page.waitForTimeout(600);
+  await shot('toc', '[data-section="Table of contents"]');
+}
+
 if (errors.length) fail('console errors:\n' + errors.join('\n'));
 await browser.close();
 server.close();
