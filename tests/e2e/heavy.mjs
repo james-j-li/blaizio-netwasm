@@ -1,0 +1,115 @@
+// Browser checks for the "heavy" group (DataTable, the radar and radial charts, CodeBlock's syntax
+// highlighting and tooltips): what unit tests cannot see. Usage (from the repo root, after
+// publishing the gallery):
+//   node tests/e2e/heavy.mjs artifacts/gallery [screenshots-dir]
+// Each family's checks run only when its section is on the page.
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join } from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const root = process.argv[2] ?? 'artifacts/gallery';
+const shots = process.argv[3];
+const types = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.svg': 'image/svg+xml' };
+
+const server = createServer(async (req, res) => {
+  let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (path.endsWith('/')) path += 'index.html';
+  try {
+    const body = await readFile(join(root, path));
+    res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' }).end(body);
+  } catch {
+    res.writeHead(404).end();
+  }
+}).listen(0);
+const url = `http://127.0.0.1:${server.address().port}/`;
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+const errors = [];
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+page.on('pageerror', (e) => errors.push(String(e)));
+const fail = (msg) => { console.error('FAIL', msg); process.exitCode = 1; };
+const check = (cond, msg) => { if (!cond) fail(msg); };
+const has = async (title) => (await page.$(`[data-section="${title}"]`)) !== null;
+const shot = async (name, el) => {
+  if (!shots) return;
+  for (const theme of ['light', 'dark']) {
+    if (theme === 'dark') await page.click('#theme');
+    const target = el ? await page.$(el) : page;
+    await target.screenshot({ path: join(shots, `${name}-${theme}.png`) });
+    if (theme === 'dark') await page.click('#theme');
+  }
+};
+const attr = (sel, name) => page.getAttribute(sel, name);
+const active = () => page.evaluate(() => document.activeElement?.getAttribute('data-value') ?? document.activeElement?.id ?? '');
+
+await page.goto(url);
+await page.waitForSelector('[data-section]');
+
+// ---- DataTable -----------------------------------------------------------------------------------
+if (await has('DataTable')) {
+  const t = '#dt-payments';
+  const firstId = () => page.$eval(`${t} tbody tr td:nth-child(2)`, (e) => e.textContent.trim());
+  check((await page.$$(`${t} tbody tr`)).length === 5, 'datatable: page of five rows');
+  check((await firstId()) === 'PAY-001', 'datatable: natural order');
+  await page.click(`${t} th:nth-child(2) button[data-bz-sort]`);
+  await page.click(`${t} th:nth-child(2) button[data-bz-sort]`);
+  check((await attr(`${t} th:nth-child(2)`, 'aria-sort')) === 'descending', 'datatable: two clicks sort descending');
+  check((await firstId()) === 'PAY-023', 'datatable: descending order');
+  await page.click(`${t} th:nth-child(2) button[data-bz-sort]`);
+  check((await attr(`${t} th:nth-child(2)`, 'aria-sort')) === 'none', 'datatable: third click clears the sort');
+
+  await page.click(`${t} [aria-label="Go to page 2"]`);
+  check((await firstId()) === 'PAY-006', 'datatable: page 2');
+  await page.click(`${t} [aria-label="Go to previous page"]`);
+  check((await firstId()) === 'PAY-001', 'datatable: previous page');
+
+  // A row click outside the checkbox selects the row and reports it.
+  await page.click(`${t} tbody tr:nth-child(2) td:nth-child(4)`);
+  await page.waitForFunction(() => document.querySelector('#dt-last-click').textContent.includes('PAY-002'));
+  check((await attr(`${t} tbody tr:nth-child(2)`, 'data-state')) === 'selected', 'datatable: row click selects');
+  check((await page.textContent(`${t} .bz-data-table-status`)).trim() === '1 of 5 row(s) selected.', 'datatable: summary');
+  await page.click(`${t} th button[role=checkbox]`);
+  check((await page.textContent(`${t} .bz-data-table-status`)).trim() === '5 of 5 row(s) selected.', 'datatable: select all');
+  await page.click(`${t} th button[role=checkbox]`);
+
+  await page.fill(`${t} input[type=search]`, 'abe');
+  await page.waitForFunction((s) => document.querySelectorAll(`${s} tbody tr`).length === 4, t);
+  check((await page.$$(`${t} [aria-label="Go to page 2"]`)).length === 0, 'datatable: search leaves one page');
+  await page.fill(`${t} input[type=search]`, '');
+
+  // Column menu: hiding Email drops its header, and the menu stays open.
+  await page.click(`${t} .bz-data-table-columns-trigger`);
+  await page.waitForSelector('[role=menuitemcheckbox]');
+  await page.click('[role=menuitemcheckbox]:has-text("Email")');
+  check((await page.$$(`${t} thead th`)).length === 4, 'datatable: hidden column leaves the header');
+  check((await page.$$('[role=menuitemcheckbox]')).length === 4, 'datatable: the menu stays open');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('[role=menuitemcheckbox]'));
+  await shot('datatable', t);
+  await page.click(`${t} .bz-data-table-columns-trigger`);
+  await page.click('[role=menuitemcheckbox]:has-text("Email")');
+  check((await page.$$(`${t} thead th`)).length === 5, 'datatable: the column comes back');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('[role=menuitemcheckbox]'));
+
+  // Virtualized: only a window of the 2000 rows exists, and scrolling the box brings others in.
+  const v = '#dt-virtual';
+  const rows = (await page.$$(`${v} tbody tr[data-bz-virtual-index]`)).length;
+  check(rows > 0 && rows < 60, `datatable: virtual window (${rows} rows)`);
+  await page.$eval(`${v} [data-slot=table-container]`, (e) => { e.scrollTop = 40 * 1000; });
+  await page.waitForSelector(`${v} tr[data-bz-virtual-index="1000"]`);
+  check((await page.textContent(`${v} tr[data-bz-virtual-index="1000"] td`)).trim() === 'ROW-1001', 'datatable: virtual row content');
+  await page.$eval(`${v} [data-slot=table-container]`, (e) => { e.scrollTop = 0; });
+  await shot('datatable-virtual', v);
+}
+
+//@@MORE@@
+
+if (errors.length) fail('console errors:\n' + errors.join('\n'));
+await browser.close();
+server.close();
+console.log(process.exitCode ? 'heavy: failed' : 'heavy: ok');
