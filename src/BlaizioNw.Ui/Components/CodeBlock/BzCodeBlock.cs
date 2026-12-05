@@ -8,11 +8,10 @@ using static NetWasm.UI.Html;
 namespace BlaizioNw.Ui;
 
 // Left out from upstream:
-// - Syntax highlighting (Language other than "ansi"): it is Blaizio.Syntax, a separate library
-//   (a grammar engine and 19 languages, about 1,700 lines) that is not ported. Such a Language is
-//   still published as data-language and the code renders as plain text.
-// - The tooltips on the copy and wrap buttons (the Tooltip family is another port group); the
-//   buttons keep their aria-label, and the wrap button its aria-pressed.
+// - Languages are registered with services.AddBlaizioSyntax(syntax => ...) rather than
+//   AddBlaizio(options => options.Syntax...); without it the built-in languages are used
+//   (BlaizioNw.Syntax, ported from Blaizio.Syntax). A line's tokens are span nodes rather than
+//   a markup string (CodeBlockSyntax.cs).
 
 public enum CodeBlockVariant { Default, Destructive }
 
@@ -208,7 +207,12 @@ public sealed class BzCodeBlockContent : Component
     /// <summary>Reads a leading <c>+</c>, <c>-</c> or space on each line as a diff marker.</summary>
     public bool Diff { get; set; }
 
-    /// <summary><c>"ansi"</c> draws terminal colours; any other value is published as <c>data-language</c> only.</summary>
+    /// <summary>
+    /// A language to highlight: one of <see cref="SyntaxText.Languages"/> or an alias
+    /// (<c>csharp</c> or <c>cs</c>, <c>ts</c>, <c>sh</c>, ...), or one the app registers with
+    /// <see cref="SyntaxServices.AddBlaizioSyntax"/>. <c>"ansi"</c> draws terminal colours. Any
+    /// other value is published as <c>data-language</c> only and the code renders as plain text.
+    /// </summary>
     public string? Language { get; set; }
 
     public Slot? ChildContent { get; set; }
@@ -217,11 +221,16 @@ public sealed class BzCodeBlockContent : Component
         "bz-code-block-content min-h-0 min-w-0 overflow-auto scrollbar-thin scroll-fade-x text-start font-mono " +
         "outline-none data-wrap:scroll-fade-y data-wrap:wrap-break-word data-wrap:whitespace-pre-wrap";
 
-    internal sealed class Line(string text, CodeBlockLineVariant variant)
+    // The token colours, only on content that has tokens to colour.
+    private const string SyntaxClasses = "bz-code-block-syntax";
+
+    internal sealed class Line(string text, CodeBlockLineVariant variant, SyntaxLine? source)
     {
         public string Text { get; } = text;
 
         public CodeBlockLineVariant Variant { get; } = variant;
+
+        public SyntaxLine? Source { get; } = source;
     }
 
     protected override Node Build()
@@ -231,7 +240,11 @@ public sealed class BzCodeBlockContent : Component
         var wrap = Wrap;
         var ansi = string.Equals(Language, "ansi", StringComparison.OrdinalIgnoreCase);
         var highlighted = HighlightedLines is null ? null : new HashSet<int>(HighlightedLines);
-        var split = LineNumbers || Diff || ansi || highlighted is { Count: > 0 };
+        // The app's languages (built in, plus any added with AddBlaizioSyntax).
+        var options = CodeBlockSyntax.Current;
+        var language = ansi ? null : options.GetLanguageName(Language);
+        var document = language is null ? null : new SyntaxDocument(language, options);
+        var split = LineNumbers || Diff || ansi || document is not null || highlighted is { Count: > 0 };
         var (diff, startLine) = (Diff, StartLine);
         var child = ChildContent;
 
@@ -247,7 +260,7 @@ public sealed class BzCodeBlockContent : Component
             }
 
             var raw = text.Split('\n');
-            var lines = new Line[raw.Length];
+            var variants = new CodeBlockLineVariant[raw.Length];
             for (var i = 0; i < raw.Length; i++)
             {
                 var line = raw[i];
@@ -268,8 +281,21 @@ public sealed class BzCodeBlockContent : Component
                     variant = CodeBlockLineVariant.Highlighted;
                 }
 
+                (raw[i], variants[i]) = (line, variant);
+            }
+
+            // A diff's lines are highlighted after their markers, as one stretch of code. The
+            // document re-tokenizes only from the first changed line, and an unchanged line keeps
+            // its SyntaxLine.
+            var tokens = document?.Update(raw);
+            var lines = new Line[raw.Length];
+            for (var i = 0; i < raw.Length; i++)
+            {
+                var source = tokens?[i];
                 var old = i < previous.Count ? previous[i] : null;
-                lines[i] = old is not null && old.Variant == variant && old.Text == line ? old : new Line(line, variant);
+                var unchanged = old is not null && old.Variant == variants[i]
+                    && (source is not null ? ReferenceEquals(old.Source, source) : old.Source is null && old.Text == raw[i]);
+                lines[i] = unchanged ? old! : new Line(raw[i], variants[i], source);
             }
 
             previous = lines;
@@ -289,7 +315,7 @@ public sealed class BzCodeBlockContent : Component
             }
 
             // Keyed by position; a row whose line object is the same is kept as it is.
-            return Each(() => Lines().Select((l, i) => (Index: i, Line: l)).ToArray(), t => t.Index, t => BzCodeBlockLine.Render(t.Line.Variant, LineContent(t.Line.Text, ansi), []));
+            return Each(() => Lines().Select((l, i) => (Index: i, Line: l)).ToArray(), t => t.Index, t => BzCodeBlockLine.Render(t.Line.Variant, LineContent(t.Line.Text, ansi, t.Line.Source), []));
         }
 
         // No whitespace between <code> and its content: inside a <pre> every character renders.
@@ -302,7 +328,7 @@ public sealed class BzCodeBlockContent : Component
             Attr("data-wrap", () => wrap || block?.Wrap == true ? "" : null),
             LineNumbers ? Attr("data-numbered", "") : Spread(),
             LineNumbers ? Style("counter-reset: line " + (startLine - 1).ToString(System.Globalization.CultureInfo.InvariantCulture)) : Spread(),
-            Primitive.Splat(Attributes, BaseClasses),
+            Primitive.Splat(Attributes, document is null ? BaseClasses : BaseClasses + " " + SyntaxClasses),
             Html.Code(
                 Attr("data-slot", "code-block-code"),
                 block is null ? Spread() : Attr("data-bz-copy-source", block.CopySource),
@@ -311,8 +337,13 @@ public sealed class BzCodeBlockContent : Component
     }
 
     // What renders inside one line; null for an empty line (the line then holds just its newline).
-    private static Content? LineContent(string text, bool ansi)
+    private static Content? LineContent(string text, bool ansi, SyntaxLine? tokens)
     {
+        if (tokens is not null)
+        {
+            return CodeBlockSyntax.Render(tokens);
+        }
+
         if (!ansi)
         {
             return text.Length == 0 ? (Content?)null : Text(text);
@@ -340,7 +371,8 @@ public sealed class BzCodeBlockContent : Component
 /// <summary>
 /// Copies the block's code as shown (without line numbers, diff markers or removed lines), or
 /// <see cref="Value"/>. For two seconds the icon shows the outcome (a check, or an alert when the
-/// clipboard refused), and a polite status region says it.
+/// clipboard refused), and a polite status region says it. A tooltip names the button on hover
+/// and keyboard focus; a press closes it, since the outcome shows on the button itself.
 /// </summary>
 public sealed class BzCodeBlockCopyButton : Component
 {
@@ -353,6 +385,9 @@ public sealed class BzCodeBlockCopyButton : Component
     public string FailedLabel { get; set; } = "Copy failed";
 
     public Action<bool>? OnCopied { get; set; }
+
+    /// <summary>Shows <see cref="AriaLabel"/> in a tooltip on hover and keyboard focus. Turn it off for a button with visible text.</summary>
+    public bool Tooltip { get; set; } = true;
 
     public Icon Icon { get; set; } = BzGlyphs.Copy;
 
@@ -372,6 +407,7 @@ public sealed class BzCodeBlockCopyButton : Component
         var block = CodeBlockContext.Current;
         var (variant, size, child) = (Variant, Size, ChildContent);
         var (icon, copiedIcon, failedIcon) = (Icon, CopiedIcon, FailedIcon);
+        var (tooltip, label) = (Tooltip, AriaLabel);
         return new BaseCopyButton
         {
             Value = Value,
@@ -390,15 +426,20 @@ public sealed class BzCodeBlockCopyButton : Component
                     false => CodeBlockCopyState.Failed,
                     _ => CodeBlockCopyState.Idle,
                 };
-                return new BzButton
+                BzButton Button(Content attributes) => new BzButton
                 {
                     Variant = variant,
                     Size = size,
-                    Attributes = [Class("bz-code-block-copy-button"), Splat(p.Attributes)],
+                    Attributes = [Class("bz-code-block-copy-button"), attributes],
                     ChildContent = new Slot(() => Each(() => new[] { State() }, s => s, s => child is not null
                         ? Contents.Of([], new Slot(() => child.With(s)))
                         : new BzIcon { Icon = s switch { CodeBlockCopyState.Copied => copiedIcon, CodeBlockCopyState.Failed => failedIcon, _ => icon } }.Render())),
                 };
+
+                // The copy attributes pass through the trigger, so data-bz-copy* stay on the button itself.
+                return tooltip
+                    ? CodeBlockTooltip.Around(Splat(p.Attributes), Button, () => label)
+                    : (Content)Button(Splat(p.Attributes));
             }),
         }.Render();
     }
@@ -406,13 +447,18 @@ public sealed class BzCodeBlockCopyButton : Component
 
 /// <summary>
 /// Toggles line wrapping for its block, pressed (<c>aria-pressed</c>) while the block wraps. Bind
-/// the block's <see cref="BzCodeBlock.Wrap"/> to keep or seed the state yourself.
+/// the block's <see cref="BzCodeBlock.Wrap"/> to keep or seed the state yourself. A tooltip names it
+/// on hover and keyboard focus and follows the state: <see cref="AriaLabel"/>, then
+/// <see cref="UnwrapLabel"/> while the block wraps.
 /// </summary>
 public sealed class BzCodeBlockWrapButton : Component
 {
     public string AriaLabel { get; set; } = "Wrap lines";
 
+    /// <summary>The tooltip while the block wraps; the accessible name stays <see cref="AriaLabel"/>.</summary>
     public string UnwrapLabel { get; set; } = "Stop wrapping lines";
+
+    public bool Tooltip { get; set; } = true;
 
     public Icon Icon { get; set; } = BzGlyphs.TextWrap;
 
@@ -426,24 +472,29 @@ public sealed class BzCodeBlockWrapButton : Component
     protected override Node Build()
     {
         var block = CodeBlockContext.Current;
-        var (icon, child) = (Icon, ChildContent);
-        return new BzButton
+        var (icon, child, variant, size) = (Icon, ChildContent, Variant, Size);
+        var (label, unwrap) = (AriaLabel, UnwrapLabel);
+        var own = Spread(
+            Class("bz-code-block-wrap-button"),
+            Attr("data-slot", "code-block-wrap-button"),
+            Attr("aria-label", label),
+            Attr("aria-pressed", () => Primitive.Aria(block?.Wrap == true)),
+            Splat(Attributes));
+
+        BzButton Button(Content attributes) => new BzButton
         {
-            Variant = Variant,
-            Size = Size,
+            Variant = variant,
+            Size = size,
             OnClick = () => block?.ToggleWrap(),
-            Attributes =
-            [
-                Class("bz-code-block-wrap-button"),
-                Attr("data-slot", "code-block-wrap-button"),
-                Attr("aria-label", AriaLabel),
-                Attr("aria-pressed", () => Primitive.Aria(block?.Wrap == true)),
-                Splat(Attributes),
-            ],
+            Attributes = [attributes],
             ChildContent = child is not null
                 ? new Slot(() => Each(() => new[] { block?.Wrap == true }, w => w, w => Contents.Of([], new Slot(() => child.With(w)))))
                 : new Slot(() => new BzIcon { Icon = icon }),
-        }.Render();
+        };
+
+        return Tooltip
+            ? CodeBlockTooltip.Around(own, Button, () => block?.Wrap == true ? unwrap : label).Render()
+            : Button(own).Render();
     }
 }
 
@@ -532,4 +583,21 @@ internal static class CodeBlockAnsi
         if ((style.Decoration & AnsiDecoration.Strikethrough) != 0) classes.Add("line-through");
         return (classes.Count == 0 ? null : string.Join(" ", classes), css.Count == 0 ? null : string.Join("; ", css));
     }
+}
+
+/// <summary>The tooltip the copy and wrap buttons put around themselves.</summary>
+internal static class CodeBlockTooltip
+{
+    public static BzTooltip Around(Content attributes, Func<Content, BzButton> button, Func<string> text) => new BzTooltip
+    {
+        ChildContent = new Slot(() => new Content[]
+        {
+            new BzTooltipTrigger
+            {
+                Attributes = [attributes],
+                RenderAs = new Slot<BzRenderProps>(t => button(Splat(t.Attributes))),
+            },
+            new BzTooltipContent { ChildContent = new Slot(() => new Content[] { Text(text), new BzTooltipArrow() }) },
+        }),
+    };
 }

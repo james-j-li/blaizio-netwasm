@@ -138,7 +138,55 @@ if (await has('Chart')) {
   await shot('chart-radial', '#chart-radial');
 }
 
-//@@MORE@@
+// ---- CodeBlock: syntax highlighting and the buttons' tooltips --------------------------------------
+if (await has('CodeBlock')) {
+  const tokens = (sel, kind) => page.$$eval(`${sel} [data-token=${kind}]`, (es) => es.map((e) => e.textContent));
+  check((await page.getAttribute('#code-program pre', 'class')).includes('bz-code-block-syntax'), 'codeblock: highlighted content has the syntax class');
+  check((await tokens('#code-program', 'keyword')).includes('using'), 'codeblock: C# keyword');
+  check((await tokens('#code-program', 'string')).includes('"#app"'), 'codeblock: C# string');
+  const props = await tokens('#code-json', 'property');
+  check(JSON.stringify(props) === JSON.stringify(['"name"', '"private"', '"port"', '"tags"']), `codeblock: JSON properties (${props})`);
+  check((await tokens('#code-json', 'number')).join() === '5173', 'codeblock: JSON number');
+  // A token is coloured differently from plain text, in both themes.
+  const colours = () => page.evaluate(() => {
+    const kw = document.querySelector('#code-program [data-token=keyword]');
+    const plain = document.querySelector('#code-program [data-slot=code-block-line-content]');
+    return [getComputedStyle(kw).color, getComputedStyle(plain).color];
+  });
+  let [kw, plain] = await colours();
+  check(kw !== plain, `codeblock: keyword colour (${kw} vs ${plain})`);
+  await page.click('#theme');
+  [kw, plain] = await colours();
+  check(kw !== plain, `codeblock: keyword colour, dark (${kw} vs ${plain})`);
+  await page.click('#theme');
+  check((await page.$$('#code-diff [data-token], #code-log [data-token]')).length === 0, 'codeblock: no language, no tokens');
+
+  // Tooltips: hover names the button, a press closes it; the wrap tooltip follows the state.
+  const tip = async () => (await page.textContent('[data-slot=tooltip-content]')).trim();
+  await page.hover('#code-copy');
+  await page.waitForSelector('[role=tooltip]');
+  check((await tip()) === 'Copy', `codeblock: copy tooltip (${await tip()})`);
+  await shot('codeblock-tooltip', '#code-program');
+  await page.click('#code-copy');
+  await page.waitForFunction(() => !document.querySelector('[role=tooltip]'));
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(400);
+  await page.hover('#code-wrap');
+  await page.waitForSelector('[role=tooltip]');
+  const pressed = await page.getAttribute('#code-wrap', 'aria-pressed');
+  check((await tip()) === (pressed === 'true' ? 'Stop wrapping lines' : 'Wrap lines'), `codeblock: wrap tooltip (${await tip()}, pressed ${pressed})`);
+  await page.mouse.move(0, 0);
+  await page.waitForFunction(() => !document.querySelector('[role=tooltip]'));
+  // Keyboard focus opens it too.
+  await page.focus('#code-copy');
+  await page.keyboard.press('Shift+Tab');
+  await page.waitForFunction(() => document.querySelector('#code-wrap').getAttribute('aria-describedby'), null, { timeout: 3000 })
+    .catch(() => fail('codeblock: keyboard focus opens the wrap tooltip'));
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('[role=tooltip]'));
+  await shot('codeblock-json', '#code-json');
+}
+
 
 if (errors.length) fail('console errors:\n' + errors.join('\n'));
 await browser.close();

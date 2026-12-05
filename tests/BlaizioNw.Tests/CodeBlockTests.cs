@@ -97,4 +97,68 @@ public class CodeBlockTests
         Assert.Equal("Copied", r.Find("[role=status]").Text);
         Assert.Contains("M5 12l5 5l10 -10", r.Find("#c svg").Html); // the check glyph replaces the copy glyph
     }
+
+    [Fact]
+    public void A_language_is_highlighted_line_by_line_and_a_changed_line_is_tokenized_again()
+    {
+        var code = new Signal<string?>("var x = 1;\n// note");
+        using var r = TestRenderer.Render(new BzCodeBlockContent { Code = code, Language = "cs" });
+        Assert.Contains("bz-code-block-syntax", r.Find("pre").GetAttribute("class"));
+        Assert.Equal(["var"], r.FindAll("[data-token=keyword]").Select(e => e.Text));
+        Assert.Equal(["1"], r.FindAll("[data-token=number]").Select(e => e.Text));
+        Assert.Equal(["// note"], r.FindAll("[data-token=comment]").Select(e => e.Text));
+        var first = r.FindAll("[data-slot=code-block-line]")[0];
+
+        code.Value = "var x = 1;\nreturn \"s\";";
+        var lines = r.FindAll("[data-slot=code-block-line]");
+        Assert.Equal(first, lines[0]);
+        Assert.Empty(r.FindAll("[data-token=comment]"));
+        Assert.Equal(["\"s\""], r.FindAll("[data-token=string]").Select(e => e.Text));
+        Assert.Equal("return \"s\";", lines[1].Text);
+    }
+
+    [Fact]
+    public void A_diff_is_highlighted_after_its_markers()
+    {
+        using var r = TestRenderer.Render(new BzCodeBlockContent { Code = "-var a = 1;\n+var b = 2;", Diff = true, Language = "csharp" });
+        Assert.Equal(["var", "var"], r.FindAll("[data-token=keyword]").Select(e => e.Text));
+        Assert.Equal(["removed", "added"], r.FindAll("[data-slot=code-block-line]").Select(l => l.GetAttribute("data-variant")));
+    }
+
+    [Fact]
+    public void Ansi_and_unknown_languages_are_not_highlighted()
+    {
+        using (var r = TestRenderer.Render(new BzCodeBlockContent { Code = "var x = 1;", Language = "klingon" }))
+        {
+            Assert.Empty(r.FindAll("[data-token]"));
+            Assert.Equal("klingon", r.Find("pre").GetAttribute("data-language"));
+            Assert.DoesNotContain("bz-code-block-syntax", r.Find("pre").GetAttribute("class"));
+        }
+
+        using var a = TestRenderer.Render(new BzCodeBlockContent { Code = "var", Language = "ansi" });
+        Assert.Empty(a.FindAll("[data-token]"));
+    }
+
+    [Fact]
+    public void The_buttons_are_tooltip_triggers_unless_turned_off()
+    {
+        var scripts = new FakeScripts();
+        using var r = TestRenderer.Render(new BzCodeBlock
+        {
+            ChildContent = new Slot(() => new Content[]
+            {
+                new BzCodeBlockCopyButton { Attributes = [Id("c")] },
+                new BzCodeBlockWrapButton { Attributes = [Id("w")] },
+                new BzCodeBlockCopyButton { Attributes = [Id("plain")], Tooltip = false },
+                new BzCodeBlockContent { Code = "x" },
+            }),
+        }, new Services().Add<IBzScripts>(scripts));
+        // The copy attributes pass through the trigger and stay on the button itself.
+        Assert.True(r.Find("#c").HasAttribute("data-bz-tooltip-anchor"));
+        Assert.Equal("code-block-copy-button", r.Find("#c").GetAttribute("data-slot"));
+        Assert.NotNull(r.Find("#c").GetAttribute("data-bz-copy-from"));
+        Assert.True(r.Find("#w").HasAttribute("data-bz-tooltip-anchor"));
+        Assert.Equal("Wrap lines", r.Find("#w").GetAttribute("aria-label"));
+        Assert.False(r.Find("#plain").HasAttribute("data-bz-tooltip-anchor"));
+    }
 }
