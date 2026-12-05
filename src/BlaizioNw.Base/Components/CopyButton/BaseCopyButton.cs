@@ -41,6 +41,15 @@ public sealed class BaseCopyButton : Component
 
     public Slot? ChildContent { get; set; }
 
+    internal static readonly Context<IReadOnlySignal<bool?>?> StateContext = new("BlaizioNw.CopyButton", null);
+
+    /// <summary>
+    /// The outcome being shown (tracked): <see langword="true"/> copied, <see langword="false"/>
+    /// failed, <see langword="null"/> idle. Read it while building <see cref="RenderAs"/> or
+    /// <see cref="ChildContent"/> to swap an icon.
+    /// </summary>
+    public static IReadOnlySignal<bool?>? CurrentState => Use(StateContext);
+
     internal const string ClipStyle =
         "position:absolute;border:0;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;" +
         "clip:rect(0,0,0,0);white-space:nowrap;clip-path:inset(50%);";
@@ -49,6 +58,7 @@ public sealed class BaseCopyButton : Component
     {
         var token = UseId("bz-copy");
         var copied = new Signal<bool?>(null);
+        Provide(StateContext, copied);
         var onCopied = OnCopied;
         var (copiedLabel, failedLabel) = (CopiedLabel, FailedLabel);
         CancellationTokenSource? reset = null;
