@@ -149,7 +149,25 @@ await section('[data-test=ctx-area]', async () => {
   await page.mouse.click(x, y, { button: 'right' });
   await wait('[data-test=ctx-content][data-state=open]');
   await settle();
+  // A scroll somewhere else on the page (the gallery's autoplaying carousel rotates on its own)
+  // leaves the menu open; it used to close it, so a right-click that landed on a rotation tick
+  // never got a menu. A page scroll, which moves the content under the click point, still closes.
+  const scrolled = await page.evaluate(() => {
+    const vp = document.querySelector('[data-slot=carousel-content]');
+    if (!vp) return false;
+    vp.scrollBy({ left: 40, behavior: 'instant' });
+    return true;
+  });
+  if (scrolled) {
+    await page.waitForTimeout(150);
+    check((await page.evaluate(() => document.querySelector('[data-test=ctx-content]')?.getAttribute('data-state'))) === 'open', 'context: a scroll elsewhere on the page closed the menu');
+  }
   await page.keyboard.press('Escape');
+  await wait('[data-test=ctx-content]', { state: 'detached' });
+  await page.mouse.click(x, y, { button: 'right' });
+  await wait('[data-test=ctx-content][data-state=open]');
+  await settle();
+  await page.mouse.wheel(0, 120);
   await wait('[data-test=ctx-content]', { state: 'detached' });
 });
 
