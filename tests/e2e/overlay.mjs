@@ -265,6 +265,49 @@ if (await has('Drawer')) await check('drawer', async () => {
   if ((await page.textContent('#drawer-snap-state')) !== '0.5') fail('snap not restored to where it first opened');
 });
 
+// ---- Toast ------------------------------------------------------------------------------------
+if (await has('Toast')) await check('toast', async () => {
+  const count = () => page.evaluate(() => document.querySelectorAll('[data-bz-toast]').length);
+  const until = (n, timeout = 3000) => page.waitForFunction((k) => document.querySelectorAll('[data-bz-toast]').length === k, n, { timeout });
+  await page.click('#toast-default');
+  await page.waitForSelector('[data-bz-toast][data-mounted=true]');
+  await page.click('#toast-success');
+  await page.click('#toast-error');
+  await page.waitForFunction(() => document.querySelectorAll('[data-bz-toast][data-mounted=true]').length === 3);
+  // Stacked bottom-right, the newest in front.
+  const r = await page.$eval('ol[data-bz-toaster]', (e) => e.getBoundingClientRect().toJSON());
+  if (r.right < 900 || r.bottom < 700) fail(`toaster not at bottom-right (${JSON.stringify(r)})`);
+  if ((await page.getAttribute('[data-bz-toast][data-front=true]', 'data-bz-toast-type')) !== 'error') fail('newest toast not in front');
+  await page.waitForTimeout(400);
+  await shot('toast');
+  // Hover expands the stack.
+  await page.hover('[data-bz-toast][data-front=true]');
+  await page.waitForSelector('[data-bz-toast][data-expanded=true]');
+  await page.mouse.move(5, 5);
+  // Dismiss all: the exit plays, then the engine reports and C# drops them.
+  await page.click('#toast-dismiss-all');
+  await until(0);
+  // Action: runs, then dismisses.
+  await page.click('#toast-action');
+  await page.waitForSelector('[data-bz-toast] [data-action]');
+  await page.click('[data-bz-toast] [data-action]');
+  await until(0);
+  if ((await page.textContent('#toast-undone')) !== '1') fail('toast action did not run');
+  // Loading, then updated in place.
+  await page.click('#toast-loading');
+  await page.waitForSelector('[data-bz-toast][data-bz-toast-type=loading] .bz-toast-spinner');
+  await page.click('#toast-finish');
+  await page.waitForSelector('[data-bz-toast][data-bz-toast-type=success][data-bz-toast-revision="1"]');
+  if ((await count()) !== 1) fail('update in place added a toast');
+  // Another corner opens its own stack.
+  await page.click('#toast-top');
+  await page.waitForSelector('ol[data-bz-toaster][data-y-position=top] [data-bz-toast]');
+  // The close button dismisses; the timers auto-close the rest (4s).
+  await page.click('ol[data-y-position=top] [data-close-button]');
+  await page.waitForSelector('ol[data-y-position=top]', { state: 'detached', timeout: 3000 });
+  await until(0, 8000);
+});
+
 if (shots) await page.screenshot({ path: join(shots, 'overlay-gallery.png'), fullPage: true });
 if (errors.length) fail('console errors:\n' + errors.join('\n'));
 await browser.close();
