@@ -38,7 +38,7 @@ public sealed class BzTooltip : Component
 
     public int? DelayDuration { get; set; }
 
-    public bool Disabled { get; set; }
+    public Prop<bool> Disabled { get; set; }
 
     public Slot? ChildContent { get; set; }
 

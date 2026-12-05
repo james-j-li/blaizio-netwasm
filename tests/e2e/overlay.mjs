@@ -33,8 +33,10 @@ const errors = [];
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push(String(e)));
 const fail = (msg) => { console.error('FAIL', msg); process.exitCode = 1; };
+const only = process.env.ONLY?.split(',');
 const check = async (name, fn) => {
-  try { await fn(); } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}`); }
+  if (only && !only.includes(name)) return;
+  try { await fn(); } catch (e) { fail(`${name}: ${e.message.split("\n")[0]}`); if (process.env.STACK) console.error(e.stack); }
 };
 const shot = async (name) => { if (shots) await page.screenshot({ path: join(shots, name + '.png') }); };
 const activeId = () => page.evaluate(() => document.activeElement?.id ?? '');
@@ -49,7 +51,8 @@ const visible = (sel) => page.evaluate((s) => {
 // Waits for a surface's entry animation (a zoom moves its edges while it runs).
 const settle = (sel) => page.waitForFunction((s) => {
   const el = document.querySelector(s);
-  return el && el.getAnimations({ subtree: true }).every((a) => a.playState !== 'running');
+  // Endless ones (a loading pulse) never settle, so they do not count.
+  return el && el.getAnimations({ subtree: true }).every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity);
 }, sel);
 
 await page.goto(url);
@@ -306,6 +309,79 @@ if (await has('Toast')) await check('toast', async () => {
   await page.click('ol[data-y-position=top] [data-close-button]');
   await page.waitForSelector('ol[data-y-position=top]', { state: 'detached', timeout: 3000 });
   await until(0, 8000);
+});
+
+// ---- Sidebar ----------------------------------------------------------------------------------
+if (await has('Sidebar')) await check('sidebar', async () => {
+  const box = (sel) => page.$eval(sel, (e) => e.getBoundingClientRect().toJSON());
+  const state = () => page.getAttribute('#sidebar-demo [data-slot=sidebar]', 'data-state');
+  await page.$eval('#sidebar-demo', (e) => e.scrollIntoView({ block: 'center' }));
+  const demo = await box('#sidebar-demo');
+  // Expanded: a 16rem panel on the start edge of the demo, the inset beside it.
+  let panel = await box('#sidebar-demo [data-slot=sidebar-container]');
+  if (Math.abs(panel.left - demo.left - 1) > 2 || Math.abs(panel.width - 256) > 2) fail(`panel not 16rem at the start (${JSON.stringify(panel)})`);
+  const inset = await box('#sidebar-demo [data-slot=sidebar-inset]');
+  if (Math.abs(inset.left - panel.right) > 2) fail(`inset not beside the panel (${inset.left} vs ${panel.right})`);
+  if (!(await visible('#sidebar-demo [data-sidebar=group-label]'))) fail('group label hidden while expanded');
+  // The badge sits on its own row (it keys off the row as its peer).
+  const badge = await box('#sidebar-demo [data-sidebar=menu-badge]');
+  const inbox = await box('[data-testid=row-inbox]');
+  if (badge.top < inbox.top || badge.bottom > inbox.bottom) fail(`badge not on its row (${badge.top}..${badge.bottom} vs ${inbox.top}..${inbox.bottom})`);
+  await shot('sidebar');
+  // Choosing a row makes it the current page.
+  await page.click('[data-testid=row-search]');
+  if ((await page.textContent('#sidebar-active')) !== 'Search') fail('row click did not run');
+  if ((await page.getAttribute('[data-testid=row-search]', 'aria-current')) !== 'page') fail('active row has no aria-current');
+  // The input binds.
+  await page.fill('#sidebar-search', 'inbox');
+  if ((await page.textContent('#sidebar-query')) !== 'inbox') fail('sidebar input did not bind');
+  // Hover tooltips stay off while expanded.
+  await page.hover('[data-testid=row-inbox]');
+  await page.waitForTimeout(200);
+  if (await page.$('[role=tooltip]')) fail('tooltip shown while expanded');
+  // The trigger collapses to a 3rem icon rail; labels go, the tooltip comes.
+  await page.click('#sidebar-trigger');
+  if ((await state()) !== 'collapsed') fail('trigger did not collapse');
+  await page.waitForFunction(() => Math.abs(document.querySelector('#sidebar-demo [data-slot=sidebar-container]').getBoundingClientRect().width - 48) < 2);
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#sidebar-demo [data-sidebar=group-label]')).opacity === '0');
+  const row = await box('[data-testid=row-inbox]');
+  if (Math.abs(row.width - 32) > 2) fail(`collapsed row is not square (${row.width})`);
+  await page.hover('[data-testid=row-inbox]');
+  await page.waitForSelector('[role=tooltip]');
+  await settle('[data-slot=tooltip-content]');
+  const tip = await box('[data-slot=tooltip-content]');
+  if (tip.left < row.right) fail(`tooltip not to the right of the rail (${tip.left} < ${row.right})`);
+  await shot('sidebar-collapsed');
+  await page.mouse.move(5, 5);
+  await page.waitForSelector('[role=tooltip]', { state: 'detached' });
+  // Ctrl+B expands it again; the rail collapses it.
+  await page.keyboard.press('Control+b');
+  await page.waitForFunction(() => document.querySelector('#sidebar-demo [data-slot=sidebar]').getAttribute('data-state') === 'expanded');
+  if ((await page.textContent('#sidebar-state')) !== 'expanded') fail('controlled signal not updated by the hotkey');
+  await page.$eval('#sidebar-demo [data-sidebar=rail]', (e) => e.click());
+  if ((await state()) !== 'collapsed') fail('rail did not toggle');
+  await page.keyboard.press('Control+b');
+  // Below the breakpoint the panel becomes a sheet the trigger opens.
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 600, height: size.height });
+  await page.waitForSelector('#sidebar-demo [data-slot=sidebar-container]', { state: 'detached' });
+  await page.$eval('#sidebar-demo', (e) => e.scrollIntoView({ block: 'center' }));
+  await page.click('#sidebar-trigger');
+  await page.waitForSelector('[data-mobile=true][data-state=open]');
+  await settle('[data-mobile=true]');
+  const sheet = await box('[data-mobile=true]');
+  if (sheet.left > 1 || Math.abs(sheet.width - 288) > 2) fail(`mobile sheet not 18rem at the start (${JSON.stringify(sheet)})`);
+  await shot('sidebar-mobile');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-mobile=true]', { state: 'detached' });
+  await page.setViewportSize(size);
+  await page.waitForSelector('#sidebar-demo [data-slot=sidebar-container]');
+  // Dark.
+  await page.evaluate(() => document.documentElement.classList.add('dark'));
+  await page.$eval('#sidebar-demo', (e) => e.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(300);
+  await shot('sidebar-dark');
+  await page.evaluate(() => document.documentElement.classList.remove('dark'));
 });
 
 // ---- ThemeSwitcher ----------------------------------------------------------------------------

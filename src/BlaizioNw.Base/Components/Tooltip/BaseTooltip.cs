@@ -98,10 +98,10 @@ public sealed class TooltipContext
     private IDisposable? _pending;
     private bool _reportedOpen;
 
-    internal TooltipContext(Controllable<bool> state, bool disabled, int delay, TooltipProviderContext? provider, string baseId)
+    internal TooltipContext(Controllable<bool> state, Prop<bool> disabled, int delay, TooltipProviderContext? provider, string baseId)
     {
         State = state;
-        Disabled = disabled;
+        _disabled = disabled;
         _delay = delay;
         _provider = provider;
         AnchorId = baseId;
@@ -113,8 +113,10 @@ public sealed class TooltipContext
     /// <summary>Whether the tooltip is open (tracked).</summary>
     public bool Open => State.Value;
 
-    /// <summary>The tooltip never opens.</summary>
-    public bool Disabled { get; }
+    /// <summary>The tooltip never opens (tracked when reactive).</summary>
+    public bool Disabled => _disabled.Value;
+
+    private readonly Prop<bool> _disabled;
 
     public string ContentId { get; }
 
@@ -214,8 +216,8 @@ public sealed class BaseTooltip : Component
     /// <summary>Milliseconds the pointer must rest on the trigger. Unset: the provider's, or 400.</summary>
     public int? DelayDuration { get; set; }
 
-    /// <summary>The tooltip never opens.</summary>
-    public bool Disabled { get; set; }
+    /// <summary>The tooltip never opens; one that is open closes when this turns on.</summary>
+    public Prop<bool> Disabled { get; set; }
 
     public Slot? ChildContent { get; set; }
 
@@ -230,6 +232,16 @@ public sealed class BaseTooltip : Component
             UseId("bz-tooltip"));
         Provide(TooltipContext.Context, context);
         OnCleanup(context.Dispose);
+        if (Disabled.IsReactive)
+        {
+            _ = new Effect(() =>
+            {
+                if (context.Disabled && context.State.Signal.Peek())
+                {
+                    context.Close();
+                }
+            });
+        }
         BzScripts.Preload(["positioning", "presence"]);
         return Contents.Of(Attributes, ChildContent);
     }
