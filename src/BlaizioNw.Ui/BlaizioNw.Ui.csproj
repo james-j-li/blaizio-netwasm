@@ -14,6 +14,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../BlaizioNw.Base/BlaizioNw.Base.csproj" />
+    <ProjectReference Include="../BlaizioNw.Syntax/BlaizioNw.Syntax.csproj" />
     <PackageReference Include="Net.Codecrete.QrCodeGenerator" />
     <NwUiAsset Include="wwwroot/blaizio.css" />
     <InternalsVisibleTo Include="BlaizioNw.Tests" />

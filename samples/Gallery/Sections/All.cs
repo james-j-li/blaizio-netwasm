@@ -58,6 +58,7 @@ internal static class All
         (SeparatorSection.Title, SeparatorSection.Build),
         (SkeletonSection.Title, SkeletonSection.Build),
         (TableSection.Title, TableSection.Build),
+        (DataTableSection.Title, DataTableSection.Build),
         (TraceSection.Title, TraceSection.Build),
         (CollapsibleSection.Title, CollapsibleSection.Build),
         (AccordionSection.Title, AccordionSection.Build),

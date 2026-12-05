@@ -153,4 +153,102 @@ public class ChartTests
         Assert.Contains("Firefox", r.Find("[data-slot=chart-tooltip]").Text);
         Assert.Equal(["0.55", "1"], r.FindAll("path.bz-chart-slice").Select(s => s.GetAttribute("opacity")));
     }
+
+    private static BzRadarChart<Month> Radar(Prop<IReadOnlyList<Month>> data) => new()
+    {
+        Data = data,
+        Label = m => m.Name,
+        Series =
+        [
+            new BzRadarSeries<Month> { Name = "Desktop", Value = m => m.Desktop },
+            new BzRadarSeries<Month> { Name = "Mobile", Value = m => m.Mobile },
+        ],
+        Tooltip = new BzChartTooltip(),
+        Legend = new BzChartLegend(),
+    };
+
+    [Fact]
+    public void A_radar_draws_rings_spokes_a_shape_per_series_and_rim_labels()
+    {
+        using var r = TestHost.Render(Radar(Months));
+        Assert.Equal("radar-chart", r.Find("div").GetAttribute("data-slot"));
+        Assert.Equal(4, r.FindAll("polygon.bz-chart-grid-line").Count);
+        Assert.Equal(3, r.FindAll("line.bz-chart-grid-line").Count);
+        Assert.Equal(2, r.FindAll("polygon.bz-chart-radar-shape").Count);
+        Assert.Equal(["Jan", "Feb", "Mar"], r.FindAll("text.bz-chart-tick").Where(t => !t.GetAttribute("class")!.Contains("level")).Select(t => t.Text));
+        // The rim snaps to a nice step over the largest value (305 / 4 rings -> 100 a ring).
+        Assert.Equal(["100", "200", "300", "400"], r.FindAll("text.bz-chart-level-label").Select(t => t.Text));
+        Assert.Equal(["Desktop", "Mobile"], r.Find("[data-slot=chart-legend]").Children.Select(d => d.Text));
+    }
+
+    [Fact]
+    public void A_radar_needs_three_spokes_and_follows_its_data()
+    {
+        var data = new Signal<IReadOnlyList<Month>>(Months.Take(2).ToArray());
+        using var r = TestHost.Render(Radar(data));
+        Assert.Empty(r.FindAll("polygon"));
+        data.Value = Months;
+        Assert.Equal(2, r.FindAll("polygon.bz-chart-radar-shape").Count);
+    }
+
+    [Fact]
+    public void Hovering_a_radar_sector_shows_its_values_and_dots()
+    {
+        using var r = TestHost.Render(Radar(Months));
+        r.Dispatch(r.FindAll("path.bz-chart-hit")[1], new DomEvent("pointerenter"));
+        var tip = r.Find("[data-slot=chart-tooltip]");
+        Assert.Equal("Feb", tip.Find(".bz-chart-tooltip-label").Text);
+        Assert.Contains("305", tip.Text);
+        Assert.Contains("200", tip.Text);
+        Assert.Equal(2, r.FindAll("circle.bz-chart-dot").Count);
+        r.Dispatch(r.Find("svg"), new DomEvent("pointerleave"));
+        Assert.Empty(r.FindAll("[data-slot=chart-tooltip]"));
+    }
+
+    [Fact]
+    public void A_radial_bar_chart_draws_a_ring_per_item_over_its_track()
+    {
+        using var r = TestHost.Render(new BzRadialBarChart<Month>
+        {
+            Data = Months,
+            Label = m => m.Name,
+            Value = m => m.Desktop,
+            Tooltip = new BzChartTooltip(),
+            Legend = new BzChartLegend { Position = ChartLegendPosition.Top },
+        });
+        Assert.Equal("radial-bar-chart", r.Find("div").GetAttribute("data-slot"));
+        Assert.Equal(3, r.FindAll("path.bz-chart-radial-track").Count);
+        var bars = r.FindAll("path.bz-chart-radial-bar");
+        Assert.Equal(3, bars.Count);
+        Assert.All(bars, b => Assert.Equal("1", b.GetAttribute("pathLength")));
+        Assert.Equal(["Jan", "Feb", "Mar"], r.Find("[data-slot=chart-legend]").Children.Select(d => d.Text));
+
+        r.Dispatch(bars[1], new DomEvent("pointerenter"));
+        Assert.Contains("Feb", r.Find("[data-slot=chart-tooltip]").Text);
+        Assert.Equal(["0.55", "1", "0.55"], r.FindAll("path.bz-chart-radial-bar").Select(b => b.GetAttribute("opacity")));
+    }
+
+    [Fact]
+    public void A_radial_gauge_with_MaxValue_sweeps_in_proportion_and_no_value_draws_nothing()
+    {
+        // 50 of 100 over a 180 degree sweep ends a quarter turn from 12 o'clock: at 3 o'clock.
+        using (var r = TestHost.Render(new BzRadialBarChart<Month>
+        {
+            Data = new[] { new Month("A", 50, 0) },
+            Value = m => m.Desktop,
+            MaxValue = 100,
+            MaxAngle = 180,
+            Size = 200,
+            InnerRadius = 0,
+        }))
+        {
+            var d = r.Find("path.bz-chart-radial-bar").GetAttribute("d")!;
+            Assert.StartsWith("M 100 ", d);
+            Assert.Contains(" 0 0 1 ", d);
+            Assert.EndsWith(" 100", d);
+        }
+
+        using var empty = TestHost.Render(new BzRadialBarChart<Month> { Data = Months, Value = _ => 0 });
+        Assert.Empty(empty.FindAll("path"));
+    }
 }

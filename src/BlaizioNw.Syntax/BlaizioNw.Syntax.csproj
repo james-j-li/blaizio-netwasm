@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The NetWasm.UI port of Blaizio.Syntax and Blaizio.Syntax.Languages: syntax highlighting in C#.
+    SyntaxText splits code into runs of one kind (keyword, string, type, ...) per line, for 19
+    built-in languages, and SyntaxDocument re-tokenizes only the lines that change. More languages
+    (SyntaxLanguages: Python, Go, Rust and 28 others) are compact grammar tables an app adds to its
+    SyntaxOptions. No script, no reflection, and nothing UI-specific: it does not reference NwUi.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <RootNamespace>BlaizioNw</RootNamespace>
+    <PackageId>BlaizioNw.Syntax</PackageId>
+    <Description>Syntax highlighting in C# ported from Blaizio.Syntax: 19 built-in languages plus 31 grammar tables, incremental re-tokenizing, no script.</Description>
+    <PackageTags>netwasm;syntax-highlighting;highlighter;code;blaizio</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="BlaizioNw.Ui" />
+    <InternalsVisibleTo Include="BlaizioNw.Tests" />
+  </ItemGroup>
+</Project>

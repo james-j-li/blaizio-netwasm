@@ -14,6 +14,8 @@ internal static class CodeBlockSection
 
     private const string Diff = " var total = 0;\n-total += price;\n+total += price * quantity;\n return total;\n";
 
+    private const string Json = "{\n  \"name\": \"gallery\",\n  \"private\": true,\n  \"port\": 5173,\n  \"tags\": [\"ui\", null]\n}\n";
+
     private const string Ansi = "\u001b[1;32mPASS\u001b[0m  tests/Button.test.cs\n\u001b[31mFAIL\u001b[0m  tests/Dialog.test.cs\n\u001b[7;33m WARN \u001b[0m 2 skipped";
 
     public static Node Build()
@@ -51,6 +53,14 @@ internal static class CodeBlockSection
                 {
                     new BzCodeBlockActions { ChildContent = new Slot(() => new BzCodeBlockCopyButton { Attributes = [Id("code-copy-diff")] }) },
                     new BzCodeBlockContent { Code = Diff, Diff = true, Attributes = [Id("code-diff")] },
+                }),
+            },
+            new BzCodeBlock
+            {
+                ChildContent = new Slot(() => new Content[]
+                {
+                    new BzCodeBlockHeader { ChildContent = new Slot(() => new BzCodeBlockTitle { ChildContent = new Slot(() => "package.json") }) },
+                    new BzCodeBlockContent { Code = Json, Language = "json", Attributes = [Id("code-json")] },
                 }),
             },
             new BzCodeBlock

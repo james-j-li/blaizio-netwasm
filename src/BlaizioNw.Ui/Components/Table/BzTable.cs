@@ -3,8 +3,8 @@ using static NetWasm.UI.Html;
 
 namespace BlaizioNw.Ui;
 
-// Only the presentational table is here. BzDataTable (sorting, filtering, selection, editing,
-// virtualization: about 5,000 lines with its columns, editors and Base virtualizer) is not ported.
+// The presentational table. BzDataTable (sorting, search, selection, paging, virtualization) is in
+// BzDataTable.cs beside it; what it leaves out is listed at the top of that file.
 
 /// <summary>
 /// A <c>&lt;table&gt;</c> inside a scroll container. Compose with the header, body, footer, row,

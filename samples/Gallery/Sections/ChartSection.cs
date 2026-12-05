@@ -112,6 +112,32 @@ internal static class ChartSection
                     }),
                     Tooltip = new BzChartTooltip(),
                     Legend = new BzChartLegend(),
+                }),
+            Div(Style(Card),
+                new BzRadarChart<Month>
+                {
+                    Attributes = [Id("chart-radar")],
+                    Data = Months,
+                    Label = m => m.Name,
+                    AriaLabel = "Desktop and mobile visitors by month",
+                    Series =
+                    [
+                        new BzRadarSeries<Month> { Name = "Desktop", Value = m => m.Desktop },
+                        new BzRadarSeries<Month> { Name = "Mobile", Value = m => m.Mobile },
+                    ],
+                    Tooltip = new BzChartTooltip(),
+                    Legend = new BzChartLegend(),
+                }),
+            Div(Style(Card),
+                new BzRadialBarChart<Browser>
+                {
+                    Attributes = [Id("chart-radial")],
+                    Data = Browsers,
+                    Label = b => b.Name,
+                    Value = b => b.Visitors,
+                    AriaLabel = "Visitors by browser",
+                    Tooltip = new BzChartTooltip(),
+                    Legend = new BzChartLegend(),
                 }));
     }
 }
