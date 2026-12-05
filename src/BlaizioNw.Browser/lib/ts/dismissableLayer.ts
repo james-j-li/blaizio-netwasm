@@ -87,10 +87,22 @@ class DismissableLayer {
 
   private onScroll = (event: Event): void => {
     if (!this.isTopmost) return;
-    // Scrolling the surface's own overflow (a long item list) keeps it open; any outside scroll
-    // (the page, another container) dismisses.
+    // Scrolling the surface's own overflow (a long item list) keeps it open; an outside scroll
+    // (the page, a container under the anchor) dismisses.
     const target = event.target as Node | null;
     if (target && target !== document && this.element.contains(target)) return;
+    // A container that scrolls somewhere else on the page (an autoplaying carousel, a chat log)
+    // moves nothing under the anchor, so it strands nothing: only a scroller whose box covers the
+    // anchor point dismisses. Without this a carousel's rotation closed an open context menu at
+    // once, even while it was being used.
+    if (target instanceof Element && this.options.anchorSelector) {
+      const anchor = document.querySelector(this.options.anchorSelector);
+      if (anchor) {
+        const a = anchor.getBoundingClientRect();
+        const r = target.getBoundingClientRect();
+        if (a.left < r.left || a.left > r.right || a.top < r.top || a.top > r.bottom) return;
+      }
+    }
     void invokeDotNet(this.dotNetRef, 'OnDismissRequested');
   };
 
