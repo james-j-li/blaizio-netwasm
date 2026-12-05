@@ -78,6 +78,10 @@ internal static class All
         (InputOtpSection.Title, InputOtpSection.Build),
         (InputTagsSection.Title, InputTagsSection.Build),
         (CalendarSection.Title, CalendarSection.Build),
+        (InputDateSection.Title, InputDateSection.Build),
+        (InputTimeSection.Title, InputTimeSection.Build),
         (ColorAreaSection.Title, ColorAreaSection.Build),
+        (ColorPickerSection.Title, ColorPickerSection.Build),
+        (InputColorSection.Title, InputColorSection.Build),
     ];
 }
