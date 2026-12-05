@@ -275,6 +275,68 @@ await section('[data-test=cmd-input]', async () => {
   await wait('[role=dialog]', { state: 'detached' });
 });
 
+await section('[data-test=nav]', async () => {
+  await page.locator('[data-test=nav]').scrollIntoViewIfNeeded();
+  // Hover opens after the delay; the arrow shows under the open trigger.
+  await page.hover('[data-test=nav-start]');
+  await wait('[data-test=nav-start-content]');
+  await settle();
+  check(await visible('[data-test=nav-start-content]'), 'navigation menu: the hovered panel is not visible');
+  check((await page.getAttribute('[data-test=nav] [data-slot=navigation-menu-arrow]', 'data-state')) === 'visible', 'navigation menu: the arrow did not show');
+  // The pointer crosses the gap onto the panel: it stays open.
+  await page.hover('[data-test=nav-intro]');
+  await settle();
+  check(await has('[data-test=nav-start-content]'), 'navigation menu: crossing onto the panel closed it');
+  await shotBoth('navigation-menu');
+  await page.click('[data-test=nav-intro]');
+  await wait('[data-test=nav-start-content]', { state: 'detached' });
+  check((await text('#nav-state')).includes('chose: intro'), 'navigation menu: the link did not run, ' + await text('#nav-state'));
+  // Keyboard: ArrowRight walks the bar, ArrowDown opens and dives in, Escape returns to the trigger.
+  await page.mouse.move(0, 0);
+  await page.focus('[data-test=nav-start]');
+  await page.keyboard.press('ArrowRight');
+  check((await activeTest()) === 'nav-components', 'navigation menu: ArrowRight went to ' + await activeTest());
+  await page.keyboard.press('ArrowDown');
+  await wait('[data-test=nav-components-content]');
+  await settle();
+  check((await activeTest()) === 'nav-dialog', 'navigation menu: ArrowDown did not dive into the panel, at ' + await activeTest());
+  await page.keyboard.press('ArrowDown');
+  check((await activeTest()) === 'nav-select', 'navigation menu: ArrowDown in the panel went to ' + await activeTest());
+  await page.keyboard.press('Escape');
+  await wait('[data-test=nav-components-content]', { state: 'detached' });
+  check((await activeTest()) === 'nav-components', 'navigation menu: Escape left focus at ' + await activeTest());
+  // A press outside closes.
+  await page.click('[data-test=nav-components]');
+  await wait('[data-test=nav-components-content]');
+  await page.mouse.click(5, 5);
+  await wait('[data-test=nav-components-content]', { state: 'detached' });
+});
+
+await section('[data-test=navv]', async () => {
+  await page.locator('[data-test=navv]').scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  await page.click('[data-test=navv-start]');
+  await wait('[data-test=navv] [data-slot=navigation-menu-viewport] [data-test=navv-start-content]');
+  await settle();
+  const size = () => page.$eval('[data-test=navv] [data-slot=navigation-menu-viewport]', (e) => {
+    const r = e.getBoundingClientRect();
+    return [Math.round(r.width), Math.round(r.height)];
+  });
+  const first = await size();
+  check(first[0] > 0 && first[1] > 0, 'navigation menu viewport: no size ' + JSON.stringify(first));
+  await page.$eval('[data-test=navv] [data-slot=navigation-menu-viewport]', (e) => { e.__kept = true; });
+  await page.click('[data-test=navv-components]');
+  await wait('[data-test=navv-components-content][data-motion=from-end]');
+  await settle();
+  check(await page.$eval('[data-test=navv] [data-slot=navigation-menu-viewport]', (e) => e.__kept === true), 'navigation menu viewport: the viewport was rebuilt on a switch');
+  const second = await size();
+  check(second[0] !== first[0], 'navigation menu viewport: did not morph to the next panel, ' + JSON.stringify([first, second]));
+  await shotBoth('navigation-menu-viewport');
+  await page.keyboard.press('Escape');
+  await page.mouse.click(5, 5);
+  await wait('[data-test=navv] [data-slot=navigation-menu-viewport]', { state: 'detached' });
+});
+
 await section('[data-test=cb-input]', async () => {
   const input = '[data-test=cb-input]';
   await page.locator(input).scrollIntoViewIfNeeded();
