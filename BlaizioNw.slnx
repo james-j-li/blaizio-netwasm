@@ -8,6 +8,9 @@
   <Folder Name="/samples/">
     <Project Path="samples/Gallery/Gallery.csproj" />
   </Folder>
+  <Folder Name="/site/">
+    <Project Path="site/BlaizioNw.Site.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/BlaizioNw.Tests/BlaizioNw.Tests.csproj" />
   </Folder>

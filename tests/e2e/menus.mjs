@@ -130,7 +130,9 @@ await section('[data-test=dd-trigger]', async () => {
 });
 
 await section('[data-test=ctx-area]', async () => {
-  await page.locator('[data-test=ctx-area]').scrollIntoViewIfNeeded();
+  // Centred, so the menu has room below the cursor: near the viewport's bottom edge it rightly moves
+  // up to stay on screen, and this checks placement at the cursor, not collision handling.
+  await page.locator('[data-test=ctx-area]').evaluate((e) => e.scrollIntoView({ block: 'center' }));
   const box = await page.locator('[data-test=ctx-area]').boundingBox();
   const x = box.x + 40, y = box.y + 30;
   await page.mouse.click(x, y, { button: 'right' });

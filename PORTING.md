@@ -13,7 +13,7 @@ The upstream commit it follows is in `upstream/BLAIZIO_COMMIT`; read the upstrea
 | `Blaizio.Base/lib/ts/*.ts` | `src/BlaizioNw.Browser/lib/ts/` **unchanged**; called through `IBzScripts` |
 | `Blaizio.Ui/Components/<F>/Bz<F>*.razor` | `src/BlaizioNw.Ui/Components/<F>/Bz<F>.cs` |
 | `Blaizio.Ui/Styles/*.css` | `upstream/styles/` unchanged; compiled by `styles/` into `src/BlaizioNw.Ui/wwwroot/blaizio.css` |
-| docs examples | a section in `samples/Gallery/Sections/<F>.cs` |
+| docs examples | a section in `samples/Gallery/Sections/<F>Section.cs`, and an entry in `site/Catalog.cs` for its page on the website |
 | bUnit tests | `tests/BlaizioNw.Tests/<F>Tests.cs` with `NwUi.Testing` and `FakeScripts` |
 
 Namespaces: `BlaizioNw` (headless, same names as upstream's `Base*`) and `BlaizioNw.Ui` (styled, `Bz*`).

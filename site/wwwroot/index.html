@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <base href="/" />
+  <title>BlaizioNw - accessible components for NetWasm.UI</title>
+  <meta name="description" content="77 accessible, themeable UI components for NetWasm.UI: C# compiled to WebAssembly. A port of Blaizio." />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <!-- site.tw.css is the library sheet plus the site's utilities in one build (styles/site.input.css). -->
+  <link rel="stylesheet" href="site.tw.css" />
+  <link rel="stylesheet" href="site.css" />
+  <!-- The theme before first paint: stored choice, else the system's. -->
+  <script>
+    try {
+      const t = localStorage.getItem("blaizio-theme");
+      const dark = t === "dark" || ((!t || t === "system") && matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.classList.toggle("dark", dark);
+    } catch {}
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module" src="app.mjs"></script>
+</body>
+</html>

@@ -8,6 +8,7 @@ internal static class All
     public static readonly (string Title, Func<Node> Build)[] Sections =
     [
         (ButtonSection.Title, ButtonSection.Build),
+        (SpinnerSection.Title, SpinnerSection.Build),
         (DialogSection.Title, DialogSection.Build),
         (DropdownMenuSection.Title, DropdownMenuSection.Build),
         (ContextMenuSection.Title, ContextMenuSection.Build),

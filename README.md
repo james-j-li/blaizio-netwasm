@@ -42,6 +42,25 @@ and holds the porting recipe.
 
 Scripts answer C# through `CallAsync` / `InvokeAsync` (`Interop/BzScripts.cs`).
 
+## Website
+
+`site/` is the project's website: a landing page with live demos, a searchable index of every
+component, and one page per component with its live examples and the C# that renders them (the
+gallery's sections, shown in a Code tab). It is itself a NetWasm.UI app built on BlaizioNw.
+
+`.github/workflows/pages.yml` publishes it to GitHub Pages on every push. In the repository's
+Settings > Pages, set the Source to "GitHub Actions" once.
+
+```sh
+dotnet publish site -c Release -o artifacts/site
+cp artifacts/site/index.html artifacts/site/404.html     # deep links, as the workflow does
+node tests/e2e/site.mjs artifacts/site                     # SITE_BASE=/blaizio-netwasm tests it under a path
+```
+
+A new component needs a gallery section (`samples/Gallery/Sections`) and an entry in
+`site/Catalog.cs`. The pages are client-rendered for now; `site/BlaizioNw.Site.csproj` says what
+stops NetWasm.UI's prerendering.
+
 ## Build
 
 Requires .NET SDK 10.0.303 or later (NetWasm's minimum; pinned in `global.json`).
@@ -49,13 +68,14 @@ Requires .NET SDK 10.0.303 or later (NetWasm's minimum; pinned in `global.json`)
 ```sh
 dotnet build && dotnet test
 dotnet publish samples/Gallery -c Debug -o artifacts/gallery
-for t in tests/e2e/*.mjs; do node $t artifacts/gallery || break; done   # needs the playwright package
+for t in tests/e2e/*.mjs; do [ "${t##*/}" = site.mjs ] || node $t artifacts/gallery || break; done   # needs playwright
 ```
 
 Node is a development-only dependency, used in two places:
 - `src/BlaizioNw.Browser/lib`: `pnpm install && pnpm build` rebuilds the behaviour bundle.
 - `styles/`: `pnpm install && pnpm build` regenerates `blaizio.css` after a ported component
-  adds classes.
+  adds classes, and `site/wwwroot/site.tw.css` (the library sheet plus the site's own classes,
+  built together so utilities keep Tailwind's order).
 
 Both outputs are committed, so a consumer never needs Node.
 

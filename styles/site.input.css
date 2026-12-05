@@ -1,0 +1,17 @@
+/*
+  The website's stylesheet: the whole library sheet (input.css) plus the utilities the site's pages
+  and the gallery demos use, compiled together.
+
+  Why the whole library and not only the site's classes: Tailwind puts every utility in one
+  `utilities` layer and settles ties by order. The page links blaizio.css (the SDK injects it first)
+  and then this file. A small site-only sheet re-emits plain classes like `.block` or `.hidden` after
+  the library's variants of them (`in-data-numbered:grid` on a numbered code line,
+  `group-data-[state=checked]:block` in a tree), and the plain class wins - code lines ran into their
+  numbers. Compiled as one sheet, every utility is in Tailwind's own order, the same way an app that
+  builds its CSS with the library's sources gets it. blaizio.css is then redundant on this site, and
+  harmless: the same rules, earlier.
+*/
+@import "./input.css";
+
+@source "../site/**/*.cs";
+@source "../samples/Gallery/Sections/*.cs";

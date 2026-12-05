@@ -1,0 +1,58 @@
+name: Site
+
+# Publishes site/ (the landing page and the component pages) to GitHub Pages.
+# One-time setup in the repository: Settings > Pages > Build and deployment > Source = "GitHub Actions".
+
+on:
+  push:
+    branches: [main, claude/charming-dirac-nf3ecn]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # NetWasm needs SDK 10.0.303 or newer, pinned in global.json with the NetWasm.Sdk version.
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      # The stylesheets (blaizio.css, site/wwwroot/site.tw.css) are committed, so no Node step here:
+      # after changing a component's or a page's classes, run `npm run build` in styles/ and commit.
+      - run: dotnet publish site -c Release -o publish
+
+      # A project site lives at https://<owner>.github.io/<repo>/, so every page's <base href> becomes
+      # /<repo>/ (routes, links, fetched sources and assets are all relative to it). Pages answers any
+      # unknown path with 404.html: a copy of the app's page, so a deep link opens the app and the
+      # router renders it. .nojekyll keeps _content/ (underscore folder) from being dropped.
+      - name: Prepare for GitHub Pages
+        run: |
+          cp publish/index.html publish/404.html
+          sed -i 's|<base href="/" />|<base href="/${{ github.event.repository.name }}/" />|' publish/*.html
+          grep -q '<base href="/${{ github.event.repository.name }}/" />' publish/index.html
+          touch publish/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: publish
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

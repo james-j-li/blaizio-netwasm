@@ -1,0 +1,37 @@
+/* The website's own rules. Components are styled by blaizio.css (linked by the build) and the
+   site's layout by site.tw.css (Tailwind utilities generated from site/ and the demos). */
+
+/* Element defaults, in the base layer so every utility class (layered) still wins over them. */
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 4.5rem; }
+  body {
+    margin: 0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+    background: var(--background);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  h1, h2, h3 { line-height: 1.15; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+}
+
+/* The hero: a soft wash of the primary colour behind the headline. */
+.hero-glow {
+  background:
+    radial-gradient(60rem 28rem at 50% -8rem, color-mix(in oklab, var(--primary) 22%, transparent), transparent 70%),
+    radial-gradient(30rem 20rem at 85% 10%, color-mix(in oklab, var(--primary) 10%, transparent), transparent 70%);
+}
+.hero-accent {
+  background: linear-gradient(90deg, var(--primary), color-mix(in oklab, var(--primary) 55%, var(--foreground)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* The gallery's demos lay themselves out with these two classes (samples/Gallery/wwwroot/gallery.css). */
+.demo-stage .row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.demo-stage h2 { font-size: .8125rem; font-weight: 600; margin: 0 0 1rem; }

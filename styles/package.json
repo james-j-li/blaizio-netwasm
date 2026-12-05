@@ -3,8 +3,9 @@
   "private": true,
   "description": "Compiles Blaizio's Tailwind styles into the plain CSS BlaizioNw.Ui ships (src/BlaizioNw.Ui/wwwroot/blaizio.css). Only needed to change the styles: the output is committed, so apps need no Node and no Tailwind.",
   "scripts": {
-    "build": "node prepare.mjs && tailwindcss -i input.css -o ../src/BlaizioNw.Ui/wwwroot/blaizio.css --minify",
-    "watch": "node prepare.mjs && tailwindcss -i input.css -o ../src/BlaizioNw.Ui/wwwroot/blaizio.css --watch"
+    "build": "node prepare.mjs && tailwindcss -i input.css -o ../src/BlaizioNw.Ui/wwwroot/blaizio.css --minify && tailwindcss -i site.input.css -o ../site/wwwroot/site.tw.css --minify",
+    "watch": "node prepare.mjs && tailwindcss -i input.css -o ../src/BlaizioNw.Ui/wwwroot/blaizio.css --watch",
+    "watch:site": "tailwindcss -i site.input.css -o ../site/wwwroot/site.tw.css --watch"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.1.0",
@@ -12,6 +13,8 @@
     "tw-animate-css": "^1.3.0"
   },
   "pnpm": {
-    "onlyBuiltDependencies": ["@tailwindcss/oxide"]
+    "onlyBuiltDependencies": [
+      "@tailwindcss/oxide"
+    ]
   }
 }

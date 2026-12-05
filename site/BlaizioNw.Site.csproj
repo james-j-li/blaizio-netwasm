@@ -1,0 +1,40 @@
+<Project Sdk="NetWasm.Sdk">
+  <!-- The project website: a landing page and one page per component, each showing the gallery's live
+       demos and their source. Built with BlaizioNw itself; published to GitHub Pages by
+       .github/workflows/pages.yml. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-netwasm</TargetFramework>
+    <OutputType>JsModule</OutputType>
+    <NetWasmJavaScriptHosts>page</NetWasmJavaScriptHosts>
+    <NetWasmGarbageCollector>NetWasm</NetWasmGarbageCollector>
+    <NetWasmTypeNames>false</NetWasmTypeNames>
+    <RootNamespace>Site</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NwUi.Browser" />
+    <ProjectReference Include="../src/BlaizioNw.Browser/BlaizioNw.Browser.csproj" />
+    <ProjectReference Include="../src/BlaizioNw.Ui/BlaizioNw.Ui.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The demos are the gallery's sections, compiled in rather than copied, so the site shows exactly
+         what tests/e2e checks. All.cs is the gallery's own page order; the site has Catalog.cs. -->
+    <Compile Include="../samples/Gallery/Sections/*.cs" Exclude="../samples/Gallery/Sections/All.cs" Link="Demos/%(Filename)%(Extension)" />
+    <!-- Their source, published as text for the Code tabs. -->
+    <Content Include="../samples/Gallery/Sections/*Section.cs" Link="source/%(Filename).cs.txt" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="wwwroot/**" Link="%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    <NetWasmJavaScriptModule Include="site.interop.mjs" Module="site.interop" />
+  </ItemGroup>
+
+  <!-- No prerendering yet. NetWasm.UI can write each page's first screen into its HTML at publish time,
+       but it renders in Node, and BlaizioNw's theme bridge reads document.documentElement while the app
+       starts, which Node does not have ("raw import ...classList.contains is unavailable"). Until the
+       library's start-up is safe without a DOM, the site is client-rendered: the Pages workflow copies
+       index.html to 404.html, which GitHub Pages answers every deep link with, and the router renders
+       the page. To try again: NetWasmUIPrerender=true, NetWasmUIPrerenderShell=404.html, and a
+       NetWasmUIPrerenderRoute item for /components. -->
+  <PropertyGroup>
+    <NetWasmUIPrerender>false</NetWasmUIPrerender>
+  </PropertyGroup>
+</Project>

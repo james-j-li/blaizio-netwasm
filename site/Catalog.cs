@@ -1,0 +1,108 @@
+using Gallery.Sections;
+using NetWasm.UI;
+
+namespace Site;
+
+/// <summary>A live demo on a component page: what it renders, and the file its source is published as.</summary>
+public sealed record Demo(Func<Node> Build, string SourceFile);
+
+/// <summary>
+/// One documented component. Labels, blurbs and categories follow Blaizio's docs navigation
+/// (upstream <c>docs/Blaizio.Docs/DocsNav.cs</c>, MIT); the demos are the gallery's sections.
+/// </summary>
+public sealed record Entry(string Slug, string Label, string Blurb, string Category, Demo[] Demos)
+{
+    public string Href => "/components/" + Slug;
+}
+
+/// <summary>Every component page, in display order. Add an entry when a gallery section is added.</summary>
+public static class Catalog
+{
+    /// <summary>The category chips on the index, in this order.</summary>
+    public static readonly string[] Categories = ["Actions", "Forms", "Display", "Feedback", "Layout", "Navigation", "Overlays", "Utilities"];
+
+    private static Demo D(Func<Node> build, string section) => new(build, $"source/{section}Section.cs.txt");
+
+    public static readonly Entry[] All =
+    [
+        new("accordion", "Accordion", "Vertically stacked, collapsible sections.", "Display", [D(AccordionSection.Build, "Accordion")]),
+        new("alert", "Alert", "A callout for important messages.", "Feedback", [D(AlertSection.Build, "Alert")]),
+        new("alert-dialog", "Alert Dialog", "A modal that interrupts for a response.", "Overlays", [D(AlertDialogSection.Build, "AlertDialog")]),
+        new("aspect-ratio", "Aspect Ratio", "Constrain content to a fixed ratio.", "Layout", [D(AspectRatioSection.Build, "AspectRatio")]),
+        new("attachment", "Attachment", "File cards with a drag-and-drop zone.", "Forms", [D(AttachmentSection.Build, "Attachment")]),
+        new("avatar", "Avatar", "An image with a graceful fallback.", "Display", [D(AvatarSection.Build, "Avatar")]),
+        new("badge", "Badge", "A small label for status or counts.", "Display", [D(BadgeSection.Build, "Badge")]),
+        new("breadcrumb", "Breadcrumb", "The path to the current page.", "Navigation", [D(BreadcrumbSection.Build, "Breadcrumb")]),
+        new("bubble", "Bubble", "Framed conversational chat bubbles.", "Display", [D(BubbleSection.Build, "Bubble")]),
+        new("button", "Button", "A clickable action in several variants and sizes.", "Actions", [D(ButtonSection.Build, "Button")]),
+        new("button-group", "Button Group", "Related buttons with merged edges.", "Actions", [D(ButtonGroupSection.Build, "ButtonGroup")]),
+        new("calendar", "Calendar", "A culture-aware date-grid picker.", "Forms", [D(CalendarSection.Build, "Calendar")]),
+        new("card", "Card", "A bordered surface that groups content.", "Display", [D(CardSection.Build, "Card")]),
+        new("carousel", "Carousel", "A scroll-snap slideshow of items.", "Display", [D(CarouselSection.Build, "Carousel")]),
+        new("chart", "Chart", "Pure-SVG bar, line, area, scatter, pie, radar, and radial charts.", "Display", [D(ChartSection.Build, "Chart")]),
+        new("checkbox", "Checkbox", "A toggle for a single option.", "Forms", [D(CheckboxSection.Build, "Checkbox")]),
+        new("code-block", "Code Block", "Code, terminal output and diffs, with a copy button.", "Display", [D(CodeBlockSection.Build, "CodeBlock")]),
+        new("collapsible", "Collapsible", "Show and hide a section of content.", "Display", [D(CollapsibleSection.Build, "Collapsible")]),
+        new("color-area", "Color Area", "A two-dimensional saturation and value picker.", "Forms", [D(ColorAreaSection.Build, "ColorArea")]),
+        new("color-picker", "Color Picker", "Pick a color or a gradient, from sliders or swatches.", "Forms", [D(ColorPickerSection.Build, "ColorPicker")]),
+        new("combobox", "Combobox", "An input with an autocomplete list.", "Forms", [D(ComboboxSection.Build, "Combobox")]),
+        new("command", "Command", "A command palette for fast actions.", "Actions", [D(CommandSection.Build, "Command")]),
+        new("context-menu", "Context Menu", "A menu opened on right-click.", "Overlays", [D(ContextMenuSection.Build, "ContextMenu")]),
+        new("copy-button", "Copy Button", "Copy text to the clipboard, with feedback.", "Actions", [D(CopyButtonSection.Build, "CopyButton")]),
+        new("dialog", "Dialog", "A window overlaid on the page.", "Overlays", [D(DialogSection.Build, "Dialog")]),
+        new("direction", "Direction", "Right-to-left layouts from one setting.", "Utilities", [D(DirectionProviderSection.Build, "DirectionProvider")]),
+        new("drawer", "Drawer", "A touch-friendly panel you drag to dismiss.", "Overlays", [D(DrawerSection.Build, "Drawer")]),
+        new("dropdown-menu", "Dropdown Menu", "A menu of actions from a trigger.", "Overlays", [D(DropdownMenuSection.Build, "DropdownMenu")]),
+        new("empty", "Empty", "A placeholder for states with nothing to show.", "Feedback", [D(EmptySection.Build, "Empty")]),
+        new("field", "Field", "Label, control, hint and error together.", "Forms", [D(FieldSection.Build, "Field")]),
+        new("hover-card", "Hover Card", "Preview content on hover.", "Overlays", [D(HoverCardSection.Build, "HoverCard")]),
+        new("image", "Image", "A content image with load states.", "Display", [D(ImageSection.Build, "Image")]),
+        new("input-color", "Input Color", "An inline color field.", "Forms", [D(InputColorSection.Build, "InputColor")]),
+        new("input-date", "Input Date", "An inline date field.", "Forms", [D(InputDateSection.Build, "InputDate")]),
+        new("input-group", "Input Group", "Group inputs with addons and buttons.", "Forms", [D(InputGroupSection.Build, "InputGroup")]),
+        new("input-number", "Input Number", "A numeric input with steppers.", "Forms", [D(InputNumberSection.Build, "InputNumber")]),
+        new("input-otp", "Input OTP", "A one-time-passcode entry field.", "Forms", [D(InputOtpSection.Build, "InputOtp")]),
+        new("input-tags", "Input Tags", "Free-text tags as removable chips.", "Forms", [D(InputTagsSection.Build, "InputTags")]),
+        new("input-text", "Input Text", "A single-line text input.", "Forms", [D(InputTextSection.Build, "InputText")]),
+        new("input-time", "Input Time", "An inline time field.", "Forms", [D(InputTimeSection.Build, "InputTime")]),
+        new("item", "Item", "A media, content and actions row.", "Display", [D(ItemSection.Build, "Item")]),
+        new("kbd", "Kbd", "Renders a keyboard key.", "Utilities", [D(KbdSection.Build, "Kbd")]),
+        new("label", "Label", "An accessible label for a control.", "Forms", [D(LabelSection.Build, "Label")]),
+        new("marker", "Marker", "Inline status rows and separators.", "Display", [D(MarkerSection.Build, "Marker")]),
+        new("menubar", "Menubar", "A desktop-style application menu bar.", "Navigation", [D(MenubarSection.Build, "Menubar")]),
+        new("message", "Message", "A conversation turn with avatar and bubbles.", "Display", [D(MessageSection.Build, "Message")]),
+        new("message-scroller", "Message Scroller", "A chat transcript scroller for streaming.", "Display", [D(MessageScrollerSection.Build, "MessageScroller")]),
+        new("navigation-menu", "Navigation Menu", "A bar with rich dropdown panels.", "Navigation", [D(NavigationMenuSection.Build, "NavigationMenu")]),
+        new("pagination", "Pagination", "Navigate between pages of content.", "Navigation", [D(PaginationSection.Build, "Pagination")]),
+        new("panel", "Panel", "An in-flow side panel that pushes content.", "Layout", [D(PanelSection.Build, "Panel")]),
+        new("popover", "Popover", "Floating content anchored to a trigger.", "Overlays", [D(PopoverSection.Build, "Popover")]),
+        new("progress", "Progress", "Shows the completion of a task.", "Feedback", [D(ProgressSection.Build, "Progress")]),
+        new("qr-code", "QR Code", "Themeable SVG QR codes.", "Display", [D(QrCodeSection.Build, "QrCode")]),
+        new("radio-group", "Radio Group", "Pick one option from a set.", "Forms", [D(RadioGroupSection.Build, "RadioGroup")]),
+        new("resizable", "Resizable", "Drag-to-resize panel groups.", "Layout", [D(ResizableSection.Build, "Resizable")]),
+        new("scroll-area", "Scroll Area", "A styled, cross-browser scroll container.", "Display", [D(ScrollAreaSection.Build, "ScrollArea")]),
+        new("select", "Select", "Choose one value from a dropdown.", "Forms", [D(SelectSection.Build, "Select")]),
+        new("separator", "Separator", "A visual divider between content.", "Layout", [D(SeparatorSection.Build, "Separator")]),
+        new("sheet", "Sheet", "A side panel for forms and secondary content.", "Overlays", [D(SheetSection.Build, "Sheet")]),
+        new("sidebar", "Sidebar", "A composable application sidebar.", "Navigation", [D(SidebarSection.Build, "Sidebar")]),
+        new("skeleton", "Skeleton", "A placeholder while content loads.", "Feedback", [D(SkeletonSection.Build, "Skeleton")]),
+        new("slider", "Slider", "Pick a value from a range.", "Forms", [D(SliderSection.Build, "Slider")]),
+        new("sortable", "Sortable", "Drag to reorder or swap items.", "Display", [D(SortableSection.Build, "Sortable")]),
+        new("spinner", "Spinner", "A loading indicator.", "Feedback", [D(SpinnerSection.Build, "Spinner")]),
+        new("switch", "Switch", "Toggle between on and off.", "Forms", [D(SwitchSection.Build, "Switch")]),
+        new("table", "Table", "Tables, and a sortable, virtualized data table.", "Display", [D(TableSection.Build, "Table"), D(DataTableSection.Build, "DataTable")]),
+        new("toc", "Table of Contents", "An on-this-page navigation rail.", "Navigation", [D(TableOfContentsSection.Build, "TableOfContents")]),
+        new("tabs", "Tabs", "Layered sections shown one at a time.", "Navigation", [D(TabsSection.Build, "Tabs")]),
+        new("theme-switcher", "Theme Switcher", "Light, dark, and system mode pickers.", "Utilities", [D(ThemeSwitcherSection.Build, "ThemeSwitcher")]),
+        new("toast", "Toast", "Imperative notification toasts.", "Feedback", [D(ToastSection.Build, "Toast")]),
+        new("toggle", "Toggle", "A two-state button.", "Forms", [D(ToggleSection.Build, "Toggle")]),
+        new("toggle-group", "Toggle Group", "A set of toggle buttons.", "Forms", [D(ToggleGroupSection.Build, "ToggleGroup")]),
+        new("toolbar", "Toolbar", "Grouped controls in one tab stop.", "Forms", [D(ToolbarSection.Build, "Toolbar")]),
+        new("tooltip", "Tooltip", "A popup label on hover or focus.", "Overlays", [D(TooltipSection.Build, "Tooltip")]),
+        new("trace", "Trace", "The steps an agent takes, as rows that expand.", "Display", [D(TraceSection.Build, "Trace")]),
+        new("tree", "Tree", "A hierarchical tree view with drag and drop.", "Display", [D(TreeSection.Build, "Tree")]),
+        new("virtualizer", "Virtualizer", "Render only the items in view.", "Display", [D(VirtualizerSection.Build, "Virtualizer")]),
+    ];
+
+    public static Entry? Find(string slug) => Array.Find(All, e => e.Slug == slug);
+}
