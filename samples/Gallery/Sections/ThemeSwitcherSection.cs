@@ -22,7 +22,7 @@ internal static class ThemeSwitcherSection
                 {
                     new BzDropdownMenuTrigger
                     {
-                        RenderAs = new Slot<BzRenderProps>(p => new BzButton { Variant = ButtonVariant.Outline, Attributes = [Id("theme-menu-trigger"), Splat(p.Attributes)], ChildContent = new Slot(() => "Account") }),
+                        RenderAs = new Slot<BzRenderProps>(p => new BzButton { Variant = ButtonVariant.Outline, Attributes = [Attr("data-test", "theme-menu-trigger"), Splat(p.Attributes)], ChildContent = new Slot(() => "Account") }),
                     },
                     new BzDropdownMenuContent
                     {
