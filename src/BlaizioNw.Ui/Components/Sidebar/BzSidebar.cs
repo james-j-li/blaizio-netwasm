@@ -430,11 +430,16 @@ public sealed class BzSidebarFooter : Component
 /// <summary>A hairline between sections.</summary>
 public sealed class BzSidebarSeparator : Component
 {
+    // Upstream's classes plus data-[orientation=horizontal]:w-auto. Tw.Merge here only joins (no
+    // tailwind-merge), so BzSeparator's data-horizontal:w-full stays on the element beside w-auto,
+    // and with mx-2 the line overhung the sidebar by 8px. data-horizontal:w-auto would not do:
+    // data-horizontal is :where() (no specificity), so its w-auto and w-full tie and w-full comes
+    // later in the stylesheet. data-[orientation=horizontal] is a real attribute selector and wins.
     protected override Node Build() => new BzSeparator
     {
         Attributes =
         [
-            Class("bz-sidebar-separator mx-2 w-auto bg-sidebar-border"),
+            Class("bz-sidebar-separator mx-2 w-auto data-[orientation=horizontal]:w-auto bg-sidebar-border"),
             Attr("data-slot", "sidebar-separator"),
             Attr("data-sidebar", "separator"),
             Splat(Attributes),
