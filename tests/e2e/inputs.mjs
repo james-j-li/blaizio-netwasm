@@ -73,6 +73,17 @@ await expectText('#number-echo', 'Quantity: 9', 'number decrement button');
 await spin.selectText();
 await page.keyboard.type('7x', { delay: 20 });
 if ((await spin.inputValue()) !== '7') fail(`number field took a letter: "${await spin.inputValue()}"`);
+// Tab into a formatted field, then type: the value is replaced, not appended to. The field swaps
+// "9.50" for the raw "9.5" on focus, and that rewrite used to drop the select-all Tab makes.
+const price = page.locator('#number-price [role=spinbutton]');
+if ((await price.inputValue()) !== '9.50') fail(`price not formatted at rest: "${await price.inputValue()}"`);
+await page.keyboard.press('Tab');
+if (!(await price.evaluate((el) => el === document.activeElement))) fail('Tab did not reach the price field');
+if ((await price.inputValue()) !== '9.5') fail(`price not raw while focused: "${await price.inputValue()}"`);
+await page.keyboard.type('4', { delay: 20 });
+if ((await price.inputValue()) !== '4') fail(`typing after Tab into the price field gave "${await price.inputValue()}"`);
+await page.keyboard.press('Tab');
+if ((await price.inputValue()) !== '4.00') fail(`price after blur: "${await price.inputValue()}"`);
 
 // Input OTP: digits only, the active slot follows, completion fires once full.
 await page.click('#otp');

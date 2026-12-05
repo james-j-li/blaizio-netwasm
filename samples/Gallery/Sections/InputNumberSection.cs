@@ -22,6 +22,7 @@ internal static class InputNumberSection
                 new BzInputNumber<decimal>
                 {
                     Value = price, Min = 0, Step = 0.25, Format = "N2", Culture = CultureInfo.InvariantCulture, Label = "Price",
+                    Attributes = [Id("number-price")],
                 }),
             Div(Style("width:10rem"), new BzInputNumber<double?> { Placeholder = "No buttons", Buttons = false, Label = "Optional" }),
             Div(Style("width:10rem"), new BzInputNumber<int> { DefaultValue = 4, Disabled = true, Label = "Disabled" }));
