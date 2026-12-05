@@ -1,5 +1,6 @@
 // Port of Blaizio.Ui/Components/Chart: BzChart (cartesian: bar, line, area and scatter series, grid,
-// axes, tooltip, legend), BzPieChart, ChartLayout and ChartTypes.
+// axes, tooltip, legend), BzPieChart, BzRadarChart with BzRadarSeries, BzRadialBarChart, ChartLayout
+// and ChartTypes.
 //
 // Left out / changed for NetWasm:
 // - Blazor child registration (CascadingValue + OnParametersSet/Dispose of BzChartBarSeries & co.)
@@ -12,7 +13,8 @@
 // - PointerEventArgs.PointerType is not in NetWasm's DomEvent. Upstream keeps a tapped tooltip up when
 //   a touch pointer leaves; here a leave that follows a press on the plot keeps it up instead (touch
 //   always presses), and the next hover, tap or focus leaving the chart moves or clears it.
-// - Not ported yet: BzRadarChart, BzRadarSeries and BzRadialBarChart.
+// - BzRadarChart and BzRadialBarChart group what they draw per data list (radar) or per ring (radial)
+//   in an SVG <g>, so a new list rebuilds it as one node; upstream draws the same shapes ungrouped.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -670,6 +672,518 @@ public sealed class BzPieChart<TItem> : Component
 
     private static (double X, double Y) Point(double center, double radius, double angle) =>
         (center + radius * Math.Cos(angle), center + radius * Math.Sin(angle));
+
+    private static string F(double value) => BzChart<TItem>.F(value);
+}
+
+/// <summary>A polygon series of a <see cref="BzRadarChart{TItem}"/>.</summary>
+public sealed class BzRadarSeries<TItem>
+{
+    /// <summary>The series name, shown in the legend and tooltip.</summary>
+    public string Name { get; set; } = "";
+
+    /// <summary>Selects the value this series plots for an item.</summary>
+    public Func<TItem, double>? Value { get; set; }
+
+    /// <summary>Paint override - any CSS color. Defaults to the next <c>--chart-n</c> token.</summary>
+    public string? Color { get; set; }
+
+    /// <summary>A custom legend marker; it inherits the series color through <c>currentColor</c>.</summary>
+    public Slot? LegendIcon { get; set; }
+
+    internal ChartSeries<TItem> Resolve() => new()
+    {
+        Name = Name, Value = Value ?? (_ => 0), Color = Color, Kind = ChartSeriesKind.Area, LegendIcon = LegendIcon,
+    };
+}
+
+/// <summary>
+/// Styled Radar chart - one spoke per item, one translucent polygon per <see cref="BzRadarSeries{TItem}"/>.
+/// Takes the same <see cref="Tooltip"/> and <see cref="Legend"/> options as <see cref="BzChart{TItem}"/> (it
+/// has no axes or grid options: the polygon rings always draw). Under RTL the categories sweep counterclockwise.
+/// </summary>
+public sealed class BzRadarChart<TItem> : Component
+{
+    /// <summary>The items to plot - one spoke (category) per item. Fewer than three draw nothing.</summary>
+    public Prop<IReadOnlyList<TItem>> Data { get; set; } = new(Array.Empty<TItem>());
+
+    /// <summary>Selects each item's category label, shown on the rim and in tooltips.</summary>
+    public Func<TItem, string>? Label { get; set; }
+
+    /// <summary>ViewBox size (the chart is square) and the rendered max-width in pixels. Defaults to <c>300</c>.</summary>
+    public double Size { get; set; } = 300;
+
+    /// <summary>Number of concentric grid rings. Defaults to <c>4</c>.</summary>
+    public int Levels { get; set; } = 4;
+
+    /// <summary>Show the ring values along the 12 o'clock spoke. On by default.</summary>
+    public bool LevelLabels { get; set; } = true;
+
+    /// <summary>Formats values in tooltips and ring labels.</summary>
+    public Func<double, string>? ValueFormatter { get; set; }
+
+    /// <summary>CSS entry animation. On by default; prefers-reduced-motion always wins.</summary>
+    public bool Animate { get; set; } = true;
+
+    /// <summary>Explicit reading direction, overriding the provided one.</summary>
+    public Direction? Dir { get; set; }
+
+    /// <summary>A name for the chart; with it the drawing is one labelled image, without it it is hidden from assistive tech.</summary>
+    public string? AriaLabel { get; set; }
+
+    /// <summary>The series, in declaration order.</summary>
+    public IReadOnlyList<BzRadarSeries<TItem>> Series { get; set; } = [];
+
+    public BzChartTooltip? Tooltip { get; set; }
+
+    public BzChartLegend? Legend { get; set; }
+
+    private readonly Signal<int?> _active = new(null);
+
+    protected override Node Build()
+    {
+        var series = Series.Select(s => s.Resolve()).ToList();
+        var colors = series.Select((s, i) => s.Color ?? BzChart<TItem>.DefaultPalette[i % BzChart<TItem>.DefaultPalette.Length]).ToArray();
+        var rtl = (Dir ?? BaseDirectionProvider.Current) == Direction.Rtl;
+        var tooltip = Tooltip is not null;
+        var layout = new Computed<RadarLayout?>(() => BuildLayout(Data.Value, series, colors, rtl));
+
+        // The hovered index belongs to the data it was taken from: past the end of a shorter list it is none.
+        int? Active() => tooltip && _active.Value is int i && layout.Value is { } l && i < l.Count ? i : null;
+
+        var pressed = false;
+        var svg = SvgEl("svg",
+            Class("bz-chart-svg block w-full outline-none"),
+            Attr("tabindex", "-1"),
+            Attr("viewBox", $"0 0 {F(Size)} {F(Size)}"),
+            Attr("xmlns", "http://www.w3.org/2000/svg"),
+            Attr("fill", "none"),
+            AriaLabel is null ? Attr("aria-hidden", "true") : Spread(Attr("role", "img"), Attr("aria-label", AriaLabel)),
+            On("pointerleave", () =>
+            {
+                if (!pressed) _active.Value = null;
+                pressed = false;
+            }),
+            On("focusout", () => _active.Value = null),
+            // Each part is rebuilt with the layout: a new data list redraws the chart.
+            Each(() => layout.Value is { } l ? [l] : Array.Empty<RadarLayout>(), l => l, l => SvgEl("g",
+                // Polar grid: concentric rings and one spoke per category.
+                Spread(l.Rings.Select(ring => (Content)SvgEl("polygon", Class("bz-chart-grid-line"), Attr("points", ring))).ToArray()),
+                Spread(Enumerable.Range(0, l.Count).Select(i =>
+                {
+                    var (sx, sy) = l.Vertex(i, 1);
+                    return (Content)SvgEl("line", Class("bz-chart-grid-line"),
+                        Attr("x1", F(l.Center)), Attr("y1", F(l.Center)), Attr("x2", F(sx)), Attr("y2", F(sy)));
+                }).ToArray()),
+                Spread(l.Shapes.Select(shape => (Content)SvgEl("polygon", Class("bz-chart-radar-shape stroke-2"),
+                    Attr("points", shape.Points), Attr("fill", shape.Color), Attr("stroke", shape.Color))).ToArray()),
+                // Category labels around the rim, ring values along the 12 o'clock spoke.
+                Spread(Enumerable.Range(0, l.Count).Select(i => (Content)l.RimLabel(i)).ToArray()),
+                LevelLabels
+                    ? Spread(Enumerable.Range(1, l.Levels).Select(level => (Content)l.LevelLabel(level, FormatValue)).ToArray())
+                    : Spread(),
+                Each(() => Active() is int i ? l.DotsAt(i).Select((d, n) => (n, d)).ToList() : [], x => x, x => SvgEl("circle",
+                    Class("bz-chart-dot"), Attr("cx", F(x.d.X)), Attr("cy", F(x.d.Y)), Attr("r", "3.5"), Attr("fill", x.d.Color))),
+                // Transparent hit wedges, so hovering anywhere in a sector works.
+                tooltip
+                    ? Spread(Enumerable.Range(0, l.Count).Select(i => (Content)SvgEl("path",
+                        Class("bz-chart-hit"), Attr("d", l.WedgePath(i)), Attr("fill", "transparent"),
+                        On("pointerenter", () => _active.Value = i),
+                        On("pointerdown", () =>
+                        {
+                            pressed = true;
+                            _active.Value = i;
+                        }))).ToArray())
+                    : Spread())));
+
+        var plot = Div(Class("relative mx-auto w-full max-w-full"), Style($"max-width:{F(Size)}px"),
+            svg,
+            Each(() => Active() is not null && layout.Value is { } l ? [l] : Array.Empty<RadarLayout>(), l => l, l => BzChart<TItem>.TooltipAnchor(
+                () =>
+                {
+                    if (Active() is not int i) return null;
+                    var (ax, ay) = l.Vertex(i, 1);
+                    return (Clamp(ax / Size * 100, 10, 90), Clamp(ay / Size * 100, 6, 94));
+                }, "pt-1", "pb-1",
+                Each(() => Active() is int i ? [i] : Array.Empty<int>(), i => i, i =>
+                {
+                    var data = TooltipData(l, i);
+                    return Tooltip!.ChildContent is { } custom
+                        ? Div(Style("display:contents"), custom.With(data))
+                        : Div(Class("bz-chart-tooltip grid min-w-32 gap-1.5"), Attr("data-slot", "chart-tooltip"),
+                            Div(Class("bz-chart-tooltip-label font-medium"), data.Label),
+                            Div(Class("grid gap-1"), Spread(data.Rows.Select(r => (Content)BzChart<TItem>.TooltipRow(r.Color, r.Name, r.Formatted)).ToArray())));
+                }))));
+
+        var legend = Legend is null ? null : BzChart<TItem>.LegendNode(series.Select((s, i) => (s.Name, colors[i], s.LegendIcon)));
+
+        return Div(
+            Attr("data-slot", "radar-chart"),
+            Attr("data-animate", Animate ? "true" : "false"),
+            Dir is { } dir ? Attr("dir", dir.ToAttribute()) : Spread(),
+            Primitive.Splat(Attributes, "bz-chart flex w-full flex-col"),
+            legend is not null && Legend!.Position == ChartLegendPosition.Top ? legend : Spread(),
+            plot,
+            legend is not null && Legend!.Position == ChartLegendPosition.Bottom ? legend : Spread());
+    }
+
+    private string FormatValue(double value) =>
+        ValueFormatter?.Invoke(value) ?? value.ToString("0.###", CultureInfo.CurrentCulture);
+
+    private ChartTooltipData TooltipData(RadarLayout layout, int index)
+    {
+        var rows = new List<ChartTooltipRow>(layout.Series.Count);
+        for (var s = 0; s < layout.Series.Count; s++)
+        {
+            var value = layout.Values[s][index];
+            rows.Add(new ChartTooltipRow(layout.Series[s].Name, layout.Colors[s], value, FormatValue(value)));
+        }
+        return new ChartTooltipData(layout.Labels[index], rows);
+    }
+
+    private RadarLayout? BuildLayout(IReadOnlyList<TItem>? data, List<ChartSeries<TItem>> series, string[] colors, bool rtl)
+    {
+        if (data is not { Count: > 2 } || series.Count == 0) return null;
+
+        var count = data.Count;
+        var values = new double[series.Count][];
+        for (var s = 0; s < series.Count; s++)
+        {
+            values[s] = new double[count];
+            for (var i = 0; i < count; i++)
+            {
+                // Not a number or infinite counts as 0 (one such value made every ring and point NaN).
+                var value = series[s].Value(data[i]);
+                values[s][i] = double.IsFinite(value) ? Math.Max(0, value) : 0;
+            }
+        }
+
+        var labels = new string[count];
+        for (var i = 0; i < count; i++) labels[i] = Label?.Invoke(data[i]) ?? (i + 1).ToString(CultureInfo.CurrentCulture);
+
+        return new RadarLayout(series, values, labels, colors, count, Size, Levels, rtl);
+    }
+
+    private static double Clamp(double value, double min, double max) => Math.Max(min, Math.Min(max, value));
+
+    private static string F(double value) => BzChart<TItem>.F(value);
+
+    /// <summary>The radar's geometry: rings, spokes, shapes and hit wedges. Pure computation.</summary>
+    internal sealed class RadarLayout
+    {
+        public IReadOnlyList<ChartSeries<TItem>> Series { get; }
+        public double[][] Values { get; }
+        public string[] Labels { get; }
+        public string[] Colors { get; }
+        public int Count { get; }
+        public double Center { get; }
+        public int Levels { get; }
+
+        private readonly double _radius;
+        private readonly double _hi;
+        private readonly bool _rtl;
+
+        public RadarLayout(List<ChartSeries<TItem>> series, double[][] values, string[] labels, string[] colors, int count, double size, int levels, bool rtl)
+        {
+            (Series, Values, Labels, Colors, Count) = (series, values, labels, colors, count);
+            Center = size / 2;
+            _radius = Center - 36;
+            Levels = Math.Max(1, levels);
+            _rtl = rtl;
+
+            var max = values.SelectMany(v => v).DefaultIfEmpty(1).Max();
+            if (max <= 0) max = 1;
+            // Snap the rim to a nice step so ring values read cleanly. 2.5 is allowed here (unlike
+            // the cartesian axis) - the rim hugging the data matters more than perfectly round steps.
+            var raw = max / Levels;
+            var magnitude = Math.Pow(10, Math.Floor(Math.Log10(raw)));
+            var normalized = raw / magnitude;
+            var step = magnitude * (normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 2.5 ? 2.5 : normalized <= 5 ? 5 : 10);
+            _hi = step * Levels;
+        }
+
+        /// <summary>The value at the rim.</summary>
+        public double Max => _hi;
+
+        /// <summary>Spoke angle - starts at 12 o'clock, sweeps with the reading direction.</summary>
+        private double Angle(int index) => -Math.PI / 2 + (_rtl ? -1 : 1) * Math.PI * 2 * index / Count;
+
+        /// <summary>Point on spoke <paramref name="index"/> at <paramref name="fraction"/> of the rim radius.</summary>
+        public (double X, double Y) Vertex(int index, double fraction) =>
+            (Center + _radius * fraction * Math.Cos(Angle(index)), Center + _radius * fraction * Math.Sin(Angle(index)));
+
+        public IEnumerable<string> Rings
+        {
+            get
+            {
+                for (var level = 1; level <= Levels; level++)
+                {
+                    yield return Polygon(i => (double)level / Levels);
+                }
+            }
+        }
+
+        public readonly record struct Shape(string Points, string Color);
+
+        public readonly record struct Dot(double X, double Y, string Color);
+
+        public IEnumerable<Shape> Shapes
+        {
+            get
+            {
+                for (var s = 0; s < Series.Count; s++)
+                {
+                    var values = Values[s];
+                    yield return new Shape(Polygon(i => values[i] / _hi), Colors[s]);
+                }
+            }
+        }
+
+        private string Polygon(Func<int, double> fraction)
+        {
+            var points = new StringBuilder();
+            for (var i = 0; i < Count; i++)
+            {
+                var (x, y) = Vertex(i, fraction(i));
+                points.Append(F(x)).Append(',').Append(F(y)).Append(' ');
+            }
+            return points.ToString().TrimEnd();
+        }
+
+        public IEnumerable<Dot> DotsAt(int index)
+        {
+            for (var s = 0; s < Series.Count; s++)
+            {
+                var (x, y) = Vertex(index, Values[s][index] / _hi);
+                yield return new Dot(x, y, Colors[s]);
+            }
+        }
+
+        /// <summary>A pie-slice hit area centred on spoke <paramref name="index"/>.</summary>
+        public string WedgePath(int index)
+        {
+            var half = Math.PI / Count;
+            var from = Angle(index) - half;
+            var to = Angle(index) + half;
+            var r = _radius + 18;
+            var (x0, y0) = (Center + r * Math.Cos(from), Center + r * Math.Sin(from));
+            var (x1, y1) = (Center + r * Math.Cos(to), Center + r * Math.Sin(to));
+            // from < to numerically regardless of reading direction, so the positive sweep is always short.
+            return $"M {F(Center)} {F(Center)} L {F(x0)} {F(y0)} A {F(r)} {F(r)} 0 0 1 {F(x1)} {F(y1)} Z";
+        }
+
+        /// <summary>Ring value at <paramref name="level"/>, set just beside the 12 o'clock spoke.</summary>
+        public Node LevelLabel(int level, Func<double, string> format)
+        {
+            var value = _hi * level / Levels;
+            var y = Center - _radius * level / Levels;
+            return SvgEl("text", Attr("x", F(Center + 5)), Attr("y", F(y + 3)), Attr("text-anchor", "start"),
+                Class("bz-chart-tick bz-chart-level-label"), format(value));
+        }
+
+        /// <summary>Category label just outside the rim, anchored away from the chart.</summary>
+        public Node RimLabel(int index)
+        {
+            var angle = Angle(index);
+            var (x, y) = (Center + (_radius + 12) * Math.Cos(angle), Center + (_radius + 12) * Math.Sin(angle));
+            var cos = Math.Cos(angle);
+            var anchor = Math.Abs(cos) < 0.25 ? "middle" : cos > 0 ? "start" : "end";
+            var dy = Math.Sin(angle) > 0.5 ? 8 : Math.Sin(angle) < -0.5 ? 0 : 4;
+            return SvgEl("text", Attr("x", F(x)), Attr("y", F(y + dy)), Attr("text-anchor", anchor), Class("bz-chart-tick"), Labels[index]);
+        }
+    }
+}
+
+/// <summary>
+/// Styled Radial Bar chart - one concentric arc per item over a muted track, sweeping from 12 o'clock
+/// in proportion to the largest value (or <see cref="MaxValue"/>). Takes the same <see cref="Tooltip"/>
+/// and <see cref="Legend"/> options as the other charts; <see cref="CenterContent"/> renders HTML in the
+/// middle. Bars draw in with a CSS stroke animation (pathLength); under RTL they sweep counterclockwise.
+/// </summary>
+public sealed class BzRadialBarChart<TItem> : Component
+{
+    /// <summary>The items to plot - one ring per item, outermost first.</summary>
+    public Prop<IReadOnlyList<TItem>> Data { get; set; } = new(Array.Empty<TItem>());
+
+    /// <summary>Selects each ring's label, shown in the legend and tooltip.</summary>
+    public Func<TItem, string>? Label { get; set; }
+
+    /// <summary>Selects each ring's value. Negative values are treated as zero.</summary>
+    public Func<TItem, double>? Value { get; set; }
+
+    /// <summary>Ring paint override - any CSS color per item. Defaults to cycling <c>--chart-1..5</c>.</summary>
+    public Func<TItem, string?>? Color { get; set; }
+
+    /// <summary>ViewBox size (the chart is square) and the rendered max-width in pixels. Defaults to <c>250</c>.</summary>
+    public double Size { get; set; } = 250;
+
+    /// <summary>Hole radius as a fraction of the chart radius. Defaults to <c>0.35</c>.</summary>
+    public double InnerRadius { get; set; } = 0.35;
+
+    /// <summary>Sweep (degrees) of a full-value ring. Defaults to <c>270</c>.</summary>
+    public double MaxAngle { get; set; } = 270;
+
+    /// <summary>The value a full sweep represents. Defaults to the largest value; set it for gauges (100 for percentages).</summary>
+    public double? MaxValue { get; set; }
+
+    /// <summary>Draw a muted full-sweep track behind each ring. On by default.</summary>
+    public bool Track { get; set; } = true;
+
+    /// <summary>Formats values in the tooltip.</summary>
+    public Func<double, string>? ValueFormatter { get; set; }
+
+    /// <summary>CSS draw-in animation. On by default; prefers-reduced-motion always wins.</summary>
+    public bool Animate { get; set; } = true;
+
+    /// <summary>Explicit reading direction, overriding the provided one.</summary>
+    public Direction? Dir { get; set; }
+
+    /// <summary>HTML rendered in the middle of the rings.</summary>
+    public Slot? CenterContent { get; set; }
+
+    /// <summary>A name for the chart; with it the drawing is one labelled image, without it it is hidden from assistive tech.</summary>
+    public string? AriaLabel { get; set; }
+
+    public BzChartTooltip? Tooltip { get; set; }
+
+    public BzChartLegend? Legend { get; set; }
+
+    private readonly Signal<int?> _active = new(null);
+
+    internal readonly record struct Ring(int Index, string Label, double Value, string Color, string BarPath, string TrackPath, double Thickness, double AnchorX, double AnchorY);
+
+    protected override Node Build()
+    {
+        var tooltip = Tooltip is not null;
+        var rtl = (Dir ?? BaseDirectionProvider.Current) == Direction.Rtl;
+        var rings = new Computed<List<Ring>>(() => BuildRings(Data.Value, rtl));
+        var pressed = false;
+
+        Ring? ActiveRing() => tooltip && _active.Value is int a && a < rings.Value.Count ? rings.Value[a] : null;
+
+        var svg = SvgEl("svg",
+            Class("bz-chart-svg block w-full outline-none"),
+            Attr("tabindex", "-1"),
+            Attr("viewBox", $"0 0 {F(Size)} {F(Size)}"),
+            Attr("xmlns", "http://www.w3.org/2000/svg"),
+            Attr("fill", "none"),
+            AriaLabel is null ? Attr("aria-hidden", "true") : Spread(Attr("role", "img"), Attr("aria-label", AriaLabel)),
+            On("pointerleave", () =>
+            {
+                if (!pressed) _active.Value = null;
+                pressed = false;
+            }),
+            On("focusout", () => _active.Value = null),
+            Each(() => rings.Value, r => r, r => SvgEl("g",
+                Track ? SvgEl("path", Class("bz-chart-radial-track"), Attr("d", r.TrackPath), Attr("stroke-width", F(r.Thickness))) : Spread(),
+                SvgEl("path", Class("bz-chart-radial-bar"), Attr("d", r.BarPath), Attr("stroke", r.Color), Attr("stroke-width", F(r.Thickness)),
+                    Attr("pathLength", "1"),
+                    Attr("opacity", () => tooltip && _active.Value is int a && a != r.Index ? "0.55" : "1"),
+                    On("pointerenter", () => _active.Value = r.Index),
+                    On("pointerdown", () =>
+                    {
+                        pressed = true;
+                        _active.Value = r.Index;
+                    })))));
+
+        var plot = Div(Class("relative mx-auto w-full max-w-full"), Style($"max-width:{F(Size)}px"),
+            svg,
+            CenterContent is not null
+                ? Div(Class("pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center"), CenterContent)
+                : Spread(),
+            Each(() => ActiveRing() is not null ? [rings.Value] : Array.Empty<List<Ring>>(), l => l, l => BzChart<TItem>.TooltipAnchor(
+                () => ActiveRing() is { } r ? (Clamp(r.AnchorX / Size * 100, 10, 90), Clamp(r.AnchorY / Size * 100, 6, 94)) : null, "pt-1", "pb-1",
+                Each(() => ActiveRing() is { } r ? [r] : Array.Empty<Ring>(), r => r, r =>
+                {
+                    var data = new ChartTooltipData(r.Label, [new ChartTooltipRow(r.Label, r.Color, r.Value, FormatValue(r.Value))]);
+                    // No min-width: the single-row panel stays as narrow as its content, so it can fit beside small charts.
+                    return Tooltip!.ChildContent is { } custom
+                        ? Div(Style("display:contents"), custom.With(data))
+                        : Div(Class("bz-chart-tooltip grid gap-1"), Attr("data-slot", "chart-tooltip"),
+                            BzChart<TItem>.TooltipRow(r.Color, r.Label, FormatValue(r.Value)));
+                }))));
+
+        // The legend lists every item and follows Data.
+        Content Legend_() => Each(() => new[] { Data.Value }, d => d, d => d is { Count: > 0 }
+            ? BzChart<TItem>.LegendNode(d.Select((item, i) => (Label?.Invoke(item) ?? (i + 1).ToString(CultureInfo.CurrentCulture), ColorOf(item, i), (Slot?)null)))
+            : Contents.Of([], null));
+
+        return Div(
+            Attr("data-slot", "radial-bar-chart"),
+            Attr("data-animate", Animate ? "true" : "false"),
+            Dir is { } dir ? Attr("dir", dir.ToAttribute()) : Spread(),
+            Primitive.Splat(Attributes, "bz-chart flex w-full flex-col"),
+            Legend?.Position == ChartLegendPosition.Top ? Legend_() : Spread(),
+            plot,
+            Legend?.Position == ChartLegendPosition.Bottom ? Legend_() : Spread());
+    }
+
+    private string ColorOf(TItem item, int index) =>
+        Color?.Invoke(item) ?? BzChart<TItem>.DefaultPalette[index % BzChart<TItem>.DefaultPalette.Length];
+
+    private string FormatValue(double value) =>
+        ValueFormatter?.Invoke(value) ?? value.ToString("0.###", CultureInfo.CurrentCulture);
+
+    internal List<Ring> BuildRings(IReadOnlyList<TItem>? data, bool rtl)
+    {
+        var rings = new List<Ring>();
+        if (data is not { Count: > 0 } || Value is null) return rings;
+
+        // Not a number or infinite counts as 0 (one such value made every ring's sweep NaN).
+        var values = data.Select(item => Value(item) is var v && double.IsFinite(v) ? Math.Max(0, v) : 0).ToArray();
+        var max = MaxValue ?? values.Max();
+        if (max <= 0) return rings;
+
+        var center = Size / 2;
+        var outer = center - 4;
+        var inner = outer * Clamp(InnerRadius, 0, 0.9);
+        var band = (outer - inner) / data.Count;
+        var thickness = band * 0.72;
+        var maxSweep = Clamp(MaxAngle, 10, 359.99) * Math.PI / 180;
+        var direction = rtl ? -1 : 1;
+
+        for (var i = 0; i < data.Count; i++)
+        {
+            var radius = outer - band * i - band / 2;
+            var sweep = Math.Min(values[i] / max, 1) * maxSweep;
+            var start = -Math.PI / 2;
+            var mid = start + direction * sweep;
+
+            rings.Add(new Ring(
+                i,
+                Label?.Invoke(data[i]) ?? (i + 1).ToString(CultureInfo.CurrentCulture),
+                values[i],
+                ColorOf(data[i], i),
+                ArcPath(center, radius, start, sweep, direction),
+                ArcPath(center, radius, start, maxSweep, direction),
+                thickness,
+                center + radius * Math.Cos(mid),
+                center + radius * Math.Sin(mid)));
+        }
+
+        return rings;
+    }
+
+    /// <summary>A stroked arc from <paramref name="start"/> sweeping <paramref name="sweep"/> radians with the reading direction.</summary>
+    private static string ArcPath(double center, double radius, double start, double sweep, int direction)
+    {
+        var end = start + direction * sweep;
+        var sweepFlag = direction > 0 ? 1 : 0;
+        var (x0, y0) = (center + radius * Math.Cos(start), center + radius * Math.Sin(start));
+        var (x1, y1) = (center + radius * Math.Cos(end), center + radius * Math.Sin(end));
+        if (sweep <= Math.PI)
+            return $"M {F(x0)} {F(y0)} A {F(radius)} {F(radius)} 0 0 {sweepFlag} {F(x1)} {F(y1)}";
+
+        // Past half a turn the arc is drawn in two pieces through its middle. As one arc, a track
+        // close to a full turn ends so near its start that both are the same point once written
+        // with two decimals, and an arc from a point to itself draws nothing.
+        var middle = start + direction * sweep / 2;
+        var (xm, ym) = (center + radius * Math.Cos(middle), center + radius * Math.Sin(middle));
+        return $"M {F(x0)} {F(y0)} A {F(radius)} {F(radius)} 0 0 {sweepFlag} {F(xm)} {F(ym)} " +
+               $"A {F(radius)} {F(radius)} 0 0 {sweepFlag} {F(x1)} {F(y1)}";
+    }
+
+    private static double Clamp(double value, double min, double max) => Math.Max(min, Math.Min(max, value));
 
     private static string F(double value) => BzChart<TItem>.F(value);
 }

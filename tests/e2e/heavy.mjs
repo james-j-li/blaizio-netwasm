@@ -107,6 +107,37 @@ if (await has('DataTable')) {
   await shot('datatable-virtual', v);
 }
 
+// ---- Radar and radial bar charts -------------------------------------------------------------
+if (await has('Chart')) {
+  check((await page.$$('#chart-radar polygon.bz-chart-radar-shape')).length === 2, 'radar: two shapes');
+  const wedges = await page.$$('#chart-radar path.bz-chart-hit');
+  check(wedges.length === 6, `radar: one hit wedge per month (${wedges.length})`);
+  await wedges[1].hover();
+  await page.waitForSelector('#chart-radar [data-slot=chart-tooltip]');
+  check((await page.textContent('#chart-radar .bz-chart-tooltip-label')).trim() === 'Feb', 'radar: tooltip names the hovered spoke');
+  check((await page.$$('#chart-radar circle.bz-chart-dot')).length === 2, 'radar: a dot per series');
+  await page.mouse.move(0, 0);
+  await page.waitForFunction(() => !document.querySelector('#chart-radar [data-slot=chart-tooltip]'));
+
+  const bars = await page.$$('#chart-radial path.bz-chart-radial-bar');
+  check(bars.length === 5, `radial: a ring per browser (${bars.length})`);
+  const len = await page.$eval('#chart-radial path.bz-chart-radial-track', (p) => p.getTotalLength());
+  check(len > 100, `radial: the track draws (${len})`);
+  // A stroked arc's box centre is off the stroke: hover a point on the arc itself.
+  await bars[0].scrollIntoViewIfNeeded();
+  const at = await bars[0].evaluate((p) => {
+    const pt = p.getPointAtLength(p.getTotalLength() / 2).matrixTransform(p.getScreenCTM());
+    return { x: pt.x, y: pt.y };
+  });
+  await page.mouse.move(at.x, at.y);
+  await page.waitForSelector('#chart-radial [data-slot=chart-tooltip]');
+  check((await page.textContent('#chart-radial [data-slot=chart-tooltip]')).includes('Chrome'), 'radial: tooltip');
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(300);
+  await shot('chart-radar', '#chart-radar');
+  await shot('chart-radial', '#chart-radial');
+}
+
 //@@MORE@@
 
 if (errors.length) fail('console errors:\n' + errors.join('\n'));
