@@ -110,7 +110,10 @@ await step('Ctrl+K opens the palette and Enter goes to Billing', async () => {
   // The dialog moves focus into its field once it has rendered: wait for that, or the first keys
   // land on the page behind it.
   await page.waitForFunction(() => document.activeElement?.matches('[data-slot=command-palette] input'));
+  // The list's keyboard script is ready once it has highlighted the first row.
+  await page.waitForSelector('[data-slot=command-palette] [data-slot=palette-item][data-selected]');
   await page.keyboard.type('billing');
+  await page.waitForSelector('[data-slot=command-palette] [data-slot=palette-item][data-selected]:has-text("Billing")');
   await page.keyboard.press('Enter');
   await page.waitForSelector('#upgrade-flow');
   if (path(page) !== '/examples/dashboard/settings/billing') fail(`billing path: ${path(page)}`);

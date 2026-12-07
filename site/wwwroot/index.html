@@ -11,15 +11,15 @@
   <link rel="stylesheet" href="site.tw.css" />
   <link rel="stylesheet" href="site.css" />
   <!-- The theme and colour preset before first paint: stored choice, else the system's. The preset
-       comes from BzPresetSwitcher; "nova" is the default and has no class. No // comments in this
-       script: a minified copy on one line would lose the rest of it. -->
+       comes from BzPresetSwitcher; "nova" is the default and has no class. No backslashes in this
+       script: the publish step turns them into slashes. -->
   <script>
     try {
       const t = localStorage.getItem("blaizio-theme");
       const dark = t === "dark" || ((!t || t === "system") && matchMedia("(prefers-color-scheme: dark)").matches);
       document.documentElement.classList.toggle("dark", dark);
       const p = localStorage.getItem("blaizio-preset");
-      if (p && p !== "nova" && !/\s/.test(p)) document.documentElement.classList.add("preset-" + p);
+      if (p && p !== "nova" && /^[a-z0-9-]+$/.test(p)) document.documentElement.classList.add("preset-" + p);
     } catch {}
   </script>
 </head>
