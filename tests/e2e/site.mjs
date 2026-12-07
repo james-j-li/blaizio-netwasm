@@ -199,6 +199,95 @@ await step('scheduler', async () => {
   await page.waitForSelector('#components-grid');
 });
 
+await step('plot', async () => {
+  await page.goto(base + '/');
+  await page.click('main a[href$="plot"]:has-text("Try it live")');
+  await page.waitForSelector('#plot-ts [data-backend]');
+  check(new URL(page.url()).pathname === prefix + '/plot', 'plot: wrong page ' + page.url());
+  check((await page.title()).startsWith('Plot'), 'plot: title');
+  check((await page.getAttribute('#plot-ts [data-backend]', 'data-backend')) === 'webgl2', 'plot: not drawing with WebGL2');
+  await page.waitForFunction(() => /vertices drawn/.test(document.querySelector('#plot-ts-status').textContent));
+  check((await page.textContent('#plot-ts-title')).startsWith('1M points'), 'plot: not a million points');
+
+  // The surface for a chart, by the chart's id (plot.mjs keeps them in globalThis.bzPlot for this).
+  const surface = (id) => `[...globalThis.bzPlot.surfaces.values()].find((s) => s.host.closest('#${id}'))`;
+  const view = (id) => page.evaluate(`(() => { const s = ${surface(id)}; return { ...s.view, drawn: s.series.map((x) => x && { ...x.draw }), colors: s.colors }; })()`);
+  // Wait for a view to stop easing (frames are slow in a headless browser without a GPU).
+  const settle = (id) => page.waitForFunction(`(() => { const s = ${surface(id)}; return s && !s.target && !s.yTarget && !s.dirty; })()`, null, { timeout: 15000 });
+  const stage = await page.$eval('#plot-ts [data-slot=plot-stage]', (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+
+  // All of it at first, drawn from a coarse level: two series of 500,000 points in a few thousand vertices.
+  const all = await view('plot-ts');
+  check(all.drawn[0].level >= 3 && all.drawn[0].count < 20000, `plot: drew level ${all.drawn[0].level}, ${all.drawn[0].count} vertices at full view`);
+
+  // Hover: the tooltip has both sensors' values.
+  await page.mouse.move(stage.x + stage.w / 2, stage.y + stage.h / 3);
+  await page.waitForSelector('#plot-ts [data-slot=plot-tooltip]');
+  check((await page.$$('#plot-ts .bz-plot-tooltip-row')).length === 2, 'plot: tooltip rows');
+
+  // The wheel zooms in around the pointer, down to the points themselves (level 0).
+  for (let i = 0; i < 40; i++) { await page.mouse.wheel(0, -200); await page.waitForTimeout(16); }
+  await settle('plot-ts');
+  const zoomed = await view('plot-ts');
+  check(zoomed.x1 - zoomed.x0 < (all.x1 - all.x0) / 1000, `plot: wheel zoomed to ${zoomed.x1 - zoomed.x0} of ${all.x1 - all.x0}`);
+  check(zoomed.drawn[0].level === 0, `plot: level ${zoomed.drawn[0].level} after zooming in`);
+
+  // A drag pans by the distance dragged.
+  const before = zoomed.x0;
+  await page.mouse.move(stage.x + stage.w / 2, stage.y + stage.h / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(stage.x + stage.w / 2 - i * 20, stage.y + stage.h / 2);
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+  check((await view('plot-ts')).x0 > before, 'plot: dragging left did not pan right');
+
+  // A double click shows everything again.
+  await page.mouse.dblclick(stage.x + stage.w / 2, stage.y + stage.h / 2);
+  await page.waitForTimeout(100);
+  await settle('plot-ts');
+  const reset = await view('plot-ts');
+  check(Math.abs(reset.x0 - all.x0) < 1 && Math.abs(reset.x1 - all.x1) < 1, `plot: double click did not reset: ${reset.x0}..${reset.x1}, not ${all.x0}..${all.x1}`);
+
+  // The legend hides a series.
+  await page.click('#plot-ts [data-slot=plot-legend-item]:has-text("Sensor B")');
+  check((await page.getAttribute('#plot-ts [data-slot=plot-legend-item]:has-text("Sensor B")', 'aria-pressed')) === 'false', 'plot: legend');
+  await page.waitForTimeout(100);
+  check((await view('plot-ts')).drawn[1].count === 0, 'plot: a hidden series still draws');
+  await page.click('#plot-ts [data-slot=plot-legend-item]:has-text("Sensor B")');
+
+  // The scatter takes a million points.
+  await page.click('#plot-scatter-1m');
+  await page.waitForFunction(() => document.querySelector('#plot-scatter-title').textContent.startsWith('1M'));
+  await page.waitForFunction(() => /1,000,000 vertices/.test(document.querySelector('#plot-scatter-status').textContent));
+
+  // Live: points keep arriving until paused.
+  const received = async () => Number((await page.textContent('#plot-live-received')).replace(/\D/g, ''));
+  const r0 = await received();
+  await page.waitForTimeout(400);
+  check((await received()) > r0, 'plot: live data is not arriving');
+  await page.click('#plot-live-pause');
+  await page.waitForTimeout(100);
+  const r1 = await received();
+  await page.waitForTimeout(300);
+  check((await received()) === r1, 'plot: live data kept arriving after pause');
+  await page.click('#plot-live-pause');
+
+  // It takes the theme: dark mode changes the colours the canvas draws with.
+  const light = (await view('plot-ts')).colors.bg;
+  await page.evaluate(() => document.documentElement.classList.add('dark'));
+  await page.waitForTimeout(150);
+  check((await view('plot-ts')).colors.bg !== light, 'plot: the canvas did not follow the theme');
+  await page.evaluate(() => document.documentElement.classList.remove('dark'));
+  await page.waitForTimeout(150);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await both(page, 'plot');
+
+  // Leaving the page tears the surfaces down.
+  await page.click('header nav a[href$="components"]');
+  await page.waitForSelector('#components-grid');
+  check((await page.evaluate(() => globalThis.bzPlot.surfaces.size)) === 0, 'plot: surfaces left after leaving the page');
+});
+
 // ---- phone ----------------------------------------------------------------------------------------
 const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 watch(phone);

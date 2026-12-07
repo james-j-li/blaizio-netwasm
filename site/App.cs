@@ -31,6 +31,8 @@ public sealed class App : Component
             Route("/", LandingPage.Build),
             Route("/components", ComponentsIndexPage.Build),
             Route("/scheduler", SchedulerPage.Build),
+            Route("/plot", PlotPage.Build),
+            Route("/plot/bench/{n}", p => PlotBenchPage.Build(int.TryParse(p.Get("n"), out var n) ? n : 1_000_000)),
             Route("/components/{slug}", p => Catalog.Find(p.Get("slug")) is { } entry
                 ? ComponentPage.Build(entry)
                 : NotFoundPage.Build())),

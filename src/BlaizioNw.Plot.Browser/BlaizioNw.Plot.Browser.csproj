@@ -1,0 +1,22 @@
+<Project Sdk="NetWasm.Sdk">
+  <!--
+    BzPlot's drawing surface in the browser: plot.mjs (WebGL2, with a Canvas 2D fallback) and the
+    [JSImport]s that feed it. net10.0-netwasm because of the imports; that is the only reason
+    BlaizioNw.Plot is not in here. Register it with services.AddBlaizioPlot().
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-netwasm</TargetFramework>
+    <OutputType>Library</OutputType>
+    <RootNamespace>BlaizioNw.Plot.Browser</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PackageId>BlaizioNw.Plot.Browser</PackageId>
+    <Description>Draws BlaizioNw.Plot charts in the browser with WebGL2.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NwUi.Browser" />
+    <ProjectReference Include="../BlaizioNw.Plot/BlaizioNw.Plot.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <NwUiAsset Include="plot.mjs" Module="blaizio.plot" />
+  </ItemGroup>
+</Project>

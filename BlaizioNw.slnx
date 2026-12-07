@@ -2,6 +2,8 @@
   <Folder Name="/src/">
     <Project Path="src/BlaizioNw.Base/BlaizioNw.Base.csproj" />
     <Project Path="src/BlaizioNw.Browser/BlaizioNw.Browser.csproj" />
+    <Project Path="src/BlaizioNw.Plot.Browser/BlaizioNw.Plot.Browser.csproj" />
+    <Project Path="src/BlaizioNw.Plot/BlaizioNw.Plot.csproj" />
     <Project Path="src/BlaizioNw.Syntax/BlaizioNw.Syntax.csproj" />
     <Project Path="src/BlaizioNw.Ui/BlaizioNw.Ui.csproj" />
   </Folder>

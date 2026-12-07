@@ -1,0 +1,151 @@
+/* BzPlot (BlaizioNw.Plot). Plain CSS on the theme's tokens, so it takes the look of the page it is on.
+   The WebGL surface reads its colours from the same tokens: --chart-1..5 for the series, --border for
+   the grid, --muted-foreground for the axes, --background for the navigator's shade. */
+
+.bz-plot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 12rem;
+  height: 100%;
+  min-width: 0;
+  color: var(--foreground);
+}
+
+.bz-plot-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.bz-plot-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius, 0.5rem) * 0.8);
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.bz-plot-legend-item:hover {
+  background: var(--muted);
+}
+
+.bz-plot-legend-item:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.bz-plot-legend-item[aria-pressed="false"] {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+
+.bz-plot-legend-item[aria-pressed="false"] .bz-plot-swatch {
+  opacity: 0.3;
+}
+
+.bz-plot-swatch {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 2px;
+  background: var(--bz-plot-color);
+}
+
+.bz-plot-legend-item[data-kind="line"] .bz-plot-swatch {
+  height: 0.1875rem;
+  width: 0.875rem;
+}
+
+.bz-plot-legend-item[data-kind="scatter"] .bz-plot-swatch {
+  border-radius: 9999px;
+}
+
+.bz-plot-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 10rem;
+  border-radius: var(--radius, 0.5rem);
+  outline: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.bz-plot-stage:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.bz-plot-surface {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.bz-plot-surface canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+}
+
+.bz-plot-tooltip-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.bz-plot-tooltip {
+  position: absolute;
+  z-index: 10;
+  min-width: 8rem;
+  max-width: 18rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius, 0.5rem) * 0.8);
+  background: var(--popover, var(--background));
+  color: var(--popover-foreground, var(--foreground));
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+  font-size: 0.75rem;
+  line-height: 1.1rem;
+  transform: translate(14px, 14px);
+  white-space: nowrap;
+}
+
+.bz-plot-tooltip[data-flip] {
+  transform: translate(calc(-100% - 14px), 14px);
+}
+
+.bz-plot-tooltip-title {
+  margin-bottom: 0.25rem;
+  font-weight: 500;
+}
+
+.bz-plot-tooltip-rows {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.bz-plot-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.bz-plot-tooltip-name {
+  flex: 1;
+  color: var(--muted-foreground);
+}
+
+.bz-plot-tooltip-value {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
