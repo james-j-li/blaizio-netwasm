@@ -48,6 +48,8 @@ Scripts answer C# through `CallAsync` / `InvokeAsync` (`Interop/BzScripts.cs`).
 component, and one page per component with its live examples and the C# that renders them (the
 gallery's sections, shown in a Code tab). It is itself a NetWasm.UI app built on BlaizioNw.
 
+**Live: https://james-j-li.github.io/blaizio-netwasm/**
+
 `.github/workflows/pages.yml` publishes it to GitHub Pages on every push. In the repository's
 Settings > Pages, set the Source to "GitHub Actions" once.
 
