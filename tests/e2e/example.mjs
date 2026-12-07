@@ -40,10 +40,24 @@ const browser = await chromium.launch();
 const errors = [];
 const fail = (msg) => { console.error('FAIL', msg); process.exitCode = 1; };
 const watch = (page) => {
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => {
+    if (m.type() !== 'error') return;
+    const at = m.location();
+    errors.push(`${m.text()}${at?.url ? ` (${at.url}:${at.lineNumber}:${at.columnNumber})` : ''}`);
+  });
+  page.on('pageerror', (e) => errors.push(`${e.message}\n    ${(e.stack ?? '').split('\n').slice(1, 4).join('\n    ')}`));
 };
-const step = async (name, run) => { try { await run(); } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}`); } };
+// What was on screen when a step failed: the path, open layers and the focused element, so a CI log
+// says why a click or a wait timed out.
+const state = (page) => page.evaluate(() => {
+  const d = (e) => e ? `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${e.dataset?.slot ? `[data-slot=${e.dataset.slot}]` : ''}` : 'none';
+  const open = [...document.querySelectorAll('[role=dialog], [role=menu], [data-state=open]')].slice(0, 8).map(d).join(', ');
+  return `path=${location.pathname} html.class="${document.documentElement.className}" focus=${d(document.activeElement)} open=[${open}]`;
+}).catch((e) => `(no state: ${e.message.split('\n')[0]})`);
+let current;
+const step = async (name, run, page = current) => {
+  try { await run(); } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}\n    ${await state(page)}`); }
+};
 const shot = async (page, name) => { if (shots) await page.screenshot({ path: join(shots, `example-${name}.png`) }); };
 const path = (page) => new URL(page.url()).pathname.slice(prefix.length);
 const row = (label) => `[data-slot=sidebar] [data-sidebar=menu-button]:has-text("${label}")`;
@@ -51,6 +65,7 @@ const row = (label) => `[data-slot=sidebar] [data-sidebar=menu-button]:has-text(
 // ---- desktop --------------------------------------------------------------------------------------
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 watch(page);
+current = page;
 
 await step('overview loads with the shell', async () => {
   await page.goto(`${base}/examples/dashboard`);
@@ -138,6 +153,7 @@ await step('a deep link opens the page directly', async () => {
 // ---- phone ----------------------------------------------------------------------------------------
 const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 watch(phone);
+current = phone;
 await step('phone: bottom bar instead of the sidebar', async () => {
   await phone.goto(`${base}/examples/dashboard`);
   await phone.waitForSelector('[data-slot=bottom-nav]');

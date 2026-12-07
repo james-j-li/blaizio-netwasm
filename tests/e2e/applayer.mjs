@@ -50,7 +50,7 @@ await page.waitForSelector('[data-section="App Shell"]');
 // App shell: rows switch the page, Ctrl+B collapses to the icon rail and back.
 await page.click('[data-testid=shell-row-inbox]');
 await expect('shell row became current', attr('[data-testid=shell-row-inbox]', 'aria-current'), 'page');
-await expect('top bar follows the row', text('#app-shell-demo [data-slot=top-bar]'), 'Inbox');
+await expect('top bar follows the row', text('#shell-active'), 'Inbox');
 await page.click('#app-shell-demo [data-slot=top-bar] [data-sidebar=trigger]');
 await until('the shell did not collapse to icons', () => document.querySelector('#app-shell-demo [data-slot=sidebar]')?.dataset.state === 'collapsed');
 await page.click('#app-shell-demo [data-slot=top-bar] [data-sidebar=trigger]');

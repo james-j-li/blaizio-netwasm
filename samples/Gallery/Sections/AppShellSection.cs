@@ -95,7 +95,7 @@ internal static class AppShellSection
                 }),
                 TopBar = new Slot(() => new BzTopBar
                 {
-                    Start = new Slot(() => Span(Class("text-sm font-medium"), Text(() => active.Value))),
+                    Start = new Slot(() => Span(Id("shell-active"), Class("text-sm font-medium"), Text(() => active.Value))),
                     End = new Slot(() => new Content[]
                     {
                         new BzSearchTrigger { Open = paletteOpen, Compact = true },
