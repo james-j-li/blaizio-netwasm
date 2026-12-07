@@ -65,7 +65,7 @@ const state = (page) => page.evaluate(() => {
 }).catch((e) => `(no state: ${e.message.split('\n')[0]})`);
 let current;
 const step = async (name, run, page = current) => {
-  try { await run(); } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}\n    ${await state(page)}`); }
+  try { await run(); } catch (e) { fail(`${name}: ${e.message.split('\n').filter((l) => l.trim()).slice(0, 1).concat(e.message.split('\n').filter((l) => l.trim()).slice(-4)).join('\n    ')}\n    ${await state(page)}`); }
 };
 const shot = async (page, name) => { if (shots) await page.screenshot({ path: join(shots, `example-${name}.png`) }); };
 const path = (page) => new URL(page.url()).pathname.slice(prefix.length);

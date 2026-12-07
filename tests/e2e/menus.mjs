@@ -136,7 +136,17 @@ await section('[data-test=ctx-area]', async () => {
   const box = await page.locator('[data-test=ctx-area]').boundingBox();
   const x = box.x + 40, y = box.y + 30;
   await page.mouse.click(x, y, { button: 'right' });
-  await wait('[data-test=ctx-content][data-state=open]');
+  try {
+    await wait('[data-test=ctx-content][data-state=open]');
+  } catch (e) {
+    // What the right-click landed on, and where the area is now, so a failure says why.
+    const why = await page.evaluate(([px, py]) => {
+      const d = (el) => el ? `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${el.dataset?.slot ? `[data-slot=${el.dataset.slot}]` : ''}${el.dataset?.test ? `[data-test=${el.dataset.test}]` : ''}` : 'none';
+      const r = document.querySelector('[data-test=ctx-area]').getBoundingClientRect();
+      return `hit=${d(document.elementFromPoint(px, py))} area=(${Math.round(r.x)},${Math.round(r.y)}) scrollY=${Math.round(scrollY)} focus=${d(document.activeElement)}`;
+    }, [x, y]);
+    throw new Error(`${e.message} (${why}; clicked ${Math.round(x)},${Math.round(y)})`);
+  }
   await settle();
   const r = await page.locator('[data-test=ctx-content]').boundingBox();
   check(Math.abs(r.x - x) < 3 && Math.abs(r.y - y) < 3, `context: content not at the cursor (${r.x},${r.y} vs ${x},${y})`);
@@ -149,7 +159,17 @@ await section('[data-test=ctx-area]', async () => {
   await wait('[data-test=ctx-content]', { state: 'detached' });
   check((await text('#ctx-state')).includes('selected: reload'), 'context: Enter did not select');
   await page.mouse.click(x, y, { button: 'right' });
-  await wait('[data-test=ctx-content][data-state=open]');
+  try {
+    await wait('[data-test=ctx-content][data-state=open]');
+  } catch (e) {
+    // What the right-click landed on, and where the area is now, so a failure says why.
+    const why = await page.evaluate(([px, py]) => {
+      const d = (el) => el ? `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${el.dataset?.slot ? `[data-slot=${el.dataset.slot}]` : ''}${el.dataset?.test ? `[data-test=${el.dataset.test}]` : ''}` : 'none';
+      const r = document.querySelector('[data-test=ctx-area]').getBoundingClientRect();
+      return `hit=${d(document.elementFromPoint(px, py))} area=(${Math.round(r.x)},${Math.round(r.y)}) scrollY=${Math.round(scrollY)} focus=${d(document.activeElement)}`;
+    }, [x, y]);
+    throw new Error(`${e.message} (${why}; clicked ${Math.round(x)},${Math.round(y)})`);
+  }
   await settle();
   // A scroll somewhere else on the page (the gallery's autoplaying carousel rotates on its own)
   // leaves the menu open; it used to close it, so a right-click that landed on a rotation tick
@@ -167,7 +187,17 @@ await section('[data-test=ctx-area]', async () => {
   await page.keyboard.press('Escape');
   await wait('[data-test=ctx-content]', { state: 'detached' });
   await page.mouse.click(x, y, { button: 'right' });
-  await wait('[data-test=ctx-content][data-state=open]');
+  try {
+    await wait('[data-test=ctx-content][data-state=open]');
+  } catch (e) {
+    // What the right-click landed on, and where the area is now, so a failure says why.
+    const why = await page.evaluate(([px, py]) => {
+      const d = (el) => el ? `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${el.dataset?.slot ? `[data-slot=${el.dataset.slot}]` : ''}${el.dataset?.test ? `[data-test=${el.dataset.test}]` : ''}` : 'none';
+      const r = document.querySelector('[data-test=ctx-area]').getBoundingClientRect();
+      return `hit=${d(document.elementFromPoint(px, py))} area=(${Math.round(r.x)},${Math.round(r.y)}) scrollY=${Math.round(scrollY)} focus=${d(document.activeElement)}`;
+    }, [x, y]);
+    throw new Error(`${e.message} (${why}; clicked ${Math.round(x)},${Math.round(y)})`);
+  }
   await settle();
   await page.mouse.wheel(0, 120);
   await wait('[data-test=ctx-content]', { state: 'detached' });
