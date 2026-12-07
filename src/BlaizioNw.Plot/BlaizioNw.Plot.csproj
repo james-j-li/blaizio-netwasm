@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    BzPlot: a chart for big data (hundreds of thousands to millions of points) with smooth zoom and pan.
+    This half owns the data, the level-of-detail pyramid, what is drawn at each view, hover lookup,
+    the legend and the tooltip. It draws through IPlotRenderer, which BlaizioNw.Plot.Browser implements
+    with WebGL2; netstandard2.1, so it renders under NwUi.Testing in a plain .NET test project.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <RootNamespace>BlaizioNw.Plot</RootNamespace>
+    <PackageId>BlaizioNw.Plot</PackageId>
+    <Description>A NetWasm.UI chart for millions of points: line, area, scatter and bar series with smooth zoom and pan, drawn with WebGL2.</Description>
+    <PackageTags>netwasm;netwasm-ui;chart;plot;webgl;big-data;blaizio</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NwUi" />
+    <NwUiAsset Include="wwwroot/bz-plot.css" />
+    <InternalsVisibleTo Include="BlaizioNw.Tests" />
+  </ItemGroup>
+</Project>
