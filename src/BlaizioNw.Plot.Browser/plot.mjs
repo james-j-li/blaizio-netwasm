@@ -337,27 +337,39 @@ class GlBackend {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
 
-  /** A growable buffer: `count` items of `bytes` each, keeping the first `keep`. */
+  /**
+   * A growable buffer: `count` items of `bytes` each, keeping the first `keep`. With nothing to keep,
+   * the buffer is made on the first write: a big level that no view has drawn yet (C# uploads those a
+   * chunk at a time, when drawn) costs no GPU memory, and allocating it would hold up the first frame.
+   */
   reserve(store, count, keep, bytes) {
-    const gl = this.gl;
-    if (!store.buf || store.capacity < count) {
-      const capacity = Math.max(count, Math.floor(store.capacity * 1.5) || 0, 1024);
-      const buf = gl.createBuffer();
-      gl.bindBuffer(gl.COPY_WRITE_BUFFER, buf);
-      gl.bufferData(gl.COPY_WRITE_BUFFER, capacity * bytes, gl.DYNAMIC_DRAW);
-      if (store.buf && keep > 0) {
-        gl.bindBuffer(gl.COPY_READ_BUFFER, store.buf);
-        gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, 0, 0, Math.min(keep, store.count) * bytes);
-      }
-      if (store.buf) gl.deleteBuffer(store.buf);
-      store.buf = buf;
-      store.capacity = capacity;
+    if (store.buf && store.capacity >= count) {
+      store.count = count;
+      return;
     }
+    if (store.buf && keep > 0) this.grow(store, count, keep, bytes);
+    else this.release(store);
     store.count = count;
+  }
+
+  grow(store, count, keep, bytes) {
+    const gl = this.gl;
+    const capacity = Math.max(count, Math.floor(store.capacity * 1.5) || 0, 1024);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.COPY_WRITE_BUFFER, buf);
+    gl.bufferData(gl.COPY_WRITE_BUFFER, capacity * bytes, gl.DYNAMIC_DRAW);
+    if (store.buf && keep > 0) {
+      gl.bindBuffer(gl.COPY_READ_BUFFER, store.buf);
+      gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, 0, 0, Math.min(keep, store.count) * bytes);
+    }
+    if (store.buf) gl.deleteBuffer(store.buf);
+    store.buf = buf;
+    store.capacity = capacity;
   }
 
   write(store, from, data, bytes) {
     const gl = this.gl;
+    if (!store.buf) this.grow(store, store.count, 0, bytes);
     gl.bindBuffer(gl.ARRAY_BUFFER, store.buf);
     gl.bufferSubData(gl.ARRAY_BUFFER, from * bytes, data);
   }
@@ -636,6 +648,15 @@ class Surface {
     }
     host.dataset.backend = this.backend.kind;
     this.frontCtx = this.front.getContext('2d');
+    if (this.backend.kind === 'webgl2' && globalThis.bzPlot.warm !== false) {
+      // A WebGL canvas's first frame is slow: the browser compiles the shaders for the GPU on first
+      // use and sets up the canvas's first present (on a machine without a GPU, 50 to 150 ms). Until
+      // a fence says the GL work is done, draw with Canvas 2D on top as well, so the chart shows at once.
+      const canvas = document.createElement('canvas');
+      this.glCanvas.after(canvas);
+      this.glCanvas.style.visibility = 'hidden';
+      this.warm = { canvas, backend: new CanvasBackend(canvas), sync: null, since: performance.now() };
+    }
 
     this.resize();
     this.observer = new ResizeObserver(() => { this.resize(); this.invalidate(); });
@@ -677,19 +698,28 @@ class Surface {
     const s = this.series[slot];
     const store = (s.levels[level] ??= { buf: null, data: null, capacity: 0, count: 0 });
     this.backend.reserve(store, vertices, keep, 8);
+    this.filled = false;
     if (level === 0 && s.grouped) this.backend.reserve(s.groups, vertices, keep, 1);
+    if (this.warm) {
+      this.warm.backend.reserve((store.warm ??= { data: null, capacity: 0, count: 0 }), vertices, keep, 8);
+      if (level === 0 && s.grouped) this.warm.backend.reserve((s.groups.warm ??= { data: null, capacity: 0, count: 0 }), vertices, keep, 1);
+    }
     // A full upload (nothing kept at level 0) starts the levels over; the ones it reserves count.
     s.levelCount = level === 0 && keep === 0 ? 1 : Math.max(s.levelCount ?? 1, level + 1);
   }
 
   write(slot, level, from, xy) {
     // xy is a view of .NET's memory: used here and never kept.
-    this.backend.write(this.series[slot].levels[level], from, xy, 8);
+    const store = this.series[slot].levels[level];
+    this.backend.write(store, from, xy, 8);
+    if (this.warm) this.warm.backend.write(store.warm, from, xy, 8);
     this.invalidate();
   }
 
   writeGroups(slot, from, groups) {
-    this.backend.write(this.series[slot].groups, from, groups, 1);
+    const s = this.series[slot];
+    this.backend.write(s.groups, from, groups, 1);
+    if (this.warm) this.warm.backend.write(s.groups.warm, from, groups, 1);
     this.invalidate();
   }
 
@@ -747,6 +777,8 @@ class Surface {
     this.observer.disconnect();
     this.themeObserver.disconnect();
     this.unlisten?.();
+    this.destroyed = true;
+    this.endWarm();
     for (const s of this.series) if (s) { for (const l of s.levels) if (l) this.backend.release(l); this.backend.release(s.groups); }
     this.backend.destroy();
     this.host.replaceChildren();
@@ -760,7 +792,7 @@ class Surface {
     this.dpr = Math.min(3, window.devicePixelRatio || 1);
     this.width = Math.max(1, Math.round(r.width));
     this.height = Math.max(1, Math.round(r.height));
-    for (const c of [this.glCanvas, this.front]) {
+    for (const c of [this.glCanvas, this.front, this.warm?.canvas].filter(Boolean)) {
       c.width = Math.round(this.width * this.dpr);
       c.height = Math.round(this.height * this.dpr);
       c.style.width = this.width + 'px';
@@ -1070,6 +1102,8 @@ class Surface {
         performance.mark('bzplot:first-draw');
         requestAnimationFrame(() => performance.mark('bzplot:first-frame'));
       }
+      // After the first frame is on screen (not before: it must not wait for this).
+      if (!this.warm) { if (this.drawnOnce) this.scheduleFill(); else requestAnimationFrame(() => this.scheduleFill()); }
       this.drawnOnce = true;
       const s = this.stats;
       s.frames++;
@@ -1080,6 +1114,7 @@ class Surface {
       this.lastDraw = now;
     }
     this.report(now);
+    if (this.warm) { this.pollWarm(); animating = true; }
     if (animating || this.dirty) this.schedule();
   }
 
@@ -1108,22 +1143,83 @@ class Surface {
   // -- drawing --
 
   draw() {
-    const dpr = this.dpr, p = this.plot, v = this.view;
+    const v = this.view;
     if (!(v.x1 > v.x0) || !(v.y1 > v.y0)) return 0;
+    const ticks = this.ticks();
+    const warm = this.warm;
+    if (warm) {
+      // Canvas 2D strokes every vertex on the CPU: past a few hundred thousand, show WebGL as it is.
+      let total = 0;
+      for (const s of this.series) if (s?.visible) total += s.draw.count;
+      if (warm.ready || total > 200_000 || performance.now() - warm.since > 3000) this.endWarm();
+    }
+    const vertices = this.drawWith(this.backend, (store) => store, ticks);
+    if (this.warm) {
+      this.drawWith(this.warm.backend, (store) => store?.warm, ticks);
+      const gl = this.backend.gl;
+      if (!this.warm.sync) { this.warm.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }
+    }
+    this.drawAxes(ticks);
+    return vertices;
+  }
+
+  /** Whether the GL work so far is done (then the next draw shows WebGL). Polled each frame while warming. */
+  pollWarm() {
+    const w = this.warm, gl = this.backend.gl;
+    if (!w?.sync || w.ready) return;
+    if (gl.getSyncParameter(w.sync, gl.SYNC_STATUS) === gl.SIGNALED) { w.ready = true; this.dirty = true; }
+  }
+
+  /** Shows the WebGL canvas and drops the Canvas 2D one (in the same task as a GL draw, so they swap in one paint). */
+  endWarm() {
+    const w = this.warm;
+    if (!w) return;
+    this.warm = null;
+    if (w.sync) this.backend.gl.deleteSync(w.sync);
+    w.canvas.remove();
+    this.glCanvas.style.visibility = '';
+    for (const s of this.series) if (s) { for (const l of s.levels) if (l) l.warm = null; s.groups.warm = null; }
+  }
+
+  /**
+   * Right after the first frame, makes the GPU buffers that no view has needed yet (see
+   * GlBackend.reserve), one per task: zooming in then only uploads a chunk or two of vertices,
+   * rather than also waiting for tens of megabytes of buffer to be made mid-gesture.
+   */
+  scheduleFill() {
+    if (this.filled || this.fillPending || this.destroyed || this.backend.kind !== 'webgl2') return;
+    this.fillPending = true;
+    setTimeout(() => {
+      this.fillPending = false;
+      if (this.destroyed) return;
+      for (const s of this.series) {
+        if (!s) continue;
+        for (const store of [...s.levels, s.groups]) {
+          if (store && !store.buf && store.count > 0) {
+            this.backend.grow(store, store.count, 0, store === s.groups ? 1 : 8);
+            this.scheduleFill();
+            return;
+          }
+        }
+      }
+      this.filled = true;
+    }, 0);
+  }
+
+  drawWith(b, pick, ticks) {
+    const dpr = this.dpr, p = this.plot, v = this.view;
     const W = this.glCanvas.width, H = this.glCanvas.height;
     const rect = (r) => ({ x: Math.round(r.x * dpr), y: Math.round(H - (r.y + r.h) * dpr), w: Math.max(1, Math.round(r.w * dpr)), h: Math.max(1, Math.round(r.h * dpr)) });
-    const b = this.backend;
     b.begin(W, H);
-    const ticks = this.ticks();
     b.grid(this.gridLines(ticks), this.colors.gridRgba, W, H);
     let vertices = 0;
     const pr = rect(p);
     for (const s of this.series) {
       if (!s || !s.visible) continue;
-      const d = s.draw, store = s.levels[d.level];
+      const d = s.draw, store = pick(s.levels[d.level]);
       if (!store) continue;
       const count = Math.min(d.count, store.count - d.first);
-      vertices += b.draw(s, store, s.groups, d.first, count, pr, v, dpr);
+      vertices += b.draw(s, store, pick(s.groups) ?? {}, d.first, count, pr, v, dpr);
     }
     if (this.nav && this.extent) {
       const nr = rect(this.nav), e = this.extent;
@@ -1132,11 +1228,10 @@ class Surface {
         // The coarsest level that still has a few vertices per pixel.
         let level = (s.levelCount ?? 1) - 1;
         while (level > 0 && (s.levels[level]?.count ?? 0) < this.nav.w * dpr * 2) level--;
-        const store = s.levels[level];
-        if (store) b.draw({ ...s, kind: s.kind === 'bar' ? 'area' : s.kind, lineWidth: 1 }, store, s.groups, 0, store.count, nr, e, dpr);
+        const store = pick(s.levels[level]);
+        if (store) b.draw({ ...s, kind: s.kind === 'bar' ? 'area' : s.kind, lineWidth: 1 }, store, pick(s.groups) ?? {}, 0, store.count, nr, e, dpr);
       }
     }
-    this.drawAxes(ticks);
     return vertices;
   }
 

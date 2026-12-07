@@ -266,6 +266,23 @@ public class PlotTests
         {
             Calls.Add($"write {slot} {level} from {fromVertex} n {xy.Length / 2}");
             Written[(slot, level)] = Math.Max(Written.GetValueOrDefault((slot, level)), fromVertex + xy.Length / 2);
+            Ranges.Add((slot, level, fromVertex, fromVertex + xy.Length / 2));
+        }
+
+        public List<(int Slot, int Level, int From, int To)> Ranges { get; } = new();
+
+        /// <summary>Whether vertices [from, to) of a level have all been written.</summary>
+        public bool Covered(int slot, int level, int from, int to)
+        {
+            for (var v = from; v < to; v++)
+            {
+                if (!Ranges.Exists(r => r.Slot == slot && r.Level == level && r.From <= v && v < r.To))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         public void WriteGroups(int slot, int fromPoint, ReadOnlySpan<byte> groups) => Calls.Add($"groups {slot} from {fromPoint} n {groups.Length}");
@@ -322,6 +339,74 @@ public class PlotTests
         Assert.Equal("false", r.FindAll("[data-slot=plot-legend-item]")[1].GetAttribute("aria-pressed"));
         Assert.Contains(surface.Calls, c => c.StartsWith("series 1 ") && c.Contains("\"visible\":false"));
         Assert.Equal(0, surface.Draw[1].Count);
+    }
+
+    [Fact]
+    public void A_large_series_uploads_its_small_levels_at_once_and_the_rest_as_views_draw_them()
+    {
+        var (x, y) = Walk(1_000_000, 12);
+        var m = new PlotModel();
+        var s = m.Add(new PlotSeries("Big"));
+        s.Take(x, y);
+        var renderer = new FakeRenderer();
+        using var r = TestRenderer.Render(new BzPlot { Model = m }, new Services().Add<IPlotRenderer>(renderer));
+        var surface = renderer.Surface!;
+        var lod = s.Lod!;
+
+        // Every buffer is sized, but only levels of up to 2^18 vertices are filled: not the points
+        // (1M) or level 1 (500K vertices).
+        Assert.Contains("reserve 0 0 1000000 keep 0", surface.Calls);
+        Assert.False(surface.Written.ContainsKey((0, 0)));
+        Assert.False(surface.Written.ContainsKey((0, 1)));
+        Assert.Equal(lod.VertexCount(2), surface.Written[(0, 2)]);
+
+        // Each view uploads what it draws, and no more than a chunk or two of it.
+        foreach (var (a, b) in new[] { (0, 999_999), (500_000, 600_000), (123_000, 125_000), (999_000, 999_999), (10, 300) })
+        {
+            var before = surface.Ranges.Count;
+            renderer.Send(V(new PlotView(x[a], x[b], -5, 5)));
+            var (level, first, count) = surface.Draw[0];
+            Assert.True(surface.Covered(0, level, first, Math.Min(first + count + 1, level == 0 ? s.Count : lod.VertexCount(level))), $"view {a}..{b}: level {level} [{first}, +{count}) not uploaded");
+            Assert.True(surface.Ranges.Count - before <= 3, $"view {a}..{b} wrote {surface.Ranges.Count - before} chunks");
+        }
+
+        // Drawing the same view again sends nothing.
+        var n = surface.Ranges.Count;
+        renderer.Send(V(new PlotView(x[123_000], x[125_000], -5, 5)));
+        Assert.Equal(n, surface.Ranges.Count);
+        Assert.Equal(0, surface.Draw[0].Level);
+
+        // An append marks the end chunk stale; a view of the end sends it again, with the new points.
+        s.Append([x[^1] + 1, x[^1] + 2], [0.5, 0.25]);
+        renderer.Send(V(new PlotView(x[999_900], x[^1] + 2, -5, 5)));
+        var d = surface.Draw[0];
+        Assert.Equal(0, d.Level);
+        Assert.True(surface.Covered(0, 0, d.First, s.Count));
+    }
+
+    [Fact]
+    public void A_sorted_series_range_comes_from_its_ends_and_its_pyramid_as_a_scan_would_give()
+    {
+        foreach (var n in new[] { 1, 2, 3, 4, 5, 17, 1_000 })
+        {
+            var (x, y) = Walk(n, n);
+            if (n > 3)
+            {
+                y[2] = double.NaN; // a NaN mid-series is skipped
+                y[n - 1] = double.NaN;
+            }
+
+            var s = new PlotSeries("S");
+            s.SetData(x, y);
+            var real = y.Where(v => !double.IsNaN(v)).ToArray();
+            Assert.Equal((x[0], x[^1]), (s.MinX, s.MaxX));
+            Assert.Equal((real.Min(), real.Max()), (s.MinY, s.MaxY));
+        }
+
+        // A NaN first, as a scan from y[0] gives: no range.
+        var t = new PlotSeries("T");
+        t.SetData([1, 2, 3, 4, 5], [double.NaN, 1, 2, 3, 4]);
+        Assert.True(double.IsNaN(t.MinY));
     }
 
     [Fact]

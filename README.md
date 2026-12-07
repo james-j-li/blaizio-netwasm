@@ -91,8 +91,13 @@ How it divides the work:
   pixel whatever the size of the data. It costs about a third more memory than the points, and an
   append only recomputes the buckets it touched.
 - **The GPU gets float32 vertices once** (relative to each series' first x, so precision holds),
-  passed as spans: a view of .NET's memory that `plot.mjs` copies straight into a buffer. Appends
-  upload only what changed.
+  passed as spans: a view of .NET's memory that `plot.mjs` copies straight into a buffer. Small
+  levels go up at once; the big ones (the points themselves and the finest levels) go up a chunk at
+  a time when a view first draws them, so the first frame of ten million points uploads about a
+  megabyte. Appends upload only what changed.
+- **The first frame doesn't wait for WebGL.** A WebGL canvas is slow to show its first frame (the
+  browser compiles the shaders for the GPU and sets up the canvas), so until a fence says that work
+  is done, the chart draws with Canvas 2D on top, then swaps.
 - **`plot.mjs` does what runs per frame**: gestures, easing, axes, and the draw calls. When the view
   changes it tells C# once per frame; C# answers in the same call with the level and the vertex range
   for each series and the y range to fit, by binary search, so a frame costs microseconds of C# and
@@ -110,14 +115,14 @@ panned and zoomed back out, 180 view changes in all. Headless Chromium, 4-core X
 
 | 10,000,000 points | First draw | Mean frame | Frames over 33 ms |
 |---|---|---|---|
-| BzPlot | 543 ms | 19.0 ms | 2 of 180 |
-| uPlot | 186 ms | 29.5 ms | 36 of 180 |
-| ECharts | 1,245 ms | 125.1 ms | 180 of 180 |
-| Chart.js | 362 ms | 429.6 ms | 124 of 180 |
+| BzPlot | 226 ms | 17.9 ms | 4 of 180 |
+| uPlot | 177 ms | 28.1 ms | 34 of 180 |
+| ECharts | 871 ms | 98.8 ms | 180 of 180 |
+| Chart.js | 295 ms | 378.7 ms | 115 of 180 |
 | Plotly (scattergl) | did not finish in 3 minutes | | |
 
-Up to a million points BzPlot, uPlot and ECharts all hold 60 fps, and uPlot draws its first frame
-soonest (most of BzPlot's first draw on this machine is starting WebGL without a GPU). At ten million,
+Up to a million points BzPlot, uPlot and ECharts all hold 60 fps. uPlot draws its first frame
+soonest, with BzPlot 25 to 50 ms behind it (68 ms at 100,000 points, 80 ms at a million). At ten million,
 BzPlot's frames cost what they did at a hundred thousand.
 
 ## Website

@@ -278,12 +278,20 @@ public sealed class PlotSeries
     private void Rebuilt()
     {
         MinX = MaxX = MinY = MaxY = double.NaN;
-        Extend(_x.AsSpan(0, _count), _y.AsSpan(0, _count));
         Origin = _count > 0 ? _x[0] : 0;
         if (Sorted)
         {
+            // x is ascending (checked), so its range is its ends, and the pyramid's pass gives y's.
             Lod ??= new LodPyramid();
-            Lod.Rebuild(_x, _y, _count, Origin);
+            Lod.Rebuild(_x, _y, _count, Origin, out var minY, out var maxY);
+            if (_count > 0)
+            {
+                (MinX, MaxX, MinY, MaxY) = (_x[0], _x[_count - 1], minY, maxY);
+            }
+        }
+        else
+        {
+            Extend(_x.AsSpan(0, _count), _y.AsSpan(0, _count));
         }
 
         Index = null;

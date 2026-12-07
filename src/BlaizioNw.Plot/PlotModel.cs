@@ -76,7 +76,10 @@ public sealed class PlotModel
     private static readonly string[] Palette = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
 
     private readonly List<PlotSeries> _series = new();
-    private readonly Dictionary<PlotSeries, int> _uploaded = new();
+    // Levels with at most this many vertices go up whole; bigger ones a chunk at a time, when drawn.
+    private const int EagerVertices = 1 << 18;
+
+    private readonly Dictionary<PlotSeries, Uploaded> _uploaded = new();
     private IPlotSurface? _surface;
     private float[]? _chunk;
     private double _plotW = 1, _plotH = 1, _stageW = 1, _stageH = 1;
@@ -516,30 +519,34 @@ public sealed class PlotModel
         {
             var s = _series[slot];
             var (level, first, count) = s.Visible.Peek() ? DrawRange(s, view, _plotW) : (0, 0, 0);
+            EnsureUploaded(s, slot, level, first, count);
             _surface.SetDraw(slot, level, first, count);
         }
     }
 
+    /// <summary>
+    /// Sends a series' changes to the surface. Small levels go up whole. A big one (the points of a
+    /// large series, and the finest levels above them) only gets its buffer sized here: its chunks go
+    /// up when a view first draws them (<see cref="EnsureUploaded"/>), which at the level a view picks is
+    /// a few thousand vertices. So a first draw of ten million points uploads a few megabytes, not
+    /// a hundred, and zooming in uploads only the part on screen.
+    /// </summary>
     private void Upload(PlotSeries s)
     {
         var surface = _surface!;
         var slot = _series.IndexOf(s);
-        var full = !_uploaded.TryGetValue(s, out var version) || version != s.Version;
+        var full = !_uploaded.TryGetValue(s, out var state) || state.Version != s.Version;
         if (full)
         {
             surface.SetSeries(slot, SeriesJson(slot));
+            state = new Uploaded(s.Version);
+            _uploaded[s] = state;
         }
 
         var clean = full ? 0 : Math.Min(s.CleanCount, s.Count);
         surface.Reserve(slot, 0, s.Count, clean);
-        _chunk ??= new float[Chunk * 2];
-        for (var from = clean; from < s.Count; from += Chunk)
-        {
-            var n = Math.Min(Chunk, s.Count - from);
-            var span = _chunk.AsSpan(0, n * 2);
-            s.WriteFloats(from, span);
-            surface.Write(slot, 0, from, span);
-        }
+        // Unsorted series (scatter) draw every point, so those go up whole.
+        Sync(s, state!, slot, 0, s.Count, clean, eager: !s.Sorted || s.Lod is null);
 
         if (!s.GroupOf.IsEmpty && clean < s.Count)
         {
@@ -553,17 +560,101 @@ public sealed class PlotModel
                 var vertices = lod.VertexCount(level);
                 var keep = full ? 0 : Math.Min(lod.DirtyFrom(level), vertices);
                 surface.Reserve(slot, level, vertices, keep);
-                if (keep < vertices)
-                {
-                    surface.Write(slot, level, keep, lod.Floats(level).Slice(keep * 2));
-                }
+                Sync(s, state!, slot, level, vertices, keep, eager: false);
             }
 
             lod.MarkClean();
         }
 
         s.CleanCount = s.Count;
-        _uploaded[s] = s.Version;
+    }
+
+    /// <summary>Vertices from <paramref name="keep"/> on changed: send them now, or mark their chunks to send when drawn.</summary>
+    private void Sync(PlotSeries s, Uploaded state, int slot, int level, int vertices, int keep, bool eager)
+    {
+        var done = state.Level(level, vertices);
+        if (eager || vertices <= EagerVertices)
+        {
+            if (keep < vertices)
+            {
+                Send(s, slot, level, keep, vertices);
+            }
+
+            done.SetAll(true);
+            return;
+        }
+
+        // The chunk holding `keep` changed in part: send it again whole when it is next drawn.
+        for (var c = keep / Chunk; c < done.Count; c++)
+        {
+            done[c] = false;
+        }
+    }
+
+    /// <summary>Uploads the chunks of vertices [first, first + count) of a level that are not up yet.</summary>
+    private void EnsureUploaded(PlotSeries s, int slot, int level, int first, int count)
+    {
+        if (count <= 0 || !_uploaded.TryGetValue(s, out var state) || state.Levels.Count <= level)
+        {
+            return;
+        }
+
+        var done = state.Levels[level];
+        var vertices = level == 0 ? s.Count : s.Lod!.VertexCount(level);
+        var end = Math.Min(vertices, first + count + 1);
+        for (var c = Math.Max(0, first) / Chunk; c < done.Count && c * Chunk < end; c++)
+        {
+            if (!done[c])
+            {
+                Send(s, slot, level, c * Chunk, Math.Min(vertices, (c + 1) * Chunk));
+                done[c] = true;
+            }
+        }
+    }
+
+    /// <summary>Writes vertices [from, to) of a level, in chunks.</summary>
+    private void Send(PlotSeries s, int slot, int level, int from, int to)
+    {
+        var surface = _surface!;
+        if (level > 0)
+        {
+            surface.Write(slot, level, from, s.Lod!.Floats(level).Slice(from * 2, (to - from) * 2));
+            return;
+        }
+
+        _chunk ??= new float[Chunk * 2];
+        for (; from < to; from += Chunk)
+        {
+            var n = Math.Min(Chunk, to - from);
+            var span = _chunk.AsSpan(0, n * 2);
+            s.WriteFloats(from, span);
+            surface.Write(slot, 0, from, span);
+        }
+    }
+
+    /// <summary>What of a series is on the surface: its version, and per level which chunks are.</summary>
+    private sealed class Uploaded(int version)
+    {
+        public int Version { get; } = version;
+
+        public List<System.Collections.BitArray> Levels { get; } = new();
+
+        public System.Collections.BitArray Level(int level, int vertices)
+        {
+            while (Levels.Count <= level)
+            {
+                Levels.Add(new System.Collections.BitArray(0));
+            }
+
+            var done = Levels[level];
+            var chunks = (vertices + Chunk - 1) / Chunk;
+            if (done.Count != chunks)
+            {
+                done.Length = chunks; // new chunks start out not sent
+            }
+
+            return done;
+        }
     }
 
     private void SendExtent()
