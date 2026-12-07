@@ -174,6 +174,17 @@ current = phone;
 await step('phone: bottom bar instead of the sidebar', async () => {
   await phone.goto(`${base}/examples/dashboard`);
   await phone.waitForSelector('[data-slot=bottom-nav]');
+  // Nothing may push the page wider than the phone: a sideways scroll also moves the fixed bottom bar.
+  const wide = await phone.evaluate(() => {
+    const w = document.documentElement.clientWidth;
+    if (document.documentElement.scrollWidth <= w) return null;
+    const d = (el) => `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${el.dataset?.slot ? `[data-slot=${el.dataset.slot}]` : ''}.${[...el.classList].slice(0, 4).join('.')}`;
+    // The outermost elements that reach past the edge, not each of their children.
+    const over = [...document.body.querySelectorAll('*')].filter((el) => el.getBoundingClientRect().right > w + 1);
+    const top = over.filter((el) => !over.includes(el.parentElement)).slice(0, 4);
+    return `scrollWidth ${document.documentElement.scrollWidth} > ${w}: ${top.map((el) => `${d(el)} (${Math.round(el.getBoundingClientRect().right)})`).join(', ')}`;
+  });
+  if (wide) fail(`phone: the page scrolls sideways, ${wide}`);
   if (!(await phone.locator('[data-slot=bottom-nav]').isVisible())) fail('bottom nav hidden on a phone');
   await phone.click('[data-slot=bottom-nav-item]:has-text("Activity")');
   await phone.waitForURL(/\/activity$/);
