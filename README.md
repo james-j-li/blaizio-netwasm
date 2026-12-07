@@ -36,6 +36,31 @@ new BzDialog
 `.dark` or `[data-theme="dark"]` on `<html>`. There is no CSS reset: the host page's own
 styles stay as they are.
 
+Two colour presets ship in it. **Nova**, Blaizio's purple palette, is the default. **Nova Calm**
+is opt-in: the same purple with near-neutral grays, a sidebar a step dimmer than the page and
+softer borders, in the manner of today's product dashboards. Turn it on with
+`class="preset-calm"` on `<html>`, or at runtime with `ThemePresets.Set("calm")` or a
+`BzPresetSwitcher` (the choice is remembered; `site/wwwroot/index.html` shows the pre-paint line
+that re-applies it).
+
+## App layer
+
+Beyond the ported families, BlaizioNw adds the pieces an app is assembled from, built on them and
+styled the same way:
+
+| Area | Components |
+|---|---|
+| Frame | `BzAppShell` (sidebar, top bar, page, phone bar), `BzTopBar`, `BzPageHeader` |
+| Navigation | `BzSidebarNavItem` and `BzNavLink` (mark the open page from the router), `BzNavTabs` (tabs that are routes), `BzBreadcrumbTrail`, `BzBottomNav`, `BzStepper` |
+| Commands | `BzCommandPalette` (Ctrl/Cmd+K, commands as data, recent first), `BzSearchTrigger`, `BzShortcutsDialog` (`?`) |
+| Account | `BzScopeSwitcher` (workspace / team), `BzUserMenu`, `BzNotificationCenter` |
+| Dashboard | `BzStatCard` (figure, change, sparkline), `BzStatus` / `BzStatusDot`, `BzBanner`, `BzDescriptionList`, `BzTimeline`, `BzSegmentedControl`, `BzFilterBar` |
+| Theme | `BzPresetSwitcher`, `ThemePresets` |
+
+The website's **[example app](https://james-j-li.github.io/blaizio-netwasm/examples/dashboard)**
+(`site/Pages/Examples`) puts them together: a routed dashboard with issues, projects, activity and
+settings, on a desktop and on a phone.
+
 ## Status
 
 All 77 of Blaizio's component families are ported, each with a gallery section and browser
@@ -110,7 +135,11 @@ Settings > Pages, set the Source to "GitHub Actions" once.
 dotnet publish site -c Release -o artifacts/site
 cp artifacts/site/index.html artifacts/site/404.html     # deep links, as the workflow does
 node tests/e2e/site.mjs artifacts/site                     # SITE_BASE=/blaizio-netwasm tests it under a path
+node tests/e2e/example.mjs artifacts/site                  # the example app
 ```
+
+`.github/workflows/ci.yml` builds and tests every pull request and `claude/*` branch, and keeps the
+published gallery and site as artifacts to run these checks against.
 
 The site also hosts the family's **[scheduler](https://github.com/james-j-li/netwasm-scheduler)**
 at `/scheduler`: its timeline component, live and in this theme. It is a git submodule pinned in
@@ -121,6 +150,31 @@ move it to a newer scheduler, check out that commit inside the submodule and com
 A new component needs a gallery section (`samples/Gallery/Sections`) and an entry in
 `site/Catalog.cs`. The pages are client-rendered for now; `site/BlaizioNw.Site.csproj` says what
 stops NetWasm.UI's prerendering.
+
+## Build with AI
+
+`plugins/` holds a [Claude Code](https://claude.com/claude-code) plugin marketplace, so an AI
+assistant writes BlaizioNw code from this repository's real APIs instead of guessing from Blazor.
+
+```sh
+/plugin marketplace add james-j-li/blaizio-netwasm
+/plugin install blaizio@blaizio-netwasm             # the components
+/plugin install netwasm-scheduler@blaizio-netwasm   # the scheduler (its skills live in that repository)
+```
+
+Opening this repository in Claude Code offers both, from `.claude/settings.json`.
+
+| Skill | For |
+|---|---|
+| `blaizio-app-setup` | A new app, or adding BlaizioNw to one: project file, `global.json`, start-up, routing, publishing. |
+| `blaizio-components` | Writing UI. Its `references/` has one file per component page: the public API and the live demo's source. |
+| `blaizio-theming` | Colours, dark mode, radius, per-instance styling, Tailwind classes in app markup. |
+| `blaizio-testing` | Unit tests with NwUi.Testing and browser checks with Playwright. |
+| `blaizio-contributing` | Changing this repository: the porting checklist around PORTING.md. |
+
+The component reference is generated. After adding or changing a component, run
+`node plugins/blaizio/scripts/gen-reference.mjs` and commit the result (`--check` tells whether it
+is stale).
 
 ## Build
 

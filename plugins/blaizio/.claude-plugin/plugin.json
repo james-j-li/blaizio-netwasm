@@ -1,0 +1,10 @@
+{
+  "name": "blaizio",
+  "displayName": "BlaizioNw",
+  "description": "Build NetWasm.UI apps with BlaizioNw: app setup, all 77 component pages (API and working demo source), theming, testing, and porting new components.",
+  "author": { "name": "james-j-li", "url": "https://github.com/james-j-li" },
+  "homepage": "https://james-j-li.github.io/blaizio-netwasm/",
+  "repository": "https://github.com/james-j-li/blaizio-netwasm",
+  "license": "MIT",
+  "keywords": ["netwasm", "netwasm-ui", "blaizio", "components", "webassembly", "csharp"]
+}

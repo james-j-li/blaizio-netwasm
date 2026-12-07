@@ -150,3 +150,13 @@ workarounds, `JSDisconnectedException` handling, `OnParametersSet` reconciliatio
 | Trace | — | done |
 | Tree | done | done |
 | Virtualizer | — | done |
+
+## Beyond upstream
+
+The app layer (README, "App layer") is BlaizioNw's own: no upstream family to port. Its components
+live beside the ported ones in `src/BlaizioNw.Ui/Components`, each file's header says what it is
+for, and they follow the same rules: a gallery section, a `site/Catalog.cs` entry, unit tests
+(`AppShellTests`, `DashboardComponentsTests`) and browser checks (`tests/e2e/applayer.mjs` on the
+gallery, `tests/e2e/example.mjs` on the website's example app). Elements they render restate what
+a CSS reset would have given (list markers, margins), since the stylesheet ships without one.
+
