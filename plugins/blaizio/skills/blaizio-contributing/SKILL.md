@@ -1,0 +1,77 @@
+---
+name: blaizio-contributing
+description: Work inside the blaizio-netwasm repository - port a Blaizio component family, add or fix a component, add a gallery demo and site page, rebuild the stylesheet, and keep this plugin's component reference current. Use when changing the library itself rather than an app that uses it.
+---
+
+# Contributing to blaizio-netwasm
+
+Read `PORTING.md` first. It is the authoritative recipe: where each upstream file goes, the
+Blazor-to-NetWasm.UI translation table, what to keep and leave out, the per-family progress table,
+and the steps after porting. This skill is the checklist around it.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `src/BlaizioNw.Base/Components/<F>/` | Headless `Base<F>*`: behaviour, ARIA, `data-state`, focus. No styles. Namespace `BlaizioNw`. |
+| `src/BlaizioNw.Ui/Components/<F>/` | Styled `Bz<F>*` over Base. Namespace `BlaizioNw.Ui`. |
+| `src/BlaizioNw.Browser/lib/ts/` | Upstream's TypeScript behaviour modules, unchanged, bundled to `wwwroot/dist`. |
+| `upstream/` | Upstream styles and `BLAIZIO_COMMIT`, the upstream commit being followed. |
+| `styles/` | Tailwind build that produces `src/BlaizioNw.Ui/wwwroot/blaizio.css` (committed). |
+| `samples/Gallery/Sections/` | One demo per family; also the site's demos and the Code tab source. |
+| `site/` | The website; `site/Catalog.cs` lists every component page. |
+| `tests/BlaizioNw.Tests/`, `tests/e2e/` | Unit tests (NwUi.Testing) and Playwright checks. |
+| `external/netwasm-scheduler` | The scheduler, a submodule (`git submodule update --init`). |
+| `plugins/blaizio/` | This plugin. `references/` is generated. |
+
+## Adding or changing a component: the checklist
+
+1. **Port or edit** `Base<F>` and `Bz<F>` following `PORTING.md`. Keep upstream's contract exactly:
+   element types, `role`/`aria-*`, `data-state` values, `data-slot` names, and the styled class
+   strings, copied verbatim as literals (the CSS build scans `.cs` files; an interpolated class is
+   never generated). Put a header comment in the file naming what was left out of upstream and why.
+2. **Styles**, if the component adds classes: `cd styles && pnpm install && pnpm build`. Commit the
+   regenerated `blaizio.css` and `site/wwwroot/site.tw.css`.
+3. **Browser behaviour**, if a TypeScript module changed: `cd src/BlaizioNw.Browser/lib && pnpm install && pnpm build`.
+4. **Gallery section**: `samples/Gallery/Sections/<F>Section.cs` with `public const string Title`
+   and `public static Node Build()`, registered in `Sections/All.cs`. Give interactive elements
+   `Id(...)` or `data-test` attributes so the browser checks can find them.
+5. **Site page**: an entry in `site/Catalog.cs` (`slug`, label, one-line blurb, category from
+   `Catalog.Categories`, and the section).
+6. **Tests**: `tests/BlaizioNw.Tests/<F>Tests.cs` for behaviour, and browser checks in the matching
+   `tests/e2e/<group>.mjs`.
+7. **Build and test** (see below). Warnings are errors.
+8. **PORTING.md**: update the family's row (`done` / `partial` with the gap named).
+9. **Plugin reference**: `node plugins/blaizio/scripts/gen-reference.mjs`, and commit the changed
+   files under `plugins/blaizio/skills/blaizio-components/references/`. `--check` reports whether
+   they are stale.
+
+## Build and verify
+
+```sh
+git submodule update --init
+dotnet build BlaizioNw.slnx
+dotnet test tests/BlaizioNw.Tests
+dotnet publish samples/Gallery -c Debug -o artifacts/gallery
+for t in tests/e2e/*.mjs; do [ "${t##*/}" = site.mjs ] || node $t artifacts/gallery || break; done
+```
+Run every e2e script after touching `src/BlaizioNw.Base/Primitives`. CI only publishes the site, so
+these runs are the only check: report which ones you ran in the PR.
+
+## Translation reminders (details in PORTING.md)
+
+- `Build()` runs once. Read plain props into locals at the top; anything that changes is a signal
+  read inside a lambda.
+- `EventCallback` becomes `Action`/`Action<T>`; `OnAfterRender(firstRender)` becomes `OnMount`;
+  `IAsyncDisposable` becomes `OnCleanup`.
+- Scripts: `var scripts = BzScripts.Current;` while building, `scripts.Create(...)` in `OnMount`,
+  `Dispose()` in `OnCleanup`. Never call JS directly from Base or Ui.
+- Portals: `Portal("body", ...)` unless `Inline`. Exit animations: `When(...).AnimateExit()`.
+- Leave out what exists only because of Blazor (render-mode diagnostics, circuit workarounds,
+  `ShouldRender`). Keep everything a user can observe: keys, focus moves, announcements.
+
+## Scheduler changes
+
+The scheduler has its own repository. Change it there, then move the pin here: check out the new
+commit inside `external/netwasm-scheduler` and commit the submodule. The site's `/scheduler` page
+(`site/Pages/SchedulerPage.cs`) is the only place this repository uses it.
