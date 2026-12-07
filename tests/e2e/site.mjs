@@ -139,6 +139,61 @@ await step('deep links', async () => {
   await page.waitForSelector('h1:has-text("This page does not exist")');
 });
 
+await step('scheduler', async () => {
+  // Reached from the landing page's family section, as a reader would.
+  await page.goto(base + '/');
+  await page.click('main a:has-text("Try it live")');
+  await page.waitForSelector('#scheduler-demo .bar');
+  check(new URL(page.url()).pathname === prefix + '/scheduler', 'scheduler: wrong page ' + page.url());
+  check((await page.title()).startsWith('Scheduler'), 'scheduler: title');
+  check((await page.getAttribute('header nav a[href$="scheduler"]', 'class'))?.includes('text-foreground'), 'scheduler: nav not marking the page');
+  // It takes the site's theme: its surface and accent are the theme's own tokens.
+  const theme = await page.$eval('#scheduler-demo .tl-viewport', (v) => {
+    const s = getComputedStyle(v), root = getComputedStyle(document.documentElement);
+    const probe = document.createElement('div');
+    probe.style.background = root.getPropertyValue('--background');
+    document.body.append(probe);
+    const bg = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return { surface: s.backgroundColor, bg, accent: s.getPropertyValue('--tl-accent').trim() };
+  });
+  check(theme.surface === theme.bg, `scheduler: surface ${theme.surface} is not the theme's ${theme.bg}`);
+  check(theme.accent.length > 0, 'scheduler: --tl-accent empty');
+  await page.waitForTimeout(200);
+  await both(page, 'scheduler');
+
+  // Drag a bar one day to the right: the edit lands, and Undo names it.
+  check(await page.isDisabled('#scheduler-undo'), 'scheduler: undo enabled before any edit');
+  const vp = await page.$eval('#scheduler-demo .tl-viewport', (v) => { const r = v.getBoundingClientRect(); return { l: r.left + 230, r: r.right - 160, t: r.top + 60, b: r.bottom - 20 }; });
+  const boxes = await page.$$eval('#scheduler-demo .bar', (bars) => bars.map((b) => { const r = b.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }));
+  const bar = boxes.find((b) => b.x > vp.l && b.x + b.w < vp.r && b.y > vp.t && b.y + b.h < vp.b && b.w > 30);
+  check(bar, 'scheduler: no bar fully on screen to drag');
+  const x = bar.x + Math.min(12, bar.w / 3), y = bar.y + bar.h / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(x + i * 12, y);
+  await page.mouse.up();
+  await page.waitForFunction(() => !document.querySelector('#scheduler-undo').disabled);
+  check((await page.getAttribute('#scheduler-undo', 'title'))?.includes('Move'), 'scheduler: undo does not name the move');
+
+  // Level, then undo it.
+  await page.click('#scheduler-level');
+  await page.waitForFunction(() => /Levelled|Nothing overlaps/.test(document.querySelector('#scheduler-status').textContent));
+  check((await page.textContent('#scheduler-status')).includes('· 0 overlapping'), 'scheduler: overlaps left after Level');
+  await page.click('#scheduler-undo');
+  await page.waitForFunction(() => !document.querySelector('#scheduler-status').textContent.includes('· 0 overlapping'));
+
+  // Weeks zoom is drawn on the canvas.
+  await page.click('[data-zoom=Weeks]');
+  await page.waitForFunction(() => document.querySelector('#scheduler-demo .tl-overview')?.style.display === 'block');
+  await page.waitForTimeout(150);
+  await both(page, 'scheduler-weeks');
+
+  // Leaving the page detaches it: another page's keys are its own.
+  await page.click('header nav a[href$="components"]');
+  await page.waitForSelector('#components-grid');
+});
+
 // ---- phone ----------------------------------------------------------------------------------------
 const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 watch(phone);

@@ -1,0 +1,4 @@
+[submodule "external/netwasm-scheduler"]
+	path = external/netwasm-scheduler
+	url = https://github.com/james-j-li/netwasm-scheduler
+	branch = claude/charming-dirac-nf3ecn

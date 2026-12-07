@@ -48,6 +48,7 @@ public static class LandingPage
             Showcase(),
             Features(),
             Categories(),
+            Family(),
             CallToAction());
     }
 
@@ -385,6 +386,23 @@ public static class LandingPage
             Div([Class("flex flex-wrap gap-x-3 gap-y-1.5 text-sm"),
                 .. entries.Select(e => (Content)Link(e.Href, Class("text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"), e.Label))]));
     }
+
+    // ---- the family -------------------------------------------------------------------------------
+
+    private static Node Family() =>
+        Section(Class("mx-auto max-w-7xl px-4 pb-20 sm:px-6"), Attr("aria-labelledby", "family-title"),
+            SectionHeading("family-title", "The family", "Bigger pieces built on NetWasm.UI that take this theme."),
+            Div(Class("mx-auto flex max-w-3xl flex-col gap-4 rounded-2xl border border-border p-6 sm:flex-row sm:items-center"),
+                Div(Class("flex flex-1 flex-col gap-1.5"),
+                    H3(Class("m-0 text-lg font-semibold"), "Scheduler"),
+                    P(Class("m-0 text-sm text-muted-foreground"),
+                        "A resource timeline: drag and resize, lanes, dependency lines, the critical path, levelling and undo, ",
+                        "smooth at 100,000 events. One engine for the browser and the server.")),
+                new BzButton
+                {
+                    Variant = ButtonVariant.Outline,
+                    RenderAs = new Slot<BzRenderProps>(p => Link("/scheduler", Spread(p.Attributes), "Try it live")),
+                }.Render()));
 
     // ---- call to action ---------------------------------------------------------------------------
 

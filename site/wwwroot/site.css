@@ -35,3 +35,10 @@
 /* The gallery's demos lay themselves out with these two classes (samples/Gallery/wwwroot/gallery.css). */
 .demo-stage .row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
 .demo-stage h2 { font-size: .8125rem; font-weight: 600; margin: 0 0 1rem; }
+
+/* The scheduler's timeline takes its colours from the theme's tokens; its two shades for nights and
+   days off are plain values (color-mix behind every row is slow to drag over), so dark mode sets them. */
+.dark .tl-viewport {
+  --tl-night: rgba(255, 255, 255, 0.025);
+  --tl-weekend: rgba(255, 255, 255, 0.05);
+}

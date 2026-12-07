@@ -59,6 +59,12 @@ cp artifacts/site/index.html artifacts/site/404.html     # deep links, as the wo
 node tests/e2e/site.mjs artifacts/site                     # SITE_BASE=/blaizio-netwasm tests it under a path
 ```
 
+The site also hosts the family's **[scheduler](https://github.com/james-j-li/netwasm-scheduler)**
+at `/scheduler`: its timeline component, live and in this theme. It is a git submodule pinned in
+`external/netwasm-scheduler`, so clone with `--recurse-submodules` (or run
+`git submodule update --init` in an existing clone) before building the site or the solution. To
+move it to a newer scheduler, check out that commit inside the submodule and commit the new pin.
+
 A new component needs a gallery section (`samples/Gallery/Sections`) and an entry in
 `site/Catalog.cs`. The pages are client-rendered for now; `site/BlaizioNw.Site.csproj` says what
 stops NetWasm.UI's prerendering.

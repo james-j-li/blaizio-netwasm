@@ -16,6 +16,8 @@
     <PackageReference Include="NwUi.Browser" />
     <ProjectReference Include="../src/BlaizioNw.Browser/BlaizioNw.Browser.csproj" />
     <ProjectReference Include="../src/BlaizioNw.Ui/BlaizioNw.Ui.csproj" />
+    <!-- The family's scheduler, a submodule pinned in external/ (clone with submodules, or run git submodule update with the init option). -->
+    <ProjectReference Include="../external/netwasm-scheduler/src/Scheduling.Timeline/Scheduling.Timeline.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- The demos are the gallery's sections, compiled in rather than copied, so the site shows exactly
