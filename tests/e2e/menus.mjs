@@ -135,6 +135,23 @@ await section('[data-test=ctx-area]', async () => {
   await page.locator('[data-test=ctx-area]').evaluate((e) => e.scrollIntoView({ block: 'center' }));
   const box = await page.locator('[data-test=ctx-area]').boundingBox();
   const x = box.x + 40, y = box.y + 30;
+  // A log of what happens after the press (the menu appearing, scrolls, focus moves), for the
+  // failure message below.
+  await page.evaluate(() => {
+    const log = (window.__ctxLog = []);
+    const d = (el) => el === document ? 'document' : el ? `${el.tagName?.toLowerCase()}${el.id ? '#' + el.id : ''}${el.dataset?.slot ? `[data-slot=${el.dataset.slot}]` : ''}` : 'none';
+    const t0 = performance.now();
+    const at = () => Math.round(performance.now() - t0);
+    document.addEventListener('scroll', (e) => log.length < 20 && log.push(`${at()}ms scroll ${d(e.target)}`), true);
+    document.addEventListener('focusin', (e) => log.length < 20 && log.push(`${at()}ms focus ${d(e.target)}`), true);
+    document.addEventListener('contextmenu', (e) => log.push(`${at()}ms contextmenu ${d(e.target)} prevented=${e.defaultPrevented}`));
+    new MutationObserver(() => {
+      const c = document.querySelector('[data-test=ctx-content]');
+      const state = c ? c.getAttribute('data-state') : 'absent';
+      if (log.at(-1)?.endsWith('content ' + state)) return;
+      if (log.length < 20) log.push(`${at()}ms content ${state}`);
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-state'] });
+  });
   await page.mouse.click(x, y, { button: 'right' });
   try {
     await wait('[data-test=ctx-content][data-state=open]');
@@ -143,7 +160,7 @@ await section('[data-test=ctx-area]', async () => {
     const why = await page.evaluate(([px, py]) => {
       const d = (el) => el ? `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${el.dataset?.slot ? `[data-slot=${el.dataset.slot}]` : ''}${el.dataset?.test ? `[data-test=${el.dataset.test}]` : ''}` : 'none';
       const r = document.querySelector('[data-test=ctx-area]').getBoundingClientRect();
-      return `hit=${d(document.elementFromPoint(px, py))} area=(${Math.round(r.x)},${Math.round(r.y)}) scrollY=${Math.round(scrollY)} focus=${d(document.activeElement)}`;
+      return `log=[${(window.__ctxLog ?? []).join('; ')}] hit=${d(document.elementFromPoint(px, py))} area=(${Math.round(r.x)},${Math.round(r.y)}) scrollY=${Math.round(scrollY)} focus=${d(document.activeElement)}`;
     }, [x, y]);
     throw new Error(`${e.message} (${why}; clicked ${Math.round(x)},${Math.round(y)})`);
   }
@@ -158,6 +175,23 @@ await section('[data-test=ctx-area]', async () => {
   await page.keyboard.press('Enter');
   await wait('[data-test=ctx-content]', { state: 'detached' });
   check((await text('#ctx-state')).includes('selected: reload'), 'context: Enter did not select');
+  // A log of what happens after the press (the menu appearing, scrolls, focus moves), for the
+  // failure message below.
+  await page.evaluate(() => {
+    const log = (window.__ctxLog = []);
+    const d = (el) => el === document ? 'document' : el ? `${el.tagName?.toLowerCase()}${el.id ? '#' + el.id : ''}${el.dataset?.slot ? `[data-slot=${el.dataset.slot}]` : ''}` : 'none';
+    const t0 = performance.now();
+    const at = () => Math.round(performance.now() - t0);
+    document.addEventListener('scroll', (e) => log.length < 20 && log.push(`${at()}ms scroll ${d(e.target)}`), true);
+    document.addEventListener('focusin', (e) => log.length < 20 && log.push(`${at()}ms focus ${d(e.target)}`), true);
+    document.addEventListener('contextmenu', (e) => log.push(`${at()}ms contextmenu ${d(e.target)} prevented=${e.defaultPrevented}`));
+    new MutationObserver(() => {
+      const c = document.querySelector('[data-test=ctx-content]');
+      const state = c ? c.getAttribute('data-state') : 'absent';
+      if (log.at(-1)?.endsWith('content ' + state)) return;
+      if (log.length < 20) log.push(`${at()}ms content ${state}`);
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-state'] });
+  });
   await page.mouse.click(x, y, { button: 'right' });
   try {
     await wait('[data-test=ctx-content][data-state=open]');
@@ -166,7 +200,7 @@ await section('[data-test=ctx-area]', async () => {
     const why = await page.evaluate(([px, py]) => {
       const d = (el) => el ? `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${el.dataset?.slot ? `[data-slot=${el.dataset.slot}]` : ''}${el.dataset?.test ? `[data-test=${el.dataset.test}]` : ''}` : 'none';
       const r = document.querySelector('[data-test=ctx-area]').getBoundingClientRect();
-      return `hit=${d(document.elementFromPoint(px, py))} area=(${Math.round(r.x)},${Math.round(r.y)}) scrollY=${Math.round(scrollY)} focus=${d(document.activeElement)}`;
+      return `log=[${(window.__ctxLog ?? []).join('; ')}] hit=${d(document.elementFromPoint(px, py))} area=(${Math.round(r.x)},${Math.round(r.y)}) scrollY=${Math.round(scrollY)} focus=${d(document.activeElement)}`;
     }, [x, y]);
     throw new Error(`${e.message} (${why}; clicked ${Math.round(x)},${Math.round(y)})`);
   }
@@ -186,6 +220,23 @@ await section('[data-test=ctx-area]', async () => {
   }
   await page.keyboard.press('Escape');
   await wait('[data-test=ctx-content]', { state: 'detached' });
+  // A log of what happens after the press (the menu appearing, scrolls, focus moves), for the
+  // failure message below.
+  await page.evaluate(() => {
+    const log = (window.__ctxLog = []);
+    const d = (el) => el === document ? 'document' : el ? `${el.tagName?.toLowerCase()}${el.id ? '#' + el.id : ''}${el.dataset?.slot ? `[data-slot=${el.dataset.slot}]` : ''}` : 'none';
+    const t0 = performance.now();
+    const at = () => Math.round(performance.now() - t0);
+    document.addEventListener('scroll', (e) => log.length < 20 && log.push(`${at()}ms scroll ${d(e.target)}`), true);
+    document.addEventListener('focusin', (e) => log.length < 20 && log.push(`${at()}ms focus ${d(e.target)}`), true);
+    document.addEventListener('contextmenu', (e) => log.push(`${at()}ms contextmenu ${d(e.target)} prevented=${e.defaultPrevented}`));
+    new MutationObserver(() => {
+      const c = document.querySelector('[data-test=ctx-content]');
+      const state = c ? c.getAttribute('data-state') : 'absent';
+      if (log.at(-1)?.endsWith('content ' + state)) return;
+      if (log.length < 20) log.push(`${at()}ms content ${state}`);
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-state'] });
+  });
   await page.mouse.click(x, y, { button: 'right' });
   try {
     await wait('[data-test=ctx-content][data-state=open]');
@@ -194,7 +245,7 @@ await section('[data-test=ctx-area]', async () => {
     const why = await page.evaluate(([px, py]) => {
       const d = (el) => el ? `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${el.dataset?.slot ? `[data-slot=${el.dataset.slot}]` : ''}${el.dataset?.test ? `[data-test=${el.dataset.test}]` : ''}` : 'none';
       const r = document.querySelector('[data-test=ctx-area]').getBoundingClientRect();
-      return `hit=${d(document.elementFromPoint(px, py))} area=(${Math.round(r.x)},${Math.round(r.y)}) scrollY=${Math.round(scrollY)} focus=${d(document.activeElement)}`;
+      return `log=[${(window.__ctxLog ?? []).join('; ')}] hit=${d(document.elementFromPoint(px, py))} area=(${Math.round(r.x)},${Math.round(r.y)}) scrollY=${Math.round(scrollY)} focus=${d(document.activeElement)}`;
     }, [x, y]);
     throw new Error(`${e.message} (${why}; clicked ${Math.round(x)},${Math.round(y)})`);
   }
