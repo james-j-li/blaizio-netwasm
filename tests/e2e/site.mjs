@@ -42,8 +42,13 @@ const errors = [];
 const fail = (msg) => { console.error('FAIL', msg); process.exitCode = 1; };
 const check = (ok, msg) => { if (!ok) fail(msg); };
 const watch = (page) => {
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  page.on('pageerror', (e) => errors.push(String(e)));
+  // With where it came from, so a CI log points at the script.
+  page.on('console', (m) => {
+    if (m.type() !== 'error') return;
+    const at = m.location();
+    errors.push(`${m.text()}${at?.url ? ` (${at.url}:${at.lineNumber}:${at.columnNumber})` : ''}`);
+  });
+  page.on('pageerror', (e) => errors.push(`${e.message} ${(e.stack ?? '').split('\n')[1]?.trim() ?? ''}`));
 };
 const shot = async (page, name, full = false) => { if (shots) await page.screenshot({ path: join(shots, `site-${name}.png`), fullPage: full }); };
 const both = async (page, name, full = false) => {
