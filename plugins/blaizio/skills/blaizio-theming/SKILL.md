@@ -45,6 +45,30 @@ The defaults are Blaizio's "Nova" palette in `styles/upstream-tokens-nova.css`; 
 structure when writing a full theme. Status colours double as text on soft tints, so keep light
 values dark enough for AA contrast on white.
 
+## Presets: Nova and Nova Calm
+
+`blaizio.css` ships two colour presets. **Nova** (the variables above) is the default. **Nova Calm**
+is opt-in: the same purple primary with near-neutral grays, a sidebar a step dimmer than the page,
+softer borders and a slightly tighter radius (0.625rem), in the manner of today's product
+dashboards. It keeps every token name, the status colours and the chart palette, so components and
+apps need no change. Its values are in `styles/preset-calm.css`.
+
+- Static: `class="preset-calm"` on `<html>`.
+- At runtime: `ThemePresets.Set(ThemePresets.Calm)` (or `"nova"` to go back), or put a
+  `BzPresetSwitcher` in the UI. The choice is remembered; copy the pre-paint line from
+  `site/wwwroot/index.html` into your `index.html` so the page does not flash Nova first.
+- Presets and light/dark are independent: Nova Calm has its own dark values (`.dark.preset-calm`).
+- Your own variable overrides still apply on top; scope them to `.preset-calm` to change only Calm.
+
+## Big-data plots (BzPlot)
+
+`BzPlot` (`BlaizioNw.Plot`) draws with WebGL, but reads its colours from the same variables when it
+starts and whenever `<html>`'s class or `data-theme` changes: series take `--chart-1` ...
+`--chart-5` in order, the axes `--muted-foreground`, the grid `--border`, the navigator's shade
+`--background`, and the legend and tooltip (plain HTML, `bz-plot.css`) `--foreground` and `--popover`. Set a
+series' own colour with `new PlotSeries("Name") { Color = "#0ea5e9" }`. The plot fills its parent's
+height, so give the parent one (`h-96` or plain CSS).
+
 ## Dark mode
 
 Dark applies when `<html>` has the `dark` class or `data-theme="dark"`. Use the theme service

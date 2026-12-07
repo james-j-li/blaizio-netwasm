@@ -38,7 +38,7 @@ const check = async (name, fn) => {
   if (only && !only.includes(name)) return;
   try { await fn(); } catch (e) { fail(`${name}: ${e.message.split("\n")[0]}`); if (process.env.STACK) console.error(e.stack); }
 };
-const shot = async (name) => { if (shots) await page.screenshot({ path: join(shots, name + '.png') }); };
+const shot = async (name) => { if (shots) await page.screenshot({ path: join(shots, 'overlay-' + name + '.png') }); };
 const activeId = () => page.evaluate(() => document.activeElement?.id ?? '');
 const inside = (sel) => page.evaluate((s) => !!document.querySelector(s)?.contains(document.activeElement), sel);
 const visible = (sel) => page.evaluate((s) => {

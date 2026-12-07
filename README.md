@@ -173,8 +173,8 @@ Opening this repository in Claude Code offers both, from `.claude/settings.json`
 | `blaizio-contributing` | Changing this repository: the porting checklist around PORTING.md. |
 
 The component reference is generated. After adding or changing a component, run
-`node plugins/blaizio/scripts/gen-reference.mjs` and commit the result (`--check` tells whether it
-is stale).
+`node plugins/blaizio/scripts/gen-reference.mjs` and commit the result, which includes the website's
+`site/wwwroot/llms.txt`. CI runs it with `--check` and fails when it is stale.
 
 ## Build
 

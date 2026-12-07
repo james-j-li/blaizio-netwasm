@@ -1,14 +1,17 @@
 name: CI
 
-# Builds and tests every pull request and every claude/* branch: the solution (warnings are errors),
+# Builds and tests every pull request and every push to the default branch: the JavaScript unit tests
+# (tests/js), that the skills' component reference is current, the solution (warnings are errors),
 # the unit tests, a publish of the gallery and of the website, and the Playwright checks in tests/e2e
-# against them. The published gallery, site and the checks' screenshots are kept for 7 days.
+# against them. The published gallery, site and the checks' screenshots are kept for 7 days, also
+# when a step failed.
 # Publishing to GitHub Pages stays in pages.yml.
 
 on:
   pull_request:
+  # Pull requests cover the other branches; a push to one with an open PR would only run twice.
   push:
-    branches: ['claude/**']
+    branches: [claude/charming-dirac-nf3ecn]
   # A manual run can check out another commit (say, the base branch) to compare the browser checks.
   workflow_dispatch:
     inputs:
@@ -28,12 +31,22 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: true
           ref: ${{ inputs.ref }}
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # No .NET needed: plot.mjs's unit tests, and the reference the blaizio-components skill reads,
+      # regenerated from src/ and the gallery (fails when someone changed a component and did not
+      # run `node plugins/blaizio/scripts/gen-reference.mjs`).
+      - run: node --test tests/js/*.test.mjs
+      - run: node plugins/blaizio/scripts/gen-reference.mjs --check
+
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -49,9 +62,6 @@ jobs:
           cat artifacts/site/index.html
 
       # The browser checks (tests/e2e). A FAIL line becomes an annotation on the run.
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
       - name: Install Playwright
         run: |
           npm install --no-save --no-package-lock playwright@1
@@ -73,20 +83,22 @@ jobs:
           done
           exit $status
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: screenshots
           path: artifacts/screenshots
           retention-days: 7
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: gallery
           path: artifacts/gallery
           retention-days: 7
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: site
           path: artifacts/site

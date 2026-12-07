@@ -59,7 +59,10 @@ const both = async (page, name, full = false) => {
   await shot(page, name + '-dark', full);
   await page.evaluate(() => document.documentElement.classList.remove('dark'));
 };
-const step = async (name, run) => { try { await run(); } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}`); } };
+// The first line of a Playwright error becomes the FAIL line (an annotation in CI); the rest, the
+// call log of what it tried and waited for, is printed under it so the log says why it timed out.
+const detail = (e) => (e?.message ?? String(e)).split('\n').slice(1).filter((l) => l.trim()).map((l) => '\n    ' + l).join('');
+const step = async (name, run) => { try { await run(); } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}${detail(e)}`); } };
 
 // ---- desktop --------------------------------------------------------------------------------------
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });

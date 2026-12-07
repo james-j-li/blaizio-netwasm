@@ -35,13 +35,13 @@ const fail = (msg) => { console.error('FAIL', msg); process.exitCode = 1; };
 
 await page.goto(url);
 await page.waitForSelector('[data-section]');
-if (shots) await page.screenshot({ path: join(shots, 'gallery.png'), fullPage: true });
+if (shots) await page.screenshot({ path: join(shots, 'smoke-gallery.png'), fullPage: true });
 
 // Dialog: opens, takes focus, closes on Escape and gives focus back.
 await page.click('#open-dialog');
 await page.waitForSelector('[role=dialog][data-state=open]');
 if (!(await page.evaluate(() => document.querySelector('[role=dialog]').contains(document.activeElement)))) fail('dialog did not take focus');
-if (shots) await page.screenshot({ path: join(shots, 'dialog.png') });
+if (shots) await page.screenshot({ path: join(shots, 'smoke-dialog.png') });
 await page.keyboard.press('Escape');
 await page.waitForSelector('[role=dialog]', { state: 'detached' });
 if ((await page.evaluate(() => document.activeElement.id)) !== 'open-dialog') fail('focus did not return to the trigger');

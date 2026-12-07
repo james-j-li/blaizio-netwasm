@@ -39,7 +39,7 @@ const shot = async (name, el) => {
   for (const theme of ['light', 'dark']) {
     if (theme === 'dark') await page.click('#theme');
     const target = el ? await page.$(el) : page;
-    await target.screenshot({ path: join(shots, `${name}-${theme}.png`) });
+    await target.screenshot({ path: join(shots, `heavy-${name}-${theme}.png`) });
     if (theme === 'dark') await page.click('#theme');
   }
 };

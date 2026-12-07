@@ -58,7 +58,7 @@ const wait = async (sel, opts) => {
 const settle = () => page.waitForTimeout(450);
 const shot = async (name) => {
   if (!shots) return;
-  await page.screenshot({ path: join(shots, name + '.png') });
+  await page.screenshot({ path: join(shots, 'menus-' + name + '.png') });
 };
 // Screenshots in light, then in dark, of whatever is open.
 const shotBoth = async (name) => {

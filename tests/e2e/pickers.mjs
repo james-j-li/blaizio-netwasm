@@ -53,7 +53,7 @@ const shoot = async (name) => {
   for (const title of ['Input Time', 'Input Date', 'Color Picker', 'Input Color']) {
     const s = section(title);
     await s.scrollIntoViewIfNeeded();
-    await s.screenshot({ path: join(shots, `${title.toLowerCase().replace(' ', '-')}-${name}.png`) });
+    await s.screenshot({ path: join(shots, `pickers-${title.toLowerCase().replace(' ', '-')}-${name}.png`) });
   }
 };
 await shoot('light');
@@ -108,7 +108,7 @@ const calButton = page.locator('#date-calendar').locator('xpath=..').locator('bu
 await calButton.click();
 await page.waitForSelector('[data-slot=popover-content][aria-label=Calendar]');
 if (!(await page.locator('[data-slot=popover-content] [data-slot=calendar]').innerText()).includes('February 2024')) fail('calendar did not open on the field\'s month');
-if (shots) await page.screenshot({ path: join(shots, 'input-date-popup.png') });
+if (shots) await page.screenshot({ path: join(shots, 'pickers-input-date-popup.png') });
 await page.locator('[data-slot=popover-content] [data-slot=calendar-day-button]:not([data-outside])').getByText('29', { exact: true }).click();
 await expectText('#date-echo', 'Date: 2024-02-29', 'calendar pick');
 await page.waitForSelector('[data-slot=popover-content]', { state: 'detached' });
@@ -189,7 +189,7 @@ await page.mouse.wheel(0, -80);
 const icButton = page.locator('#input-color button[aria-label="Open color picker"]');
 await icButton.click();
 await page.waitForSelector('[data-slot=popover-content][aria-label="Color picker"]');
-if (shots) await page.screenshot({ path: join(shots, 'input-color-popup.png') });
+if (shots) await page.screenshot({ path: join(shots, 'pickers-input-color-popup.png') });
 await page.click('[data-slot=popover-content] [data-slot=color-swatch][aria-label="#8b5cf6"]');
 await expectText('#input-color-echo', 'Color: #8b5cf6', 'input color popup swatch');
 if ((await ic.inputValue()).toLowerCase() !== '#8b5cf6') fail('field did not follow the popup');
