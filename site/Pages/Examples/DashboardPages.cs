@@ -153,7 +153,7 @@ internal static class DashboardPages
                         PriorityDot(i.Priority),
                         Span(Class("w-20 shrink-0 font-mono text-xs text-muted-foreground"), i.Key),
                         Span(Class("min-w-0 flex-1 truncate"), i.Title),
-                        new BzStatus { Soft = true, Tone = StatusToneOf(i.Status), Label = i.Status, Attributes = [Class("hidden sm:inline-flex")] }.Render(),
+                        Span(Class("hidden sm:inline-flex"), new BzStatus { Soft = true, Tone = StatusToneOf(i.Status), Label = i.Status }),
                         Span(Class("hidden w-20 text-xs text-muted-foreground md:inline"), i.Owner),
                         Span(Class("w-8 text-end text-xs tabular-nums text-muted-foreground"), i.Updated))))));
 

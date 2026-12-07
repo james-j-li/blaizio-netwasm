@@ -159,9 +159,11 @@ internal static class DashboardExample
             Route("/settings/*", _ => Crumbs("Settings")))),
         End = new Slot(() => new Content[]
         {
-            new BzSearchTrigger { Open = palette, Attributes = [Id("dashboard-search"), Class("hidden md:inline-flex md:w-56 lg:w-64")] },
-            new BzSearchTrigger { Open = palette, Compact = true, Attributes = [Class("md:hidden")] },
-            new BzPresetSwitcher { Attributes = [Class("hidden lg:inline-flex")] },
+            // Each control that only fits a wider screen sits in a wrapper that hides it: a "hidden"
+            // class on the control itself loses to the control's own display class.
+            Div(Class("hidden md:block"), new BzSearchTrigger { Open = palette, Attributes = [Id("dashboard-search"), Class("md:w-56 lg:w-64")] }),
+            Div(Class("md:hidden"), new BzSearchTrigger { Open = palette, Compact = true }),
+            Div(Class("hidden lg:block"), new BzPresetSwitcher()),
             new BzNotificationCenter { Items = notifications, Attributes = [Id("dashboard-notifications")] },
             new BzThemeToggle(),
         }),
