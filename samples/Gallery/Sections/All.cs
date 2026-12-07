@@ -85,5 +85,18 @@ internal static class All
         (ColorAreaSection.Title, ColorAreaSection.Build),
         (ColorPickerSection.Title, ColorPickerSection.Build),
         (InputColorSection.Title, InputColorSection.Build),
+        (AppShellSection.Title, AppShellSection.Build),
+        (CommandPaletteSection.Title, CommandPaletteSection.Build),
+        (NavTabsSection.Title, NavTabsSection.Build),
+        (StatCardSection.Title, StatCardSection.Build),
+        (StatusSection.Title, StatusSection.Build),
+        (BannerSection.Title, BannerSection.Build),
+        (DescriptionListSection.Title, DescriptionListSection.Build),
+        (StepperSection.Title, StepperSection.Build),
+        (TimelineSection.Title, TimelineSection.Build),
+        (SegmentedControlSection.Title, SegmentedControlSection.Build),
+        (FilterBarSection.Title, FilterBarSection.Build),
+        (NotificationCenterSection.Title, NotificationCenterSection.Build),
+        (PresetSwitcherSection.Title, PresetSwitcherSection.Build),
     ];
 }

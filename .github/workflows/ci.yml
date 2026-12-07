@@ -1,0 +1,51 @@
+name: CI
+
+# Builds and tests every pull request and every claude/* branch: the solution (warnings are errors),
+# the unit tests, and a publish of the gallery and of the website, kept as artifacts for 7 days so the
+# Playwright checks in tests/e2e can run against them. Publishing to GitHub Pages stays in pages.yml.
+
+on:
+  pull_request:
+  push:
+    branches: ['claude/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - run: dotnet build BlaizioNw.slnx
+      - run: dotnet test tests/BlaizioNw.Tests --no-build
+
+      - name: Publish the gallery and the site
+        run: |
+          dotnet publish samples/Gallery -c Debug -o artifacts/gallery
+          dotnet publish site -c Release -o artifacts/site
+          cp artifacts/site/index.html artifacts/site/404.html
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gallery
+          path: artifacts/gallery
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: artifacts/site
+          retention-days: 7

@@ -1,0 +1,79 @@
+/*
+  Blaizio colour preset "Nova Calm" (opt-in): Nova's purple, made quieter, in the manner of today's
+  product dashboards (Linear's 2026 refresh, Vercel's Geist). Turn it on with class="preset-calm"
+  on <html> (or ThemePresets.Set("calm") / BzPresetSwitcher at runtime); without it, Nova as before.
+
+  What changes against Nova:
+    - Neutrals lose most of their purple tint (chroma ~0.003-0.006 instead of 0.012-0.03), so the
+      primary purple is the one colour on screen and reads as the brand, not as a wash.
+    - The sidebar sits a step dimmer than the page in both modes, so content leads.
+    - Borders are softer (alpha white in dark mode), and the radius is a little tighter (0.625rem).
+    - Hover / selected surfaces (accent) are neutral; the sidebar's selected row keeps a faint
+      purple, so the current page still carries the brand.
+  What stays: the primary and ring, the status colours (success / warning / info / destructive),
+  the chart palette and every token name, so components and apps need no change.
+*/
+
+.preset-calm {
+  --radius: 0.625rem;
+  --background: oklch(0.995 0.001 300);
+  --foreground: oklch(0.205 0.012 290);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.205 0.012 290);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.205 0.012 290);
+  --primary: oklch(0.55 0.22 304);
+  --primary-foreground: oklch(0.99 0.004 300);
+  --secondary: oklch(0.966 0.003 300);
+  --secondary-foreground: oklch(0.25 0.012 290);
+  --muted: oklch(0.966 0.003 300);
+  /* 5.6:1 on the page, 5.1:1 on muted: small helper text stays AA. */
+  --muted-foreground: oklch(0.5 0.012 290);
+  --accent: oklch(0.958 0.004 300);
+  --accent-foreground: oklch(0.205 0.012 290);
+  --border: oklch(0.922 0.004 300);
+  --input: oklch(0.895 0.005 300);
+  --ring: oklch(0.55 0.22 304);
+  --code: oklch(0.975 0.002 300);
+  --code-foreground: oklch(0.3 0.012 290);
+  --sidebar: oklch(0.982 0.002 300);
+  --sidebar-foreground: oklch(0.3 0.012 290);
+  --sidebar-primary: oklch(0.55 0.22 304);
+  --sidebar-primary-foreground: oklch(0.99 0.004 300);
+  --sidebar-accent: oklch(0.945 0.016 304);
+  --sidebar-accent-foreground: oklch(0.32 0.1 304);
+  --sidebar-border: oklch(0.928 0.004 300);
+  --sidebar-ring: oklch(0.55 0.22 304);
+}
+
+.dark.preset-calm,
+[data-theme="dark"].preset-calm {
+  --background: oklch(0.165 0.004 290);
+  --foreground: oklch(0.965 0.003 290);
+  --card: oklch(0.192 0.005 290);
+  --card-foreground: oklch(0.965 0.003 290);
+  --popover: oklch(0.2 0.005 290);
+  --popover-foreground: oklch(0.965 0.003 290);
+  --primary: oklch(0.63 0.2 304);
+  --primary-foreground: oklch(0.985 0.005 304);
+  --secondary: oklch(0.235 0.005 290);
+  --secondary-foreground: oklch(0.965 0.003 290);
+  --muted: oklch(0.225 0.005 290);
+  /* 6.9:1 on the page. */
+  --muted-foreground: oklch(0.72 0.01 290);
+  --accent: oklch(0.255 0.007 290);
+  --accent-foreground: oklch(0.985 0 0);
+  --border: oklch(1 0 0 / 0.085);
+  --input: oklch(1 0 0 / 0.13);
+  --ring: oklch(0.63 0.2 304);
+  --code: oklch(0.135 0.004 290);
+  --code-foreground: oklch(0.9 0.006 290);
+  --sidebar: oklch(0.145 0.004 290);
+  --sidebar-foreground: oklch(0.86 0.006 290);
+  --sidebar-primary: oklch(0.63 0.2 304);
+  --sidebar-primary-foreground: oklch(0.985 0.005 304);
+  --sidebar-accent: oklch(0.235 0.022 304);
+  --sidebar-accent-foreground: oklch(0.97 0.01 304);
+  --sidebar-border: oklch(1 0 0 / 0.07);
+  --sidebar-ring: oklch(0.63 0.2 304);
+}
