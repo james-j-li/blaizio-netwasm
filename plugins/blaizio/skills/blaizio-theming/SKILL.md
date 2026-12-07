@@ -1,0 +1,108 @@
+---
+name: blaizio-theming
+description: Restyle or theme a BlaizioNw app - brand colours, dark mode, radius, fonts, chart colours, a theme switcher, styling one component instance, and using Tailwind utility classes in app markup. Use when the request is about how Blaizio components look rather than what they do.
+---
+
+# Theming BlaizioNw
+
+The look is one stylesheet, `blaizio.css`, which NetWasm.UI links into the page from the
+`BlaizioNw.Ui` package. It is plain CSS built from Blaizio's Tailwind styles, with every colour and
+the radius read from CSS variables. **Restyle by setting variables; do not edit `blaizio.css`.**
+It has no CSS reset, so the host page's own styles are left alone.
+
+## Brand colours and radius
+
+Link your own stylesheet after it and override the variables:
+
+```css
+:root {
+  --primary: oklch(0.55 0.2 250);
+  --primary-foreground: oklch(0.99 0 0);
+  --ring: oklch(0.55 0.2 250);
+  --radius: 0.5rem;
+}
+.dark {
+  --primary: oklch(0.7 0.16 250);
+  --primary-foreground: oklch(0.15 0.02 250);
+}
+```
+
+The variables (light values on `:root`, dark on `.dark`):
+
+| Group | Variables |
+|---|---|
+| Surfaces | `--background` `--foreground` `--card` `--card-foreground` `--popover` `--popover-foreground` |
+| Actions | `--primary` `--primary-foreground` `--secondary` `--secondary-foreground` `--accent` `--accent-foreground` |
+| Quiet | `--muted` `--muted-foreground` |
+| Lines | `--border` `--input` `--ring` |
+| Status | `--destructive` `--success` `--warning` `--info` (each with `-foreground`) |
+| Charts | `--chart-1` ... `--chart-5` (also the scheduler's bar colours) |
+| Sidebar | `--sidebar` `--sidebar-foreground` `--sidebar-primary` `--sidebar-primary-foreground` `--sidebar-accent` `--sidebar-accent-foreground` `--sidebar-border` `--sidebar-ring` |
+| Code | `--code` `--code-foreground` `--code-keyword` `--code-string` `--code-number` `--code-comment` `--code-function` `--code-attr` `--code-tag` `--code-line` |
+| Shape and type | `--radius` `--font-heading` |
+
+The defaults are Blaizio's "Nova" palette in `styles/upstream-tokens-nova.css`; copy that file's
+structure when writing a full theme. Status colours double as text on soft tints, so keep light
+values dark enough for AA contrast on white.
+
+## Dark mode
+
+Dark applies when `<html>` has the `dark` class or `data-theme="dark"`. Use the theme service
+rather than toggling the class yourself, so the stored choice and the switcher stay in step:
+
+```csharp
+var theme = ThemeService.Current;   // call while building
+theme.Follow();                     // once, in the root component
+theme.SetTheme("dark");             // "light", "dark" or "system"; stored as localStorage "blaizio-theme"
+Text(() => theme.Resolved.Value ?? "")   // what is on screen: "light" or "dark" (null until known)
+```
+
+Ready-made controls: `BzThemeToggle` (one button), `BzThemeSwitcher`, `BzThemeMenu`. See
+`references/components/theme-switcher.md` in the `blaizio-components` skill. Add the small inline
+script from the `blaizio-app-setup` skill to `index.html` so the page does not flash light first.
+
+## One component instance
+
+Pass classes or inline styles through `Attributes`; they merge with the component's own classes:
+
+```csharp
+new BzButton { Attributes = [Class("my-wide-button")], ChildContent = new Slot(() => "Save") }
+new BzDialogContent { Attributes = [Style("max-width:24rem")], ChildContent = ... }
+```
+
+Components expose `data-slot`, `data-state`, `data-variant` and `data-size` attributes. Select on
+them in your CSS for broader changes, for example `[data-slot="button"][data-variant="outline"] { ... }`.
+Prefer a variant (`ButtonVariant.Outline`, `BadgeVariant.Secondary`, ...) over custom CSS when
+one fits.
+
+## Tailwind classes in your own markup
+
+`blaizio.css` contains only the utilities the components use. A utility you write in app markup
+(`grid-cols-3`, `max-w-7xl`) works only if it happens to be in there. Two options:
+
+1. Plain CSS classes in your own stylesheet. Simplest; no Node.
+2. Compile Tailwind over the library and your sources together, as the BlaizioNw site does
+   (`styles/site.input.css`):
+   ```css
+   @import "../external/blaizio-netwasm/styles/input.css";
+   @source "../MyApp/**/*.cs";
+   ```
+   Build with `@tailwindcss/cli` and `tw-animate-css` (see `styles/package.json`) and link the output
+   instead of relying on `blaizio.css` alone. Compiling everything in one sheet keeps Tailwind's
+   utility order, so a plain class in your sheet cannot override a library variant by accident.
+
+Class names must appear as literal strings in the `.cs` files for Tailwind to find them. An
+interpolated class (`$"bg-{color}-500"`) will not be generated.
+
+## Scheduler colours
+
+The timeline's `--tl-*` tokens default to the theme's (`--background`, `--border`, `--primary`,
+`--chart-*`), so it follows a Blaizio theme. In dark mode set its two shading tokens, as the site does:
+
+```css
+.dark .tl-viewport {
+  --tl-night: rgba(255, 255, 255, 0.025);
+  --tl-weekend: rgba(255, 255, 255, 0.05);
+}
+```
+Write plain colours there, not `color-mix()`: per-row `color-mix()` made dragging slow in Chromium.

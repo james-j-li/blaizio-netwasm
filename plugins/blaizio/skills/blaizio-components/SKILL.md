@@ -1,0 +1,149 @@
+---
+name: blaizio-components
+description: Write UI code with BlaizioNw components (BzButton, BzDialog, BzSelect, BzDataTable, BzToast, BzSidebar and 70 more) in a NetWasm.UI C# app. Use when building pages, forms, menus, overlays or tables with Blaizio, or when asked which Blaizio component fits.
+---
+
+# Building UI with BlaizioNw
+
+BlaizioNw is Blaizio's component library ported to NetWasm.UI: C# components compiled to
+WebAssembly, with no Blazor and no Razor. You write C#, not `.razor` markup.
+
+## Before writing code
+
+1. Find the component in [references/index.md](references/index.md) (77 pages, by category).
+2. Read `references/components/<slug>.md`. It has the component's public API (generated from
+   `src/BlaizioNw.Ui`) and the live demo's full source, which compiles and is checked in a browser.
+   Copy from the demo: it is the most reliable example of the composition the component expects.
+3. If you are inside the blaizio-netwasm repository, the source of truth is
+   `src/BlaizioNw.Ui/Components/<Family>/` and `samples/Gallery/Sections/<Family>Section.cs`.
+
+Do not invent parameters from Blazor/Blaizio docs or shadcn/ui. Only the properties listed in the
+reference exist.
+
+## The shape of the code
+
+```csharp
+using BlaizioNw;            // Base types, services (ThemeService), shared enums
+using BlaizioNw.Ui;         // the styled Bz* components
+using NetWasm.UI;           // Component, Node, Content, Slot
+using NetWasm.UI.Reactive;  // Signal<T>, Computed<T>, Effect
+using static NetWasm.UI.Html; // Div, P, Span, Text, Class, Attr, Id, Style, When, Each, OnClick...
+
+public sealed class ProfilePage : Component
+{
+    protected override Node Build()
+    {
+        var open = new Signal<bool>(false);
+        return Div(Class("row"),
+            new BzDialog
+            {
+                Open = open,
+                ChildContent = new Slot(() => new Content[]
+                {
+                    new BzDialogTrigger { Variant = ButtonVariant.Outline, ChildContent = new Slot(() => "Edit profile") },
+                    new BzDialogContent
+                    {
+                        ChildContent = new Slot(() => new Content[]
+                        {
+                            new BzDialogHeader
+                            {
+                                ChildContent = new Slot(() => new Content[]
+                                {
+                                    new BzDialogTitle { ChildContent = new Slot(() => "Edit profile") },
+                                    new BzDialogDescription { ChildContent = new Slot(() => "Make changes here.") },
+                                }),
+                            },
+                            new BzDialogFooter
+                            {
+                                ChildContent = new Slot(() => new Content[]
+                                {
+                                    new BzDialogClose { ChildContent = new Slot(() => "Cancel") },
+                                    new BzButton { OnClick = () => open.Value = false, ChildContent = new Slot(() => "Save") },
+                                }),
+                            },
+                        }),
+                    },
+                }),
+            },
+            P(Text(() => open.Value ? "open" : "closed")));
+    }
+}
+```
+
+`Build()` runs **once**. Nothing re-renders the whole component; only the reactive pieces
+(lambdas that read a signal) update. Write it like a setup function, not like a Razor render.
+
+## Rules that matter
+
+**Children are slots.** `ChildContent = new Slot(() => "text")` for text,
+`new Slot(() => new Content[] { a, b })` for several children, `new Slot(() => SomeNode)` for one.
+Templated parts take `Slot<T>`, such as `ItemContent = new Slot<string>(s => Span(s))`.
+
+**Components are content.** A component instance can go straight into `Div(...)` or a `Content[]`.
+Where a `Node` is required (the branch of `When`, a method returning `Node`), call `.Render()`:
+`When(() => show.Value, () => new BzBadge { ... }.Render())`.
+
+**State is signals.** `new Signal<T>(initial)`; `.Value` reads and tracks, `.Value = x` writes,
+`.Peek()` reads without tracking (use it in event handlers that toggle:
+`flag.Value = !flag.Peek()`). Derived values: `new Computed<T>(() => ...)`.
+
+**Reactive vs static.** `Text("x")`, `Class("x")`, `Attr("k", "v")` are fixed.
+`Text(() => ...)`, `Class(() => ...)`, `Attr("k", () => valueOrNull)` update when the signals they
+read change. Returning `null` from an `Attr` lambda removes the attribute.
+
+**Controlled or uncontrolled state** (every stateful component uses the same three properties):
+- `Signal<T>? Open` / `Value` / `Checked`: controlled; you own the signal and can read or write it.
+- `T DefaultOpen` / `DefaultValue`: uncontrolled; the component keeps its own state.
+- `Action<T>? OnOpenChange` / `OnValueChange`: called when the *user* changes it, in both modes.
+
+**Props that take `Prop<T>`** (for example `BzButton.Disabled`, `BzButton.Loading`) accept a plain
+value or a signal: `Disabled = true` or `Loading = loadingSignal`.
+
+**Extra HTML attributes** go in `Attributes`, a collection expression of attribute content:
+`Attributes = [Id("save"), Class("w-full"), Attr("data-test", "save"), Style("width:12rem")]`.
+Classes you add are merged with the component's own.
+
+**Events** are plain delegates: `OnClick = () => ...`, `OnValueChange = v => ...`. On raw elements
+use the helpers: `Button(OnClick(() => ...), "Go")`, `Input(OnInput(e => query.Value = e.Value ?? ""))`,
+`OnKeyDown(...)`. For a form field, prefer the Bz input components (BzInputText, BzField and the
+rest), which bind a `Signal` through their `Value` property.
+
+**Lists** use `Each(() => items.Value, item => item.Id, item => Row(item))`: a source lambda, a
+stable key, and a render function. `Each` re-renders an item when its instance changes, even under
+the same key, so keep item instances stable (cache by key) for large or frequently updated lists.
+
+**Conditional content** uses `When(() => condition, () => node)`. Overlays animate out on their
+own; do not remove them yourself.
+
+**Services.** `ToastService.Current`, `ThemeService.Current`, `BzScripts.Current` resolve the
+registered service. Call `.Current` while building (in `Build()`), keep the result in a local, and
+use the local inside handlers.
+
+**Toasts** need one `new BzToastProvider()` somewhere on the page, then
+`ToastService.Current.Success("Saved")` / `.Error(...)` / `.Show(title, new ToastOptions { ... })`.
+
+**Icons:** `new BzIcon { Icon = BzGlyphs.Check }`. `BzGlyphs` holds only the glyphs the components
+use (Check, X, Chevron*, Plus, Minus, Search, Copy, Sun, Moon, Calendar, Clock, AlertCircle,
+AlertTriangle, InfoCircle, Loader2, Dots, DotsVertical, GripVertical, Menu2 and a few more). For
+another glyph, create `new Icon("<path d=\"...\" />", IconKind.Outline)` from a Tabler outline SVG body.
+
+## Styling
+
+Blaizio's look comes from `blaizio.css`, which NetWasm.UI links automatically. It contains only the
+utility classes the components themselves use. **A Tailwind class you put in your own markup
+(`mx-auto`, `max-w-7xl`, `grid-cols-3`) may not exist** unless your app builds its own Tailwind
+sheet. Either use plain CSS in your own stylesheet, or compile Tailwind over your `.cs` files as
+`styles/site.input.css` does for the site. See the `blaizio-theming` skill.
+
+## Partial components
+
+`PORTING.md` marks a few families partial: ColorPicker has no Image surface, and BzDataTable has no
+cell editing, column sizing, pinning or reordering. Say so instead of writing code for those
+features.
+
+## When something does not render
+
+- Nothing shows at all: check that the app was started with `new Services().AddBlaizio()`.
+- A popover, menu or dialog does not open or position: the browser scripts are missing, which is
+  the same cause.
+- Wrong look or missing spacing: a class in your markup is not in any loaded stylesheet.

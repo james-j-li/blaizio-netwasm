@@ -69,6 +69,31 @@ A new component needs a gallery section (`samples/Gallery/Sections`) and an entr
 `site/Catalog.cs`. The pages are client-rendered for now; `site/BlaizioNw.Site.csproj` says what
 stops NetWasm.UI's prerendering.
 
+## Build with AI
+
+`plugins/` holds a [Claude Code](https://claude.com/claude-code) plugin marketplace, so an AI
+assistant writes BlaizioNw code from this repository's real APIs instead of guessing from Blazor.
+
+```sh
+/plugin marketplace add james-j-li/blaizio-netwasm
+/plugin install blaizio@blaizio-netwasm             # the components
+/plugin install netwasm-scheduler@blaizio-netwasm   # the scheduler (its skills live in that repository)
+```
+
+Opening this repository in Claude Code offers both, from `.claude/settings.json`.
+
+| Skill | For |
+|---|---|
+| `blaizio-app-setup` | A new app, or adding BlaizioNw to one: project file, `global.json`, start-up, routing, publishing. |
+| `blaizio-components` | Writing UI. Its `references/` has one file per component page: the public API and the live demo's source. |
+| `blaizio-theming` | Colours, dark mode, radius, per-instance styling, Tailwind classes in app markup. |
+| `blaizio-testing` | Unit tests with NwUi.Testing and browser checks with Playwright. |
+| `blaizio-contributing` | Changing this repository: the porting checklist around PORTING.md. |
+
+The component reference is generated. After adding or changing a component, run
+`node plugins/blaizio/scripts/gen-reference.mjs` and commit the result (`--check` tells whether it
+is stale).
+
 ## Build
 
 Requires .NET SDK 10.0.303 or later (NetWasm's minimum; pinned in `global.json`).

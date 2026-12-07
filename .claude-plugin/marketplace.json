@@ -1,0 +1,28 @@
+{
+  "name": "blaizio-netwasm",
+  "description": "Claude Code skills for building with BlaizioNw (accessible UI components for NetWasm.UI) and the NetWasm Scheduler.",
+  "owner": {
+    "name": "james-j-li",
+    "url": "https://github.com/james-j-li"
+  },
+  "plugins": [
+    {
+      "name": "blaizio",
+      "source": "./plugins/blaizio",
+      "description": "Build NetWasm.UI apps with BlaizioNw: app setup, all 77 component pages (API and working demo source), theming, testing, and porting new components.",
+      "category": "development",
+      "tags": ["netwasm", "netwasm-ui", "blazor", "webassembly", "components", "csharp"]
+    },
+    {
+      "name": "netwasm-scheduler",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/james-j-li/netwasm-scheduler.git",
+        "path": "plugin"
+      },
+      "description": "Build with the NetWasm Scheduler: the scheduling engine (calendars, dependencies, levelling, critical path, undo), the virtualized timeline component, and the server API.",
+      "category": "development",
+      "tags": ["netwasm", "scheduler", "gantt", "timeline", "csharp"]
+    }
+  ]
+}
