@@ -24,10 +24,11 @@ export function niceStep(range, count) {
 /** Number ticks in [min, max], about `count` of them. */
 export function numberTicks(min, max, count) {
   const step = niceStep(max - min, count);
-  const first = Math.ceil(min / step) * step;
+  const k0 = Math.ceil(min / step - 1e-9);
   const ticks = [];
-  for (let v = first, i = 0; v <= max + step * 1e-9 && i < 1000; i++, v = first + i * step) {
-    ticks.push(Math.abs(v) < step * 1e-9 ? 0 : v);
+  for (let k = k0; k * step <= max + step * 1e-9 && ticks.length < 1000; k++) {
+    // k * step, without the float noise (0.6000000000000001) that would reach the labels.
+    ticks.push(k === 0 ? 0 : parseFloat((k * step).toPrecision(12)));
   }
   return { step, ticks };
 }
@@ -250,6 +251,16 @@ void main() {
   o = vec4(v_color.rgb, 1.0) * v_color.a * 0.8 * a;
 }`;
 
+const GRID_VS = `#version 300 es
+in vec2 a_p0;
+uniform vec2 u_size;
+void main() { gl_Position = vec4(a_p0.x / u_size.x * 2.0 - 1.0, 1.0 - a_p0.y / u_size.y * 2.0, 0.0, 1.0); }`;
+const GRID_FS = `#version 300 es
+precision highp float;
+uniform vec4 u_color;
+out vec4 o;
+void main() { o = vec4(u_color.rgb, 1.0) * u_color.a; }`;
+
 function program(gl, vs, fs) {
   const p = gl.createProgram();
   for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
@@ -281,6 +292,8 @@ class GlBackend {
     this.area = program(gl, AREA_VS, AREA_FS);
     this.bar = program(gl, BAR_VS, BAR_FS);
     this.point = program(gl, POINT_VS, POINT_FS);
+    this.gridProgram = program(gl, GRID_VS, GRID_FS);
+    this.gridBuffer = gl.createBuffer();
     this.vao = gl.createVertexArray();
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -324,6 +337,24 @@ class GlBackend {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.bindVertexArray(this.vao);
+  }
+
+  /** Grid lines: (x0, y0, x1, y1) in device px from the top left, in one colour. */
+  grid(lines, color, width, height) {
+    const gl = this.gl, p = this.gridProgram;
+    if (lines.length === 0) return;
+    gl.disable(gl.SCISSOR_TEST);
+    gl.viewport(0, 0, width, height);
+    gl.useProgram(p.p);
+    gl.uniform2f(p.u.u_size, width, height);
+    gl.uniform4fv(p.u.u_color, color);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.gridBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, lines, gl.STREAM_DRAW);
+    gl.enableVertexAttribArray(p.a0);
+    gl.vertexAttribPointer(p.a0, 2, gl.FLOAT, false, 8, 0);
+    gl.vertexAttribDivisor(p.a0, 0);
+    gl.drawArrays(gl.LINES, 0, lines.length / 2);
+    gl.disableVertexAttribArray(p.a0);
   }
 
   /** Draws one series' vertices [first, first + count) of `store` in the rect r (device px, y up). */
@@ -454,6 +485,18 @@ class CanvasBackend {
     this.height = height;
   }
 
+  grid(lines, color) {
+    const ctx = this.ctx;
+    ctx.strokeStyle = css(color);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i + 3 < lines.length; i += 4) {
+      ctx.moveTo(lines[i], lines[i + 1]);
+      ctx.lineTo(lines[i + 2], lines[i + 3]);
+    }
+    ctx.stroke();
+  }
+
   draw(s, store, groups, first, count, r, view, dpr) {
     if (count <= 0 || !store.data) return 0;
     const ctx = this.ctx, d = store.data;
@@ -539,10 +582,9 @@ class Surface {
 
     this.probe = document.createElement('span');
     this.probe.style.display = 'none';
-    this.back = document.createElement('canvas');
     this.glCanvas = document.createElement('canvas');
     this.front = document.createElement('canvas');
-    host.replaceChildren(this.back, this.glCanvas, this.front, this.probe);
+    host.replaceChildren(this.glCanvas, this.front, this.probe);
     try {
       this.backend = new GlBackend(this.glCanvas);
     } catch (e) {
@@ -554,7 +596,6 @@ class Surface {
       this.backend = new CanvasBackend(fresh);
     }
     host.dataset.backend = this.backend.kind;
-    this.backCtx = this.back.getContext('2d');
     this.frontCtx = this.front.getContext('2d');
 
     this.resize();
@@ -680,7 +721,7 @@ class Surface {
     this.dpr = Math.min(3, window.devicePixelRatio || 1);
     this.width = Math.max(1, Math.round(r.width));
     this.height = Math.max(1, Math.round(r.height));
-    for (const c of [this.back, this.glCanvas, this.front]) {
+    for (const c of [this.glCanvas, this.front]) {
       c.width = Math.round(this.width * this.dpr);
       c.height = Math.round(this.height * this.dpr);
       c.style.width = this.width + 'px';
@@ -707,6 +748,7 @@ class Surface {
       grid: pick('--border', '#e5e7eb'),
       text: pick('--foreground', '#111827'),
       bg: pick('--background', '#ffffff'),
+      gridRgba: rgba(pick('--border', '#e5e7eb'), this.probe),
       ring: pick('--ring', pick('--primary', '#6366f1')),
       font: style.fontFamily || 'system-ui, sans-serif',
     };
@@ -1028,6 +1070,8 @@ class Surface {
     const rect = (r) => ({ x: Math.round(r.x * dpr), y: Math.round(H - (r.y + r.h) * dpr), w: Math.max(1, Math.round(r.w * dpr)), h: Math.max(1, Math.round(r.h * dpr)) });
     const b = this.backend;
     b.begin(W, H);
+    const ticks = this.ticks();
+    b.grid(this.gridLines(ticks), this.colors.gridRgba, W, H);
     let vertices = 0;
     const pr = rect(p);
     for (const s of this.series) {
@@ -1048,26 +1092,17 @@ class Surface {
         if (store) b.draw({ ...s, kind: s.kind === 'bar' ? 'area' : s.kind, lineWidth: 1 }, store, s.groups, 0, store.count, nr, e, dpr);
       }
     }
-    this.drawAxes();
+    this.drawAxes(ticks);
     return vertices;
   }
 
-  drawAxes() {
-    const dpr = this.dpr, p = this.plot, v = this.view, c = this.colors, cfg = this.config;
-    const back = this.backCtx, front = this.frontCtx;
-    for (const ctx of [back, front]) {
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, this.back.width, this.back.height);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    front.font = `11px ${c.font}`;
-    back.lineWidth = 1;
-    back.strokeStyle = c.grid;
-
-    // y ticks: measure their labels first, and widen the left margin to fit.
+  /** The ticks of both axes at the current view; widens the left margin when y's labels need it. */
+  ticks() {
+    const p = this.plot, v = this.view, cfg = this.config, front = this.frontCtx;
+    front.font = `11px ${this.colors.font}`;
     const yt = cfg.y.kind === 'time' ? timeTicks(v.y0, v.y1, Math.max(2, p.h / 48)) : numberTicks(v.y0, v.y1, Math.max(2, p.h / 48));
-    const yLabels = yt.labels ?? yt.ticks.map((t) => formatNumber(t, yt.step));
-    const widest = yLabels.reduce((m, l) => Math.max(m, front.measureText(l).width), 0);
+    yt.labels ??= yt.ticks.map((t) => formatNumber(t, yt.step));
+    const widest = yt.labels.reduce((m, l) => Math.max(m, front.measureText(l).width), 0);
     const want = Math.ceil(Math.max(36, widest + 14 + (cfg.y.label ? 16 : 0)));
     if (Math.abs(want - (this.axisWidth ?? 48)) > 6 || want > (this.axisWidth ?? 48)) {
       this.axisWidth = want;
@@ -1076,38 +1111,49 @@ class Surface {
       this.dirty = true;
       this.schedule();
     }
+    const xt = cfg.x.kind === 'time' ? timeTicks(v.x0, v.x1, Math.max(2, p.w / 110)) : numberTicks(v.x0, v.x1, Math.max(2, p.w / 90));
+    xt.labels ??= xt.ticks.map((t) => formatNumber(t, xt.step));
+    const px = this.plot;
+    yt.at = yt.ticks.map((t) => Math.round(px.y + px.h - ((t - v.y0) / (v.y1 - v.y0)) * px.h) + 0.5);
+    xt.at = xt.ticks.map((t) => Math.round(px.x + ((t - v.x0) / (v.x1 - v.x0)) * px.w) + 0.5);
+    return { x: xt, y: yt };
+  }
 
-    back.beginPath();
+  /** The grid behind the series, and the navigator's frame, as device-pixel lines. */
+  gridLines(ticks) {
+    const p = this.plot, d = this.dpr, out = [];
+    const line = (x0, y0, x1, y1) => out.push(x0 * d, y0 * d, x1 * d, y1 * d);
+    for (const y of ticks.y.at) if (y >= p.y - 1 && y <= p.y + p.h + 1) line(p.x, y, p.x + p.w, y);
+    for (const x of ticks.x.at) if (x >= p.x - 1 && x <= p.x + p.w + 1) line(x, p.y, x, p.y + p.h);
+    line(p.x, p.y + p.h + 0.5, p.x + p.w, p.y + p.h + 0.5);
+    const n = this.nav;
+    if (n) {
+      line(n.x + 0.5, n.y + 0.5, n.x + n.w - 0.5, n.y + 0.5);
+      line(n.x + n.w - 0.5, n.y + 0.5, n.x + n.w - 0.5, n.y + n.h - 0.5);
+      line(n.x + n.w - 0.5, n.y + n.h - 0.5, n.x + 0.5, n.y + n.h - 0.5);
+      line(n.x + 0.5, n.y + n.h - 0.5, n.x + 0.5, n.y + 0.5);
+    }
+    return new Float32Array(out);
+  }
+
+  drawAxes(ticks) {
+    const dpr = this.dpr, p = this.plot, v = this.view, c = this.colors, cfg = this.config;
+    const front = this.frontCtx;
+    front.setTransform(1, 0, 0, 1, 0, 0);
+    front.clearRect(0, 0, this.front.width, this.front.height);
+    front.setTransform(dpr, 0, 0, dpr, 0, 0);
+    front.font = `11px ${c.font}`;
     front.fillStyle = c.axis;
     front.textAlign = 'right';
     front.textBaseline = 'middle';
-    yt.ticks.forEach((t, i) => {
-      const y = Math.round(p.y + p.h - ((t - v.y0) / (v.y1 - v.y0)) * p.h) + 0.5;
-      if (y < p.y - 1 || y > p.y + p.h + 1) return;
-      back.moveTo(p.x, y);
-      back.lineTo(p.x + p.w, y);
-      front.fillText(yLabels[i], p.x - 8, y);
+    ticks.y.at.forEach((y, i) => {
+      if (y >= p.y - 1 && y <= p.y + p.h + 1) front.fillText(ticks.y.labels[i], p.x - 8, y);
     });
-
-    const xt = cfg.x.kind === 'time' ? timeTicks(v.x0, v.x1, Math.max(2, p.w / 110)) : numberTicks(v.x0, v.x1, Math.max(2, p.w / 90));
-    const xLabels = xt.labels ?? xt.ticks.map((t) => formatNumber(t, xt.step));
     front.textAlign = 'center';
     front.textBaseline = 'top';
-    xt.ticks.forEach((t, i) => {
-      const x = Math.round(p.x + ((t - v.x0) / (v.x1 - v.x0)) * p.w) + 0.5;
-      if (x < p.x - 1 || x > p.x + p.w + 1) return;
-      back.moveTo(x, p.y);
-      back.lineTo(x, p.y + p.h);
-      front.fillText(xLabels[i], x, p.y + p.h + 7);
+    ticks.x.at.forEach((x, i) => {
+      if (x >= p.x - 1 && x <= p.x + p.w + 1) front.fillText(ticks.x.labels[i], x, p.y + p.h + 7);
     });
-    back.stroke();
-
-    // The plot's frame: a baseline under it.
-    front.strokeStyle = c.grid;
-    front.beginPath();
-    front.moveTo(p.x, p.y + p.h + 0.5);
-    front.lineTo(p.x + p.w, p.y + p.h + 0.5);
-    front.stroke();
 
     if (cfg.x.label) {
       front.textAlign = 'center';
@@ -1171,8 +1217,6 @@ class Surface {
       const n = this.nav, e = this.extent;
       const bx0 = Math.max(n.x, n.x + ((v.x0 - e.x0) / (e.x1 - e.x0)) * n.w);
       const bx1 = Math.min(n.x + n.w, n.x + ((v.x1 - e.x0) / (e.x1 - e.x0)) * n.w);
-      back.strokeStyle = c.grid;
-      back.strokeRect(n.x + 0.5, n.y + 0.5, n.w - 1, n.h - 1);
       front.fillStyle = c.bg;
       front.globalAlpha = 0.6;
       front.fillRect(n.x, n.y, Math.max(0, bx0 - n.x), n.h);

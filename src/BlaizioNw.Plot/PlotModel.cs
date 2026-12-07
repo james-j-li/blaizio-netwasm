@@ -393,51 +393,66 @@ public sealed class PlotModel
     }
 
     /// <summary>
-    /// The y range of a sorted series' points in [x0, x1]: from a level with at most about 2,000
-    /// buckets in range, so it costs the same at any zoom. Edge buckets may reach a little past the
-    /// view (under a thousandth of its width), which only ever widens the range.
+    /// The y range of a sorted series' points in [x0, x1], at the same cost at any zoom: whole buckets
+    /// from a level with at most about 2,000 of them in range, and the points of the part-buckets at
+    /// either end one by one (under a thousandth of the range).
     /// </summary>
     internal static (double Min, double Max) VisibleRange(PlotSeries s, double x0, double x1)
     {
         var i0 = s.LowerBound(x0);
         var i1 = s.UpperBound(x1);
+        var y = s.Y;
         if (i1 <= i0)
         {
             // Nothing inside: the line between the points either side is what shows.
             var a = Math.Max(0, i0 - 1);
             var b = Math.Min(s.Count - 1, i0);
-            return (Math.Min(s.Y[a], s.Y[b]), Math.Max(s.Y[a], s.Y[b]));
+            return (Math.Min(y[a], y[b]), Math.Max(y[a], y[b]));
         }
 
         var lod = s.Lod!;
         var level = 0;
-        while (level + 1 < lod.LevelCount && (i1 - i0) / LodPyramid.BucketSize(level) > 2048)
+        while (level + 1 < lod.LevelCount && (i1 - i0) / LodPyramid.BucketSize(level + 1) >= 1024)
         {
             level++;
         }
 
+        double min = double.PositiveInfinity, max = double.NegativeInfinity;
         if (level == 0)
         {
-            double min = double.PositiveInfinity, max = double.NegativeInfinity;
-            var y = s.Y;
-            for (var i = i0; i < i1; i++)
-            {
-                if (y[i] < min)
-                {
-                    min = y[i];
-                }
-
-                if (y[i] > max)
-                {
-                    max = y[i];
-                }
-            }
-
+            Scan(y, i0, i1, ref min, ref max);
             return (min, max);
         }
 
         var size = LodPyramid.BucketSize(level);
-        return lod.Range(level, (int)(i0 / size), (int)((i1 - 1) / size) + 1);
+        var b0 = (int)((i0 + size - 1) / size); // the first whole bucket
+        var b1 = (int)(i1 / size); // past the last whole bucket
+        Scan(y, i0, (int)Math.Min(i1, b0 * size), ref min, ref max);
+        Scan(y, (int)Math.Max(i0, b1 * size), i1, ref min, ref max);
+        if (b1 > b0)
+        {
+            var (lo, hi) = lod.Range(level, b0, b1);
+            min = Math.Min(min, lo);
+            max = Math.Max(max, hi);
+        }
+
+        return (min, max);
+    }
+
+    private static void Scan(ReadOnlySpan<double> y, int from, int to, ref double min, ref double max)
+    {
+        for (var i = from; i < to; i++)
+        {
+            if (y[i] < min)
+            {
+                min = y[i];
+            }
+
+            if (y[i] > max)
+            {
+                max = y[i];
+            }
+        }
     }
 
     /// <summary>Data coordinates per pixel: the inverse of what <see cref="OnView"/> last saw.</summary>
