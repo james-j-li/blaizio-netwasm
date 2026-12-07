@@ -135,6 +135,40 @@ utility classes the components themselves use. **A Tailwind class you put in you
 sheet. Either use plain CSS in your own stylesheet, or compile Tailwind over your `.cs` files as
 `styles/site.input.css` does for the site. See the `blaizio-theming` skill.
 
+## Beyond the port: the app layer, BzPlot and presets
+
+Some components have no Blaizio original; they are BlaizioNw's own and follow the same rules.
+
+**App layer** (in `BlaizioNw.Ui`, pages in the reference like any other): the pieces an app is
+assembled from. `BzAppShell` (sidebar, top bar, page, phone bar), `BzTopBar`, `BzPageHeader`;
+navigation that reads the router (`BzSidebarNavItem`, `BzNavLink`, `BzNavTabs`,
+`BzBreadcrumbTrail`, `BzBottomNav`, `BzStepper`); `BzCommandPalette` (Ctrl/Cmd+K, commands as data)
+with `BzSearchTrigger` and `BzShortcutsDialog`; `BzScopeSwitcher`, `BzUserMenu`,
+`BzNotificationCenter`; dashboard parts `BzStatCard`, `BzStatus` / `BzStatusDot`, `BzBanner`,
+`BzDescriptionList`, `BzTimeline`, `BzSegmentedControl`, `BzFilterBar`. For a whole app, start from
+the website's example (`site/Pages/Examples/DashboardExample.cs`, live at `/examples/dashboard`): a
+routed dashboard on a desktop and a phone.
+
+**BzPlot** (package `BlaizioNw.Plot`, drawn by `BlaizioNw.Plot.Browser`): a WebGL2 chart for big
+data (line, area, scatter and bar series, millions of points, zoom and pan, a navigator, live
+appends). It is not in the component reference; its API is `src/BlaizioNw.Plot` and its demo is
+`site/Pages/PlotPage.cs` (`/plot` on the website). Use `BzChart` for a few thousand points or a pie
+or radar chart; use `BzPlot` when the data is large or arrives live.
+
+```csharp
+new Services().AddBlaizio().AddBlaizioPlot();   // without AddBlaizioPlot nothing is drawn
+
+var plot = new PlotModel { X = new PlotAxis { Kind = PlotAxisKind.Time }, Navigator = true };
+var s = plot.Add(new PlotSeries("Sensor", PlotKind.Line));
+s.SetData(times, values);        // x ascending for Line, Area and Bar; Take(x, y) keeps your arrays
+s.Append(newTimes, newValues);   // live data: only the new points are uploaded
+Div(Class("h-96"), new BzPlot { Model = plot }.Render());   // the plot fills its parent's height
+```
+
+**Nova Calm** is an opt-in colour preset; Nova stays the default. `ThemePresets.Set("calm")` or a
+`BzPresetSwitcher` switches it at runtime (see `references/components/theme-presets.md`); the
+`blaizio-theming` skill covers the rest.
+
 ## Partial components
 
 `PORTING.md` marks a few families partial: ColorPicker has no Image surface, and BzDataTable has no

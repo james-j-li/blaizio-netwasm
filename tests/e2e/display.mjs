@@ -170,7 +170,7 @@ if (shots) {
     for (const s of await page.locator('[data-section]').all()) {
       const name = await s.getAttribute('data-section');
       if (['Button', 'Dialog'].includes(name)) continue;
-      await s.screenshot({ path: join(shots, `${name}-${theme}.png`) });
+      await s.screenshot({ path: join(shots, `display-${name}-${theme}.png`) });
     }
   }
 }

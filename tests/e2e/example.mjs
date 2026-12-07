@@ -63,9 +63,12 @@ const state = (page) => page.evaluate(() => {
   const open = [...document.querySelectorAll('[role=dialog], [role=menu], [data-state=open]')].slice(0, 8).map(d).join(', ');
   return `path=${location.pathname} html.class="${document.documentElement.className}" focus=${d(document.activeElement)} open=[${open}]`;
 }).catch((e) => `(no state: ${e.message.split('\n')[0]})`);
+// The first line of a Playwright error becomes the FAIL line (an annotation in CI); the rest, the
+// call log of what it tried and waited for, is printed under it so the log says why it timed out.
+const detail = (e) => (e?.message ?? String(e)).split('\n').slice(1).filter((l) => l.trim()).map((l) => '\n    ' + l).join('');
 let current;
 const step = async (name, run, page = current) => {
-  try { await run(); } catch (e) { fail(`${name}: ${e.message.split('\n').filter((l) => l.trim()).slice(0, 1).concat(e.message.split('\n').filter((l) => l.trim()).slice(-4)).join('\n    ')}\n    ${await state(page)}`); }
+  try { await run(); } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}\n    ${await state(page)}${detail(e)}`); }
 };
 const shot = async (page, name) => { if (shots) await page.screenshot({ path: join(shots, `example-${name}.png`) }); };
 const path = (page) => new URL(page.url()).pathname.slice(prefix.length);

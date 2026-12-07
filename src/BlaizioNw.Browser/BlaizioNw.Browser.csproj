@@ -12,6 +12,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <PackageId>BlaizioNw.Browser</PackageId>
     <Description>Runs Blaizio's browser behaviour modules for BlaizioNw.Base in a NetWasm.UI app.</Description>
+    <PackageTags>netwasm;netwasm-ui;components;blaizio;browser</PackageTags>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="NwUi.Browser" />
