@@ -14,8 +14,8 @@ https://github.com/james-j-li/blaizio-netwasm.
 
 - .NET SDK **10.0.303** or later.
 - `NetWasm.Sdk` **0.16.0** (an MSBuild SDK, pinned in `global.json`).
-- `NwUi` / `NwUi.Browser` **0.19.x**. NetWasm.UI is 0.x, so a minor release may change APIs: keep
-  the range `[0.19.0, 0.20.0)` that BlaizioNw is built against.
+- `NwUi` / `NwUi.Browser` **0.20.x**. NetWasm.UI is 0.x, so a minor release may change APIs: keep
+  the range `[0.20.0, 0.21.0)` that BlaizioNw is built against.
 - Node is not needed to use the library. `blaizio.css` and the browser scripts are committed.
 
 Check what the repository pins today before copying versions: `global.json` and
@@ -59,7 +59,7 @@ Then use `ProjectReference`s (below). The library's own `Directory.Build.props` 
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="NwUi.Browser" Version="[0.19.0, 0.20.0)" />
+    <PackageReference Include="NwUi.Browser" Version="[0.20.0, 0.21.0)" />
     <ProjectReference Include="../external/blaizio-netwasm/src/BlaizioNw.Browser/BlaizioNw.Browser.csproj" />
     <ProjectReference Include="../external/blaizio-netwasm/src/BlaizioNw.Ui/BlaizioNw.Ui.csproj" />
   </ItemGroup>

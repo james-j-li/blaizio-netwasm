@@ -4,9 +4,9 @@
     (docs/headless-libraries.md in NetWasm.UI, "Compatibility").
   -->
   <ItemGroup>
-    <PackageVersion Include="NwUi" Version="[0.19.0, 0.20.0)" />
-    <PackageVersion Include="NwUi.Browser" Version="[0.19.0, 0.20.0)" />
-    <PackageVersion Include="NwUi.Testing" Version="[0.19.0, 0.20.0)" />
+    <PackageVersion Include="NwUi" Version="[0.20.0, 0.21.0)" />
+    <PackageVersion Include="NwUi.Browser" Version="[0.20.0, 0.21.0)" />
+    <PackageVersion Include="NwUi.Testing" Version="[0.20.0, 0.21.0)" />
   </ItemGroup>
   <ItemGroup>
     <!-- QR code encoding for BzQrCode (netstandard2.0, no dependencies, no reflection), as upstream. -->
