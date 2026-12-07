@@ -10,6 +10,8 @@ Blazor, no Razor runtime.
 | `BlaizioNw.Browser` | net10.0-netwasm | The browser half: Blaizio's TypeScript behaviour modules (bundled to `wwwroot/dist`) and the `[JSImport]` bridge to them. |
 | `BlaizioNw.Syntax` | netstandard2.1 | The syntax highlighter CodeBlock uses: 19 languages built in, more through `services.AddBlaizioSyntax(...)`. |
 | `BlaizioNw.Ui` | netstandard2.1 | Styled components on top of Base, with `blaizio.css`: Blaizio's look as plain CSS on CSS variables. |
+| `BlaizioNw.Plot` | netstandard2.1 | `BzPlot`, a chart for millions of points: the data, the levels of detail, hover and the legend. Not a port: new in this repository. |
+| `BlaizioNw.Plot.Browser` | net10.0-netwasm | Draws `BzPlot` with WebGL2 (`plot.mjs`), with a Canvas 2D fallback. `services.AddBlaizioPlot()`. |
 
 Base and Ui do not reference the browser. They call scripts through `IBzScripts`, so they run under
 `NwUi.Testing` in a plain .NET test project.
@@ -41,6 +43,57 @@ checks; a few are marked partial. [PORTING.md](PORTING.md) tracks every family, 
 and holds the porting recipe.
 
 Scripts answer C# through `CallAsync` / `InvokeAsync` (`Interop/BzScripts.cs`).
+
+## Plot
+
+`BzPlot` (`src/BlaizioNw.Plot`) is a chart for big data: line, area, scatter and bar series with
+smooth zoom and pan, a navigator, live appends and a tooltip, in the theme's colours. It is new
+here, not a port; Blaizio's own `BzChart` (SVG, for a few thousand points) is unchanged.
+
+```csharp
+new Services().AddBlaizio().AddBlaizioPlot();
+
+var plot = new PlotModel { X = new PlotAxis { Kind = PlotAxisKind.Time }, Navigator = true };
+plot.Add(new PlotSeries("Sensor")).SetData(times, values);   // or Take(x, y) to keep the arrays
+Div(Class("h-96"), new BzPlot { Model = plot }.Render());
+```
+
+How it divides the work:
+
+- **C# owns the data** as doubles, and a level-of-detail pyramid per sorted series: buckets of 4,
+  16, 64… points, each kept as its lowest and highest point in x order. Drawn at a level whose
+  bucket fits in a pixel, that is the line's envelope with every spike kept, at 2 to 8 vertices a
+  pixel whatever the size of the data. It costs about a third more memory than the points, and an
+  append only recomputes the buckets it touched.
+- **The GPU gets float32 vertices once** (relative to each series' first x, so precision holds),
+  passed as spans: a view of .NET's memory that `plot.mjs` copies straight into a buffer. Appends
+  upload only what changed.
+- **`plot.mjs` does what runs per frame**: gestures, easing, axes, and the draw calls. When the view
+  changes it tells C# once per frame; C# answers in the same call with the level and the vertex range
+  for each series and the y range to fit, by binary search, so a frame costs microseconds of C# and
+  never draws stale ranges.
+- **Hover** is answered in C#: the nearest x by binary search for lines, a grid index for scatter.
+
+`site/Pages/PlotPage.cs` is the demo (`/plot` on the website): 10 million points, a million scatter
+points, a live stream and twenty years of bars. Tests: `tests/BlaizioNw.Tests/PlotTests.cs`,
+`node --test tests/js/*.test.mjs`, and the `plot` step of `tests/e2e/site.mjs`.
+
+`bench/plot.mjs` compares it with uPlot, ECharts, Chart.js and Plotly drawing the same data in the
+same browser (`cd bench/plot && npm ci` first): two line series, zoomed in to 1/2000 of their range,
+panned and zoomed back out, 180 view changes in all. Headless Chromium, 4-core Xeon, no GPU
+([full results](bench/results/plot-2026-12-07.md)):
+
+| 10,000,000 points | First draw | Mean frame | Frames over 33 ms |
+|---|---|---|---|
+| BzPlot | 543 ms | 19.0 ms | 2 of 180 |
+| uPlot | 186 ms | 29.5 ms | 36 of 180 |
+| ECharts | 1,245 ms | 125.1 ms | 180 of 180 |
+| Chart.js | 362 ms | 429.6 ms | 124 of 180 |
+| Plotly (scattergl) | did not finish in 3 minutes | | |
+
+Up to a million points BzPlot, uPlot and ECharts all hold 60 fps, and uPlot draws its first frame
+soonest (most of BzPlot's first draw on this machine is starting WebGL without a GPU). At ten million,
+BzPlot's frames cost what they did at a hundred thousand.
 
 ## Website
 

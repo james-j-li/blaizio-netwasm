@@ -280,7 +280,7 @@ public static class PlotPage
 
     private static Node Features() =>
         Section(Class("mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"), Attr("aria-label", "What it does"),
-            Feature("Levels of detail", "Each series keeps a pyramid of its lowest and highest points per bucket. A frame draws the level whose bucket is under half a pixel: the exact shape of the line, every spike kept, from a few thousand vertices at any size."),
+            Feature("Levels of detail", "Each series keeps a pyramid of its lowest and highest points per bucket. A frame draws the level whose bucket fits in a pixel: the shape of the line with every spike kept, from a few thousand vertices at any size."),
             Feature("C# decides, WebGL draws", "The data never leaves C# as anything but float32 vertices, uploaded once. On each new view C# picks the level and the range in microseconds, and the GPU draws it. Zooming moves no data."),
             Feature("Smooth zoom and pan", "The wheel, a drag, a pinch, a box, the arrow keys and + and -: all eased per frame. The y axis follows the visible points unless you move it yourself."),
             Feature("Live data", "Appending uploads only the new points and the buckets they touch. The live chart takes 180,000 points a second and stays on the newest ten seconds."),

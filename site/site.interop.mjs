@@ -10,3 +10,8 @@ export async function fetchText(path) {
 export function setTitle(title) {
   document.title = title;
 }
+
+// For bench/plot.mjs: a mark on the page's performance timeline.
+export function mark(name) {
+  performance.mark(name);
+}

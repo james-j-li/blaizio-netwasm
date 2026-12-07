@@ -6,8 +6,8 @@ namespace BlaizioNw.Plot;
 /// <summary>
 /// The levels of detail of a sorted series. Level 0 is the points themselves. Level k (k ≥ 1) splits
 /// them into buckets of 4^k points and keeps two vertices per bucket, its lowest and its highest point,
-/// in the order they come in x. Drawn as a line at a level whose bucket is narrower than a pixel, it is
-/// the exact envelope of the raw line: every peak and trough survives, at a fraction of the vertices.
+/// in the order they come in x. Drawn as a line at a level whose bucket is at most a pixel wide, it is
+/// the envelope of the raw line: every peak and trough survives, at a fraction of the vertices.
 /// Each level is built from the one below it, so the whole pyramid costs about 4/3 of a pass over the
 /// points, and an append only recomputes the buckets it touched.
 /// </summary>
@@ -166,13 +166,14 @@ internal sealed class LodPyramid
 
     /// <summary>
     /// The level to draw <paramref name="visiblePoints"/> across <paramref name="widthPx"/> pixels: the
-    /// coarsest whose bucket still spans at most half a pixel, so the envelope stays exact.
+    /// coarsest whose bucket still spans at most a pixel, so every pixel column shows the lowest and the
+    /// highest point in it, at 2 to 8 vertices a pixel.
     /// </summary>
     public int ChooseLevel(long visiblePoints, double widthPx)
     {
         var pointsPerPixel = visiblePoints / Math.Max(1, widthPx);
         var level = 0;
-        while (level + 1 < LevelCount && BucketSize(level + 1) * 2 <= pointsPerPixel)
+        while (level + 1 < LevelCount && BucketSize(level + 1) <= pointsPerPixel)
         {
             level++;
         }

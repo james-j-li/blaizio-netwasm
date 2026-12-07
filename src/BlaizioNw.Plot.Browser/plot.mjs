@@ -7,8 +7,9 @@
 const surfaces = new Map();
 let nextId = 1;
 
-// For tests and benchmarks: the live surfaces, by id.
-globalThis.bzPlot = { surfaces };
+// For tests and benchmarks: the live surfaces, by id. Setting globalThis.bzPlot.prefer to 'canvas2d'
+// before a plot is created draws it without WebGL.
+globalThis.bzPlot = Object.assign(globalThis.bzPlot ?? {}, { surfaces });
 
 // ---- pure helpers (exported for tests) ----------------------------------------------------------
 
@@ -119,18 +120,51 @@ export function clampRange(a, b, lo, hi, minSpan, maxSpan) {
 
 // ---- colours ---------------------------------------------------------------------------------------
 
+/** oklch (L 0..1, C, h degrees) to sRGB in 0..1, clamped. */
+export function oklchToRgb(l, c, h) {
+  const a = c * Math.cos((h * Math.PI) / 180), b = c * Math.sin((h * Math.PI) / 180);
+  const l_ = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m_ = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s_ = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const lin = [
+    4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_,
+    -1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_,
+    -0.0041960863 * l_ - 0.7034186147 * m_ + 1.707614701 * s_,
+  ];
+  return lin.map((v) => Math.min(1, Math.max(0, v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055)));
+}
+
+/** A computed CSS colour (rgb(), rgba() or oklch(), as browsers write them) as [r, g, b, a] in 0..1; null for others. */
+export function parseColor(value) {
+  const m = /^(rgba?|oklch)\(\s*([^)]*)\)$/i.exec(value.trim());
+  if (!m) return null;
+  const parts = m[2].split(/[\s,/]+/).filter(Boolean);
+  const num = (p, scale) => (p.endsWith('%') ? (parseFloat(p) / 100) * scale : parseFloat(p));
+  const alpha = parts.length > 3 ? num(parts[3], 1) : 1;
+  if (m[1].toLowerCase() === 'oklch') {
+    const [r, g, b] = oklchToRgb(num(parts[0], 1), num(parts[1], 0.4), parts[2] === 'none' ? 0 : parseFloat(parts[2]));
+    return [r, g, b, alpha];
+  }
+  return [num(parts[0], 255) / 255, num(parts[1], 255) / 255, num(parts[2], 255) / 255, alpha];
+}
+
 let probeCtx = null;
-/** Any CSS colour the page understands (oklch, var() resolved by `el`) as [r, g, b, a] in 0..1. */
-function rgba(css, el) {
+/**
+ * Any CSS colour the page understands (var() resolved by `el`) as [r, g, b, a] in 0..1. The usual
+ * computed forms are parsed; anything else is painted on a 1×1 canvas and read back (slower).
+ */
+function rgba(color, el) {
+  let value = color;
+  if (color.includes('var(') || !parseColor(color)) {
+    el.style.color = color;
+    value = getComputedStyle(el).color;
+  }
+  const parsed = parseColor(value);
+  if (parsed && parsed.every((v) => Number.isFinite(v))) return parsed;
   if (!probeCtx) {
     const c = document.createElement('canvas');
     c.width = c.height = 1;
     probeCtx = c.getContext('2d', { willReadFrequently: true });
-  }
-  let value = css;
-  if (css.includes('var(')) {
-    el.style.color = css;
-    value = getComputedStyle(el).color;
   }
   probeCtx.clearRect(0, 0, 1, 1);
   probeCtx.fillStyle = '#000';
@@ -159,9 +193,10 @@ void main() {
   vec2 dir = len > 1e-4 ? d / len : vec2(1.0, 0.0);
   vec2 n = vec2(-dir.y, dir.x);
   float hw = u_width * 0.5 + 1.0;
+  // A triangle strip of 4: (start, -), (start, +), (end, -), (end, +).
   int c = gl_VertexID;
-  float t = (c == 1 || c == 2 || c == 4) ? 1.0 : 0.0;
-  float s = (c == 2 || c == 4 || c == 5) ? 1.0 : -1.0;
+  float t = c >= 2 ? 1.0 : 0.0;
+  float s = (c == 1 || c == 3) ? 1.0 : -1.0;
   vec2 p = (t < 0.5 ? p0 - dir * u_width * 0.5 : p1 + dir * u_width * 0.5) + n * s * hw;
   v_d = s * hw;
   gl_Position = vec4(p / u_size * 2.0 - 1.0, 0.0, 1.0);
@@ -188,8 +223,9 @@ void main() {
   vec2 p0 = (a_p0 + u_off) * u_scale;
   vec2 p1 = (a_p1 + u_off) * u_scale;
   float b = (u_base + u_off.y) * u_scale.y;
+  // A triangle strip of 4: (x0, base), (x0, y0), (x1, base), (x1, y1).
   int c = gl_VertexID;
-  vec2 p = c == 0 || c == 3 ? vec2(p0.x, b) : c == 1 ? vec2(p1.x, b) : c == 5 ? p0 : p1;
+  vec2 p = c == 0 ? vec2(p0.x, b) : c == 1 ? p0 : c == 2 ? vec2(p1.x, b) : p1;
   v_t = clamp(abs(p.y - b) / u_size.y, 0.0, 1.0);
   gl_Position = vec4(p / u_size * 2.0 - 1.0, 0.0, 1.0);
 }`;
@@ -213,8 +249,8 @@ void main() {
   vec2 p = (a_p0 + u_off) * u_scale;
   float b = (u_base + u_off.y) * u_scale.y;
   int c = gl_VertexID;
-  float x = (c == 1 || c == 2 || c == 4) ? p.x + u_barPx * 0.5 : p.x - u_barPx * 0.5;
-  float y = (c == 2 || c == 4 || c == 5) ? p.y : b;
+  float x = c >= 2 ? p.x + u_barPx * 0.5 : p.x - u_barPx * 0.5;
+  float y = (c == 1 || c == 3) ? p.y : b;
   gl_Position = vec4(vec2(x, y) / u_size * 2.0 - 1.0, 0.0, 1.0);
 }`;
 const BAR_FS = `#version 300 es
@@ -288,11 +324,13 @@ class GlBackend {
     if (!gl) throw new Error('no webgl2');
     this.gl = gl;
     this.kind = 'webgl2';
-    this.line = program(gl, LINE_VS, LINE_FS);
-    this.area = program(gl, AREA_VS, AREA_FS);
-    this.bar = program(gl, BAR_VS, BAR_FS);
-    this.point = program(gl, POINT_VS, POINT_FS);
-    this.gridProgram = program(gl, GRID_VS, GRID_FS);
+    // Programs are compiled on first use: a page of line charts never compiles the scatter one.
+    const sources = { line: [LINE_VS, LINE_FS], area: [AREA_VS, AREA_FS], bar: [BAR_VS, BAR_FS], point: [POINT_VS, POINT_FS], gridProgram: [GRID_VS, GRID_FS] };
+    for (const [name, [vs, fs]] of Object.entries(sources)) {
+      let compiled = null;
+      Object.defineProperty(this, name, { get: () => (compiled ??= program(gl, vs, fs)) });
+    }
+    this.gridProgram; // the grid draws in every chart: compile it now, so a broken context falls back at once
     this.gridBuffer = gl.createBuffer();
     this.vao = gl.createVertexArray();
     gl.enable(gl.BLEND);
@@ -395,7 +433,7 @@ class GlBackend {
       gl.uniform1f(p.u.u_base, s.baseline);
       gl.uniform4fv(p.u.u_color, color);
       pair(p);
-      gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, count - 1);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count - 1);
       unpair(p);
       drawn += count;
     }
@@ -404,7 +442,7 @@ class GlBackend {
       gl.uniform1f(p.u.u_width, s.lineWidth * dpr);
       gl.uniform4fv(p.u.u_color, color);
       pair(p);
-      gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, count - 1);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count - 1);
       unpair(p);
       drawn += count;
     } else if (s.kind === 'bar') {
@@ -415,7 +453,7 @@ class GlBackend {
       const span = s.barSpan ?? 1;
       gl.uniform1f(p.u.u_barPx, Math.max(1, Math.min(64 * dpr, span * sx * 0.8)));
       pair(p);
-      gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, count);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
       unpair(p);
       drawn += count;
     } else if (s.kind === 'scatter') {
@@ -586,6 +624,7 @@ class Surface {
     this.front = document.createElement('canvas');
     host.replaceChildren(this.glCanvas, this.front, this.probe);
     try {
+      if (globalThis.bzPlot.prefer === 'canvas2d') throw new Error('no webgl2');
       this.backend = new GlBackend(this.glCanvas);
     } catch (e) {
       // A canvas that got a WebGL context cannot give a 2D one: draw on a fresh canvas.
@@ -1026,6 +1065,11 @@ class Surface {
       this.dirty = false;
       const t0 = performance.now();
       const vertices = this.draw();
+      if (!this.drawnOnce) {
+        // For benchmarks: the first draw, and the next frame (by when it has been painted).
+        performance.mark('bzplot:first-draw');
+        requestAnimationFrame(() => performance.mark('bzplot:first-frame'));
+      }
       this.drawnOnce = true;
       const s = this.stats;
       s.frames++;
@@ -1234,7 +1278,9 @@ class Surface {
 // ---- the imports ----------------------------------------------------------------------------------
 
 export function create(host) {
+  performance.mark('bzplot:create');
   const s = new Surface(host);
+  performance.mark('bzplot:created');
   surfaces.set(s.id, s);
   return s.id;
 }

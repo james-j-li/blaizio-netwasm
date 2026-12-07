@@ -53,3 +53,16 @@ test('a view keeps its span within limits and stays on the data', () => {
   assert.equal(b - a, 10);
   assert.ok(a <= 100 - 1, 'at least a tenth of the view is on the data');
 });
+
+test('computed colours are read without a canvas: rgb(), rgba() and oklch()', async () => {
+  const { parseColor, oklchToRgb } = await import('../../src/BlaizioNw.Plot.Browser/plot.mjs');
+  assert.deepEqual(parseColor('rgb(255, 0, 51)'), [1, 0, 0.2, 1]);
+  assert.deepEqual(parseColor('rgba(0, 0, 0, 0.5)'), [0, 0, 0, 0.5]);
+  const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 0.004);
+  assert.ok(near(oklchToRgb(1, 0, 0), [1, 1, 1]));
+  assert.ok(near(oklchToRgb(0, 0, 0), [0, 0, 0]));
+  // oklch(62.8% 0.2577 29.23) is sRGB red.
+  assert.ok(near(parseColor('oklch(0.628 0.2577 29.23)').slice(0, 3), [1, 0, 0]));
+  assert.ok(near(parseColor('oklch(62.8% 0.2577 29.23 / 0.5)'), [1, 0, 0, 0.5]));
+  assert.equal(parseColor('color(display-p3 1 0 0)'), null);
+});

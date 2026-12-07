@@ -12,4 +12,7 @@ internal static partial class SiteJs
 
     [JSImport("setTitle", Module)]
     public static partial void SetTitle(string title);
+
+    [JSImport("mark", Module)]
+    public static partial void Mark(string name);
 }

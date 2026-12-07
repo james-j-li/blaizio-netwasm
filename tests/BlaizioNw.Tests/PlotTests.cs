@@ -96,10 +96,10 @@ public class PlotTests
 
     [Theory]
     [InlineData(1_000, 1_000, 0)]       // a point per pixel: the points themselves
-    [InlineData(7_999, 1_000, 0)]       // under 8 per pixel: a bucket of 4 would be over half a pixel
-    [InlineData(8_000, 1_000, 1)]       // 8 per pixel: buckets of 4 are half a pixel
+    [InlineData(3_999, 1_000, 0)]       // under 4 per pixel: a bucket of 4 would be over a pixel
+    [InlineData(4_000, 1_000, 1)]       // 4 per pixel: buckets of 4 are a pixel
     [InlineData(1_000_000, 1_000, 4)]   // 1,000 per pixel: buckets of 256 (4^4) fit, 1,024 do not
-    public void The_level_drawn_is_the_coarsest_whose_bucket_is_at_most_half_a_pixel(int points, int width, int level)
+    public void The_level_drawn_is_the_coarsest_whose_bucket_is_at_most_a_pixel(int points, int width, int level)
     {
         var (x, y) = Walk(points, 4);
         var s = new PlotSeries("a");
@@ -123,7 +123,7 @@ public class PlotTests
         Assert.True(level >= 4);
         Assert.Equal(0, first);
         Assert.Equal(s.Lod!.VertexCount(level), count);
-        Assert.InRange(count, 1_000, 8_000);
+        Assert.InRange(count, 2_000, 8_000);
     }
 
     [Fact]
@@ -312,9 +312,9 @@ public class PlotTests
         Assert.True(surface.Fitted!.Value.Y0 < -100, "an area's fit includes its baseline");
         Assert.Equal(view, m.View.Peek());
 
-        // Everything at once, 125 points a pixel: level 2 (16 points a bucket; 64 would be over half a pixel).
+        // Everything at once, 125 points a pixel: level 3 (64 points a bucket; 256 would be over a pixel).
         renderer.Send(V(new PlotView(x[0], x[^1], -5, 5)));
-        Assert.Equal(2, surface.Draw[0].Level);
+        Assert.Equal(3, surface.Draw[0].Level);
 
         // The legend hides a series: it is restyled and draws nothing.
         Assert.Equal(["Sensor", "Fill"], r.FindAll("[data-slot=plot-legend-item]").Select(b => b.Text));

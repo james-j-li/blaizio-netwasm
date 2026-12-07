@@ -1,0 +1,11 @@
+{
+  "name": "blaizio-netwasm-plot-bench",
+  "private": true,
+  "description": "The chart libraries bench/plot.mjs compares BzPlot with. Run npm ci here before running it.",
+  "dependencies": {
+    "chart.js": "4.6.3",
+    "echarts": "6.1.0",
+    "plotly.js-dist-min": "4.3.1",
+    "uplot": "1.6.32"
+  }
+}
