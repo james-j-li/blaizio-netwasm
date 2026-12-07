@@ -45,13 +45,24 @@ internal sealed class LodPyramid
     }
 
     /// <summary>Builds every level from scratch.</summary>
-    public void Rebuild(double[] x, double[] y, int count, double origin)
+    public void Rebuild(double[] x, double[] y, int count, double origin) => Rebuild(x, y, count, origin, out _, out _);
+
+    /// <summary>
+    /// Builds every level from scratch, and gives the smallest and largest y on the way (as a plain
+    /// scan from y[0] would: NaNs are skipped unless y[0] is one), which saves the caller a pass.
+    /// </summary>
+    public void Rebuild(double[] x, double[] y, int count, double origin, out double minY, out double maxY)
     {
         _levels.Clear();
         _buckets.Clear();
         _dirtyFrom.Clear();
+        _minY = _maxY = count > 0 ? y[0] : double.NaN;
         Extend(x, y, 0, count, origin);
+        (minY, maxY) = (_minY, _maxY);
     }
+
+    // The y range seen by the last level-1 pass (see Rebuild).
+    private double _minY, _maxY;
 
     /// <summary>Points [oldCount, count) were added: recompute the buckets that hold them.</summary>
     public void Append(double[] x, double[] y, int oldCount, int count, double origin) => Extend(x, y, oldCount, count, origin);
@@ -83,18 +94,12 @@ internal sealed class LodPyramid
             var first = changedFrom / Factor;
             if (level == 1)
             {
-                for (var b = first; b < buckets; b++)
-                {
-                    FromPoints(x, y, b * Factor, Math.Min(count, (b + 1) * Factor), origin, floats, b * 4);
-                }
+                FromPoints(x, y, first, count, origin, floats);
             }
             else
             {
                 var lower = _levels[level - 2];
-                for (var b = first; b < buckets; b++)
-                {
-                    FromBuckets(lower, b * Factor, Math.Min(below, (b + 1) * Factor), floats, b * 4);
-                }
+                FromLevel(lower, below, first, buckets, floats);
             }
 
             _buckets[level - 1] = buckets;
@@ -115,6 +120,80 @@ internal sealed class LodPyramid
             _buckets.RemoveAt(_buckets.Count - 1);
             _dirtyFrom.RemoveAt(_dirtyFrom.Count - 1);
         }
+    }
+
+    /// <summary>
+    /// Level 1 from the points, buckets from <paramref name="firstBucket"/> on: the hot loop of a
+    /// rebuild (one read of every point), so full buckets are unrolled, and the y range is kept on the way.
+    /// </summary>
+    private void FromPoints(double[] x, double[] y, int firstBucket, int count, double origin, float[] into)
+    {
+        var full = count / Factor;
+        FullBuckets(x, y, firstBucket, full, origin, into);
+
+        double min = _minY, max = _maxY;
+        if (full < (count + Factor - 1) / Factor && full >= firstBucket)
+        {
+            FromPoints(x, y, full * Factor, count, origin, into, full * 4);
+            for (var k = full * Factor; k < count; k++)
+            {
+                if (y[k] < min) { min = y[k]; }
+                if (y[k] > max) { max = y[k]; }
+            }
+        }
+
+        (_minY, _maxY) = (min, max);
+    }
+
+    private void FullBuckets(double[] x, double[] y, int fromBucket, int toBucket, double origin, float[] into)
+    {
+        double min = _minY, max = _maxY;
+        var at = fromBucket * 4;
+        for (var b = fromBucket; b < toBucket; b++, at += 4)
+        {
+            var i = b * Factor;
+            double y0 = y[i], y1 = y[i + 1], y2 = y[i + 2], y3 = y[i + 3];
+            int lo = i, hi = i;
+            double lv = y0, hv = y0;
+            if (y1 < lv) { lo = i + 1; lv = y1; }
+            if (y1 > hv) { hi = i + 1; hv = y1; }
+            if (y2 < lv) { lo = i + 2; lv = y2; }
+            if (y2 > hv) { hi = i + 2; hv = y2; }
+            if (y3 < lv) { lo = i + 3; lv = y3; }
+            if (y3 > hv) { hi = i + 3; hv = y3; }
+
+            // The y range: the bucket's low and high, unless a NaN at its start hid the others from them.
+            if (!double.IsNaN(y0))
+            {
+                if (lv < min) { min = lv; }
+                if (hv > max) { max = hv; }
+            }
+            else
+            {
+                for (var k = i + 1; k < i + Factor; k++)
+                {
+                    if (y[k] < min) { min = y[k]; }
+                    if (y[k] > max) { max = y[k]; }
+                }
+            }
+
+            if (lo <= hi)
+            {
+                into[at] = (float)(x[lo] - origin);
+                into[at + 1] = (float)lv;
+                into[at + 2] = (float)(x[hi] - origin);
+                into[at + 3] = (float)hv;
+            }
+            else
+            {
+                into[at] = (float)(x[hi] - origin);
+                into[at + 1] = (float)hv;
+                into[at + 2] = (float)(x[lo] - origin);
+                into[at + 3] = (float)lv;
+            }
+        }
+
+        (_minY, _maxY) = (min, max);
     }
 
     private static void FromPoints(double[] x, double[] y, int from, int to, double origin, float[] into, int at)
@@ -138,6 +217,36 @@ internal sealed class LodPyramid
         into[at + 1] = (float)y[a];
         into[at + 2] = (float)(x[b] - origin);
         into[at + 3] = (float)y[b];
+    }
+
+    private static void FromLevel(float[] lower, int below, int fromBucket, int toBucket, float[] into)
+    {
+        // Full buckets inline: the 8 vertices (16 floats) of the 4 buckets below, lowest and highest kept.
+        var full = Math.Min(toBucket, below / Factor);
+        for (var b = fromBucket; b < full; b++)
+        {
+            var f = b * 16;
+            int lo = f, hi = f;
+            float lv = lower[f + 1], hv = lv;
+            for (var v = f + 2; v < f + 16; v += 2)
+            {
+                var yv = lower[v + 1];
+                if (yv < lv) { lo = v; lv = yv; }
+                if (yv > hv) { hi = v; hv = yv; }
+            }
+
+            var at = b * 4;
+            var (a, c) = lo <= hi ? (lo, hi) : (hi, lo);
+            into[at] = lower[a];
+            into[at + 1] = lower[a + 1];
+            into[at + 2] = lower[c];
+            into[at + 3] = lower[c + 1];
+        }
+
+        for (var b = Math.Max(fromBucket, full); b < toBucket; b++)
+        {
+            FromBuckets(lower, b * Factor, Math.Min(below, (b + 1) * Factor), into, b * 4);
+        }
     }
 
     private static void FromBuckets(float[] lower, int from, int to, float[] into, int at)
