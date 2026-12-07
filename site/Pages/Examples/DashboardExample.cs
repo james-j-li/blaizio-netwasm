@@ -159,9 +159,13 @@ internal static class DashboardExample
             Route("/settings/*", _ => Crumbs("Settings")))),
         End = new Slot(() => new Content[]
         {
-            new BzSearchTrigger { Open = palette, Attributes = [Id("dashboard-search"), Class("hidden md:inline-flex md:w-56 lg:w-64")] },
+            // A caller's `hidden` does not beat a component's own display class (Tw.Merge joins classes,
+            // it does not resolve conflicts), so the parts that only show on wider screens sit in a
+            // wrapper that does the hiding. Left visible, they pushed the page wider than a phone.
+            Div(Class("hidden md:inline-flex"),
+                new BzSearchTrigger { Open = palette, Attributes = [Id("dashboard-search"), Class("md:w-56 lg:w-64")] }),
             new BzSearchTrigger { Open = palette, Compact = true, Attributes = [Class("md:hidden")] },
-            new BzPresetSwitcher { Attributes = [Class("hidden lg:inline-flex")] },
+            Div(Class("hidden lg:inline-flex"), new BzPresetSwitcher()),
             new BzNotificationCenter { Items = notifications, Attributes = [Id("dashboard-notifications")] },
             new BzThemeToggle(),
         }),
