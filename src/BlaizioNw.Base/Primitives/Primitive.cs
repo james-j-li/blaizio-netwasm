@@ -33,11 +33,11 @@ public static class Primitive
 
     /// <summary>
     /// The caller's attributes on top of the component's own classes: the classes are joined, any
-    /// other attribute from the caller wins. (NetWasm.UI's <c>Splat(attrs, baseClass)</c> merges
-    /// <c>baseClass</c> only when the caller passes a class too; this puts it on the element always.)
+    /// other attribute from the caller wins. Since NetWasm.UI 0.20, <c>Html.Splat</c> applies
+    /// <c>baseClass</c> even when the caller passes no class, so this is a plain alias for it.
     /// </summary>
     public static Content Splat(Content[] attributes, string baseClass) =>
-        Spread(Class(baseClass), Html.Splat(attributes, baseClass));
+        Html.Splat(attributes, baseClass);
 
     /// <summary>The <c>data-state</c> of something that opens.</summary>
     public static string OpenState(bool open) => open ? "open" : "closed";
