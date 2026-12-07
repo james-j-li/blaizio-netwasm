@@ -43,8 +43,8 @@ and the steps after porting. This skill is the checklist around it.
 7. **Build and test** (see below). Warnings are errors.
 8. **PORTING.md**: update the family's row (`done` / `partial` with the gap named).
 9. **Plugin reference**: `node plugins/blaizio/scripts/gen-reference.mjs`, and commit the changed
-   files under `plugins/blaizio/skills/blaizio-components/references/`. `--check` reports whether
-   they are stale.
+   files under `plugins/blaizio/skills/blaizio-components/references/` and `site/wwwroot/llms.txt`.
+   CI runs it with `--check` and fails when they are stale.
 
 ## Build and verify
 

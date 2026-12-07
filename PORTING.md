@@ -160,3 +160,9 @@ for, and they follow the same rules: a gallery section, a `site/Catalog.cs` entr
 gallery, `tests/e2e/example.mjs` on the website's example app). Elements they render restate what
 a CSS reset would have given (list markers, margins), since the stylesheet ships without one.
 
+`BzPlot` (`src/BlaizioNw.Plot` and `src/BlaizioNw.Plot.Browser`, README "Plot") is new too: a WebGL2
+chart for millions of points, not a port. Blaizio's own `BzChart` (SVG, small data) is ported as it
+was and stays the chart for a few thousand points. BzPlot has its own checks: `PlotTests` (unit),
+`node --test tests/js/*.test.mjs` (`plot.mjs`), the `plot` step of `tests/e2e/site.mjs` on the
+website's `/plot` page, and `bench/plot.mjs` against other chart libraries. It is not in the
+gallery or `site/Catalog.cs`, so the skills' component reference does not list it.

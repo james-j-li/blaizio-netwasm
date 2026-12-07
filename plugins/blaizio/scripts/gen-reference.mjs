@@ -1,6 +1,7 @@
 // Regenerates the component reference the blaizio-components skill reads:
 //   skills/blaizio-components/references/index.md          one line per component page
 //   skills/blaizio-components/references/components/*.md   API (from src/) + live demo source (from the gallery)
+//   site/wwwroot/llms.txt                                  the website's map for language models (llmstxt.org)
 // Run from the repository root after adding or changing a component:
 //   node plugins/blaizio/scripts/gen-reference.mjs
 // The output is committed; `--check` exits 1 when it is out of date (for CI).
@@ -154,6 +155,42 @@ const index = [
   ...[...byCat].flatMap(([cat, es]) => [`## ${cat}`, "", ...es.map((e) => `- **${e.label}** (\`${e.slug}\`): ${e.blurb}`), ""]),
 ].join("\n");
 files.set("index.md", index);
+
+// The website's llms.txt (https://llmstxt.org): what BlaizioNw is, where the docs are, and every
+// component page, linked to the reference above as raw Markdown that a model can read.
+const repo = "https://github.com/james-j-li/blaizio-netwasm";
+const raw = "https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn";
+const llms = [
+  "# BlaizioNw",
+  "",
+  "> A port of Blaizio, a Blazor component library, to NetWasm.UI: C# UI components compiled to WebAssembly, with no Blazor and no Razor. Also an app layer (app shell, navigation, command palette, dashboard parts), BzPlot (a WebGL2 chart for millions of points) and a resource scheduler.",
+  "",
+  "Components are C# classes (`new BzButton { ... }`), not Razor markup. State is signals (`Signal<T>`), children are slots (`ChildContent = new Slot(() => ...)`), and `Build()` runs once. Start an app with `BrowserApp.Start(new App(), new Services().AddBlaizio(), \"#app\")`. Only the parameters in the reference exist: do not borrow them from Blazor, Blaizio or shadcn/ui docs.",
+  "",
+  "Packages: `BlaizioNw.Base` (headless behaviour and ARIA), `BlaizioNw.Browser` (the browser scripts), `BlaizioNw.Ui` (styled components and `blaizio.css`), `BlaizioNw.Syntax` (code highlighting), `BlaizioNw.Plot` and `BlaizioNw.Plot.Browser` (BzPlot, `services.AddBlaizioPlot()`).",
+  "",
+  "## Docs",
+  "",
+  `- [README](${raw}/README.md): packages, setup, theming, the app layer and BzPlot`,
+  `- [Component index](${raw}/plugins/blaizio/skills/blaizio-components/references/index.md): every component page by category`,
+  `- [Building UI with BlaizioNw](${raw}/plugins/blaizio/skills/blaizio-components/SKILL.md): how the code is shaped, and the rules that matter`,
+  `- [Theming](${raw}/plugins/blaizio/skills/blaizio-theming/SKILL.md): CSS variables, dark mode, the Nova Calm preset, Tailwind in app markup`,
+  `- [App setup](${raw}/plugins/blaizio/skills/blaizio-app-setup/SKILL.md): a new NetWasm.UI app with BlaizioNw`,
+  `- [PORTING.md](${raw}/PORTING.md): what is ported, what is partial, and what is new here`,
+  "",
+  "## Pages",
+  "",
+  `- [Home](${siteBase}/): the landing page`,
+  `- [Components](${siteBase}/components): every component with live demos and their source`,
+  `- [Plot](${siteBase}/plot): BzPlot with 10 million points, a million scatter points, a live stream and bars`,
+  `- [Scheduler](${siteBase}/scheduler): the NetWasm.UI resource scheduler (Gantt timeline), from netwasm-scheduler`,
+  `- [Example app](${siteBase}/examples/dashboard): a routed dashboard built from the app layer, on a desktop and a phone`,
+  `- [Source](${repo}): the repository`,
+  "",
+  ...[...byCat].flatMap(([cat, es]) => [`## ${cat}`, "", ...es.map((e) =>
+    `- [${e.label}](${raw}/plugins/blaizio/skills/blaizio-components/references/components/${e.slug}.md): ${e.blurb} Live: ${siteBase}/components/${e.slug}`), ""]),
+].join("\n");
+files.set(relative(outDir, join(root, "site/wwwroot/llms.txt")), llms);
 
 // ---- 4. Write or check ---------------------------------------------------------------------------
 let stale = [];
