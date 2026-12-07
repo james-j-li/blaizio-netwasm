@@ -46,6 +46,15 @@ const watch = (page) => {
     errors.push(`${m.text()}${at?.url ? ` (${at.url}:${at.lineNumber}:${at.columnNumber})` : ''}`);
   });
   page.on('pageerror', (e) => errors.push(`${e.message}\n    ${(e.stack ?? '').split('\n').slice(1, 4).join('\n    ')}`));
+  // A script that fails to parse has no stack: the protocol still knows its URL and line.
+  page.context().newCDPSession(page).then(async (cdp) => {
+    cdp.on('Runtime.exceptionThrown', ({ exceptionDetails: d }) => {
+      if (/SyntaxError/.test(d.exception?.description ?? d.text)) {
+        console.log(`syntax error at ${d.url || '(inline)'}:${d.lineNumber}:${d.columnNumber}: ${(d.exception?.description ?? d.text).split('\n')[0]}`);
+      }
+    });
+    await cdp.send('Runtime.enable');
+  }).catch(() => {});
 };
 // What was on screen when a step failed: the path, open layers and the focused element, so a CI log
 // says why a click or a wait timed out.
@@ -98,7 +107,9 @@ await step('issues filter and switch to the board', async () => {
 await step('Ctrl+K opens the palette and Enter goes to Billing', async () => {
   await page.locator('main').first().click({ position: { x: 600, y: 600 } });
   await page.keyboard.press('Control+k');
-  await page.waitForSelector('[data-slot=command-palette] input');
+  // The dialog moves focus into its field once it has rendered: wait for that, or the first keys
+  // land on the page behind it.
+  await page.waitForFunction(() => document.activeElement?.matches('[data-slot=command-palette] input'));
   await page.keyboard.type('billing');
   await page.keyboard.press('Enter');
   await page.waitForSelector('#upgrade-flow');

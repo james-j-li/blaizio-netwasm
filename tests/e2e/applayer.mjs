@@ -62,7 +62,7 @@ await until('page header tabs did not switch', () => document.querySelector('#ap
 
 // Command palette: opens from the trigger, filters, Enter runs the highlighted command.
 await page.click('#palette-trigger');
-await page.waitForSelector('[data-slot=command-palette] input');
+await page.waitForFunction(() => document.activeElement?.matches('[data-slot=command-palette] input'));
 await page.keyboard.type('invite');
 await until('the palette did not filter', () => [...document.querySelectorAll('[data-slot=command-palette] [data-slot=palette-item]')].filter((e) => !e.hidden).length === 1);
 await page.keyboard.press('Enter');

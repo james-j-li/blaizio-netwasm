@@ -38,6 +38,8 @@ jobs:
           dotnet publish samples/Gallery -c Debug -o artifacts/gallery
           dotnet publish site -c Release -o artifacts/site
           cp artifacts/site/index.html artifacts/site/404.html
+          # The published page, as served: its inline script runs before the app.
+          cat artifacts/site/index.html
 
       # The browser checks (tests/e2e). A FAIL line becomes an annotation on the run.
       - uses: actions/setup-node@v4
