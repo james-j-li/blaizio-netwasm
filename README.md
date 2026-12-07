@@ -81,6 +81,17 @@ Node is a development-only dependency, used in two places:
 
 Both outputs are committed, so a consumer never needs Node.
 
+## Special thanks
+
+This repository is a port; the credit for what it ports belongs elsewhere.
+
+- **[NetWasm.UI](https://github.com/matengo/NetWasm.UI)**, by its creator
+  [matengo](https://github.com/matengo): the framework everything here runs on. The reactive
+  model, the rendering and the C#-to-WebAssembly toolchain are theirs.
+- **[Blaizio](https://github.com/blaizio/blaizio)** and its contributors: the components, their
+  design, behaviour and accessibility, and the styling. This port translates their work to
+  NetWasm.UI; the ideas are theirs.
+
 ## Licence
 
 MIT, see [LICENSE.md](LICENSE.md). It is derived from Blaizio (MIT): its licence is in
