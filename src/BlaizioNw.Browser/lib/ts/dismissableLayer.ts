@@ -42,6 +42,17 @@ class DismissableLayer {
   /** Active layers in the order they were created (opened); the last entry is topmost. */
   private static stack: DismissableLayer[] = [];
 
+  /**
+   * Scroll events are dispatched at the next frame, after the scroll itself. A scroll that happened
+   * just before this layer opened (a page scrolled to bring the trigger into view, then pressed at
+   * once) still delivers its event after the layer exists, and must not close it: the anchor point
+   * was captured after that scroll, so nothing is stranded. Scrolls count from the first frame on.
+   */
+  private scrollArmed = false;
+
+  /** The page's scroll position when the layer opened: a page scroll event that did not move it is no scroll. */
+  private readonly openScroll = { x: window.scrollX, y: window.scrollY };
+
   constructor(
     private readonly element: HTMLElement,
     private readonly dotNetRef: DotNetReference,
@@ -56,6 +67,9 @@ class DismissableLayer {
     if (this.options.dismissOnEscape) document.addEventListener('keydown', this.onKeyDown, true);
     if (this.options.dismissOnScroll) {
       document.addEventListener('scroll', this.onScroll, { capture: true, passive: true });
+      requestAnimationFrame(() => {
+        this.scrollArmed = true;
+      });
     }
   }
 
@@ -86,11 +100,18 @@ class DismissableLayer {
   };
 
   private onScroll = (event: Event): void => {
-    if (!this.isTopmost) return;
+    if (!this.scrollArmed || !this.isTopmost) return;
     // Scrolling the surface's own overflow (a long item list) keeps it open; an outside scroll
     // (the page, a container under the anchor) dismisses.
     const target = event.target as Node | null;
     if (target && target !== document && this.element.contains(target)) return;
+    if (
+      (target === document || target === document.documentElement) &&
+      window.scrollX === this.openScroll.x &&
+      window.scrollY === this.openScroll.y
+    ) {
+      return;
+    }
     // A container that scrolls somewhere else on the page (an autoplaying carousel, a chat log)
     // moves nothing under the anchor, so it strands nothing: only a scroller whose box covers the
     // anchor point dismisses. Without this a carousel's rotation closed an open context menu at
