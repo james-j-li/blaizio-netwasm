@@ -166,4 +166,11 @@ per row and per bar while dragging, and `color-mix()` there made dragging slow i
 The scheduler chrome (`BlaizioNw.Scheduler`: toolbar, menu, editors, toasts, skeleton) is Blaizio
 components and `bz-scheduler.css`, layout on the theme's variables, so it needs no theming of its own.
 `styles/scheduler.css` darkens the timeline's `--tl-neutral`, `--tl-accent` and `--tl-danger` on Nova
-and Nova Calm (light and dark) so time-range labels keep 4.5:1 over their tints and hatching.
+and Nova Calm (light and dark) so time-range labels keep 4.5:1 over their tints and hatching. It also
+sets the grid's tokens in plain colours for both presets, light and dark: `--tl-group` (group header
+rows), `--tl-badge-<tone>` and `--tl-badge-<tone>-text` (badge columns, drawn like `BzBadge`, labels at
+4.5:1 or more), `--tl-load-track`, `--tl-load-fill`, `--tl-load-1` ... `--tl-load-4`, `--tl-load-over`
+(the load column and histograms) and `--tl-minimap-bg`, `--tl-minimap-fill`, `--tl-minimap-over`,
+`--tl-minimap-frame`; avatars match `BzAvatar` (no ring on Calm). The minimap and summary are canvases
+that read their colours when they redraw, so a theme switched at runtime shows there after the next
+change to the data or the view.

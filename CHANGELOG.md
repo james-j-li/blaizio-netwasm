@@ -20,11 +20,33 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   `BzSchedulerSkeleton`, an empty state in `chrome.View`, Milestone and progress in the event editor
   (now one undo step per Save), Copy, Cut, Paste, Mark as done and New milestone in the menu, and time
   ranges and a selection badge in the toolbar (`ToneLabels`, `ShowSelection`).
+- **Scheduler chrome for netwasm-scheduler 0.5.0** (the submodule now pins it): the toolbar's zoom is
+  a logarithmic slider between − and + with a preset menu (Hours to Quarters, Fit project, Fit
+  selection; the menu alone below 1024 px), and Earlier / Later page by 80% of what is on screen at any
+  scale; a **Filter rows** field with the row count (`ShowFilter`, in the View popover on a phone); the
+  View popover gains Group by (`GroupOptions`, Collapse all, Expand all), Layout (Stack, Pack,
+  Overlap), Filtered events (Hide, Dim), Summary, Minimap and Histograms, and scrolls when taller than
+  the screen. `SchedulerColumns` (`Name`, `Text`, `Number`, `Badge`, `Avatar`, `Load`) builds grid
+  columns. The menu has Zoom to fit and Zoom to selection. `BzSchedulerChrome.TopInset` keeps the
+  event and link editors below a sticky header and never taller than the room they have.
+  `BzSchedulerChrome.Options` copies the new options (`Columns`, `GroupBy`, `ParentOf`, `Layout`,
+  `Minimap`, `Summary`).
+- `BzSlider.AriaValueText`: the thumb's spoken value (`aria-valuetext`) from its number.
+- The website's Scheduler page shows the crews with avatars, status badges and load, grouped by
+  department, with an event filter (All, Critical, Overlapping, Unfinished), the minimap and the
+  summary row; the example dashboard has a read-only schedule card.
 
 ### Changed
 
 - The scheduler's range-label colours on Nova and Nova Calm keep 4.5:1 over their tints
   (`styles/scheduler.css`).
+- The timeline's grid, group headers, load bars and minimap take Blaizio's colours on Nova and Nova
+  Calm, light and dark (`styles/scheduler.css`); its badges and avatars look like `BzBadge` and
+  `BzAvatar`, and every badge keeps 4.5:1 (5.8:1 and up) on its tint.
+
+### Removed
+
+- `SchedulerFormat.PageStep` (the toolbar pages by the visible span now: `SchedulerFormat.PageHours`).
 
 ## [0.1.0] - not yet released
 

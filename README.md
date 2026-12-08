@@ -151,7 +151,7 @@ How they get there: [docs/architecture.md](docs/architecture.md).
 | `BlaizioNw.Plot` | `BzPlot`: line, area, scatter and bar charts for millions of points, drawn with WebGL2. |
 | `BlaizioNw.Grid` | `BzDataGrid`: sort, filter, group, edit, select and export a million rows. |
 | `BlaizioNw.Grid.Charts` | Sparklines, header histograms and a chart panel for the grid. |
-| `BlaizioNw.Scheduler` | The scheduler timeline's toolbar, context menu, event and link editors, toasts with Undo and loading skeleton, from Blaizio components. Not packed yet: the scheduler is not on NuGet. See [the scheduler chrome](docs/website-and-scheduler.md#scheduler-chrome). |
+| `BlaizioNw.Scheduler` | The scheduler timeline's toolbar (zoom, row filter, grouping, layout, footer), context menu, event and link editors, toasts with Undo, grid columns and loading skeleton, from Blaizio components. Not packed yet: the scheduler is not on NuGet. See [the scheduler chrome](docs/website-and-scheduler.md#scheduler-chrome). |
 | `BlaizioNw.Syntax` | Syntax highlighting for `CodeBlock`, 19 languages. |
 | [netwasm-scheduler](https://github.com/james-j-li/netwasm-scheduler) | A resource timeline and scheduling engine, in the same theme. |
 

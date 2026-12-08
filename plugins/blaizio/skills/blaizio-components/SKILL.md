@@ -206,25 +206,41 @@ around the family's scheduler timeline. Not in the component reference; its API 
 renders the rest:
 
 ```csharp
-var chrome = new BzSchedulerChrome();
-var model = new TimelineModel(schedule, chrome.Options(new TimelineOptions { ColourOf = e => e.Id % 4 }));
-var toolbar = chrome.Toolbar(model);   // a BzSchedulerToolbar: set ShowFind = false, Trailing = ..., IdPrefix = ...
+var chrome = new BzSchedulerChrome { TopInset = 57 };   // a sticky header the editors stay below
+var model = new TimelineModel(schedule, chrome.Options(new TimelineOptions
+{
+    ColourOf = e => e.Id % 4,
+    Columns = [SchedulerColumns.Avatar("Crew", r => ((Crew)r.Tag!).Role), SchedulerColumns.Load()],
+    GroupBy = r => ((Crew)r.Tag!).Department, Minimap = true, Summary = SummaryMode.Events,
+}));
+var toolbar = chrome.Toolbar(model);   // a BzSchedulerToolbar: ShowFind, ShowFilter, GroupOptions, Trailing, IdPrefix ...
 Div(toolbar,
     Div(Class("flex h-[34rem] flex-col"), chrome.View(model)),   // the TimelineView and its empty state
     chrome.Overlays(model),                                      // menu, event editor, link editor, toasts
     new BzToastProvider());                                      // the toasts need one on the page
 ```
 
-- `BzSchedulerToolbar`: Earlier / Today / Later, Hours | Days | Weeks (`BzSegmentedControl` bound to
-  `ZoomIndex`), find, Undo / Redo (named after the edit; hidden with Level while read-only), Level, and
-  View (dependency lines, density, bar style, zebra rows, critical path, time ranges with a checkbox
-  per tone named by `ToneLabels`), and an "N selected" badge with a clear button for two or more
-  selected events. Every part has a `Show*` bool.
+- `BzSchedulerToolbar`: Earlier / Today / Later (80% of the visible time), zoom (− / a log `BzSlider`
+  over `MinScale`..`MaxScale` that snaps near a preset / +, from 1024 px; then a menu button naming the
+  preset or "Custom": Hours ... Quarters, Fit project (Ctrl+0), Fit selection), find, Filter rows
+  (`ShowFilter`; `FilterResources` after `FilterDelay` = 120 ms, `CountText` while on; in View below
+  768 px), Undo / Redo (named after the edit; hidden with Level while read-only), Level, and View
+  (dependencies, time ranges per tone named by `ToneLabels`, filtered events Hide / Dim while an
+  `EventFilter` is set, Rows: Group by from `GroupOptions` (`(string Label, Func<Resource,string>? By)`
+  pairs) with collapse / expand all, Layout, Density, Zebra; Footer: Summary, Minimap, Histograms;
+  Bars: Style, Critical path), and an "N selected" badge with a clear button for two or more selected
+  events. Every part has a `Show*` bool.
+- `SchedulerColumns`: `Name`, `Text`, `Number` (sorts by the number), `Badge` (text and `RangeTone`),
+  `Avatar` (name with initials and a detail line) and `Load`, each returning a `TimelineColumn`. On a
+  phone use one narrow column.
 - `BzSchedulerMenu` (`Model`, `Args`, `ReturnFocus`): a `BzContextMenu` opened at the request's point.
-  Event: Edit, Rename, Mark as done, Copy, Cut, previous / next, Delete (Delete N events for a
-  selection); empty space: Paste here, New event here, New milestone here, Go to today.
+  Event: Edit, Rename, Mark as done, Copy, Cut, previous / next, Zoom to selection, Delete (Delete N
+  events for a selection); empty space: Paste here, New event here, New milestone here, Go to today,
+  Zoom to fit, Zoom to selection (with a selection). No row items: the timeline has no grid-row
+  right-click.
 - `BzSchedulerEventEditor` (`Model`, `Args`, `ReturnFocus`, `MaxResourceOptions` = 50): a popover at the
-  bar, a dialog below 640 px, with Milestone and a progress slider. Save asks `CanEdit` for each kind of
+  bar (below or above it, whichever has more room, never under `chrome.TopInset`), a dialog below 640
+px, with Milestone and a progress slider. Save asks `CanEdit` for each kind of
   change, then calls `Edit` once (one undo step; an empty start means as soon as possible); a refusal
   shows inline and keeps it open.
 - `BzSchedulerLinkEditor` (`Model`, `Args`, `ReturnFocus`): a popover for a dependency (double-click a

@@ -77,8 +77,10 @@ The scheduler has its own repository. Change it there, then move the pin here: c
 commit inside `external/netwasm-scheduler` and commit the submodule. This repository uses it in two
 places: `src/BlaizioNw.Scheduler` (the toolbar, menu, editors, toasts and skeleton, from Blaizio components) and the
 site's `/scheduler` page (`site/Pages/SchedulerPage.cs`), checked by `tests/e2e/scheduler.mjs` and the
-scheduler step of `tests/e2e/site.mjs`. `BlaizioNw.Scheduler` is `net10.0-netwasm`, so only its
+scheduler step of `tests/e2e/site.mjs` (the dashboard's schedule card by `tests/e2e/example.mjs`).
+The e2e opens `/scheduler?group=0` (ungrouped) so bars sit on resource rows. `BlaizioNw.Scheduler` is `net10.0-netwasm`, so only its
 scheduler-free `SchedulerFormat.cs` is unit tested (compiled into the test project); its own classes
 are plain CSS in `wwwroot/bz-scheduler.css`, so it needs no Tailwind build. The timeline's Nova Calm
-tokens are in `styles/preset-calm.css`, and the range-label contrast fixes in `styles/scheduler.css`
+tokens are in `styles/preset-calm.css`, and the range-label contrast fixes and the grid's badge, load
+and minimap tokens in `styles/scheduler.css`
 (then `pnpm build` in `styles/`).
