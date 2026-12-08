@@ -30,9 +30,12 @@ public sealed class BzSchedulerChrome
     /// <summary>The editor's request: set by the timeline's <c>OnEditRequest</c>, null while closed.</summary>
     public Signal<EditRequestArgs?> Editor { get; } = new(null);
 
+    /// <summary>The link editor's request: set by the timeline's <c>OnDependencyRequest</c>, null while closed.</summary>
+    public Signal<DependencyRequestArgs?> Link { get; } = new(null);
+
     /// <summary>
-    /// <paramref name="options"/> (or the defaults) with <c>OnContextMenu</c> and <c>OnEditRequest</c>
-    /// opening this chrome's menu and editor. A hook already set in <paramref name="options"/> still runs,
+    /// <paramref name="options"/> (or the defaults) with <c>OnContextMenu</c>, <c>OnEditRequest</c> and
+    /// <c>OnDependencyRequest</c> opening this chrome's menu, editor and link editor (each closes the others). A hook already set in <paramref name="options"/> still runs,
     /// after. Every other option is copied as it is.
     /// </summary>
     public TimelineOptions Options(TimelineOptions? options = null)
@@ -40,6 +43,7 @@ public sealed class BzSchedulerChrome
         var o = options ?? new TimelineOptions();
         var hostMenu = o.OnContextMenu;
         var hostEdit = o.OnEditRequest;
+        var hostLink = o.OnDependencyRequest;
         return new TimelineOptions
         {
             ColourOf = o.ColourOf,
@@ -52,18 +56,28 @@ public sealed class BzSchedulerChrome
             BarStyle = o.BarStyle,
             Zebra = o.Zebra,
             DependencyMode = o.DependencyMode,
+            BarContent = o.BarContent,
             // The hooks run inside the timeline's event handler: set signals, nothing more.
             OnContextMenu = a =>
             {
                 Editor.Value = null;
+                Link.Value = null;
                 Menu.Value = a;
                 hostMenu?.Invoke(a);
             },
             OnEditRequest = a =>
             {
                 Menu.Value = null;
+                Link.Value = null;
                 Editor.Value = a;
                 hostEdit?.Invoke(a);
+            },
+            OnDependencyRequest = a =>
+            {
+                Menu.Value = null;
+                Editor.Value = null;
+                Link.Value = a;
+                hostLink?.Invoke(a);
             },
         };
     }
@@ -87,11 +101,12 @@ public sealed class BzSchedulerChrome
         return node;
     }
 
-    /// <summary>The context menu and the event editor. Render them once, anywhere on the page.</summary>
+    /// <summary>The context menu, the event editor and the link editor. Render them once, anywhere on the page.</summary>
     public Node Overlays(TimelineModel model) => Div(
         Style("display:contents"),
         new BzSchedulerMenu { Model = model, Args = Menu, ReturnFocus = FocusTimeline },
-        new BzSchedulerEventEditor { Model = model, Args = Editor, ReturnFocus = FocusTimeline });
+        new BzSchedulerEventEditor { Model = model, Args = Editor, ReturnFocus = FocusTimeline },
+        new BzSchedulerLinkEditor { Model = model, Args = Link, ReturnFocus = FocusTimeline });
 
     /// <summary>Puts the keyboard focus back on the timeline (rendered with <see cref="View"/>).</summary>
     public void FocusTimeline() => _viewport?.Focus();

@@ -22,6 +22,79 @@ public static class SchedulerFormat
         start.ToString("ddd d MMM HH:mm", CultureInfo.InvariantCulture) + " – " + end.ToString("ddd d MMM HH:mm", CultureInfo.InvariantCulture);
 
     /// <summary>
+    /// The editor's summary of when an event runs: "Milestone on Wed 16 Dec 11:00" for a milestone (no
+    /// work), else "Scheduled Wed 16 Dec 11:00 – Thu 17 Dec 11:00".
+    /// </summary>
+    public static string When(DateTime start, DateTime end, bool milestone) =>
+        milestone ? "Milestone on " + start.ToString("ddd d MMM HH:mm", CultureInfo.InvariantCulture) : "Scheduled " + Span(start, end);
+
+    /// <summary>A share done (0 to 1) as the editor shows it: "60%".</summary>
+    public static string Percent(double done) =>
+        Math.Round(Math.Clamp(double.IsNaN(done) ? 0 : done, 0, 1) * 100).ToString("0", CultureInfo.InvariantCulture) + "%";
+
+    /// <summary>The progress slider's value (0 to 100, steps of 5) for a share done.</summary>
+    public static double PercentStep(double done) =>
+        Math.Round(Math.Clamp(double.IsNaN(done) ? 0 : done, 0, 1) * 20, MidpointRounding.AwayFromZero) * 5;
+
+    /// <summary>Hours typed as a dependency's lag: whole quarter hours, never negative.</summary>
+    public static TimeSpan LagFromHours(double hours) =>
+        double.IsNaN(hours) || hours <= 0 ? TimeSpan.Zero : TimeSpan.FromMinutes(Math.Round(hours * 4, MidpointRounding.AwayFromZero) * 15);
+
+    /// <summary>"1 event", "5 events" (with a thousands separator).</summary>
+    public static string Events(int count) =>
+        count.ToString("N0", CultureInfo.InvariantCulture) + (count == 1 ? " event" : " events");
+
+    /// <summary>The toolbar's selection badge: "5 selected".</summary>
+    public static string Selected(int count) => count.ToString("N0", CultureInfo.InvariantCulture) + " selected";
+
+    /// <summary>
+    /// The toast for an edit, from the undo step it left (<paramref name="undoLabel"/>, the history's
+    /// <c>NextUndo</c>), the timeline's message about it (<paramref name="lastAction"/>) and how many events
+    /// it removed and changed. Null for an edit that gets no toast (a move, a resize, a rename, progress,
+    /// an undo or a redo).
+    /// </summary>
+    public static string? EditToast(string? undoLabel, string? lastAction, int removed, int updated)
+    {
+        if (undoLabel is null)
+        {
+            return null;
+        }
+
+        var action = lastAction ?? "";
+        if (action.StartsWith("Undid ", StringComparison.Ordinal) || action.StartsWith("Redid ", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        if (undoLabel.StartsWith("Delete ", StringComparison.Ordinal) && removed > 0)
+        {
+            var verb = action.StartsWith("Cut ", StringComparison.Ordinal) ? "Cut" : "Deleted";
+            return removed > 1 ? verb + " " + Events(removed) : verb + " “" + undoLabel.Substring(7) + "”";
+        }
+
+        if (undoLabel == "Level resources")
+        {
+            return "Levelled: " + Events(updated) + " delayed";
+        }
+
+        if (undoLabel.StartsWith("Paste ", StringComparison.Ordinal))
+        {
+            return "Pasted " + undoLabel.Substring(6);
+        }
+
+        if (undoLabel.StartsWith("Unlink ", StringComparison.Ordinal))
+        {
+            return "Removed link";
+        }
+
+        return null;
+    }
+
+    /// <summary>Whether the timeline's message says an edit was refused (by <c>CanEdit</c>, or a link that would loop).</summary>
+    public static bool IsRefusal(string? lastAction) =>
+        lastAction is not null && (lastAction.StartsWith("Not allowed:", StringComparison.Ordinal) || lastAction.StartsWith("Not linked:", StringComparison.Ordinal));
+
+    /// <summary>
     /// The tooltip of Undo or Redo: what it would do (<c>Undo “Move Job 4”</c>), or that there is nothing
     /// to do. The shortcut is shown beside it, not in it.
     /// </summary>

@@ -205,7 +205,7 @@ await step('editor', async () => {
   await page.click('[data-scheduler=editor-save]');
   await page.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
   await page.waitForFunction(([id, w]) => document.querySelector(`#scheduler-demo .bar[data-id="${id}"]`)?.getBoundingClientRect().width > w + 20, [bar.id, before]);
-  check(/^Undo “Resize /.test(await undoLabel(page)), 'editor: the save is not undoable: ' + (await undoLabel(page)));
+  check(/^Undo “Edit /.test(await undoLabel(page)), 'editor: the save is not undoable: ' + (await undoLabel(page)));
   await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
 
   // Another resource, from the combobox (its list stacks above the popover): the bar moves there.
@@ -218,7 +218,7 @@ await step('editor', async () => {
   check(await page.$('[data-scheduler=editor-surface]'), 'editor: picking a resource closed it');
   await page.click('[data-scheduler=editor-save]');
   await page.waitForFunction(() => / on Paint 002: /.test(document.querySelector('#scheduler-status').textContent));
-  check(/^Undo “Move /.test(await undoLabel(page)), 'editor: the resource change is not undoable');
+  check(/^Undo “Edit /.test(await undoLabel(page)), 'editor: the resource change is not undoable');
   await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
   await page.keyboard.press('Control+z');
   await page.waitForFunction(() => !/ on Paint 002: /.test(document.querySelector('#scheduler-status').textContent));
@@ -233,6 +233,182 @@ await step('editor', async () => {
   await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
   await page.keyboard.press('Control+z');
   await page.waitForFunction(([id, w]) => Math.abs(document.querySelector(`#scheduler-demo .bar[data-id="${id}"]`)?.getBoundingClientRect().width - w) < 2, [bar.id, before]);
+});
+
+await step('editor: one undo, as soon as possible, progress, milestone', async () => {
+  await page.click('#scheduler-today');
+  await page.waitForTimeout(300);
+  const bar = await someBar(page);
+  check(bar, 'editor+: no bar on screen');
+  await page.mouse.click(bar.x, bar.y);
+  await page.waitForSelector(`#scheduler-demo .bar.selected[data-id="${bar.id}"]`);
+  const openEditor = async () => {
+    await page.keyboard.press('Shift+Enter');
+    await page.waitForSelector('[data-scheduler=editor-surface][role=dialog]');
+    // The name takes the focus once it is open: wait for that before focusing anything else.
+    await page.waitForFunction(() => document.activeElement?.dataset.scheduler === 'editor-name');
+  };
+  const closed = () => page.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
+  const focused = () => page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+
+  // Name and work in one save: one Ctrl+Z restores both.
+  const before = await barWidth(page, bar.id);
+  await openEditor();
+  const work = Number(await page.inputValue('[data-scheduler=editor-work]'));
+  await page.fill('[data-scheduler=editor-name]', 'Both at once');
+  await page.fill('[data-scheduler=editor-work]', String(work + 6));
+  await page.press('[data-scheduler=editor-work]', 'Tab');
+  await page.click('[data-scheduler=editor-save]');
+  await closed();
+  await page.waitForSelector(`#scheduler-demo .bar[data-id="${bar.id}"][aria-label^="Both at once"]`);
+  check(/^Undo “Edit /.test(await undoLabel(page)), 'editor+: one undo step is not named Edit: ' + (await undoLabel(page)));
+  await focused();
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction(([id, name, w]) => {
+    const b = document.querySelector(`#scheduler-demo .bar[data-id="${id}"]`);
+    return b && b.getAttribute('aria-label') === name && Math.abs(b.getBoundingClientRect().width - w) < 2;
+  }, [bar.id, bar.name, before]);
+
+  // An empty start saves as "as soon as possible": a date typed and saved, then cleared and saved,
+  // opens empty again (it used to fall back to the project start).
+  const segments = page.locator('[data-scheduler=editor-date] input');
+  const hint = () => page.textContent('[data-scheduler=editor-surface] .bz-scheduler-hint');
+  await openEditor();
+  await segments.nth(0).fill(String(new Date().getFullYear() + 1));
+  await segments.nth(1).fill('01');
+  await segments.nth(2).fill('05');
+  await page.waitForFunction(() => /It starts then/.test(document.querySelector('[data-scheduler=editor-surface] .bz-scheduler-hint').textContent));
+  await page.click('[data-scheduler=editor-save]');
+  await closed();
+  await focused();
+  await openEditor();
+  check(/It starts then/.test(await hint()), 'editor+: the typed start was not kept: ' + (await hint()));
+  for (let i = 0; i < 3; i++) await segments.nth(i).fill('');
+  await page.waitForFunction(() => /as soon as/.test(document.querySelector('[data-scheduler=editor-surface] .bz-scheduler-hint').textContent));
+  await page.click('[data-scheduler=editor-save]');
+  await closed();
+  await focused();
+  await openEditor();
+  check(/as soon as/.test(await hint()), 'editor+: an empty start did not save as as soon as possible: ' + (await hint()));
+  await page.keyboard.press('Escape');
+  await closed();
+  await focused();
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+
+  // Progress: the slider, in steps of 5, shown as a percentage; the bar's done part follows.
+  await openEditor();
+  await page.focus('[data-scheduler=editor-progress] [role=slider]');
+  await page.keyboard.press('Home');
+  for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight');
+  check((await page.textContent('[data-scheduler=editor-progress-value]')).trim() === '60%', 'editor+: progress reads ' + (await page.textContent('[data-scheduler=editor-progress-value]')));
+  await page.click('[data-scheduler=editor-save]');
+  await closed();
+  await page.waitForFunction((id) => document.querySelector(`#scheduler-demo .bar[data-id="${id}"] .bar-done`)?.style.width === '60%', bar.id);
+  await focused();
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction((id) => (document.querySelector(`#scheduler-demo .bar[data-id="${id}"] .bar-done`)?.style.width ?? '') !== '60%', bar.id);
+
+  // Milestone: the switch disables the work (0) and the bar becomes a diamond; the summary says so.
+  await openEditor();
+  await page.click('[data-scheduler=editor-milestone]');
+  await page.waitForSelector('[data-scheduler=editor-work][disabled]');
+  check((await page.inputValue('[data-scheduler=editor-work]')) === '0', 'editor+: a milestone shows work ' + (await page.inputValue('[data-scheduler=editor-work]')));
+  await page.click('[data-scheduler=editor-save]');
+  await closed();
+  await page.waitForSelector(`#scheduler-demo .bar.milestone[data-id="${bar.id}"]`);
+  await focused();
+  await openEditor();
+  check((await page.getAttribute('[data-scheduler=editor-milestone]', 'aria-checked')) === 'true', 'editor+: the switch is off for a milestone');
+  check(/^Milestone on \w{3} \d+ \w{3} \d\d:\d\d$/.test((await page.textContent('[data-scheduler=editor-summary] .bz-scheduler-summary-text')).trim()), 'editor+: summary ' + (await page.textContent('[data-scheduler=editor-summary]')));
+  await shot(page, 'editor-milestone');
+  await page.keyboard.press('Escape');
+  await closed();
+  await focused();
+  await page.keyboard.press('Control+z');
+  await page.waitForSelector(`#scheduler-demo .bar.milestone[data-id="${bar.id}"]`, { state: 'detached' });
+});
+
+// A point on a dependency line of the selected event, on screen and clear of every bar (client pixels).
+const lineOf = (p) => p.evaluate(() => {
+  const d = document.querySelector('#scheduler-demo .tl-dep.selected')?.getAttribute('d') ?? '';
+  const body = document.querySelector('#scheduler-demo .tl-body').getBoundingClientRect();
+  const vp = document.querySelector('#scheduler-demo .tl-viewport').getBoundingClientRect();
+  const bars = [...document.querySelectorAll('#scheduler-demo .bar')].map((b) => b.getBoundingClientRect());
+  const free = (x, y) => x > vp.left + 260 && x < vp.right - 40 && y > vp.top + 80 && y < vp.bottom - 40 && y < innerHeight - 260
+    && !bars.some((q) => x > q.left - 24 && x < q.right + 24 && y > q.top - 16 && y < q.bottom + 16);
+  let cur = null;
+  for (const m of d.matchAll(/([MLQ])([-\d.]+),([-\d.]+)(?: ([-\d.]+),([-\d.]+))?/g)) {
+    const q = m[1] === 'Q' ? { x: +m[4], y: +m[5] } : { x: +m[2], y: +m[3] };
+    if (m[1] === 'L' && cur) {
+      const len = Math.hypot(q.x - cur.x, q.y - cur.y);
+      for (let t = 0; t <= len; t += 4) {
+        const x = body.left + cur.x + (q.x - cur.x) * (t / len), y = body.top + cur.y + (q.y - cur.y) * (t / len);
+        if (free(x, y)) return { x, y };
+      }
+    }
+    cur = q;
+  }
+  return null;
+});
+
+await step('link editor', async () => {
+  await page.click('#scheduler-today');
+  await page.$eval('#scheduler-demo', (e) => e.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(300);
+  // An event with a line drawn long enough to hit: try the bars on screen until one has one.
+  const bars = await page.$$eval('#scheduler-demo .bar:not(.milestone)', (bs) => bs.map((b) => ({ id: b.dataset.id, r: b.getBoundingClientRect().toJSON() })));
+  let line = null;
+  let at = null;
+  const depCount = () => page.evaluate(() => (document.querySelector('#scheduler-demo .tl-dep.selected')?.getAttribute('d') ?? '').split('M').length - 1);
+  for (const { r } of bars.filter(({ r }) => r.left > 340 && r.left < 1250 && r.top > 250 && r.bottom < 700).slice(0, 40)) {
+    const point = { x: r.left + Math.min(14, r.width / 2), y: r.top + r.height / 2 };
+    await page.mouse.click(point.x, point.y);
+    await page.waitForTimeout(80);
+    const l = await lineOf(page);
+    if (l) { line = l; at = point; break; }
+  }
+  check(line, 'link editor: no dependency line on screen');
+  if (!line) return;
+  const links = await depCount();
+  // The event stays selected, so its lines stay drawn. A double-click on the line opens the editor at that point.
+  await page.mouse.dblclick(line.x, line.y);
+  await page.waitForSelector('[data-scheduler=link-surface][role=dialog]');
+  const surface = await page.$eval('[data-scheduler=link-surface]', (e) => e.getBoundingClientRect().toJSON());
+  check(Math.abs(surface.width - 280) < 2, 'link editor: width ' + surface.width);
+  check(Math.abs(surface.left + surface.width / 2 - line.x) < 160, 'link editor: not at the line');
+  const text = await page.textContent('[data-scheduler=link-surface]');
+  check(/Link/.test(text) && /From/.test(text) && /To/.test(text) && /Working time between the two\./.test(text), 'link editor: text ' + text);
+  await page.waitForFunction(() => document.activeElement?.dataset.scheduler === 'link-lag');
+  await page.waitForTimeout(200);
+  await shot(page, 'link-editor');
+  // A new lag: Save, undoable.
+  await page.fill('[data-scheduler=link-lag]', '2.5');
+  await page.press('[data-scheduler=link-lag]', 'Tab');
+  await page.click('[data-scheduler=link-save]');
+  await page.waitForSelector('[data-scheduler=link-surface]', { state: 'detached' });
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  check(/^Undo “Lag /.test(await undoLabel(page)), 'link editor: the lag is not undoable: ' + (await undoLabel(page)));
+  // The line stays selected: Enter on the timeline opens the editor again, with the new lag.
+  await page.waitForFunction(() => (document.querySelector('#scheduler-demo .tl-dep.picked')?.getAttribute('d') ?? '') !== '');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('[data-scheduler=link-surface][role=dialog]');
+  await page.waitForFunction(() => document.activeElement?.dataset.scheduler === 'link-lag');
+  check((await page.inputValue('[data-scheduler=link-lag]')) === '2.5', 'link editor: the lag reads ' + (await page.inputValue('[data-scheduler=link-lag]')));
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=link-surface]', { state: 'detached' });
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  // Remove link: gone, and undoable.
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('[data-scheduler=link-surface][role=dialog]');
+  await page.click('[data-scheduler=link-remove]');
+  await page.waitForSelector('[data-scheduler=link-surface]', { state: 'detached' });
+  check(/^Undo “Unlink /.test(await undoLabel(page)), 'link editor: the removal is not undoable: ' + (await undoLabel(page)));
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction(() => !/^Undo “(Lag|Unlink) /.test(document.querySelector('#scheduler-undo').getAttribute('aria-label')));
+  check(links > 0, 'link editor: no line counted');
 });
 
 await step('view', async () => {

@@ -68,6 +68,9 @@
 /* ---- the editor ------------------------------------------------------------------------------ */
 
 .bz-scheduler-editor-popover { width: 20rem; max-width: calc(100vw - 1rem); }
+/* Taller than the room under a bar low on the screen: it scrolls inside instead of running off it. */
+.bz-scheduler-editor-popover,
+.bz-scheduler-link-popover { max-height: var(--bz-available-height, calc(100vh - 1rem)); overflow-y: auto; }
 .bz-scheduler-editor { display: flex; flex-direction: column; gap: 0.875rem; margin-top: 0.75rem; }
 .bz-scheduler-field { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
 .bz-scheduler-start { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -82,3 +85,20 @@
 .bz-scheduler-editor-footer { display: flex; align-items: center; gap: 0.5rem; padding-top: 0.25rem; }
 .bz-scheduler-delete[data-slot="button"] { color: var(--destructive); }
 .bz-scheduler-delete[data-slot="button"]:hover { color: var(--destructive); }
+.bz-scheduler-work { display: flex; align-items: flex-start; gap: 0.75rem; }
+.bz-scheduler-work > :first-child { flex: 1 1 auto; min-width: 0; }
+.bz-scheduler-milestone { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; padding-top: 0.0625rem; }
+.bz-scheduler-milestone-label { font-size: 0.875rem; font-weight: 500; line-height: 1; }
+.bz-scheduler-progress-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.75rem; }
+.bz-scheduler-progress { display: flex; align-items: center; gap: 0.75rem; min-height: 1.25rem; }
+.bz-scheduler-progress > [data-slot="slider"] { flex: 1 1 auto; min-width: 0; }
+.bz-scheduler-progress-value { width: 2.75rem; text-align: end; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+
+/* ---- the link editor ------------------------------------------------------------------------- */
+
+.bz-scheduler-link-popover { width: 17.5rem; max-width: calc(100vw - 1rem); }
+.bz-scheduler-link-rows { display: flex; flex-direction: column; gap: 0.25rem; }
+.bz-scheduler-link-row { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); align-items: center; gap: 0.5rem; }
+.bz-scheduler-link-label { font-size: 0.75rem; font-weight: 500; color: var(--muted-foreground); }
+.bz-scheduler-link-event[data-slot="button"] { justify-content: flex-start; min-width: 0; max-width: 100%; padding-inline: 0.5rem; }
+.bz-scheduler-link-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
