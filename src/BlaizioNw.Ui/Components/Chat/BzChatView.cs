@@ -138,6 +138,6 @@ public sealed class BzChatView : Component
                     },
                 }),
             }.Render(),
-            Div(Attr("data-slot", "chat-view-body"), Class("h-80 min-w-0 overflow-auto p-3"), body));
+            Div(Attr("data-slot", "chat-view-body"), Class("flex h-80 min-w-0 flex-col justify-center-safe overflow-auto p-3"), body));
     }
 }

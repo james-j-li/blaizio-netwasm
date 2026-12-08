@@ -16,6 +16,14 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   attachments, suggested prompts), over `ChatSession` and a `ChatResponder` you wire to your own
   server; and its parts `BzPromptInput`, `BzThinking`, `BzReasoning` and `BzStreamingText`. A new AI
   category on the site holds them and Trace. See [docs/ai-components.md](docs/ai-components.md).
+- **Agent replies in `BzChat`**: a reply is now an ordered list of parts (`ChatMessage.Parts`: text,
+  reasoning, tool calls, approvals, views) with a run record (`ChatMessage.Run`: model, tokens,
+  timings, steps). New `ChatUpdate` factories (`ToolStarted`, `ToolArgs`, `ToolEnded`, `ApprovalAsked`,
+  `View`, `Usage`, `StepStarted`, `StepEnded`), `ChatSession.Approve`/`Reject`,
+  `ChatRequest.WaitForApprovalAsync`, `ChatSession.RunEnded`, and an app-supplied `ChatPricing`. New
+  components: `BzToolCall`, `BzApproval`, `BzChatView` with the `ChatViews` registry, and
+  `BzRunSummary` (`BzChat.UsageDetail`, `Pricing`, `OnRunOpen`). Plain-text responders work and look as
+  before. A new "Agent run" demo on the Chat page and a Tool Call page.
 - **`BlaizioNw.Mcp`**: an MCP server (a .NET tool, `dnx BlaizioNw.Mcp`) that gives coding assistants
   the component reference, demo source and guides, offline.
 - Install from NuGet: the README, Getting started, the app-setup skill and the website (a new
