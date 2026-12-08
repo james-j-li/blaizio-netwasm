@@ -33,6 +33,8 @@ interface Options {
 // Controls that own the pointer (or that the user clearly meant to press) never start a drag.
 const INTERACTIVE = 'button, a, input, textarea, select, [contenteditable], [data-no-drag]';
 const EASE = 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1)';
+// A release this long (ms) after the last move counts as a stop, not a flick.
+const FLICK_WINDOW_MS = 100;
 
 class DrawerDrag {
   private startX = 0;
@@ -207,6 +209,10 @@ class DrawerDrag {
     if (!this.down) return;
     this.down = false;
     if (!this.dragging) return;
+
+    // Velocity is only sampled on moves, so a pointer that stopped and then let go still carries the
+    // speed of its last move. A pause before release is not a flick: forget the stale speed.
+    if (e.timeStamp - this.lastTime > FLICK_WINDOW_MS) this.velocity = 0;
 
     // A cancelled pointer is not a release: never dismiss on it, go back to where the drag began.
     if (e.type === 'pointercancel') {
