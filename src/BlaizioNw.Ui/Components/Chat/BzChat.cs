@@ -172,7 +172,7 @@ public sealed class BzChat : Component
                         Pricing = pricing,
                         ShowModel = usageDetail == ChatUsageDetail.Full,
                         OnOpen = usageDetail == ChatUsageDetail.Full && onRunOpen is not null ? () => onRunOpen(m) : null,
-                        Attributes = [Class("ms-auto ps-2")],
+                        Attributes = [Class("ms-auto")],
                     }
                     : Spread(),
             }),
