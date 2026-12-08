@@ -63,6 +63,8 @@ internal static class All
         (DataGridSection.Title, DataGridSection.Build),
         (TraceSection.Title, TraceSection.Build),
         (ChatSection.Title, ChatSection.Build),
+        (AgentRunSection.Title, AgentRunSection.Build),
+        (ToolCallSection.Title, ToolCallSection.Build),
         (PromptInputSection.Title, PromptInputSection.Build),
         (ThinkingSection.Title, ThinkingSection.Build),
         (CollapsibleSection.Title, CollapsibleSection.Build),

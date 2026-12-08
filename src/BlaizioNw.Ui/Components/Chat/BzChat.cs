@@ -70,6 +70,25 @@ public sealed class BzChat : Component
     /// <summary>Your controls in the prompt's toolbar.</summary>
     public Slot? Toolbar { get; set; }
 
+    /// <summary>
+    /// How much of each reply's <see cref="ChatRun"/> to show under it. Defaults to
+    /// <see cref="ChatUsageDetail.None"/>; <see cref="ChatUsageDetail.Summary"/> adds a quiet line of
+    /// tokens, duration, tool calls and cost.
+    /// </summary>
+    public ChatUsageDetail UsageDetail { get; set; }
+
+    /// <summary>The app's price list, for the cost in the run summary. Without it no cost shows.</summary>
+    public ChatPricing? Pricing { get; set; }
+
+    /// <summary>
+    /// Called with the reply when its run summary is pressed, in <see cref="ChatUsageDetail.Full"/>:
+    /// open your run inspector. In <see cref="ChatUsageDetail.Summary"/> the line is not a button.
+    /// </summary>
+    public Action<ChatMessage>? OnRunOpen { get; set; }
+
+    /// <summary>The renderers for the views replies show (<see cref="ChatUpdate.View"/>). Defaults to <see cref="ChatViews.Default"/>.</summary>
+    public ChatViews? Views { get; set; }
+
     /// <summary>Focus the prompt when the panel appears.</summary>
     public bool AutoFocus { get; set; }
 
@@ -86,6 +105,8 @@ public sealed class BzChat : Component
         var session = Session ?? throw new InvalidOperationException("BzChat needs a Session.");
         var (replyContent, replyActions, empty, suggestions) = (ReplyContent, ReplyActions, Empty, Suggestions);
         var (userVariant, assistantVariant, thinkingLabel) = (UserVariant, AssistantVariant, ThinkingLabel);
+        var (usageDetail, pricing, onRunOpen) = (UsageDetail, Pricing, OnRunOpen);
+        var views = Views ?? ChatViews.Default;
 
         Node Attachments(ChatMessage m) => new BzAttachmentGroup
         {
@@ -135,7 +156,7 @@ public sealed class BzChat : Component
 
         Node ReplyFooter(ChatMessage m) => new BzMessageFooter
         {
-            Attributes = [Class("gap-0.5 text-xs text-muted-foreground")],
+            Attributes = [Class("flex-wrap gap-0.5 text-xs text-muted-foreground")],
             ChildContent = new Slot(() => new Content[]
             {
                 When(() => m.State.Value == ChatMessageState.Stopped, () => Span(Attr("data-slot", "chat-stopped"), Class("me-1"), "Stopped")),
@@ -144,8 +165,69 @@ public sealed class BzChat : Component
                     () => new BzCodeBlockCopyButton { Value = m.Text.Peek(), AriaLabel = "Copy reply" }.Render()),
                 When(() => m.State.Value is ChatMessageState.Stopped or ChatMessageState.Error, () => RetryButton(session)),
                 When(() => m.State.Value == ChatMessageState.Done && replyActions is not null, () => Span(Class("contents"), replyActions!.With(m))),
+                usageDetail != ChatUsageDetail.None && m.Run is { } run
+                    ? new BzRunSummary
+                    {
+                        Run = run,
+                        Pricing = pricing,
+                        ShowModel = usageDetail == ChatUsageDetail.Full,
+                        OnOpen = usageDetail == ChatUsageDetail.Full && onRunOpen is not null ? () => onRunOpen(m) : null,
+                        Attributes = [Class("ms-auto")],
+                    }
+                    : Spread(),
             }),
         }.Render();
+
+        Node TextBubble(ChatMessage m, Func<string> text, Func<bool> streaming, ChatMessage slotMessage) => new BzBubble
+        {
+            Variant = assistantVariant,
+            ChildContent = new Slot(() => new BzBubbleContent
+            {
+                Attributes = assistantVariant == BubbleVariant.Ghost ? [Class("px-0")] : [],
+                ChildContent = replyContent is not null
+                    ? new Slot(() => replyContent.With(slotMessage))
+                    : new Slot(() => new BzStreamingText
+                    {
+                        Text = new Prop<string>(text),
+                        Streaming = new Prop<bool>(streaming),
+                    }),
+            }),
+        }.Render();
+
+        Content Indicator(ChatMessage m) => When(
+            () => m.State.Value == ChatMessageState.Pending || (m.Status.Value is not null && m.State.Value == ChatMessageState.Streaming),
+            () => new BzThinking { Label = new Prop<string>(() => m.Status.Value ?? thinkingLabel) }.Render());
+
+        // A reply of text and reasoning only: one reasoning fold, the indicator, one text bubble.
+        Node PlainBody(ChatMessage m) => Div(
+            Class("contents"),
+            When(() => m.Thinking.Value.Length > 0, () => new BzReasoning { Text = new Prop<string>(() => m.Thinking.Value) }.Render()),
+            Indicator(m),
+            When(() => m.Text.Value.Length > 0, () => TextBubble(m, () => m.Text.Value, () => m.State.Value == ChatMessageState.Streaming, m)));
+
+        Node Part(ChatMessage m, ChatPart part) => part switch
+        {
+            TextPart text => Div(Class("contents"), When(() => text.Text.Value.Length > 0, () => TextBubble(
+                m,
+                () => text.Text.Value,
+                () => m.State.Value == ChatMessageState.Streaming && m.Parts.Value is { Count: > 0 } parts && ReferenceEquals(parts[parts.Count - 1], text),
+                m.ViewOf(text)))),
+            ReasoningPart reasoning => new BzReasoning { Text = new Prop<string>(() => reasoning.Text.Value) }.Render(),
+            ToolCallPart tool => new BzToolCall { Part = tool }.Render(),
+            ApprovalPart approval => new BzApproval
+            {
+                Part = approval,
+                OnAnswer = yes => _ = yes ? session.Approve(approval.ApprovalId) : session.Reject(approval.ApprovalId),
+            }.Render(),
+            ViewPart view => new BzChatView { Part = view, Views = views }.Render(),
+            _ => Div(Class("contents")),
+        };
+
+        // A reply with tool calls, approvals or views: every part in order, then the indicator.
+        Node RichBody(ChatMessage m) => Div(
+            Class("contents"),
+            Each(() => m.Parts.Value, p => p.Id, p => Part(m, p)),
+            Indicator(m));
 
         Node AssistantTurn(ChatMessage m) => new BzMessage
         {
@@ -154,25 +236,7 @@ public sealed class BzChat : Component
             {
                 ChildContent = new Slot(() => new Content[]
                 {
-                    When(() => m.Thinking.Value.Length > 0, () => new BzReasoning { Text = new Prop<string>(() => m.Thinking.Value) }.Render()),
-                    When(
-                        () => m.State.Value == ChatMessageState.Pending || (m.Status.Value is not null && m.State.Value == ChatMessageState.Streaming),
-                        () => new BzThinking { Label = new Prop<string>(() => m.Status.Value ?? thinkingLabel) }.Render()),
-                    When(() => m.Text.Value.Length > 0, () => new BzBubble
-                    {
-                        Variant = assistantVariant,
-                        ChildContent = new Slot(() => new BzBubbleContent
-                        {
-                            Attributes = assistantVariant == BubbleVariant.Ghost ? [Class("px-0")] : [],
-                            ChildContent = replyContent is not null
-                                ? new Slot(() => replyContent.With(m))
-                                : new Slot(() => new BzStreamingText
-                                {
-                                    Text = new Prop<string>(() => m.Text.Value),
-                                    Streaming = new Prop<bool>(() => m.State.Value == ChatMessageState.Streaming),
-                                }),
-                        }),
-                    }.Render()),
+                    When(() => IsRich(m), () => RichBody(m), () => PlainBody(m)),
                     When(() => m.State.Value == ChatMessageState.Error, () => new BzBubble
                     {
                         Variant = BubbleVariant.Destructive,
@@ -269,6 +333,21 @@ public sealed class BzChat : Component
         OnClick = () => _ = session.RetryAsync(),
         ChildContent = new Slot(() => new BzIcon { Icon = BzGlyphs.Refresh }),
     }.Render();
+
+    // Tool calls, approvals and views draw the reply part by part; text and reasoning alone keep the
+    // classic layout.
+    internal static bool IsRich(ChatMessage m)
+    {
+        foreach (var part in m.Parts.Value)
+        {
+            if (part.Kind is ChatPartKind.ToolCall or ChatPartKind.Approval or ChatPartKind.View)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     internal static string ChatStateName(ChatMessageState state) => state switch
     {

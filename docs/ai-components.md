@@ -12,12 +12,18 @@ and wire that function to any model.
 | `BzThinking` | Pulsing dots and a label ("Thinking", "Searching the docs") in a polite status region. |
 | `BzReasoning` | The model's visible reasoning, folded under a trigger. |
 | `BzStreamingText` | Text that arrives a piece at a time, with a caret and `aria-busy` until it ends. |
+| `BzToolCall` | A tool call as one compact row (name, status, duration) that opens to its arguments and result. |
+| `BzApproval` | A question before the model acts, with Approve and Reject; then a quiet line with the outcome. |
+| `BzChatView` | The card a rich result (a chart, a table) is drawn in, with an Expand button that opens a sheet. |
+| `BzRunSummary` | A quiet one-line summary of a finished reply: tokens, duration, tool calls, cost. |
 
 They build on the ported conversation parts (`BzMessageScroller`, `BzMessage`, `BzBubble`,
 `BzAttachment`), so a custom transcript can mix both. Live demos: the
 [Chat](https://james-j-li.github.io/blaizio-netwasm/components/chat),
 [Prompt Input](https://james-j-li.github.io/blaizio-netwasm/components/prompt-input) and
-[Thinking](https://james-j-li.github.io/blaizio-netwasm/components/thinking) pages.
+[Thinking](https://james-j-li.github.io/blaizio-netwasm/components/thinking) and
+[Tool Call](https://james-j-li.github.io/blaizio-netwasm/components/tool-call) pages; the Chat page's
+"Agent run" demo shows tools, a view, an approval and usage together.
 
 ## A chat in ten lines
 
@@ -44,7 +50,8 @@ async IAsyncEnumerable<ChatUpdate> Reply(ChatRequest request, [EnumeratorCancell
 ```
 
 A `ChatUpdate` carries any of three things: `Text` (appended to the answer), `Thinking` (appended
-to the folded reasoning) and `Status` (replaces the activity line beside the dots). Throw to show
+to the folded reasoning) and `Status` (replaces the activity line beside the dots); its factories
+add tool calls, approvals, views and usage (see [Agents](#agents-tools-approvals-views-and-usage)). Throw to show
 the exception's message on the reply with a Retry button. Stop cancels the token; what arrived stays.
 
 ## Wiring a model
@@ -93,7 +100,8 @@ from elsewhere has no `File`.
 ## Customizing
 
 - `ReplyContent` renders a reply's text your way (Markdown, citations). Read `m.Text.Value` inside a
-  lambda so it updates while it streams.
+  lambda so it updates while it streams. In a reply with tool calls, approvals or views it is called
+  once per text part, with a message whose `Text` is that part's text.
 - `ReplyActions` adds buttons under a finished reply, after Copy (feedback, Share).
 - `Header`, `Empty` and `Toolbar` are slots for a title bar, the welcome screen and controls in the
   prompt box (a model picker, say).
@@ -106,6 +114,83 @@ from elsewhere has no `File`.
 For a layout `BzChat` does not fit, build your own transcript from `ChatSession`, `BzMessageScroller`,
 `BzMessage`, `BzBubble`, `BzStreamingText`, `BzThinking` and `BzPromptInput`: the Chat page's source
 shows how they compose.
+
+## Agents: tools, approvals, views and usage
+
+A reply is an ordered list of **parts** (`ChatMessage.Parts`): text, reasoning, tool calls, approvals
+and views, in the order they arrived. A responder that yields only text gets one text part and
+looks exactly as before; `ChatMessage.Text` and `Thinking` still hold all the text and reasoning,
+joined. Text that arrives after a tool call (or any other part) starts a new text bubble below it.
+
+The `ChatUpdate` factories report the rest. Tool inputs and outputs are plain strings: format them
+(as JSON, say) yourself.
+
+```csharp
+async IAsyncEnumerable<ChatUpdate> Agent(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+{
+    yield return new ChatUpdate(Status: "Querying metrics");
+    yield return ChatUpdate.ToolStarted("call-1", "query_metrics", "{\"range\": \"last_7_days\"}");
+    var result = await MyServer.RunToolAsync("query_metrics", ct);
+    yield return ChatUpdate.ToolEnded("call-1", result);            // isError: true for a failure
+    yield return ChatUpdate.Usage("my-model", inputTokens: 1240, outputTokens: 86);
+
+    yield return "Sign-ups rose 18% last week.";
+    yield return ChatUpdate.View("signups", days, "Sign-ups by day");
+
+    yield return ChatUpdate.ApprovalAsked("send", "Email this summary to the team?", "To: team@example.com");
+    if (await request.WaitForApprovalAsync("send", ct))             // true for Approve, false for Reject
+        yield return ChatUpdate.ToolStarted("call-2", "send_email");
+    // ...
+}
+```
+
+- **Tool calls** (`ToolStarted`, `ToolArgs` for arguments that stream, `ToolEnded`) draw a
+  `BzToolCall`: the name shimmers while it runs, a failure turns destructive, and the row opens to
+  the arguments and the result.
+- **Approvals** (`ApprovalAsked`) draw a `BzApproval`. The responder waits with
+  `request.WaitForApprovalAsync(id, ct)`; the buttons call `session.Approve(id)` or
+  `session.Reject(id)`, which you can also call yourself. Stop cancels a waiting approval (the wait
+  throws `OperationCanceledException`) and ends running tool calls as errors.
+- **Views** (`View(kind, spec, title)`) draw the renderer registered for `kind`, in a
+  `BzChatView` card 20rem high with an Expand button that opens it in a sheet. Register renderers on
+  `ChatViews.Default` or on your own `ChatViews` given to `BzChat.Views`. BlaizioNw.Ui has no chart or
+  grid dependency: register whichever component you use. An unknown kind or a spec of another type
+  shows a small "This view is not available here" card, never an exception.
+
+```csharp
+var views = new ChatViews()
+    .Register<SignupDay[]>("signups", days => new BzChart<SignupDay> { Data = days, /* ... */ }.Render());
+new BzChat { Session = session, Views = views };
+```
+
+### The run record and usage
+
+Every reply gets a `ChatRun` (`ChatMessage.Run`): `Model`, `InputTokens`, `OutputTokens`,
+`CachedInputTokens`, `StartedAt`, `FirstTextAt`, `EndedAt`, `Duration`, `TimeToFirstText`, `Error` and
+`Steps`. The session stamps the times and records a `Tool` step for every tool call and an `Approval`
+step for every approval. `ChatUpdate.Usage` supplies the model and tokens (several add up; the latest
+model wins; cached input tokens are counted apart from `InputTokens`). Report steps of your own, nested
+through `parentId`, with `ChatUpdate.StepStarted(id, ChatRunStepKind.Model, "planner")` and
+`ChatUpdate.StepEnded(id, output, isError, inputTokens, outputTokens)`; tool calls take a `parentId` too.
+`session.RunEnded += (reply, run) => ...` hands the finished run over, to log or bill.
+
+Prices are yours; nothing is built in:
+
+```csharp
+var pricing = new ChatPricing().Add("my-model", inputPerMillion: 3m, outputPerMillion: 15m, cachedInputPerMillion: 0.3m);
+decimal? cost = pricing.Cost(run);                                   // null for an unknown model
+
+new BzChat
+{
+    Session = session,
+    UsageDetail = ChatUsageDetail.Summary,   // None (default), Summary or Full
+    Pricing = pricing,                       // the cost shows only with a table that knows the model
+};
+```
+
+`Summary` adds a quiet line under each finished reply ("1.8k in · 320 out · 4.2 s · 2 tools ·
+$0.0076"). `Full` also names the model and makes the line a button that calls
+`BzChat.OnRunOpen(reply)`, to open a run inspector of your own.
 
 ## Coding assistants: the MCP server
 

@@ -137,9 +137,10 @@ Packages: `BlaizioNw.Base` (headless behaviour and ARIA), `BlaizioNw.Browser` (t
 
 ## AI
 
-- [Chat](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/chat.md): A chat panel for any model: streaming replies, Stop, Retry and files. Live: https://james-j-li.github.io/blaizio-netwasm/components/chat
+- [Chat](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/chat.md): A chat panel for any model: streaming replies, tool calls, approvals, views and usage. Live: https://james-j-li.github.io/blaizio-netwasm/components/chat
 - [Prompt Input](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/prompt-input.md): A growing prompt box with attachments, Send and Stop. Live: https://james-j-li.github.io/blaizio-netwasm/components/prompt-input
 - [Thinking](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/thinking.md): A thinking indicator, folded reasoning and streaming text. Live: https://james-j-li.github.io/blaizio-netwasm/components/thinking
+- [Tool Call](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/tool-call.md): An agent's tool call as a row that opens, and an approval prompt. Live: https://james-j-li.github.io/blaizio-netwasm/components/tool-call
 - [Trace](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/trace.md): The steps an agent takes, as rows that expand. Live: https://james-j-li.github.io/blaizio-netwasm/components/trace
 
 ## Utilities
