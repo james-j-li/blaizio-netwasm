@@ -118,12 +118,14 @@ public sealed class PlotSeries
     public void SetData(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<byte> groups = default)
     {
         Check(x, y, groups);
-        CheckOrder(x, double.NegativeInfinity);
-        _x = x.ToArray();
-        _y = y.ToArray();
+        var xs = x.ToArray();
+        var ys = y.ToArray();
+        var built = Build(xs, ys);
+        _x = xs;
+        _y = ys;
         _groups = groups.IsEmpty ? Array.Empty<byte>() : groups.ToArray();
-        _count = x.Length;
-        Rebuilt();
+        _count = xs.Length;
+        Rebuilt(built);
     }
 
     /// <summary>
@@ -133,12 +135,12 @@ public sealed class PlotSeries
     public void Take(double[] x, double[] y, byte[]? groups = null)
     {
         Check(x, y, groups);
-        CheckOrder(x, double.NegativeInfinity);
+        var built = Build(x, y);
         _x = x;
         _y = y;
         _groups = groups ?? Array.Empty<byte>();
         _count = x.Length;
-        Rebuilt();
+        Rebuilt(built);
     }
 
     /// <summary>
@@ -275,15 +277,45 @@ public sealed class PlotSeries
         }
     }
 
-    private void Rebuilt()
+    /// <summary>
+    /// For new points of a sorted series: their pyramid and y range, built in the same pass that checks
+    /// x is ascending, so a bad order throws before the series changes. Null for scatter series.
+    /// </summary>
+    private (LodPyramid Lod, double MinY, double MaxY)? Build(double[] x, double[] y)
+    {
+        if (!Sorted)
+        {
+            return null;
+        }
+
+        var lod = new LodPyramid();
+        var bad = lod.RebuildChecked(x, y, x.Length, x.Length > 0 ? x[0] : 0, out var minY, out var maxY);
+        if (bad >= 0)
+        {
+            throw OrderError(x, bad, bad > 0 ? x[bad - 1] : double.NegativeInfinity);
+        }
+
+        return (lod, minY, maxY);
+    }
+
+    private void Rebuilt((LodPyramid Lod, double MinY, double MaxY)? built = null)
     {
         MinX = MaxX = MinY = MaxY = double.NaN;
         Origin = _count > 0 ? _x[0] : 0;
         if (Sorted)
         {
             // x is ascending (checked), so its range is its ends, and the pyramid's pass gives y's.
-            Lod ??= new LodPyramid();
-            Lod.Rebuild(_x, _y, _count, Origin, out var minY, out var maxY);
+            double minY, maxY;
+            if (built is { } b)
+            {
+                (Lod, minY, maxY) = b;
+            }
+            else
+            {
+                Lod ??= new LodPyramid();
+                Lod.Rebuild(_x, _y, _count, Origin, out minY, out maxY);
+            }
+
             if (_count > 0)
             {
                 (MinX, MaxX, MinY, MaxY) = (_x[0], _x[_count - 1], minY, maxY);
@@ -377,15 +409,14 @@ public sealed class PlotSeries
         {
             if (!(x[i] >= last))
             {
-                if (double.IsNaN(x[i]))
-                {
-                    throw new ArgumentException($"x[{i}] is NaN.", nameof(x));
-                }
-
-                throw new ArgumentException($"A {Kind.ToString().ToLowerInvariant()} series needs x in ascending order: x[{i}] = {x[i]} comes after {last}.", nameof(x));
+                throw OrderError(x, i, last);
             }
 
             last = x[i];
         }
     }
+
+    private ArgumentException OrderError(ReadOnlySpan<double> x, int i, double last) => double.IsNaN(x[i])
+        ? new ArgumentException($"x[{i}] is NaN.", "x")
+        : new ArgumentException($"A {Kind.ToString().ToLowerInvariant()} series needs x in ascending order: x[{i}] = {x[i]} comes after {last}.", "x");
 }

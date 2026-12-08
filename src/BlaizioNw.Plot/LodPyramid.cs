@@ -31,7 +31,11 @@ internal sealed class LodPyramid
     public int VertexCount(int level) => _buckets[level - 1] * 2;
 
     /// <summary>The (x - origin, y) floats of <paramref name="level"/> (level ≥ 1), 4 per bucket.</summary>
-    public ReadOnlySpan<float> Floats(int level) => _levels[level - 1].AsSpan(0, _buckets[level - 1] * 4);
+    public ReadOnlySpan<float> Floats(int level)
+    {
+        Need(level);
+        return _levels[level - 1].AsSpan(0, _buckets[level - 1] * 4);
+    }
 
     /// <summary>Vertices before this index at <paramref name="level"/> are unchanged since <see cref="MarkClean"/>.</summary>
     public int DirtyFrom(int level) => _dirtyFrom[level - 1];
@@ -47,6 +51,190 @@ internal sealed class LodPyramid
     /// <summary>Builds every level from scratch.</summary>
     public void Rebuild(double[] x, double[] y, int count, double origin) => Rebuild(x, y, count, origin, out _, out _);
 
+    // ---- big series: the fine levels later ------------------------------------------------------
+
+    /// <summary>Series of at least this many points build levels 1 and 2 after the first frame (see <see cref="RebuildChecked"/>).</summary>
+    public const int LazyFrom = 1 << 20;
+
+    /// <summary>The level a big series builds straight from its points; the ones below it wait (see <see cref="Step"/>).</summary>
+    public const int DirectLevel = 3;
+
+    private double[]? _px, _py;
+    private int _pcount;
+    private double _porigin;
+    private int _pendingLevel, _pendingBucket;
+
+    /// <summary>Whether levels below the direct one are still to build (<see cref="Step"/>).</summary>
+    public bool Pending => _pendingLevel != 0;
+
+    /// <summary>
+    /// Whether <paramref name="level"/> is built. Reading one that is not builds the rest at once (tens
+    /// of milliseconds for millions of points), so views use another level until it is.
+    /// </summary>
+    public bool Ready(int level) => _pendingLevel == 0 || level == 0 || level >= DirectLevel || level < _pendingLevel;
+
+    /// <summary>
+    /// Builds the pyramid for a whole new set of points, checking on the way that x is ascending
+    /// (no NaN): returns the first index that is not, or -1. Under <see cref="LazyFrom"/> points this
+    /// is a check and <see cref="Rebuild(double[], double[], int, double, out double, out double)"/>.
+    /// From it, one pass over the points checks the order, finds the y range and builds level 3
+    /// (buckets of 64) directly; the levels above come from that, and levels 1 and 2, which only a view
+    /// of under a few hundred thousand points draws, wait: <see cref="Step"/> builds them a slice at a
+    /// time after the first frame, and anything that reads them first builds the rest at once.
+    /// </summary>
+    public int RebuildChecked(double[] x, double[] y, int count, double origin, out double minY, out double maxY)
+    {
+        if (count < LazyFrom)
+        {
+            var last = double.NegativeInfinity;
+            for (var i = 0; i < count; i++)
+            {
+                if (!(x[i] >= last))
+                {
+                    minY = maxY = double.NaN;
+                    return i;
+                }
+
+                last = x[i];
+            }
+
+            Rebuild(x, y, count, origin, out minY, out maxY);
+            return -1;
+        }
+
+        _levels.Clear();
+        _buckets.Clear();
+        _dirtyFrom.Clear();
+        _pendingLevel = 0;
+        for (var level = 1; level < DirectLevel; level++)
+        {
+            _levels.Add(Array.Empty<float>());
+            _buckets.Add((int)((count + BucketSize(level) - 1) / BucketSize(level)));
+            _dirtyFrom.Add(0);
+        }
+
+        var size = (int)BucketSize(DirectLevel);
+        var direct = (count + size - 1) / size;
+        var floats = new float[direct * 4];
+        var bad = Direct(x, y, count, size, origin, floats, out minY, out maxY);
+        if (bad >= 0)
+        {
+            return bad;
+        }
+
+        _levels.Add(floats);
+        _buckets.Add(direct);
+        _dirtyFrom.Add(0);
+        for (var below = direct; below > 1;)
+        {
+            var buckets = (below + Factor - 1) / Factor;
+            var into = new float[Math.Max(16, buckets * 4)];
+            FromLevel(_levels[_levels.Count - 1], below, 0, buckets, into);
+            _levels.Add(into);
+            _buckets.Add(buckets);
+            _dirtyFrom.Add(0);
+            below = buckets;
+        }
+
+        (_px, _py, _pcount, _porigin) = (x, y, count, origin);
+        (_pendingLevel, _pendingBucket) = (1, 0);
+        return -1;
+    }
+
+    /// <summary>The direct level's pass: buckets of <paramref name="size"/> points, the order check and the y range.</summary>
+    private static int Direct(double[] x, double[] y, int count, int size, double origin, float[] into, out double minY, out double maxY)
+    {
+        double min = y[0], max = y[0], last = double.NegativeInfinity;
+        for (int from = 0, at = 0; from < count; from += size, at += 4)
+        {
+            var to = Math.Min(count, from + size);
+            int lo = from, hi = from;
+            double lv = y[from], hv = lv;
+            for (var i = from; i < to; i++)
+            {
+                var xv = x[i];
+                if (!(xv >= last))
+                {
+                    minY = maxY = double.NaN;
+                    return i;
+                }
+
+                last = xv;
+                var yv = y[i];
+                if (yv < lv) { lo = i; lv = yv; }
+                if (yv > hv) { hi = i; hv = yv; }
+                if (yv < min) { min = yv; }
+                if (yv > max) { max = yv; }
+            }
+
+            var (a, b) = lo <= hi ? (lo, hi) : (hi, lo);
+            into[at] = (float)(x[a] - origin);
+            into[at + 1] = (float)y[a];
+            into[at + 2] = (float)(x[b] - origin);
+            into[at + 3] = (float)y[b];
+        }
+
+        (minY, maxY) = (min, max);
+        return -1;
+    }
+
+    /// <summary>
+    /// Builds about <paramref name="points"/> points' worth of the waiting levels (level 1, then 2);
+    /// true while some remain.
+    /// </summary>
+    public bool Step(int points)
+    {
+        if (_pendingLevel == 1)
+        {
+            var buckets = _buckets[0];
+            if (_levels[0].Length == 0)
+            {
+                _levels[0] = new float[buckets * 4];
+            }
+
+            var from = _pendingBucket;
+            var to = (int)Math.Min(buckets, (long)from + Math.Max(1, points / Factor));
+            var full = _pcount / Factor;
+            FullBuckets(_px!, _py!, from, Math.Min(to, full), _porigin, _levels[0]);
+            if (to > full)
+            {
+                FromPoints(_px!, _py!, full * Factor, _pcount, _porigin, _levels[0], full * 4);
+            }
+
+            (_pendingLevel, _pendingBucket) = to == buckets ? (2, 0) : (1, to);
+        }
+        else if (_pendingLevel == 2)
+        {
+            var buckets = _buckets[1];
+            if (_levels[1].Length == 0)
+            {
+                _levels[1] = new float[buckets * 4];
+            }
+
+            var from = _pendingBucket;
+            var to = (int)Math.Min(buckets, (long)from + Math.Max(1, points / 16));
+            FromLevel(_levels[0], _buckets[0], from, to, _levels[1]);
+            (_pendingLevel, _pendingBucket) = to == buckets ? (0, 0) : (2, to);
+            if (_pendingLevel == 0)
+            {
+                (_px, _py) = (null, null);
+            }
+        }
+
+        return Pending;
+    }
+
+    /// <summary>Before reading a waiting level: builds what is left.</summary>
+    private void Need(int level)
+    {
+        if (Pending && level < DirectLevel)
+        {
+            while (Step(int.MaxValue))
+            {
+            }
+        }
+    }
+
     /// <summary>
     /// Builds every level from scratch, and gives the smallest and largest y on the way (as a plain
     /// scan from y[0] would: NaNs are skipped unless y[0] is one), which saves the caller a pass.
@@ -56,6 +244,7 @@ internal sealed class LodPyramid
         _levels.Clear();
         _buckets.Clear();
         _dirtyFrom.Clear();
+        (_pendingLevel, _px, _py) = (0, null, null);
         _minY = _maxY = count > 0 ? y[0] : double.NaN;
         Extend(x, y, 0, count, origin);
         (minY, maxY) = (_minY, _maxY);
@@ -65,7 +254,11 @@ internal sealed class LodPyramid
     private double _minY, _maxY;
 
     /// <summary>Points [oldCount, count) were added: recompute the buckets that hold them.</summary>
-    public void Append(double[] x, double[] y, int oldCount, int count, double origin) => Extend(x, y, oldCount, count, origin);
+    public void Append(double[] x, double[] y, int oldCount, int count, double origin)
+    {
+        Need(1);
+        Extend(x, y, oldCount, count, origin);
+    }
 
     private void Extend(double[] x, double[] y, int oldCount, int count, double origin)
     {
@@ -293,6 +486,7 @@ internal sealed class LodPyramid
     /// <summary>The smallest and largest y in buckets [fromBucket, toBucket) of <paramref name="level"/> (≥ 1).</summary>
     public (double Min, double Max) Range(int level, int fromBucket, int toBucket)
     {
+        Need(level);
         var f = _levels[level - 1];
         double min = double.PositiveInfinity, max = double.NegativeInfinity;
         for (var v = fromBucket * 2; v < toBucket * 2; v++)

@@ -38,6 +38,8 @@ public sealed class BrowserPlotRenderer : IPlotRenderer
 
         public void SetMarkers(double[] xySlot) => PlotJs.SetMarkers(id, xySlot);
 
+        public void SetBackgroundWork(bool pending) => PlotJs.SetBackgroundWork(id, pending ? 1 : 0);
+
         public void Dispose()
         {
             listening.Dispose();

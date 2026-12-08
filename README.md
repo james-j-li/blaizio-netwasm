@@ -101,14 +101,14 @@ Same data, same browser (headless Chromium, 4-core Xeon, **no GPU**). Scripts an
 <tr><td align="center"><b>BzPlot</b></td><td align="center"><b>BzDataGrid</b></td><td align="center"><b>Scheduler</b></td></tr>
 </table>
 
-**BzPlot**, 10 million points, zoom and pan ([results](bench/results/plot-2026-12-07.md))
+**BzPlot**, 10 million points, zoom and pan ([results](bench/results/plot-2026-12-08.md))
 
 | | First draw | Mean frame | Frames over 33 ms |
 |---|---|---|---|
-| **BzPlot** | 226 ms | **17.9 ms** | **4 / 180** |
-| uPlot | **177 ms** | 28.1 ms | 34 / 180 |
-| ECharts | 871 ms | 98.8 ms | 180 / 180 |
-| Chart.js | 295 ms | 378.7 ms | 115 / 180 |
+| **BzPlot** | **140 ms** | **21.7 ms** | **16 / 180** |
+| uPlot | 209 ms | 32.5 ms | 47 / 180 |
+| ECharts | 1,564 ms | 127.8 ms | 180 / 180 |
+| Chart.js | 447 ms | 463.2 ms | 123 / 180 |
 
 **BzDataGrid**, 1 million rows × 16 columns ([results](bench/results/grid-2026-12-08.md), 7 grids)
 

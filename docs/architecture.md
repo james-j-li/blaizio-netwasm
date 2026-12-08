@@ -33,8 +33,14 @@ How it divides the work:
   a time when a view first draws them, so the first frame of ten million points uploads about a
   megabyte. Appends upload only what changed.
 - **The first frame doesn't wait for WebGL.** A WebGL canvas is slow to show its first frame (the
-  browser compiles the shaders for the GPU and sets up the canvas), so until a fence says that work
-  is done, the chart draws with Canvas 2D on top, then swaps.
+  browser makes the context, compiles the shaders for the GPU and sets up the canvas), so the first
+  frames draw with Canvas 2D; WebGL starts after the first one and takes over once a fence says its
+  work is done.
+- **Big series build their finest levels later.** From a million points, one pass over the points
+  checks their order, finds the y range and builds the buckets of 64; the coarser levels come from
+  those, and the buckets of 4 and 16, which only close zooms draw, are built after the first frame
+  (a view that needs them sooner draws the points themselves). Zooming that starts at once meets most
+  of BzPlot's slow frames in that first second.
 - **`plot.mjs` does what runs per frame**: gestures, easing, axes, and the draw calls. When the view
   changes it tells C# once per frame; C# answers in the same call with the level and the vertex range
   for each series and the y range to fit, by binary search, so a frame costs microseconds of C# and

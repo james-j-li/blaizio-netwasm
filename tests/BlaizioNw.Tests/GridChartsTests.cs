@@ -678,6 +678,8 @@ public class GridChartsTests
 
         public void SetMarkers(double[] xySlot) { }
 
+        public void SetBackgroundWork(bool pending) { }
+
         public void Dispose() { }
     }
 

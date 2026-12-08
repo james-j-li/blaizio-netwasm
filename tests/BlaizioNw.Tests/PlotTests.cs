@@ -60,6 +60,131 @@ public class PlotTests
     }
 
     [Fact]
+    public void A_big_series_builds_its_fine_levels_after_the_rest_and_ends_with_the_same_pyramid()
+    {
+        // Just over the size that builds levels 1 and 2 later, with a partial last bucket.
+        var n = LodPyramid.LazyFrom + 4_101;
+        var (x, y) = Walk(n, 21);
+        var big = new PlotSeries("big");
+        big.Take(x, y);
+        var lod = big.Lod!;
+        Assert.True(lod.Pending);
+        Assert.Equal((y.Min(), y.Max()), (big.MinY, big.MaxY));
+        Assert.Equal((x[0], x[^1]), (big.MinX, big.MaxX));
+
+        // The same points built the plain way (a pyramid of all but one point, then that point appended).
+        var plain = new LodPyramid();
+        plain.Rebuild(x, y, n - 1, x[0]);
+        plain.Append(x, y, n - 1, n, x[0]);
+        Assert.Equal(plain.LevelCount, lod.LevelCount);
+
+        // The levels it built straight away, then a slice at a time the rest: each bucket keeps the
+        // same lowest and highest y as the plain pyramid's.
+        static void Same(LodPyramid a, LodPyramid b, int level)
+        {
+            Assert.Equal(a.VertexCount(level), b.VertexCount(level));
+            var fa = a.Floats(level);
+            var fb = b.Floats(level);
+            for (var i = 0; i < fa.Length; i += 4)
+            {
+                Assert.Equal(Math.Min(fa[i + 1], fa[i + 3]), Math.Min(fb[i + 1], fb[i + 3]));
+                Assert.Equal(Math.Max(fa[i + 1], fa[i + 3]), Math.Max(fb[i + 1], fb[i + 3]));
+                Assert.True(fa[i] <= fa[i + 2]);
+            }
+        }
+
+        for (var level = 3; level < lod.LevelCount; level++)
+        {
+            Same(plain, lod, level);
+        }
+
+        Assert.True(lod.Pending, "reading level 3 and up builds nothing below it");
+        var steps = 0;
+        while (lod.Step(100_000))
+        {
+            steps++;
+        }
+
+        Assert.InRange(steps, 10, 40);
+        Same(plain, lod, 1);
+        Same(plain, lod, 2);
+
+        // Reading a waiting level builds it then and there; so does an append.
+        var again = new PlotSeries("again");
+        again.Take(x, y);
+        Same(plain, again.Lod!, 1);
+        Assert.False(again.Lod!.Pending);
+        var third = new PlotSeries("third");
+        third.Take(x, y);
+        third.Append([x[^1] + 1], [0.0]);
+        Assert.False(third.Lod!.Pending);
+        Assert.Equal(n + 1, third.Count);
+    }
+
+    [Fact]
+    public void A_big_series_out_of_order_throws_and_stays_as_it_was()
+    {
+        var n = LodPyramid.LazyFrom + 10;
+        var (x, y) = Walk(n, 22);
+        var s = new PlotSeries("s");
+        s.Take(x, y);
+        var bad = (double[])x.Clone();
+        bad[700_000] = bad[699_999]; // equal x is fine
+        bad[700_001] = double.NaN;
+        var ex = Assert.Throws<ArgumentException>(() => s.Take(bad, y));
+        Assert.Contains("x[700001] is NaN", ex.Message);
+        bad[700_001] = bad[700_000] - 1;
+        ex = Assert.Throws<ArgumentException>(() => s.Take(bad, y));
+        Assert.Contains("x[700001]", ex.Message);
+        Assert.Equal(x[700_001], s.X[700_001]);
+        Assert.Equal(x[^1], s.MaxX);
+        Assert.Equal(n, s.Count);
+    }
+
+    [Fact]
+    public void A_plot_builds_waiting_levels_when_the_surface_is_idle()
+    {
+        var (x, y) = Walk(LodPyramid.LazyFrom * 2, 23);
+        var m = new PlotModel();
+        var s = m.Add(new PlotSeries("Big"));
+        s.Take(x, y);
+        var renderer = new FakeRenderer();
+        using var r = TestRenderer.Render(new BzPlot { Model = m }, new Services().Add<IPlotRenderer>(renderer));
+        var surface = renderer.Surface!;
+        Assert.True(surface.Background);
+        var sent = 0;
+        while (surface.Background && sent < 1_000)
+        {
+            renderer.Send("w");
+            sent++;
+        }
+
+        Assert.False(s.Lod!.Pending);
+        Assert.InRange(sent, 2, 10); // 2M points: level 1 in a slice or two of 2M points, then level 2
+
+        // A view that would draw a waiting level (10K points across 800 px: level 1) before the idle
+        // work is done draws the points instead, and fits y from level 3, without waiting for it.
+        var t = m.Add(new PlotSeries("Next"));
+        t.Take(x, y);
+        Assert.True(t.Lod!.Pending);
+        var view = new PlotView(x[1_000], x[11_000], -5, 5);
+        renderer.Send(V(view));
+        Assert.True(t.Lod!.Pending);
+        Assert.Equal((0, 999, 10_003), surface.Draw[1]);
+        Assert.True(surface.Covered(1, 0, 999, 11_003));
+        var (lo, hi) = PlotModel.VisibleRange(t, view.X0, view.X1);
+        // (Whole buckets give their y as stored, in float.)
+        Assert.Equal(((float)y[1_000..11_001].Min(), (float)y[1_000..11_001].Max()), ((float)lo, (float)hi));
+        Assert.True(t.Lod!.Pending);
+        while (t.Lod.Step(1 << 18))
+        {
+        }
+
+        renderer.Send(V(new PlotView(x[1_000], x[11_001], -5, 5)));
+        Assert.Equal(1, surface.Draw[1].Level);
+    }
+
+    [Fact]
     public void Appending_in_pieces_builds_the_same_levels_as_all_at_once_and_marks_only_the_touched_end_dirty()
     {
         var (x, y) = Walk(50_000, 2);
@@ -297,6 +422,10 @@ public class PlotTests
 
         public void SetMarkers(double[] xySlot) => Markers = xySlot;
 
+        public bool Background { get; private set; }
+
+        public void SetBackgroundWork(bool pending) => Background = pending;
+
         public void Dispose() => Disposed = true;
     }
 
@@ -317,7 +446,8 @@ public class PlotTests
         Assert.Contains(surface.Calls, c => c.StartsWith("configure {\"x\":{\"kind\":\"number\""));
         Assert.Contains(surface.Calls, c => c.StartsWith("series 0 {\"kind\":\"line\"") && c.Contains("\"colors\":[\"var(--chart-1)\"]"));
         Assert.Contains(surface.Calls, c => c.StartsWith("series 1 {\"kind\":\"area\"") && c.Contains("\"baseline\":-100"));
-        Assert.Equal(100_000, surface.Written[(0, 0)]);
+        // Small levels go up at once; the points (100K) when a view draws them.
+        Assert.False(surface.Written.ContainsKey((0, 0)));
         Assert.Equal(m.Series[0].Lod!.VertexCount(3), surface.Written[(0, 3)]);
 
         // The surface reports a view: each series gets a range, and y is fitted to what shows.
@@ -353,12 +483,13 @@ public class PlotTests
         var surface = renderer.Surface!;
         var lod = s.Lod!;
 
-        // Every buffer is sized, but only levels of up to 2^18 vertices are filled: not the points
-        // (1M) or level 1 (500K vertices).
+        // Every buffer is sized, but only levels of up to 2^14 vertices are filled: not the points
+        // (1M) or levels 1 to 3 (500K, 125K and 31K vertices).
         Assert.Contains("reserve 0 0 1000000 keep 0", surface.Calls);
         Assert.False(surface.Written.ContainsKey((0, 0)));
         Assert.False(surface.Written.ContainsKey((0, 1)));
-        Assert.Equal(lod.VertexCount(2), surface.Written[(0, 2)]);
+        Assert.False(surface.Written.ContainsKey((0, 3)));
+        Assert.Equal(lod.VertexCount(4), surface.Written[(0, 4)]);
 
         // Each view uploads what it draws, and no more than a chunk or two of it.
         foreach (var (a, b) in new[] { (0, 999_999), (500_000, 600_000), (123_000, 125_000), (999_000, 999_999), (10, 300) })
