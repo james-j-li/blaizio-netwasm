@@ -85,6 +85,8 @@ public sealed class BzSchedulerChrome
             Layout = o.Layout,
             Minimap = o.Minimap,
             Summary = o.Summary,
+            OnRowContextMenu = o.OnRowContextMenu,
+            OnConflict = o.OnConflict,
             // The hooks run inside the timeline's event handler: set signals, nothing more.
             OnContextMenu = a =>
             {

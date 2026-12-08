@@ -33,22 +33,30 @@ const server = createServer(async (req, res) => {
 const base = `http://127.0.0.1:${server.address().port}`;
 
 // ---- the catalog, from its source: every `new("id", DemoCatalog.Group, "Title", ...)` ---------------
+// In the catalog's order: DemoCatalog.All spreads each class's All() (`.. RuleDemos.All()`), and a class's
+// All() lists its demos and may spread another's (RuleDemos ends with ConflictDemos), in source order.
 const demosDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'external', 'netwasm-scheduler', 'src', 'Scheduling.Demos', 'Demos');
-const catalog = [];
+const parts = new Map();   // class name -> [{ demo } | { spread: class }] in source order
 const noTimeline = new Set();
 for (const file of (await readdir(demosDir)).filter((f) => f.endsWith('.cs')).sort()) {
   const text = await readFile(join(demosDir, file), 'utf8');
-  for (const m of text.matchAll(/new\("([a-z0-9-]+)", DemoCatalog\.(\w+), "([^"]*)"/g)) catalog.push({ id: m[1], group: m[2], title: m[3] });
+  const owner = text.match(/internal static class (\w+)/)?.[1];
+  const list = [];
+  for (const m of text.matchAll(/new\("([a-z0-9-]+)", DemoCatalog\.(\w+), "([^"]*)"|\.\. (\w+)\.All\(\)/g)) {
+    list.push(m[4] ? { spread: m[4] } : { demo: { id: m[1], group: m[2], title: m[3] } });
+  }
+  if (owner) parts.set(owner, list);
   for (const m of text.matchAll(/HasTimeline = false/g)) {
     const before = [...text.slice(0, m.index).matchAll(/new\("([a-z0-9-]+)", DemoCatalog\./g)].pop();
     if (before) noTimeline.add(before[1]);
   }
 }
-// In the catalog's order: by group (DemoCatalog.Groups), then as each file lists them.
-const groupOrder = ['Editing', 'Look', 'Links', 'RichEvents', 'Engine', 'Grid', 'Navigation'];
-catalog.sort((a, b) => groupOrder.indexOf(a.group) - groupOrder.indexOf(b.group));
+const expand = (owner) => (parts.get(owner) ?? []).flatMap((x) => x.spread ? expand(x.spread) : [x.demo]);
+const catalogSource = await readFile(join(demosDir, '..', 'DemoCatalog.cs'), 'utf8');
+const catalog = [...catalogSource.matchAll(/\.\. (\w+)\.All\(\)/g)].flatMap((m) => expand(m[1]));
+const groupCount = new Set(catalog.map((d) => d.group)).size;
 // The chrome each demo should have (site/Pages/SchedulerDemoChrome.cs); every other demo has the full chrome.
-const chromeOf = { 'read-only-veto': 'overlays', hooks: 'none', theming: 'none', 'link-select': 'none', 'big-data': 'none' };
+const chromeOf = { 'read-only-veto': 'overlays', hooks: 'none', theming: 'none', 'link-select': 'none', 'big-data': 'none', 'conflict-prompts': 'none', 'row-menu': 'none' };
 
 const browser = await chromium.launch();
 const errors = [];
@@ -110,7 +118,7 @@ const bar = (p, name) => p.evaluate((name) => {
 
 await step('index', async () => {
   const mark = errors.length;
-  check(catalog.length === 36 && new Set(catalog.map((d) => d.id)).size === catalog.length, `the catalog source lists ${catalog.length} demos (36 expected), each id once`);
+  check(catalog.length === 51 && groupCount === 9 && new Set(catalog.map((d) => d.id)).size === catalog.length, `the catalog source lists ${catalog.length} demos in ${groupCount} groups (51 in 9 expected), each id once`);
   await page.goto(base + '/scheduler/demos');
   await page.waitForSelector('[data-demo-card]');
   const index = await page.evaluate(() => ({
@@ -119,11 +127,11 @@ await step('index', async () => {
     h1: document.querySelector('h1')?.textContent,
     title: document.title,
   }));
-  check(index.cards.length === 36, `index: ${index.cards.length} cards, 36 expected`);
+  check(index.cards.length === 51, `index: ${index.cards.length} cards, 51 expected`);
   const missing = catalog.filter((d) => !index.cards.includes(d.id)).map((d) => d.id);
   check(missing.length === 0, 'index: no card for ' + missing.join(', '));
   check(index.cards.join() === catalog.map((d) => d.id).join(), 'index: the cards are not in the catalog\'s order');
-  check(index.groups === 7, `index: ${index.groups} group sections, 7 expected`);
+  check(index.groups === 9, `index: ${index.groups} group sections, 9 expected`);
   check(index.h1 === 'Scheduler demos' && /Scheduler demos/.test(index.title), `index: heading “${index.h1}”, title “${index.title}”`);
   check(since(mark).length === 0, 'index: errors: ' + since(mark).join(' | '));
   await shot(page, 'index', true);
@@ -138,7 +146,7 @@ await step('index', async () => {
   await page.goto(base + '/scheduler?group=0');
   await page.waitForSelector('#scheduler-feature-demos');
   const links = await page.$$eval('#scheduler-demos a[href*="/scheduler/demos/"]', (a) => a.length);
-  check(links === 36, `scheduler page: ${links} demo links in its Feature demos section, 36 expected`);
+  check(links === 51, `scheduler page: ${links} demo links in its Feature demos section, 51 expected`);
   await page.click('#scheduler-feature-demos');
   await page.waitForSelector('[data-demos-index] [data-demo-card]');
 });

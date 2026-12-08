@@ -17,19 +17,6 @@ public static class SchedulerDemosPage
     /// <summary>The page of one demo.</summary>
     public static string HrefOf(FeatureDemo demo) => Href + "/" + demo.Id;
 
-    /// <summary>A line on each group (the catalog names the groups but does not describe them).</summary>
-    public static string Blurb(string group) => group switch
-    {
-        DemoCatalog.Editing => "Create, rename, move, resize and delete with the mouse and the keyboard, undo, vetoes, and the hooks behind menus and editors.",
-        DemoCatalog.Look => "Bar styles and colours, row density, dependency lines, theming and what a bar shows.",
-        DemoCatalog.Links => "Dependencies drawn by dragging, selected and edited, refused when they would loop, and the critical path.",
-        DemoCatalog.RichEvents => "Time ranges and deadlines, progress, milestones, several events at once, and the clipboard.",
-        DemoCatalog.Engine => "Working calendars, levelling, the change log, and the same engine on a server.",
-        DemoCatalog.Grid => "Columns, filters, groups, a tree of resources and the layouts for overlapping events.",
-        DemoCatalog.Navigation => "Continuous zoom, the minimap, the summary row, histograms, find, and the performance demo.",
-        _ => "",
-    };
-
     /// <summary>"editing", "rich-events": an id for a group's heading.</summary>
     public static string Slug(string group) => group.ToLowerInvariant().Replace(' ', '-');
 
@@ -81,7 +68,7 @@ public static class SchedulerDemosPage
             Div(Class("flex flex-col gap-1"),
                 H2(Id("group-" + slug), Class("m-0 flex items-baseline gap-2 text-xl font-semibold tracking-tight"),
                     group, Span(Class("text-sm font-normal text-muted-foreground"), demos.Count == 1 ? "1 demo" : $"{demos.Count} demos")),
-                P(Class("m-0 max-w-3xl text-sm text-muted-foreground"), Blurb(group))),
+                P(Class("m-0 max-w-3xl text-sm text-muted-foreground"), DemoCatalog.Description(group))),
             Div([Class("grid gap-3 sm:grid-cols-2 lg:grid-cols-3"), .. demos.Select(d => (Content)Card(d))]));
     }
 

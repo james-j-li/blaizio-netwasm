@@ -112,6 +112,63 @@
   --tl-minimap-bg: #161618;
 }
 
+/*
+  Rules, calendars and work (Timeline 0.6): broken links, constraint brackets and pins, deadline flags,
+  days off and days worked out of the week, buffers and the outline of an event's other bars. From the
+  theme's own colours, worked out to plain values (the timeline reads them per bar while scrolling):
+  what breaks a rule is --destructive, the brackets and pins the muted and plain text colours, the
+  deadline flag a deep blue from the chart palette (it must not read as an error until it is missed),
+  the hatches a tint of the muted text, and a worked day and the siblings' outline the primary.
+*/
+:root .tl-viewport {
+  --tl-link-broken: #be1219;
+  --tl-constraint: #605a6c;
+  --tl-constraint-violated: #be1219;
+  --tl-deadline: #0068a7;
+  --tl-deadline-missed: #be1219;
+  --tl-pin: #1a1523;
+  --tl-holiday: rgba(96, 90, 108, 0.05);
+  --tl-holiday-hatch: rgba(96, 90, 108, 0.2);
+  --tl-worked-edge: rgba(143, 63, 215, 0.5);
+  --tl-buffer: rgba(96, 90, 108, 0.4);
+  --tl-sibling: rgba(143, 63, 215, 0.75);
+}
+
+:root.dark .tl-viewport,
+:root[data-theme="dark"] .tl-viewport,
+:root .dark .tl-viewport,
+:root [data-theme="dark"] .tl-viewport {
+  --tl-link-broken: #dd766f;
+  --tl-constraint: #b9b5c1;
+  --tl-constraint-violated: #dd766f;
+  --tl-deadline: #6cb2ec;
+  --tl-deadline-missed: #dd766f;
+  --tl-pin: #fafafa;
+  --tl-holiday: rgba(185, 181, 193, 0.04);
+  --tl-holiday-hatch: rgba(185, 181, 193, 0.16);
+  --tl-worked-edge: rgba(171, 113, 234, 0.6);
+  --tl-buffer: rgba(185, 181, 193, 0.34);
+  --tl-sibling: rgba(171, 113, 234, 0.85);
+}
+
+/* Nova Calm: its near-neutral greys for the brackets, pins and hatches; the same primary and red. */
+:root.preset-calm .tl-viewport {
+  --tl-constraint: #63626a;
+  --tl-pin: #17161c;
+  --tl-holiday: rgba(99, 98, 106, 0.045);
+  --tl-holiday-hatch: rgba(99, 98, 106, 0.18);
+  --tl-buffer: rgba(99, 98, 106, 0.36);
+}
+
+:root.preset-calm.dark .tl-viewport,
+:root.preset-calm[data-theme="dark"] .tl-viewport {
+  --tl-constraint: #a4a4ab;
+  --tl-pin: #f3f3f5;
+  --tl-holiday: rgba(164, 164, 171, 0.035);
+  --tl-holiday-hatch: rgba(164, 164, 171, 0.14);
+  --tl-buffer: rgba(164, 164, 171, 0.3);
+}
+
 /* BzBadge's shape and type on the grid's badges, BzAvatar's on its avatars. */
 :root .tl-viewport .tl-badge {
   box-sizing: border-box;
