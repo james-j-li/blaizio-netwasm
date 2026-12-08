@@ -1,6 +1,7 @@
 using BlaizioNw;
 using NetWasm.UI;
 using NetWasm.UI.Routing;
+using Scheduling.Demos;
 using static NetWasm.UI.Html;
 
 namespace Site;
@@ -42,6 +43,9 @@ public sealed class App : Component
             Route("/components", ComponentsIndexPage.Build),
             Route("/scheduler", SchedulerPage.Build),
             Route("/scheduler/demos", SchedulerDemosPage.Build),
+            Route("/scheduler/demos/{id}", p => DemoCatalog.Find(p.Get("id")) is { } demo
+                ? SchedulerDemoPage.Build(demo)
+                : NotFoundPage.Build()),
             Route("/plot", PlotPage.Build),
             Route("/grid", GridPage.Build),
             Route("/components/{slug}", p => Catalog.Find(p.Get("slug")) is { } entry

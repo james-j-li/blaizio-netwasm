@@ -26,3 +26,19 @@ export function benchHooks(fn) {
   globalThis.bzBench = { filter: (json) => fn(json) };
   return { dispose() { delete globalThis.bzBench; } };
 }
+
+// After the next frame, focuses the first element matching the selector (a scheduler demo's popup).
+export function focusSoon(selector) {
+  requestAnimationFrame(() => document.querySelector(selector)?.focus());
+}
+
+// After the next frame, scrolls a scrolling box so that the element in it matching itemSelector is in
+// its middle (the current demo in the scheduler demos' rail), without scrolling the page.
+export function centerInBox(boxSelector, itemSelector) {
+  requestAnimationFrame(() => {
+    const box = document.querySelector(boxSelector), item = box?.querySelector(itemSelector);
+    if (!box || !item) return;
+    const b = box.getBoundingClientRect(), r = item.getBoundingClientRect();
+    box.scrollTop += r.top - b.top - (b.height - r.height) / 2;
+  });
+}
