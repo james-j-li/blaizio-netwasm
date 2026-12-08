@@ -148,6 +148,8 @@ await step('deep links', async () => {
 });
 
 await step('scheduler', async () => {
+  // The timeline animates unless the system asks for reduced motion, which a CI runner may: say which.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   // Reached from the landing page's family section, as a reader would.
   await page.goto(base + '/');
   await page.click('main a:has-text("Try it live")');
@@ -198,7 +200,7 @@ await step('scheduler', async () => {
   await page.fill('#scheduler-find', 'Job 250 ');
   await page.press('#scheduler-find', 'Enter');
   await page.waitForFunction(() => document.querySelector('#scheduler-demo .bar.selected')?.getAttribute('aria-label')?.startsWith('Job 250 '));
-  await page.waitForSelector('#scheduler-demo .bar.tl-pulse');
+  await page.waitForSelector('#scheduler-demo .bar.tl-pulse', { timeout: 5000 }).catch(() => fail('scheduler: find did not pulse the event'));
   await page.focus('#scheduler-demo .tl-viewport');
   await page.keyboard.press('Shift+ArrowRight');
   await page.waitForFunction(() => /Move Job 250 /.test(document.querySelector('#scheduler-undo').title));
@@ -215,7 +217,7 @@ await step('scheduler', async () => {
   });
   check(hover, 'scheduler: no bar to hover');
   await page.mouse.move(hover.x, hover.y, { steps: 3 });
-  await page.waitForSelector('#scheduler-demo .tl-card.open');
+  await page.waitForSelector('#scheduler-demo .tl-card.open', { timeout: 5000 }).catch(() => fail('scheduler: no hover card'));
   check((await page.textContent('#scheduler-demo .tl-card')).startsWith(hover.name), 'scheduler: the hover card does not name the bar');
   await page.waitForTimeout(250);
   await both(page, 'scheduler-card');
