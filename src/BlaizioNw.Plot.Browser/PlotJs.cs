@@ -51,6 +51,9 @@ internal static class PlotJs
     [JSImport("setMarkers", Module)]
     public static extern void SetMarkers(int id, double[] xySlot);
 
+    [JSImport("setBackgroundWork", Module)]
+    public static extern void SetBackgroundWork(int id, int pending);
+
     [JSImport("destroy", Module)]
     public static extern void Destroy(int id);
 }

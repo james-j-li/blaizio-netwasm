@@ -7,7 +7,8 @@ namespace Site;
 
 /// <summary>
 /// The site: a header on every page, then the routed page. The examples are whole apps with their
-/// own shell, so they take the page without the site's header and footer; so does the grid benchmark.
+/// own shell, so they take the page without the site's header and footer; so do the grid and plot
+/// benchmarks, as the pages they are compared with are bare too.
 /// </summary>
 public sealed class App : Component
 {
@@ -21,11 +22,14 @@ public sealed class App : Component
                     NotFoundPage.Build,
                     Route(DashboardExample.Base + "/*", _ => DashboardExample.Build()))),
                 () => Div(Class("contents"), When(
-                    // The grid benchmark's page is bare, so its element count is the grid's own.
-                    () => Router.Current?.PathName.StartsWith("/grid/bench/", StringComparison.OrdinalIgnoreCase) == true,
+                    // The benchmarks' pages are bare: the grid's element count is its own, and the plot's
+                    // first draw does not include painting the site's header and footer.
+                    () => Router.Current?.PathName.StartsWith("/grid/bench/", StringComparison.OrdinalIgnoreCase) == true
+                        || Router.Current?.PathName.StartsWith("/plot/bench/", StringComparison.OrdinalIgnoreCase) == true,
                     () => Div(Class("contents"), Routes(
                         NotFoundPage.Build,
-                        Route("/grid/bench/{n}", p => GridBenchPage.Build(int.TryParse(p.Get("n"), out var n) ? n : 100_000)))),
+                        Route("/grid/bench/{n}", p => GridBenchPage.Build(int.TryParse(p.Get("n"), out var n) ? n : 100_000)),
+                        Route("/plot/bench/{n}", p => PlotBenchPage.Build(int.TryParse(p.Get("n"), out var n) ? n : 1_000_000)))),
                     () => Div(Class("contents"), Spread(Docs()))))));
     }
 
@@ -38,7 +42,6 @@ public sealed class App : Component
             Route("/components", ComponentsIndexPage.Build),
             Route("/scheduler", SchedulerPage.Build),
             Route("/plot", PlotPage.Build),
-            Route("/plot/bench/{n}", p => PlotBenchPage.Build(int.TryParse(p.Get("n"), out var n) ? n : 1_000_000)),
             Route("/grid", GridPage.Build),
             Route("/components/{slug}", p => Catalog.Find(p.Get("slug")) is { } entry
                 ? ComponentPage.Build(entry)

@@ -319,11 +319,19 @@ function program(gl, vs, fs) {
 
 /** Vertex storage and draw calls on WebGL2. */
 class GlBackend {
+  /** The context starts in start(): until then stores only keep their counts, and draws draw nothing. */
   constructor(canvas) {
+    this.canvas = canvas;
+    this.gl = null;
+    this.kind = 'webgl2';
+  }
+
+  get ready() { return this.gl !== null; }
+
+  start() {
+    const canvas = this.canvas;
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('no webgl2');
-    this.gl = gl;
-    this.kind = 'webgl2';
     // Programs are compiled on first use: a page of line charts never compiles the scatter one.
     const sources = { line: [LINE_VS, LINE_FS], area: [AREA_VS, AREA_FS], bar: [BAR_VS, BAR_FS], point: [POINT_VS, POINT_FS], gridProgram: [GRID_VS, GRID_FS] };
     for (const [name, [vs, fs]] of Object.entries(sources)) {
@@ -335,6 +343,7 @@ class GlBackend {
     this.vao = gl.createVertexArray();
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    this.gl = gl;
   }
 
   /**
@@ -369,6 +378,7 @@ class GlBackend {
 
   write(store, from, data, bytes) {
     const gl = this.gl;
+    if (!gl) return; // not started: the Canvas 2D copy has it, and start() replays it
     if (!store.buf) this.grow(store, store.count, 0, bytes);
     gl.bindBuffer(gl.ARRAY_BUFFER, store.buf);
     gl.bufferSubData(gl.ARRAY_BUFFER, from * bytes, data);
@@ -496,7 +506,7 @@ class GlBackend {
   }
 
   destroy() {
-    this.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    this.gl?.getExtension('WEBGL_lose_context')?.loseContext();
   }
 }
 
@@ -507,20 +517,31 @@ class CanvasBackend {
     this.kind = 'canvas2d';
   }
 
+  get ready() { return true; }
+
+  /** As GlBackend.reserve: with nothing to keep, the array is made on the first write. */
   reserve(store, count, keep, bytes) {
-    const Type = bytes === 1 ? Uint8Array : Float32Array;
-    const per = bytes === 1 ? 1 : 2;
-    if (!store.data || store.capacity < count) {
-      const capacity = Math.max(count, Math.floor(store.capacity * 1.5) || 0, 1024);
-      const data = new Type(capacity * per);
-      if (store.data && keep > 0) data.set(store.data.subarray(0, Math.min(keep, store.count) * per));
-      store.data = data;
-      store.capacity = capacity;
+    if (store.data && store.capacity >= count) {
+      store.count = count;
+      return;
     }
+    if (store.data && keep > 0) this.grow(store, count, keep, bytes);
+    else this.release(store);
     store.count = count;
   }
 
+  grow(store, count, keep, bytes) {
+    const Type = bytes === 1 ? Uint8Array : Float32Array;
+    const per = bytes === 1 ? 1 : 2;
+    const capacity = Math.max(count, Math.floor(store.capacity * 1.5) || 0, 1024);
+    const data = new Type(capacity * per);
+    if (store.data && keep > 0) data.set(store.data.subarray(0, Math.min(keep, store.count) * per));
+    store.data = data;
+    store.capacity = capacity;
+  }
+
   write(store, from, data, bytes) {
+    if (!store.data) this.grow(store, store.count, 0, bytes);
     store.data.set(data, from * (bytes === 1 ? 1 : 2));
   }
 
@@ -593,7 +614,8 @@ class CanvasBackend {
       }
       ctx.strokeStyle = color;
       ctx.lineWidth = s.lineWidth * dpr;
-      ctx.lineJoin = 'round';
+      // Round joins cost the most to raster; the frames before WebGL takes over use plain ones.
+      ctx.lineJoin = this.quick ? 'miter' : 'round';
       ctx.stroke();
     }
     ctx.restore();
@@ -638,6 +660,8 @@ class Surface {
     try {
       if (globalThis.bzPlot.prefer === 'canvas2d') throw new Error('no webgl2');
       this.backend = new GlBackend(this.glCanvas);
+      // WebGL starts after the first frame, which Canvas 2D draws (see below); without that, now.
+      if (globalThis.bzPlot.warm === false) this.backend.start();
     } catch (e) {
       // A canvas that got a WebGL context cannot give a 2D one: draw on a fresh canvas.
       if (String(e?.message) !== 'no webgl2') console.warn('BzPlot: WebGL2 failed, drawing with Canvas 2D.', e);
@@ -648,18 +672,20 @@ class Surface {
     }
     host.dataset.backend = this.backend.kind;
     this.frontCtx = this.front.getContext('2d');
-    if (this.backend.kind === 'webgl2' && globalThis.bzPlot.warm !== false) {
-      // A WebGL canvas's first frame is slow: the browser compiles the shaders for the GPU on first
-      // use and sets up the canvas's first present (on a machine without a GPU, 50 to 150 ms). Until
-      // a fence says the GL work is done, draw with Canvas 2D on top as well, so the chart shows at once.
-      const canvas = document.createElement('canvas');
-      this.glCanvas.after(canvas);
+    if (this.backend.kind === 'webgl2' && !this.backend.ready) {
+      // A WebGL canvas is slow to show its first frame: making the context, compiling the shaders for
+      // the GPU on first use and setting up the canvas's first present (without a GPU, 60 to 150 ms).
+      // So the first frames draw with Canvas 2D, WebGL starts after the first one, and once a fence
+      // says its work is done, the WebGL canvas takes over.
+      // Those frames draw on the axes' canvas, under the axes: one canvas to show, not two.
       this.glCanvas.style.visibility = 'hidden';
-      this.warm = { canvas, backend: new CanvasBackend(canvas), sync: null, since: performance.now() };
+      this.warm = { backend: Object.assign(new CanvasBackend(this.front), { quick: true }), sync: null, since: performance.now() };
     }
 
     this.resize();
-    this.observer = new ResizeObserver(() => { this.resize(); this.invalidate(); });
+    // A ResizeObserver reports once on observe, right after the first draw and before it is painted:
+    // resizing then (to the same size) would clear that frame, so only a real change redraws.
+    this.observer = new ResizeObserver(() => { if (this.resize()) this.invalidate(); });
     this.observer.observe(host);
     this.themeObserver = new MutationObserver(() => { this.recolor(); this.invalidate(); });
     this.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] });
@@ -764,6 +790,23 @@ class Surface {
     this.invalidate();
   }
 
+  /** C# has work for idle moments: send it 'w' in tasks of their own after the first frame, until it says it is done. */
+  setBackgroundWork(pending) {
+    this.background = pending;
+    if (pending && this.drawnOnce) this.scheduleBackground();
+  }
+
+  scheduleBackground() {
+    if (this.backgroundPending || !this.background || this.destroyed) return;
+    this.backgroundPending = true;
+    setTimeout(() => {
+      this.backgroundPending = false;
+      if (!this.background || this.destroyed || !this.send) return;
+      this.send('w');
+      this.scheduleBackground();
+    }, 0);
+  }
+
   setMarkers(xySlot) {
     this.markers = [];
     for (let i = 0; i + 2 < xySlot.length; i += 3) this.markers.push({ x: xySlot[i], y: xySlot[i + 1], slot: xySlot[i + 2] });
@@ -787,18 +830,24 @@ class Surface {
 
   // -- layout --
 
+  /** Sizes the canvases to the host; false when nothing changed. */
   resize() {
     const r = this.host.getBoundingClientRect();
-    this.dpr = Math.min(3, window.devicePixelRatio || 1);
-    this.width = Math.max(1, Math.round(r.width));
-    this.height = Math.max(1, Math.round(r.height));
-    for (const c of [this.glCanvas, this.front, this.warm?.canvas].filter(Boolean)) {
-      c.width = Math.round(this.width * this.dpr);
-      c.height = Math.round(this.height * this.dpr);
-      c.style.width = this.width + 'px';
-      c.style.height = this.height + 'px';
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const width = Math.max(1, Math.round(r.width)), height = Math.max(1, Math.round(r.height));
+    if (width === this.width && height === this.height && dpr === this.dpr) return false;
+    this.dpr = dpr;
+    this.width = width;
+    this.height = height;
+    for (const c of [this.glCanvas, this.front]) {
+      // Setting a canvas's size, even to the same value, clears it: only when it changes.
+      c.width = Math.round(width * dpr);
+      c.height = Math.round(height * dpr);
+      c.style.width = width + 'px';
+      c.style.height = height + 'px';
     }
     this.layout();
+    return true;
   }
 
   layout() {
@@ -1104,6 +1153,7 @@ class Surface {
       }
       // After the first frame is on screen (not before: it must not wait for this).
       if (!this.warm) { if (this.drawnOnce) this.scheduleFill(); else requestAnimationFrame(() => this.scheduleFill()); }
+      if (!this.drawnOnce) requestAnimationFrame(() => this.scheduleBackground());
       this.drawnOnce = true;
       const s = this.stats;
       s.frames++;
@@ -1151,15 +1201,21 @@ class Surface {
       // Canvas 2D strokes every vertex on the CPU: past a few hundred thousand, show WebGL as it is.
       let total = 0;
       for (const s of this.series) if (s?.visible) total += s.draw.count;
-      if (warm.ready || total > 200_000 || performance.now() - warm.since > 3000) this.endWarm();
+      if (warm.ready || total > 200_000 || performance.now() - warm.since > 3000) {
+        if (!this.backend.ready) this.startGl();
+        this.endWarm();
+      }
     }
-    const vertices = this.drawWith(this.backend, (store) => store, ticks);
+    let vertices = this.drawWith(this.backend, (store) => store, ticks);
     if (this.warm) {
-      this.drawWith(this.warm.backend, (store) => store?.warm, ticks);
+      vertices = Math.max(vertices, this.drawWith(this.warm.backend, (store) => store?.warm, ticks));
       const gl = this.backend.gl;
-      if (!this.warm.sync) { this.warm.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }
+      if (gl && !this.warm.sync) { this.warm.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }
+      // Start WebGL once this frame is on screen.
+      if (!gl && !this.warm.starting) { this.warm.starting = true; requestAnimationFrame(() => setTimeout(() => { if (this.warm) { this.startGl(); this.invalidate(); } })); }
     }
-    this.drawAxes(ticks);
+    // While warming, the data is already on the axes' canvas: draw the axes over it, not over a clear one.
+    this.drawAxes(ticks, !this.warm);
     return vertices;
   }
 
@@ -1170,13 +1226,50 @@ class Surface {
     if (gl.getSyncParameter(w.sync, gl.SYNC_STATUS) === gl.SIGNALED) { w.ready = true; this.dirty = true; }
   }
 
+  /**
+   * Starts WebGL and gives it what has been written so far, from the Canvas 2D copies. If WebGL fails,
+   * the Canvas 2D canvas becomes the chart's for good.
+   */
+  startGl() {
+    const gl = this.backend;
+    try {
+      gl.start();
+    } catch (e) {
+      if (String(e?.message) !== 'no webgl2') console.warn('BzPlot: WebGL2 failed, drawing with Canvas 2D.', e);
+      // A canvas that tried for a WebGL context cannot give a 2D one: draw on a fresh canvas.
+      this.warm = null;
+      const fresh = document.createElement('canvas');
+      fresh.style.cssText = this.glCanvas.style.cssText;
+      fresh.style.visibility = '';
+      fresh.width = this.glCanvas.width;
+      fresh.height = this.glCanvas.height;
+      this.glCanvas.replaceWith(fresh);
+      this.glCanvas = fresh;
+      this.backend = new CanvasBackend(fresh);
+      this.host.dataset.backend = this.backend.kind;
+      for (const s of this.series) {
+        if (!s) continue;
+        for (const store of [...s.levels, s.groups]) if (store?.warm) { Object.assign(store, store.warm); store.warm = null; }
+      }
+      return;
+    }
+    for (const s of this.series) {
+      if (!s) continue;
+      for (const store of [...s.levels, s.groups]) {
+        const copy = store?.warm;
+        if (!copy?.data || !(store.count > 0)) continue;
+        const bytes = store === s.groups ? 1 : 8;
+        gl.write(store, 0, copy.data.subarray(0, store.count * (bytes === 1 ? 1 : 2)), bytes);
+      }
+    }
+  }
+
   /** Shows the WebGL canvas and drops the Canvas 2D one (in the same task as a GL draw, so they swap in one paint). */
   endWarm() {
     const w = this.warm;
     if (!w) return;
     this.warm = null;
     if (w.sync) this.backend.gl.deleteSync(w.sync);
-    w.canvas.remove();
     this.glCanvas.style.visibility = '';
     for (const s of this.series) if (s) { for (const l of s.levels) if (l) l.warm = null; s.groups.warm = null; }
   }
@@ -1187,7 +1280,7 @@ class Surface {
    * rather than also waiting for tens of megabytes of buffer to be made mid-gesture.
    */
   scheduleFill() {
-    if (this.filled || this.fillPending || this.destroyed || this.backend.kind !== 'webgl2') return;
+    if (this.filled || this.fillPending || this.destroyed || !this.backend.gl) return;
     this.fillPending = true;
     setTimeout(() => {
       this.fillPending = false;
@@ -1207,6 +1300,7 @@ class Surface {
   }
 
   drawWith(b, pick, ticks) {
+    if (!b.ready) return 0;
     const dpr = this.dpr, p = this.plot, v = this.view;
     const W = this.glCanvas.width, H = this.glCanvas.height;
     const rect = (r) => ({ x: Math.round(r.x * dpr), y: Math.round(H - (r.y + r.h) * dpr), w: Math.max(1, Math.round(r.w * dpr)), h: Math.max(1, Math.round(r.h * dpr)) });
@@ -1275,11 +1369,11 @@ class Surface {
     return new Float32Array(out);
   }
 
-  drawAxes(ticks) {
+  drawAxes(ticks, clear = true) {
     const dpr = this.dpr, p = this.plot, v = this.view, c = this.colors, cfg = this.config;
     const front = this.frontCtx;
     front.setTransform(1, 0, 0, 1, 0, 0);
-    front.clearRect(0, 0, this.front.width, this.front.height);
+    if (clear) front.clearRect(0, 0, this.front.width, this.front.height);
     front.setTransform(dpr, 0, 0, dpr, 0, 0);
     front.font = `11px ${c.font}`;
     front.fillStyle = c.axis;
@@ -1398,4 +1492,5 @@ export function setExtent(id, x0, x1, y0, y1) { at(id)?.setExtent(x0, x1, y0, y1
 export function setView(id, x0, x1, y0, y1, ms) { at(id)?.setView(x0, x1, y0, y1, ms); }
 export function fitY(id, y0, y1, ms) { at(id)?.fitY(y0, y1, ms); }
 export function setMarkers(id, xySlot) { at(id)?.setMarkers(xySlot); }
+export function setBackgroundWork(id, pending) { at(id)?.setBackgroundWork(pending !== 0); }
 export function destroy(id) { at(id)?.destroy(); }

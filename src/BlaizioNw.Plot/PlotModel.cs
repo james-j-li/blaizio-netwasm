@@ -77,7 +77,7 @@ public sealed class PlotModel
 
     private readonly List<PlotSeries> _series = new();
     // Levels with at most this many vertices go up whole; bigger ones a chunk at a time, when drawn.
-    private const int EagerVertices = 1 << 18;
+    private const int EagerVertices = 1 << 14;
 
     private readonly Dictionary<PlotSeries, Uploaded> _uploaded = new();
     private IPlotSurface? _surface;
@@ -303,6 +303,9 @@ public sealed class PlotModel
                 case 'r':
                     ResetView();
                     break;
+                case 'w':
+                    Background();
+                    break;
                 case 's':
                     var s = Numbers(message);
                     if (s.Length >= 3)
@@ -359,6 +362,13 @@ public sealed class PlotModel
         }
 
         var level = s.Lod.ChooseLevel(i1 - i0, widthPx);
+        if (!s.Lod.Ready(level))
+        {
+            // Still building (a big series, just after its first frame): the points themselves, at
+            // most 64 a pixel, rather than wait for the level.
+            level = 0;
+        }
+
         if (level == 0)
         {
             return (0, i0, i1 - i0);
@@ -418,6 +428,12 @@ public sealed class PlotModel
         while (level + 1 < lod.LevelCount && (i1 - i0) / LodPyramid.BucketSize(level + 1) >= 1024)
         {
             level++;
+        }
+
+        if (!lod.Ready(level))
+        {
+            // Not built yet: whole buckets from the direct level (still exact, the edges are scanned).
+            level = LodPyramid.DirectLevel;
         }
 
         double min = double.PositiveInfinity, max = double.NegativeInfinity;
@@ -564,9 +580,31 @@ public sealed class PlotModel
             }
 
             lod.MarkClean();
+            if (lod.Pending)
+            {
+                surface.SetBackgroundWork(true);
+            }
         }
 
         s.CleanCount = s.Count;
+    }
+
+    // Points' worth of waiting pyramid levels to build per 'w' message: a few milliseconds.
+    private const int BackgroundPoints = 1 << 21;
+
+    /// <summary>On 'w', when the surface is idle: a slice of the waiting levels of detail (see LodPyramid.Step).</summary>
+    private void Background()
+    {
+        foreach (var s in _series)
+        {
+            if (s.Lod is { Pending: true } lod)
+            {
+                lod.Step(BackgroundPoints);
+                return;
+            }
+        }
+
+        _surface?.SetBackgroundWork(false);
     }
 
     /// <summary>Vertices from <paramref name="keep"/> on changed: send them now, or mark their chunks to send when drawn.</summary>

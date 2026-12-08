@@ -18,6 +18,7 @@ public interface IPlotRenderer
     /// <item><c>h,x,y,px,py</c>: the pointer is over the plot at these data coordinates (and CSS pixels in the stage); <c>l</c>: it left.</item>
     /// <item><c>i,x</c>, <c>i,y</c> or <c>i,xy</c>: the person zoomed or panned these axes themselves; <c>r</c>: they asked to reset the view.</item>
     /// <item><c>s,fps,frameMs,vertices</c>: drawing statistics, twice a second while drawing.</item>
+    /// <item><c>w</c>: the surface is idle, after <see cref="IPlotSurface.SetBackgroundWork"/>(true): do a slice of background work.</item>
     /// </list>
     /// </summary>
     IPlotSurface Create(Element host, Action<string> onMessage);
@@ -60,4 +61,10 @@ public interface IPlotSurface : IDisposable
 
     /// <summary>Hover markers to draw: (x, y, slot) triples in data coordinates; empty clears them.</summary>
     void SetMarkers(double[] xySlot);
+
+    /// <summary>
+    /// Whether C# has background work (levels of detail still to build): while true, the surface sends
+    /// <c>w</c> in idle moments after its first frame, until C# sets it false.
+    /// </summary>
+    void SetBackgroundWork(bool pending);
 }
