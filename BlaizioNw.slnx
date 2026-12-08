@@ -5,6 +5,7 @@
     <Project Path="src/BlaizioNw.Grid.Browser/BlaizioNw.Grid.Browser.csproj" />
     <Project Path="src/BlaizioNw.Grid.Charts/BlaizioNw.Grid.Charts.csproj" />
     <Project Path="src/BlaizioNw.Grid/BlaizioNw.Grid.csproj" />
+    <Project Path="src/BlaizioNw.Mcp/BlaizioNw.Mcp.csproj" />
     <Project Path="src/BlaizioNw.Plot.Browser/BlaizioNw.Plot.Browser.csproj" />
     <Project Path="src/BlaizioNw.Plot/BlaizioNw.Plot.csproj" />
     <Project Path="src/BlaizioNw.Scheduler/BlaizioNw.Scheduler.csproj" />
