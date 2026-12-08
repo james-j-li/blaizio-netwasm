@@ -1,0 +1,26 @@
+{
+  "name": "blaizio-netwasm-grid-bench",
+  "private": true,
+  "type": "module",
+  "description": "The data grids bench/grid.mjs compares BzDataGrid with. Run npm ci and npm run build here before running it.",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@glideapps/glide-data-grid": "6.0.3",
+    "@revolist/revogrid": "4.32.6",
+    "@tanstack/table-core": "9.3.1",
+    "@tanstack/virtual-core": "3.19.17",
+    "ag-grid-community": "36.3.0",
+    "handsontable": "18.1.3",
+    "lodash": "4.18.1",
+    "marked": "4.3.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-responsive-carousel": "3.2.23",
+    "tabulator-tables": "6.7.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

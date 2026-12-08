@@ -135,7 +135,7 @@ utility classes the components themselves use. **A Tailwind class you put in you
 sheet. Either use plain CSS in your own stylesheet, or compile Tailwind over your `.cs` files as
 `styles/site.input.css` does for the site. See the `blaizio-theming` skill.
 
-## Beyond the port: the app layer, BzPlot and presets
+## Beyond the port: the app layer, BzPlot, BzDataGrid and presets
 
 Some components have no Blaizio original; they are BlaizioNw's own and follow the same rules.
 
@@ -165,6 +165,39 @@ s.Append(newTimes, newValues);   // live data: only the new points are uploaded
 Div(Class("h-96"), new BzPlot { Model = plot }.Render());   // the plot fills its parent's height
 ```
 
+**BzDataGrid** (package `BlaizioNw.Grid`, run in the browser by `BlaizioNw.Grid.Browser`; the
+graph add-on is `BlaizioNw.Grid.Charts`): a virtualized grid for up to a million rows and hundreds of
+columns, with multi-column sort, typed filters and quick search, grouping with aggregates, pinned,
+resizable and reorderable columns, row and range selection, editing with validation and undo, CSV
+export and the ARIA grid keyboard model. Its page in the reference is `data-grid`; the full demo is
+`site/Pages/GridPage.cs` (`/grid` on the website). Use `BzDataTable` for a small, read-only table;
+use `BzDataGrid` when the data is large or the user edits it. State lives in a `GridModel<TRow>`
+(signals: `Sorts`, `Filters`, `Search`, `GroupBy`, `Density`), never in the component.
+
+```csharp
+new Services().AddBlaizio().AddBlaizioGrid();   // without AddBlaizioGrid the grid does not scroll
+
+var model = new GridModel<Order>(new GridListSource<Order>(orders),
+[
+    new(GridColumns.Number<Order>("id", "Order", o => o.Id, "0")) { Pin = GridPin.Left, Width = 90 },
+    GridColumns.Text<Order>("customer", "Customer", o => o.Customer),
+    new(GridColumns.Currency<Order>("total", "Total", o => o.Total)) { Aggregate = GridAggregate.Sum },
+    new(GridColumns.Number<Order>("qty", "Qty", o => o.Quantity, "N0"))
+    {
+        Set = (o, v) => o.Quantity = Convert.ToInt32(v),           // a Set makes the column editable
+        Validate = (_, v) => (double)v! < 1 ? "At least 1" : null,  // an error keeps the editor open
+    },
+    GridColumns.Status<Order>("status", "Status", o => o.Status, s => s == "Late" ? "negative" : null),
+]);
+Div(Class("h-[32rem]"), new BzDataGrid<Order> { Model = model }.Render());   // fills its parent's height
+```
+
+Columns are copied to change them (`new(GridColumns.X(...)) { Width = 90 }`), since their properties
+are init-only. Sparklines and header histograms come from `BlaizioNw.Grid.Charts`:
+`GridCharts.Sparkline(id, title, row => values)` is a column, `HeaderExtra = GridCharts.Histogram<T>()`
+sits under a header, and `BzGridChartPanel<T>` in `SidePanel` with `GridCharts.ChartButton(panel)` in
+`ToolbarExtra` charts the selection (it needs `AddBlaizioPlot()` as well).
+
 **Nova Calm** is an opt-in colour preset; Nova stays the default. `ThemePresets.Set("calm")` or a
 `BzPresetSwitcher` switches it at runtime (see `references/components/theme-presets.md`); the
 `blaizio-theming` skill covers the rest.
@@ -173,7 +206,7 @@ Div(Class("h-96"), new BzPlot { Model = plot }.Render());   // the plot fills it
 
 `PORTING.md` marks a few families partial: ColorPicker has no Image surface, and BzDataTable has no
 cell editing, column sizing, pinning or reordering. Say so instead of writing code for those
-features.
+features, or use `BzDataGrid`, which has them.
 
 ## When something does not render
 

@@ -17,6 +17,8 @@
     <ProjectReference Include="../src/BlaizioNw.Browser/BlaizioNw.Browser.csproj" />
     <ProjectReference Include="../src/BlaizioNw.Ui/BlaizioNw.Ui.csproj" />
     <ProjectReference Include="../src/BlaizioNw.Plot.Browser/BlaizioNw.Plot.Browser.csproj" />
+    <ProjectReference Include="../src/BlaizioNw.Grid.Browser/BlaizioNw.Grid.Browser.csproj" />
+    <ProjectReference Include="../src/BlaizioNw.Grid.Charts/BlaizioNw.Grid.Charts.csproj" />
     <!-- The family's scheduler, a submodule pinned in external/ (clone with submodules, or run git submodule update with the init option). -->
     <ProjectReference Include="../external/netwasm-scheduler/src/Scheduling.Timeline/Scheduling.Timeline.csproj" />
   </ItemGroup>

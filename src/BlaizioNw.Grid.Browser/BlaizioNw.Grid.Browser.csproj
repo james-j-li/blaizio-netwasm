@@ -1,0 +1,23 @@
+<Project Sdk="NetWasm.Sdk">
+  <!--
+    BzDataGrid's per-frame half in the browser: grid.mjs (scrolling, the quantized window, scroll-space
+    scaling, column drags, range drags, FLIP, the clipboard and downloads) and the [JSImport]s that
+    drive it. Register it with services.AddBlaizioGrid().
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-netwasm</TargetFramework>
+    <OutputType>Library</OutputType>
+    <RootNamespace>BlaizioNw.Grid.Browser</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PackageId>BlaizioNw.Grid.Browser</PackageId>
+    <Description>Runs BlaizioNw.Grid data grids in the browser: scrolling, drags, clipboard and downloads.</Description>
+    <PackageTags>netwasm;netwasm-ui;grid;datagrid;table;virtualization;blaizio</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NwUi.Browser" />
+    <ProjectReference Include="../BlaizioNw.Grid/BlaizioNw.Grid.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <NwUiAsset Include="grid.mjs" Module="blaizio.grid" />
+  </ItemGroup>
+</Project>

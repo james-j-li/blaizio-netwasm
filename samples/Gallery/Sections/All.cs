@@ -60,6 +60,7 @@ internal static class All
         (SkeletonSection.Title, SkeletonSection.Build),
         (TableSection.Title, TableSection.Build),
         (DataTableSection.Title, DataTableSection.Build),
+        (DataGridSection.Title, DataGridSection.Build),
         (TraceSection.Title, TraceSection.Build),
         (CollapsibleSection.Title, CollapsibleSection.Build),
         (AccordionSection.Title, AccordionSection.Build),

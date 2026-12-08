@@ -166,3 +166,11 @@ was and stays the chart for a few thousand points. BzPlot has its own checks: `P
 `node --test tests/js/*.test.mjs` (`plot.mjs`), the `plot` step of `tests/e2e/site.mjs` on the
 website's `/plot` page, and `bench/plot.mjs` against other chart libraries. It is not in the
 gallery or `site/Catalog.cs`, so the skills' component reference does not list it.
+
+`BzDataGrid` (`src/BlaizioNw.Grid`, `src/BlaizioNw.Grid.Browser`, and the graph add-on
+`src/BlaizioNw.Grid.Charts`; README "Data Grid") is new as well: a virtualized grid for a million rows
+with sorting, filtering, grouping, editing with undo and the ARIA grid keyboard model, plus sparkline
+columns, header histograms and a chart panel. The ported `BzDataTable` stays as it was (and stays
+partial). Its checks: `GridTests`, `GridPipelineTests` and `GridChartsTests` (unit), `tests/js/grid.test.mjs`,
+`tests/e2e/grid.mjs` on the website's `/grid` page, and `bench/grid.mjs` against other data grids. It
+has a gallery section and a catalog entry (`data-grid`), so the component reference lists it.

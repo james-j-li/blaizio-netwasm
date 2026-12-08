@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The graph add-on for BzDataGrid: sparkline columns, header histograms and summary bars, and a
+    "Chart this" panel drawn with BzPlot and BzChart. The grid core never references BlaizioNw.Plot;
+    an app that wants the panel drawn adds services.AddBlaizioPlot() too.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <RootNamespace>BlaizioNw.Grid.Charts</RootNamespace>
+    <PackageId>BlaizioNw.Grid.Charts</PackageId>
+    <Description>Sparklines, header histograms and a chart panel for BlaizioNw.Grid.</Description>
+    <PackageTags>netwasm;netwasm-ui;grid;datagrid;chart;sparkline;blaizio</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NwUi" />
+    <ProjectReference Include="../BlaizioNw.Grid/BlaizioNw.Grid.csproj" />
+    <ProjectReference Include="../BlaizioNw.Plot/BlaizioNw.Plot.csproj" />
+    <ProjectReference Include="../BlaizioNw.Ui/BlaizioNw.Ui.csproj" />
+    <NwUiAsset Include="wwwroot/bz-grid-charts.css" Condition="Exists('wwwroot/bz-grid-charts.css')" />
+    <InternalsVisibleTo Include="BlaizioNw.Tests" />
+  </ItemGroup>
+</Project>

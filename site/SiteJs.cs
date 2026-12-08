@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices.JavaScript;
+using NetWasm.UI;
 
 namespace Site;
 
@@ -15,4 +16,10 @@ internal static partial class SiteJs
 
     [JSImport("mark", Module)]
     public static partial void Mark(string name);
+
+    [JSImport("query", Module)]
+    public static partial string Query(string name);
+
+    [JSImport("benchHooks", Module)]
+    public static partial JSSubscription BenchHooks(Action<string> filter);
 }

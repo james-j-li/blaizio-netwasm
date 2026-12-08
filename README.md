@@ -12,6 +12,9 @@ Blazor, no Razor runtime.
 | `BlaizioNw.Ui` | netstandard2.1 | Styled components on top of Base, with `blaizio.css`: Blaizio's look as plain CSS on CSS variables. |
 | `BlaizioNw.Plot` | netstandard2.1 | `BzPlot`, a chart for millions of points: the data, the levels of detail, hover and the legend. Not a port: new in this repository. |
 | `BlaizioNw.Plot.Browser` | net10.0-netwasm | Draws `BzPlot` with WebGL2 (`plot.mjs`), with a Canvas 2D fallback. `services.AddBlaizioPlot()`. |
+| `BlaizioNw.Grid` | netstandard2.1 | `BzDataGrid`, a virtualized data grid for a million rows: the model, sorting, filtering, grouping, selection, editing with undo, CSV, the keyboard model and the pooled DOM. New in this repository. |
+| `BlaizioNw.Grid.Browser` | net10.0-netwasm | Runs `BzDataGrid` in the browser (`grid.mjs`): scrolling, column and range drags, the clipboard and downloads. `services.AddBlaizioGrid()`. |
+| `BlaizioNw.Grid.Charts` | netstandard2.1 | The grid's graph add-on: sparkline columns, header histograms and a "Chart this" panel drawn with `BzChart` and `BzPlot`. |
 
 Base and Ui do not reference the browser. They call scripts through `IBzScripts`, so they run under
 `NwUi.Testing` in a plain .NET test project.
@@ -125,6 +128,72 @@ Up to a million points BzPlot, uPlot and ECharts all hold 60 fps. uPlot draws it
 soonest, with BzPlot 25 to 50 ms behind it (68 ms at 100,000 points, 80 ms at a million). At ten million,
 BzPlot's frames cost what they did at a hundred thousand.
 
+## Data Grid
+
+`BzDataGrid` (`src/BlaizioNw.Grid`) is a data grid for large tables: a million rows by hundreds of
+columns, with multi-column sort, typed filters (text, number, date, boolean, set) and quick search,
+grouping with sum, average, min, max and count, pinned, resizable, reorderable and hidden columns, row
+and range selection with TSV copy, editing with typed editors, validation and undo, CSV export,
+pagination, three densities, and the ARIA grid keyboard model. It is new here; the ported `BzDataTable`
+stays the small, read-only table.
+
+```csharp
+new Services().AddBlaizio().AddBlaizioGrid();
+
+var model = new GridModel<Stock>(new GridListSource<Stock>(stocks),
+[
+    new(GridColumns.Text<Stock>("symbol", "Symbol", s => s.Symbol)) { Pin = GridPin.Left },
+    new(GridColumns.Currency<Stock>("price", "Price", s => s.Price)) { Aggregate = GridAggregate.Avg },
+    GridColumns.Status<Stock>("status", "Status", s => s.Status, v => v == "Halted" ? "negative" : null),
+    GridCharts.Sparkline<Stock>("trend", "30 days", s => s.History),      // BlaizioNw.Grid.Charts
+]);
+Div(Class("h-[32rem]"), new BzDataGrid<Stock> { Model = model }.Render());   // fills its parent's height
+```
+
+How it divides the work:
+
+- **C# owns the data and the pipeline.** Columns are read once into typed caches (numbers as doubles,
+  text with few distinct values as dictionary codes); sorts are radix and counting sorts over them,
+  stable from the last key to the first; filters are one pass, and a search that extends the last one
+  narrows the last result. Grouping, aggregates, selection (select-all is a flag, not a set), editing
+  and undo are in the model, which is what the unit tests drive.
+- **The DOM is a fixed pool.** Rows and cells are kept instances reused as the window moves in chunks;
+  scrolling changes their text and position, and no element is created after the first paint. Past 8
+  million pixels the scroll space is scaled, so a million rows scroll the same way as a thousand.
+- **`grid.mjs` does what runs per frame**: the scroll window, column resize and reorder drags, the range
+  drag with auto-scroll, FLIP on sort and filter (off with reduced motion), the clipboard and downloads.
+- **The graph add-on** (`src/BlaizioNw.Grid.Charts`) draws sparklines as one SVG path per cell, a
+  histogram under a header, and a panel that charts the selected range or chosen columns, with `BzChart`
+  for small data and `BzPlot` for large; it follows every sort, filter and edit.
+
+`site/Pages/GridPage.cs` is the demo (`/grid` on the website): a market of 100,000 rows (up to a
+million) with sparklines, histograms, grouping and the chart panel, 2,000 editable orders, and 10,000
+rows by 200 columns. Tests: `GridTests`, `GridPipelineTests` and `GridChartsTests`,
+`node --test tests/js/*.test.mjs`, and `tests/e2e/grid.mjs` on the website.
+
+### Benchmark
+
+`bench/grid.mjs` runs the same seeded dataset through BzDataGrid and six other grids in headless
+Chromium (no GPU, 4-core 2.1 GHz Xeon, 1200×600 box, median of 3 runs). One million rows by 16 columns:
+
+| Library | First render | Scroll: mean / p95 frame | Sort price / name | Filter 1 / 2 | Memory | DOM elements |
+|---|---|---|---|---|---|---|
+| BzDataGrid | 382 ms | 18.8 / 27.9 ms | 118 / 706 ms | 72 / 85 ms | 158 MB | 2,013 |
+| AG Grid Community 36.3 | 1,333 ms | 22.5 / 68.7 ms | 4,940 / 6,086 ms | 2,600 / 1,300 ms | 480 MB | 670 |
+| Tabulator 6.7 | 684 ms | 43.6 / 82.3 ms | 7,736 / 7,814 ms | 2,015 / 1,208 ms | 424 MB | 2,505 |
+| TanStack Table 9.3 + Virtual | 1,898 ms | 20.7 / 64.4 ms | 6,050 / 9,628 ms | 2,894 / 1,791 ms | 753 MB | 297 |
+| RevoGrid 4.32 | 234 ms | 18.8 / 27.7 ms | 1,068 / 4,036 ms | 1,037 / 1,394 ms | 279 MB | 456 |
+| Handsontable 18.1 | 249 ms | 17.4 / 35.4 ms | 6,099 / 10,424 ms | 784 / 879 ms | 300 MB | 361 |
+| Glide Data Grid 6.0 (canvas) | 143 ms | 16.7 / 18.2 ms | 1,622 / 4,299 ms | 4,900 / 5,056 ms | 271 MB | 30 |
+
+BzDataGrid sorts and filters a million rows fastest here and uses the least memory (the data included,
+in WebAssembly memory); its first render is third, and it keeps more elements in the page than all but
+Tabulator. At 10,000 rows its first render (251 ms) is the slowest of the seven; at 100,000 it is in
+the middle. All sizes, the method
+and the notes: [bench/results/grid-2026-12-08.md](bench/results/grid-2026-12-08.md). Run it with
+`cd bench/grid && npm ci && npm run build`, publish the site to `artifacts/site`, then
+`node bench/grid.mjs artifacts/site`.
+
 ## Website
 
 `site/` is the project's website: a landing page with live demos, a searchable index of every
@@ -201,7 +270,7 @@ Requires .NET SDK 10.0.303 or later (NetWasm's minimum; pinned in `global.json`)
 ```sh
 dotnet build && dotnet test
 dotnet publish samples/Gallery -c Debug -o artifacts/gallery
-for t in tests/e2e/*.mjs; do [ "${t##*/}" = site.mjs ] || node $t artifacts/gallery || break; done   # needs playwright
+for t in tests/e2e/*.mjs; do case "${t##*/}" in site.mjs|example.mjs|grid.mjs) ;; *) node $t artifacts/gallery || break ;; esac; done   # needs playwright
 ```
 
 Node is a development-only dependency, used in two places:

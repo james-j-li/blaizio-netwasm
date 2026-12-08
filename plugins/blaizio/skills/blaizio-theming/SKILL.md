@@ -69,6 +69,20 @@ starts and whenever `<html>`'s class or `data-theme` changes: series take `--cha
 series' own colour with `new PlotSeries("Name") { Color = "#0ea5e9" }`. The plot fills its parent's
 height, so give the parent one (`h-96` or plain CSS).
 
+## Data grids (BzDataGrid)
+
+`BzDataGrid` (`BlaizioNw.Grid`, `bz-grid.css`) is plain CSS on the same variables: `--background`,
+`--foreground`, `--border`, `--muted-foreground` and `--radius` for the frame and text, `--primary` for the
+active cell, the range and selected rows, and `--success`, `--destructive`, `--warning` and `--info` for
+the tones a column's `Tone` returns (`positive`, `negative`, `warning`, `info`) and for status badges.
+Its tints are variables on `.bz-grid` that you can set yourself, on the grid or an element around it:
+`--bz-grid-sel` (selected rows), `--bz-grid-range`, `--bz-grid-hover`, `--bz-grid-odd` (zebra rows),
+`--bz-grid-head-bg`, `--bz-grid-group-bg`, `--bz-grid-pos` / `--bz-grid-neg` (number tones) and
+`--bz-grid-bar` (progress bars). `grid.mjs` turns them into plain colours once per theme change, so rows
+never compute `color-mix()` while scrolling; a theme switch is picked up at once. Sparklines and the
+chart panel (`BlaizioNw.Grid.Charts`) draw in `--chart-1` to `--chart-5`. Row height follows
+`model.Density` (28, 36 or 44 px), not CSS.
+
 ## Dark mode
 
 Dark applies when `<html>` has the `dark` class or `data-theme="dark"`. Use the theme service

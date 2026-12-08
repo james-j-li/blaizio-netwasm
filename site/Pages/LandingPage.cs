@@ -404,7 +404,10 @@ public static class LandingPage
                     "smooth at 100,000 events. One engine for the browser and the server."),
                 FamilyCard("Plot", "/plot",
                     "A chart for millions of points: line, area, scatter and bars, with smooth zoom and pan, live data " +
-                    "and a navigator. C# picks what to draw, WebGL2 draws it.")));
+                    "and a navigator. C# picks what to draw, WebGL2 draws it."),
+                FamilyCard("Data Grid", "/grid",
+                    "A virtualized grid for a million rows: sort, filter, group, select, edit with undo, CSV export and " +
+                    "the full keyboard model, with sparkline columns and a chart panel.")));
 
     private static Node FamilyCard(string title, string href, string body) =>
         Div(Class("flex flex-col gap-4 rounded-2xl border border-border p-6 sm:flex-row sm:items-center"),

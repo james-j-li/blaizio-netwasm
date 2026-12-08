@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices.JavaScript;
 using BlaizioNw.Browser;
+using BlaizioNw.Grid.Browser;
 using NetWasm.UI;
 using NetWasm.UI.Browser;
 
@@ -13,5 +14,5 @@ public static partial class Program
 
     [JSExport("start")]
     public static void Start() =>
-        BrowserApp.Start(new App(), new Services().AddBlaizio(), "#app");
+        BrowserApp.Start(new App(), new Services().AddBlaizio().AddBlaizioGrid(), "#app");
 }

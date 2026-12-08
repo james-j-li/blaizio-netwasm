@@ -15,3 +15,14 @@ export function setTitle(title) {
 export function mark(name) {
   performance.mark(name);
 }
+
+// A query-string parameter of the current URL, or "" (for /grid/bench/{n}?cols=100).
+export function query(name) {
+  return new URLSearchParams(location.search).get(name) ?? '';
+}
+
+// For bench/grid.mjs: globalThis.bzBench.filter(json) hands the harness's filter specs to the page's C#.
+export function benchHooks(fn) {
+  globalThis.bzBench = { filter: (json) => fn(json) };
+  return { dispose() { delete globalThis.bzBench; } };
+}

@@ -52,6 +52,7 @@ public static class Catalog
         new("command-palette", "Command Palette", "An app-wide Ctrl/Cmd+K palette and a shortcuts sheet.", "Navigation", [D(CommandPaletteSection.Build, "CommandPalette")]),
         new("context-menu", "Context Menu", "A menu opened on right-click.", "Overlays", [D(ContextMenuSection.Build, "ContextMenu")]),
         new("copy-button", "Copy Button", "Copy text to the clipboard, with feedback.", "Actions", [D(CopyButtonSection.Build, "CopyButton")]),
+        new("data-grid", "Data Grid", "A virtualized grid: sort, filter, group, edit, select, with sparklines and charts.", "Display", [D(DataGridSection.Build, "DataGrid")]),
         new("description-list", "Description List", "Term and value pairs for detail pages.", "Display", [D(DescriptionListSection.Build, "DescriptionList")]),
         new("dialog", "Dialog", "A window overlaid on the page.", "Overlays", [D(DialogSection.Build, "Dialog")]),
         new("direction", "Direction", "Right-to-left layouts from one setting.", "Utilities", [D(DirectionProviderSection.Build, "DirectionProvider")]),

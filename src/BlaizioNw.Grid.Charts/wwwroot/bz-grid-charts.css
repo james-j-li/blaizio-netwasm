@@ -1,0 +1,523 @@
+/* The grid's graph add-on (BlaizioNw.Grid.Charts). Plain CSS on the theme's tokens: --chart-1..5 for
+   series, --success and --destructive for wins and losses, --muted / --border for tracks, so it
+   follows light, dark and the presets with no rule of its own. */
+
+/* ---- sparkline cells ------------------------------------------------------------------------- */
+
+.bz-spark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 1.75rem;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.bz-spark path {
+  vector-effect: non-scaling-stroke;
+}
+
+.bz-spark-line {
+  fill: none;
+  stroke: var(--bz-spark-color, var(--chart-1));
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bz-spark-fill {
+  fill: var(--bz-spark-color, var(--chart-1));
+  fill-opacity: 0.12;
+  stroke: none;
+}
+
+.bz-spark-dot {
+  fill: none;
+  stroke: var(--bz-spark-color, var(--chart-1));
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.bz-spark[data-trend="up"] {
+  --bz-spark-color: var(--success);
+}
+
+.bz-spark[data-trend="down"] {
+  --bz-spark-color: var(--destructive);
+}
+
+.bz-spark-pos {
+  fill: var(--bz-spark-color, var(--chart-2));
+  stroke: none;
+}
+
+.bz-spark-neg {
+  fill: var(--destructive);
+  stroke: none;
+}
+
+.bz-spark[data-kind="win-loss"] .bz-spark-pos {
+  fill: var(--success);
+}
+
+.bz-spark-axis {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+/* A selected or active row darkens the cell: keep the marks readable on it. */
+[aria-selected="true"] .bz-spark-fill {
+  fill-opacity: 0.18;
+}
+
+/* ---- header histogram ----------------------------------------------------------------------- */
+
+.bz-grid-hist {
+  display: block;
+  width: 100%;
+  height: 1.125rem;
+  margin-top: 0.125rem;
+  overflow: visible;
+}
+
+.bz-grid-hist-bars {
+  fill: var(--chart-2);
+  opacity: 0.75;
+  transition: d 160ms var(--ease-out, ease-out);
+}
+
+.bz-grid-hist-all {
+  fill: var(--muted-foreground);
+  opacity: 0.22;
+}
+
+.bz-grid-hist[data-filtered] .bz-grid-hist-bars {
+  opacity: 0.95;
+}
+
+.bz-grid-hist-hit {
+  fill: transparent;
+}
+
+.bz-grid-hist-hit:hover {
+  fill: var(--foreground);
+  fill-opacity: 0.07;
+}
+
+/* ---- header summary bar --------------------------------------------------------------------- */
+
+.bz-grid-summary {
+  display: block;
+  width: 100%;
+  padding-block: 0.3125rem;
+}
+
+.bz-grid-summary-parts {
+  display: flex;
+  gap: 1px;
+  height: 0.375rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--muted);
+}
+
+.bz-grid-summary-part {
+  flex: 0 0 0;
+  min-width: 2px;
+  background: var(--chart-1);
+  transition: flex-grow 200ms var(--ease-out, ease-out);
+}
+
+.bz-grid-summary-part[data-part="2"] { background: var(--chart-2); }
+.bz-grid-summary-part[data-part="3"] { background: var(--chart-3); }
+.bz-grid-summary-part[data-part="4"] { background: var(--chart-4); }
+.bz-grid-summary-part[data-part="5"] { background: var(--chart-5); }
+.bz-grid-summary-part[data-part="other"] { background: var(--muted-foreground); opacity: 0.45; }
+
+.bz-grid-summary-track {
+  position: relative;
+  height: 0.375rem;
+  border-radius: 9999px;
+  background: var(--muted);
+}
+
+.bz-grid-summary-range {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 9999px;
+  background: var(--chart-4);
+  opacity: 0.8;
+  transition: inset-inline-start 200ms var(--ease-out, ease-out), width 200ms var(--ease-out, ease-out);
+}
+
+.bz-grid-summary-mean {
+  position: absolute;
+  top: -0.125rem;
+  bottom: -0.125rem;
+  width: 2px;
+  margin-inline-start: -1px;
+  border-radius: 1px;
+  background: var(--foreground);
+  transition: inset-inline-start 200ms var(--ease-out, ease-out);
+}
+
+/* ---- chart button ---------------------------------------------------------------------------- */
+
+.bz-grid-chart-button-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.bz-grid-chart-button[aria-pressed="true"] {
+  border-color: color-mix(in oklab, var(--ring) 45%, var(--border));
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+@container (max-width: 520px) {
+  .bz-grid-chart-button {
+    width: 2rem;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+/* ---- chart panel ----------------------------------------------------------------------------- */
+
+.bz-grid-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  height: 100%;
+  padding: 0.875rem 1rem 1rem;
+  overflow: auto;
+  color: var(--card-foreground, var(--foreground));
+  background: var(--card, var(--background));
+  font-size: 0.875rem;
+}
+
+.bz-grid-chart[hidden] {
+  display: none;
+}
+
+.bz-grid-chart-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.bz-grid-chart-titles {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.bz-grid-chart-title {
+  font-weight: 600;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.bz-grid-chart-subtitle {
+  margin-top: 0.125rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bz-grid-chart-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.bz-grid-chart-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.bz-grid-chart-kinds,
+.bz-grid-chart-seg {
+  display: inline-flex;
+  padding: 0.1875rem;
+  gap: 0.125rem;
+  border-radius: calc(var(--radius, 0.5rem) * 0.9);
+  background: var(--muted);
+}
+
+.bz-grid-chart-kind,
+.bz-grid-chart-seg-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  height: 1.75rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: calc(var(--radius, 0.5rem) * 0.7);
+  background: none;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: background-color 120ms, color 120ms, box-shadow 120ms;
+}
+
+.bz-grid-chart-kind:hover,
+.bz-grid-chart-seg-item:hover {
+  color: var(--foreground);
+}
+
+.bz-grid-chart-kind[aria-pressed="true"],
+.bz-grid-chart-seg-item[aria-pressed="true"] {
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--foreground) 12%, transparent);
+}
+
+.bz-grid-chart-kind:focus-visible,
+.bz-grid-chart-seg-item:focus-visible,
+.bz-grid-chart-chip:focus-visible,
+.bz-grid-chart-select:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.bz-grid-chart-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.bz-grid-chart-field-label {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.bz-grid-chart-select {
+  height: 1.875rem;
+  max-width: 11rem;
+  padding: 0 1.75rem 0 0.5rem;
+  border: 1px solid var(--input, var(--border));
+  border-radius: calc(var(--radius, 0.5rem) * 0.8);
+  background-color: var(--background);
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted-foreground) 50%), linear-gradient(135deg, var(--muted-foreground) 50%, transparent 50%);
+  background-position: calc(100% - 0.85rem) 50%, calc(100% - 0.55rem) 50%;
+  background-size: 0.3rem 0.3rem;
+  background-repeat: no-repeat;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.8125rem;
+  appearance: none;
+  -webkit-appearance: none;
+  color-scheme: light dark;
+}
+
+.bz-grid-chart-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.bz-grid-chart-chips[hidden] {
+  display: none;
+}
+
+.bz-grid-chart-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 1.75rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: none;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: background-color 120ms, color 120ms, border-color 120ms;
+}
+
+.bz-grid-chart-chip:hover {
+  color: var(--foreground);
+  background: var(--muted);
+}
+
+.bz-grid-chart-chip[aria-pressed="true"] {
+  border-color: color-mix(in oklab, var(--bz-grid-chart-color, var(--chart-1)) 55%, var(--border));
+  background: color-mix(in oklab, var(--bz-grid-chart-color, var(--chart-1)) 12%, transparent);
+  color: var(--foreground);
+}
+
+.bz-grid-chart-chip-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  border: 1.5px solid var(--muted-foreground);
+}
+
+.bz-grid-chart-chip[aria-pressed="true"] .bz-grid-chart-chip-dot {
+  border-color: var(--bz-grid-chart-color, var(--chart-1));
+  background: var(--bz-grid-chart-color, var(--chart-1));
+}
+
+.bz-grid-chart-body {
+  position: relative;
+  flex: 1 0 auto;
+  min-height: var(--bz-grid-chart-height, 18rem);
+  display: flex;
+  flex-direction: column;
+}
+
+.bz-grid-chart-plot {
+  height: var(--bz-grid-chart-height, 18rem);
+  min-height: 0;
+}
+
+.bz-grid-chart-plot .bz-plot {
+  min-height: 0;
+}
+
+.bz-grid-chart-svg,
+.bz-grid-chart-pie {
+  animation: bz-grid-chart-in 220ms var(--ease-out, ease-out);
+}
+
+.bz-grid-chart-pie {
+  display: flex;
+  justify-content: center;
+  padding-top: 0.25rem;
+}
+
+.bz-grid-chart-pie > * {
+  width: 100%;
+}
+
+.bz-grid-chart-pie-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+}
+
+.bz-grid-chart-pie-total {
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.bz-grid-chart-pie-caption {
+  max-width: 6rem;
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bz-grid-chart-empty {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius, 0.5rem);
+  color: var(--muted-foreground);
+  text-align: center;
+  font-size: 0.8125rem;
+}
+
+.bz-grid-chart-pending {
+  flex: 1 1 auto;
+  border-radius: var(--radius, 0.5rem);
+  background: linear-gradient(90deg, var(--muted) 0%, color-mix(in oklab, var(--muted) 40%, var(--background)) 50%, var(--muted) 100%);
+  background-size: 200% 100%;
+  animation: bz-grid-chart-shimmer 1.2s linear infinite;
+}
+
+@keyframes bz-grid-chart-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes bz-grid-chart-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bz-grid-chart-svg,
+  .bz-grid-chart-pie,
+  .bz-grid-chart-pending {
+    animation: none;
+  }
+
+  .bz-grid-hist-bars,
+  .bz-grid-summary-part,
+  .bz-grid-summary-range,
+  .bz-grid-summary-mean,
+  .bz-grid-chart-kind,
+  .bz-grid-chart-seg-item,
+  .bz-grid-chart-chip {
+    transition: none;
+  }
+}
+
+.bz-grid-chart-inner {
+  display: contents;
+}
+
+/* The SVG chart scales with its width: keep it from growing taller than the chart height on a wide dock. */
+.bz-grid-chart-svg {
+  width: 100%;
+  max-width: calc(var(--bz-grid-chart-height, 18rem) * 1.67);
+  margin-inline: auto;
+}
+
+/* A phone: tighter, so the type and source switches share a row and the chart keeps its room. */
+@media (max-width: 40rem) {
+  .bz-grid-chart {
+    gap: 0.5rem;
+    padding: 0.75rem;
+  }
+
+  .bz-grid-chart-row {
+    gap: 0.375rem;
+  }
+
+  .bz-grid-chart-kind {
+    min-width: 1.75rem;
+    padding: 0 0.375rem;
+  }
+
+  .bz-grid-chart-seg-item {
+    padding: 0 0.5rem;
+  }
+
+  .bz-grid-chart-chip {
+    height: 1.625rem;
+    padding: 0 0.5rem;
+    font-size: 0.75rem;
+  }
+}
+
+/* Long value-axis labels (2,400T) may reach past the drawing's left edge: let them show in a little gutter. */
+.bz-grid-chart-svg {
+  padding-inline-start: 0.75rem;
+}
+
+.bz-grid-chart-svg svg {
+  overflow: visible;
+}

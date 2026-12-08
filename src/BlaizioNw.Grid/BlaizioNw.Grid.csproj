@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    BzDataGrid: a virtualized data grid for large tables (a million rows by hundreds of columns):
+    sort, filter, search, group, select, edit with undo, CSV export. This half owns the data pipeline,
+    the selection, the editing, the keyboard model and the pooled DOM; BlaizioNw.Grid.Browser owns what
+    runs per frame (scrolling, drags, the clipboard). netstandard2.1, so it renders under NwUi.Testing.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <RootNamespace>BlaizioNw.Grid</RootNamespace>
+    <PackageId>BlaizioNw.Grid</PackageId>
+    <Description>A NetWasm.UI data grid for millions of rows: sort, filter, group, select, edit with undo and export, with row and column virtualization.</Description>
+    <PackageTags>netwasm;netwasm-ui;grid;datagrid;table;virtualization;blaizio</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NwUi" />
+    <ProjectReference Include="../BlaizioNw.Ui/BlaizioNw.Ui.csproj" />
+    <NwUiAsset Include="wwwroot/bz-grid.css" />
+    <InternalsVisibleTo Include="BlaizioNw.Tests" />
+    <InternalsVisibleTo Include="BlaizioNw.Grid.Browser" />
+    <InternalsVisibleTo Include="BlaizioNw.Grid.Charts" />
+  </ItemGroup>
+</Project>

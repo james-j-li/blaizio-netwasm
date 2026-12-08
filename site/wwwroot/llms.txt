@@ -1,14 +1,14 @@
 # BlaizioNw
 
-> A port of Blaizio, a Blazor component library, to NetWasm.UI: C# UI components compiled to WebAssembly, with no Blazor and no Razor. Also an app layer (app shell, navigation, command palette, dashboard parts), BzPlot (a WebGL2 chart for millions of points) and a resource scheduler.
+> A port of Blaizio, a Blazor component library, to NetWasm.UI: C# UI components compiled to WebAssembly, with no Blazor and no Razor. Also an app layer (app shell, navigation, command palette, dashboard parts), BzPlot (a WebGL2 chart for millions of points), BzDataGrid (a virtualized data grid for a million rows, with sparklines and a chart panel) and a resource scheduler.
 
 Components are C# classes (`new BzButton { ... }`), not Razor markup. State is signals (`Signal<T>`), children are slots (`ChildContent = new Slot(() => ...)`), and `Build()` runs once. Start an app with `BrowserApp.Start(new App(), new Services().AddBlaizio(), "#app")`. Only the parameters in the reference exist: do not borrow them from Blazor, Blaizio or shadcn/ui docs.
 
-Packages: `BlaizioNw.Base` (headless behaviour and ARIA), `BlaizioNw.Browser` (the browser scripts), `BlaizioNw.Ui` (styled components and `blaizio.css`), `BlaizioNw.Syntax` (code highlighting), `BlaizioNw.Plot` and `BlaizioNw.Plot.Browser` (BzPlot, `services.AddBlaizioPlot()`).
+Packages: `BlaizioNw.Base` (headless behaviour and ARIA), `BlaizioNw.Browser` (the browser scripts), `BlaizioNw.Ui` (styled components and `blaizio.css`), `BlaizioNw.Syntax` (code highlighting), `BlaizioNw.Plot` and `BlaizioNw.Plot.Browser` (BzPlot, `services.AddBlaizioPlot()`), `BlaizioNw.Grid` and `BlaizioNw.Grid.Browser` (BzDataGrid, `services.AddBlaizioGrid()`), `BlaizioNw.Grid.Charts` (sparkline columns, header histograms and a chart panel for the grid).
 
 ## Docs
 
-- [README](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/README.md): packages, setup, theming, the app layer and BzPlot
+- [README](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/README.md): packages, setup, theming, the app layer, BzPlot and BzDataGrid
 - [Component index](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/index.md): every component page by category
 - [Building UI with BlaizioNw](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/SKILL.md): how the code is shaped, and the rules that matter
 - [Theming](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-theming/SKILL.md): CSS variables, dark mode, the Nova Calm preset, Tailwind in app markup
@@ -20,6 +20,7 @@ Packages: `BlaizioNw.Base` (headless behaviour and ARIA), `BlaizioNw.Browser` (t
 - [Home](https://james-j-li.github.io/blaizio-netwasm/): the landing page
 - [Components](https://james-j-li.github.io/blaizio-netwasm/components): every component with live demos and their source
 - [Plot](https://james-j-li.github.io/blaizio-netwasm/plot): BzPlot with 10 million points, a million scatter points, a live stream and bars
+- [Data Grid](https://james-j-li.github.io/blaizio-netwasm/grid): BzDataGrid with 100,000 to a million rows, editing with undo, 200 columns, sparklines, a chart panel and a benchmark against other grids
 - [Scheduler](https://james-j-li.github.io/blaizio-netwasm/scheduler): the NetWasm.UI resource scheduler (Gantt timeline), from netwasm-scheduler
 - [Example app](https://james-j-li.github.io/blaizio-netwasm/examples/dashboard): a routed dashboard built from the app layer, on a desktop and a phone
 - [Source](https://github.com/james-j-li/blaizio-netwasm): the repository
@@ -35,6 +36,7 @@ Packages: `BlaizioNw.Base` (headless behaviour and ARIA), `BlaizioNw.Browser` (t
 - [Chart](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/chart.md): Pure-SVG bar, line, area, scatter, pie, radar, and radial charts. Live: https://james-j-li.github.io/blaizio-netwasm/components/chart
 - [Code Block](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/code-block.md): Code, terminal output and diffs, with a copy button. Live: https://james-j-li.github.io/blaizio-netwasm/components/code-block
 - [Collapsible](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/collapsible.md): Show and hide a section of content. Live: https://james-j-li.github.io/blaizio-netwasm/components/collapsible
+- [Data Grid](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/data-grid.md): A virtualized grid: sort, filter, group, edit, select, with sparklines and charts. Live: https://james-j-li.github.io/blaizio-netwasm/components/data-grid
 - [Description List](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/description-list.md): Term and value pairs for detail pages. Live: https://james-j-li.github.io/blaizio-netwasm/components/description-list
 - [Image](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/image.md): A content image with load states. Live: https://james-j-li.github.io/blaizio-netwasm/components/image
 - [Item](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/item.md): A media, content and actions row. Live: https://james-j-li.github.io/blaizio-netwasm/components/item

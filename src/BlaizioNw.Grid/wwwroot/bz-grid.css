@@ -1,0 +1,737 @@
+/* BzDataGrid (BlaizioNw.Grid). Plain CSS on the theme's tokens, so it takes the look of the page it is on.
+   Tinted colours (selected rows, the range, zebra rows, tones) are resolved by grid.mjs once per theme
+   change and written as plain colours on .bz-grid-root; the color-mix() values here are only their
+   first-paint defaults and are never used in a row or cell rule. */
+
+.bz-grid {
+  --bz-grid-row-h: 36px;
+  --bz-grid-line: var(--border);
+  --bz-grid-sel: color-mix(in oklab, var(--primary) 10%, var(--background));
+  --bz-grid-sel-odd: color-mix(in oklab, var(--primary) 13%, var(--background));
+  --bz-grid-hover: color-mix(in oklab, var(--foreground) 4%, var(--background));
+  --bz-grid-odd: color-mix(in oklab, var(--foreground) 2%, var(--background));
+  --bz-grid-range: color-mix(in oklab, var(--primary) 14%, transparent);
+  --bz-grid-head-bg: color-mix(in oklab, var(--foreground) 3%, var(--background));
+  --bz-grid-group-bg: color-mix(in oklab, var(--foreground) 5%, var(--background));
+  --bz-grid-pos: var(--success, #16a34a);
+  --bz-grid-neg: var(--destructive, #dc2626);
+  --bz-grid-pos-bg: color-mix(in oklab, var(--success, #16a34a) 14%, var(--background));
+  --bz-grid-neg-bg: color-mix(in oklab, var(--destructive, #dc2626) 14%, var(--background));
+  --bz-grid-warn-bg: color-mix(in oklab, var(--warning, #d97706) 18%, var(--background));
+  --bz-grid-info-bg: color-mix(in oklab, var(--info, #2563eb) 14%, var(--background));
+  --bz-grid-bar: color-mix(in oklab, var(--primary) 22%, var(--background));
+  --bz-grid-head-h: 40px;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 14rem;
+  /* A parent without a height would let the grid grow to every row; it scrolls itself instead. */
+  max-height: 100vh;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 0.75rem);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.bz-grid[data-density="compact"] { font-size: 0.75rem; }
+.bz-grid[data-density="comfy"] { font-size: 0.875rem; }
+
+/* ---- toolbar ---- */
+
+.bz-grid-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.bz-grid-spacer { flex: 1 1 0; }
+
+.bz-grid-search {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex: 0 1 16rem;
+  min-width: 9rem;
+  height: 2rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--input, var(--border));
+  border-radius: calc(var(--radius, 0.75rem) * 0.7);
+  background: var(--background);
+  color: var(--muted-foreground);
+}
+
+.bz-grid-search:focus-within { outline: 2px solid var(--ring); outline-offset: -1px; }
+
+.bz-grid-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  outline: none;
+}
+
+.bz-grid-search-count { font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+
+.bz-grid-tool,
+.bz-grid-chip,
+.bz-grid-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 2rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius, 0.75rem) * 0.7);
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bz-grid-tool.is-icon { width: 2rem; padding: 0; justify-content: center; }
+.bz-grid-tool:hover:not(:disabled), .bz-grid-btn:hover, .bz-grid-chip:hover { background: var(--muted); }
+.bz-grid-tool:disabled { opacity: 0.45; cursor: default; }
+.bz-grid-tool:focus-visible, .bz-grid-chip:focus-visible, .bz-grid-btn:focus-visible, .bz-grid-seg:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.bz-grid-tool[data-state="open"] { background: var(--muted); }
+
+.bz-grid-chip { border-color: transparent; background: var(--secondary); color: var(--secondary-foreground); }
+.bz-grid-btn.is-primary { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
+.bz-grid-btn.is-primary:hover { opacity: 0.9; background: var(--primary); }
+
+.bz-grid-segs {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius, 0.75rem) * 0.7);
+}
+
+.bz-grid-seg {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.625rem;
+  border: 0;
+  border-radius: calc(var(--radius, 0.75rem) * 0.5);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.bz-grid-seg[aria-pressed="true"] { background: var(--muted); color: var(--foreground); }
+
+.bz-grid-toolbar-extra { display: contents; }
+
+/* ---- layout ---- */
+
+.bz-grid-main { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+
+/* Below the grid on narrow screens: the grid keeps at least 16rem, the panel takes the rest and scrolls. */
+.bz-grid-side {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  border-top: 1px solid var(--border);
+}
+
+/* A panel that is closed (its content hidden) takes no room. */
+.bz-grid-side:not(:has(> :not([hidden]))) { display: none; }
+
+@container (min-width: 768px) {
+  .bz-grid-main { flex-direction: row; }
+  .bz-grid-root { flex: 1 1 auto; }
+  .bz-grid-side { width: min(26rem, 42%); max-height: none; border-top: 0; border-left: 1px solid var(--border); }
+}
+
+.bz-grid-root {
+  position: relative;
+  flex: 1 0 16rem;
+  min-width: 0;
+  min-height: 10rem;
+  display: flex;
+  outline: none;
+}
+
+.bz-grid-root:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+
+.bz-grid-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.bz-grid-canvas { position: relative; min-width: 100%; }
+
+.bz-grid-centre { position: relative; flex: none; height: 100%; }
+
+.bz-grid-pin { position: sticky; flex: none; z-index: 2; height: 100%; background: inherit; }
+.bz-grid-pin-l { left: 0; }
+.bz-grid-pin-r { right: 0; }
+
+.bz-grid-root[data-scroll-left] .bz-grid-pin-l:not([style*="width:0px"]) { box-shadow: 6px 0 8px -6px rgb(0 0 0 / 0.25); }
+.bz-grid-root[data-scroll-right] .bz-grid-pin-r:not([style*="width:0px"]) { box-shadow: -6px 0 8px -6px rgb(0 0 0 / 0.25); }
+
+/* ---- header ---- */
+
+.bz-grid-head {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  min-width: 100%;
+  height: var(--bz-grid-head-h);
+  border-bottom: 1px solid var(--border);
+  background: var(--bz-grid-head-bg);
+}
+
+.bz-grid-head .bz-grid-pin { z-index: 7; }
+
+.bz-grid-hcell {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 0.75rem;
+  border-right: 1px solid var(--bz-grid-line);
+  background: var(--bz-grid-head-bg);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+  user-select: none;
+  cursor: pointer;
+}
+
+.bz-grid-hcell[data-dragging] { opacity: 0.5; }
+.bz-grid-hcell.is-sorted { color: var(--foreground); }
+
+.bz-grid-htop { position: relative; display: flex; align-items: center; gap: 0.125rem; min-width: 0; height: 1.5rem; }
+.bz-grid-hcell.is-filtered .bz-grid-htop { padding-right: 1.5rem; }
+.bz-grid-hcell.bz-grid-check { align-items: center; padding: 0; }
+.bz-grid-htitle { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bz-grid-hcell.a-end .bz-grid-htitle { margin-left: auto; }
+.bz-grid-hcell.a-center .bz-grid-htitle { margin-left: auto; }
+.bz-grid-hsort { flex: none; color: var(--primary); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.bz-grid-hsort:empty { display: none; }
+
+.bz-grid-hstale {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 2px;
+  border-radius: 50%;
+  background: var(--warning, #d97706);
+}
+
+.bz-grid-hstale[hidden] { display: none; }
+
+.bz-grid-hbtn {
+  position: absolute;
+  top: 50%;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.375rem;
+  background: var(--bz-grid-head-bg);
+  color: inherit;
+  opacity: 0;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.bz-grid-hmenu { right: -0.5rem; }
+.bz-grid-hfilter { right: 0.875rem; }
+.bz-grid-hcell.is-filtered .bz-grid-hfilter { right: -0.5rem; }
+.bz-grid-hcell.is-filtered:hover .bz-grid-hfilter,
+.bz-grid-hcell.is-filtered:focus-within .bz-grid-hfilter { right: 0.875rem; }
+
+.bz-grid-hcell:hover .bz-grid-hbtn,
+.bz-grid-hcell:focus-within .bz-grid-hbtn,
+.bz-grid-hbtn[data-state="open"],
+.bz-grid-hcell.is-filtered .bz-grid-hfilter { opacity: 1; }
+
+.bz-grid-hcell.is-filtered .bz-grid-hfilter { color: var(--primary); }
+.bz-grid-hbtn:hover { background: var(--muted); }
+/* End-aligned headers keep their title at the right: the buttons sit at the left. */
+.bz-grid-hcell.a-end .bz-grid-hmenu { right: auto; left: -0.5rem; }
+.bz-grid-hcell.a-end .bz-grid-hfilter,
+.bz-grid-hcell.a-end.is-filtered:hover .bz-grid-hfilter,
+.bz-grid-hcell.a-end.is-filtered:focus-within .bz-grid-hfilter { right: auto; left: 0.875rem; }
+.bz-grid-hcell.a-end.is-filtered .bz-grid-hfilter { left: -0.5rem; }
+.bz-grid-hcell.a-end.is-filtered:hover .bz-grid-hfilter { left: 0.875rem; }
+.bz-grid-hcell.a-end.is-filtered .bz-grid-htop { padding-right: 0; padding-left: 1.5rem; }
+.bz-grid-hbtn:focus-visible { opacity: 1; outline: 2px solid var(--ring); }
+
+/* Hidden buttons take no presses: a press there sorts, as anywhere else on the header. */
+.bz-grid-hbtn { pointer-events: none; }
+.bz-grid-hcell:hover .bz-grid-hbtn,
+.bz-grid-hcell:focus-within .bz-grid-hbtn,
+.bz-grid-hbtn[data-state="open"],
+.bz-grid-hcell.is-filtered .bz-grid-hfilter { pointer-events: auto; }
+
+/* Touch: no hover, so the menu button is always there (the filter is in the menu) and the title makes room for it. */
+@media (hover: none) {
+  .bz-grid-hmenu { opacity: 0.75; pointer-events: auto; }
+  .bz-grid-hfilter { display: none; }
+  .bz-grid-hcell.is-filtered .bz-grid-hfilter { display: inline-grid; right: 0.875rem; }
+  .bz-grid-hcell.a-end.is-filtered .bz-grid-hfilter { right: auto; left: 0.875rem; }
+  .bz-grid-hcell .bz-grid-htop { padding-right: 1.25rem; }
+  .bz-grid-hcell.is-filtered .bz-grid-htop { padding-right: 2.5rem; }
+  .bz-grid-hcell.a-end .bz-grid-htop { padding-right: 0; padding-left: 1.25rem; }
+  .bz-grid-hcell.a-end.is-filtered .bz-grid-htop { padding-left: 2.5rem; }
+}
+
+.bz-grid-hextra { height: 30px; min-width: 0; overflow: hidden; margin-right: 0.5rem; }
+
+.bz-grid-resize {
+  position: absolute;
+  top: 0;
+  right: -5px;
+  z-index: 2;
+  width: 10px;
+  height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.bz-grid-resize::after {
+  content: "";
+  position: absolute;
+  top: 25%;
+  left: 4px;
+  width: 2px;
+  height: 50%;
+  border-radius: 1px;
+  background: transparent;
+}
+
+.bz-grid-hcell:hover .bz-grid-resize::after { background: var(--border); }
+.bz-grid-resize:hover::after { background: var(--primary) !important; }
+
+@media (pointer: coarse) {
+  .bz-grid-resize { right: -12px; width: 24px; }
+  .bz-grid-resize::after { left: 11px; }
+}
+
+.bz-grid-guide,
+.bz-grid-drop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 10;
+  width: 2px;
+  background: var(--primary);
+  pointer-events: none;
+}
+
+.bz-grid-guide { bottom: 0; }
+.bz-grid-root[data-resizing] { cursor: col-resize; }
+
+/* ---- rows ---- */
+
+.bz-grid-layer { position: relative; }
+
+.bz-grid-rows {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 0;
+  will-change: transform;
+}
+
+.bz-grid-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  width: 100%;
+  height: var(--bz-grid-row-h);
+  background: var(--background);
+  box-shadow: inset 0 -1px 0 var(--bz-grid-line);
+}
+
+.bz-grid-row.is-odd { background: var(--bz-grid-odd); }
+.bz-grid-row:hover { background: var(--bz-grid-hover); }
+.bz-grid-row[aria-selected="true"] { background: var(--bz-grid-sel); }
+.bz-grid-row.is-group { background: var(--bz-grid-group-bg); font-weight: 600; }
+
+.bz-grid-cell {
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 0.75rem;
+  overflow: hidden;
+  white-space: nowrap;
+  box-shadow: inset -1px 0 0 var(--bz-grid-line);
+}
+
+.bz-grid-cell.a-end { justify-content: flex-end; font-variant-numeric: tabular-nums; }
+.bz-grid-cell.a-center { justify-content: center; }
+.bz-grid-cell.k-date { font-variant-numeric: tabular-nums; }
+
+.bz-grid-v { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bz-grid-cell.has-custom .bz-grid-v { display: none; }
+.bz-grid-custom { display: flex; align-items: center; min-width: 0; width: 100%; height: 100%; }
+
+.bz-grid-cell[data-tone="positive"] .bz-grid-v { color: var(--bz-grid-pos); }
+.bz-grid-cell[data-tone="negative"] .bz-grid-v { color: var(--bz-grid-neg); }
+.bz-grid-cell[data-tone="warning"] .bz-grid-v { color: var(--warning-foreground, inherit); }
+.bz-grid-cell[data-tone="off"] .bz-grid-v { color: var(--muted-foreground); }
+
+.bz-grid-cell.k-status .bz-grid-v {
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.375rem;
+}
+
+.bz-grid-cell.k-status .bz-grid-v:empty { display: none; }
+.bz-grid-cell.k-status[data-tone="positive"] .bz-grid-v { background: var(--bz-grid-pos-bg); color: var(--bz-grid-pos); }
+.bz-grid-cell.k-status[data-tone="negative"] .bz-grid-v { background: var(--bz-grid-neg-bg); color: var(--bz-grid-neg); }
+.bz-grid-cell.k-status[data-tone="warning"] .bz-grid-v { background: var(--bz-grid-warn-bg); color: var(--foreground); }
+.bz-grid-cell.k-status[data-tone="info"] .bz-grid-v { background: var(--bz-grid-info-bg); color: var(--foreground); }
+
+.bz-grid-cell.k-boolean[data-tone="positive"] .bz-grid-v::before { content: "✓ "; }
+
+.bz-grid-cell.k-progress .bz-grid-v {
+  flex: 1;
+  padding-bottom: 3px;
+  background:
+    linear-gradient(var(--primary), var(--primary)) left bottom / var(--p, 0%) 3px no-repeat,
+    linear-gradient(var(--bz-grid-bar), var(--bz-grid-bar)) left bottom / 100% 3px no-repeat;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.bz-grid-cell.is-editable { cursor: cell; }
+
+.bz-grid-check { justify-content: center; padding: 0; }
+.bz-grid-row.is-group .bz-grid-check .bz-grid-checkbox { visibility: hidden; }
+
+.bz-grid-checkbox {
+  position: relative;
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  border: 1.5px solid var(--muted-foreground);
+  border-radius: 0.25rem;
+  background: var(--background);
+  cursor: pointer;
+}
+
+.bz-grid-checkbox[aria-checked="true"],
+.bz-grid-checkbox[aria-checked="mixed"] { border-color: var(--primary); background: var(--primary); }
+
+.bz-grid-checkbox[aria-checked="true"]::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--primary-foreground);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.bz-grid-checkbox[aria-checked="mixed"]::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 5.5px;
+  width: 9px;
+  height: 2px;
+  background: var(--primary-foreground);
+}
+
+/* A group row's label stays at the left while the row scrolls. */
+.bz-grid-glabel {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  flex: none;
+  width: 0;
+  height: 100%;
+  overflow: visible;
+}
+
+.bz-grid-glabel > * { position: relative; }
+
+.bz-grid-glabel::before {
+  content: "";
+}
+
+.bz-grid-row.is-group .bz-grid-glabel {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  white-space: nowrap;
+}
+
+.bz-grid-gtoggle {
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-left: calc(0.5rem + var(--bz-grid-level, 0) * 1.25rem);
+  border-radius: 0.25rem;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.bz-grid-gtoggle:hover { background: var(--muted); color: var(--foreground); }
+
+.bz-grid-gkey {
+  padding-right: 0.25rem;
+  background: var(--bz-grid-group-bg);
+}
+
+.bz-grid-gcount {
+  padding: 0 0.375rem;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- the range, the active cell and the editor ---- */
+
+.bz-grid-ovls {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  width: 100%;
+  height: 0;
+  pointer-events: none;
+}
+
+.bz-grid-ovl { position: relative; flex: none; height: 0; }
+.bz-grid-ovl-c { z-index: 1; }
+.bz-grid-ovl-l { position: sticky; left: 0; z-index: 4; }
+.bz-grid-ovl-r { position: sticky; right: 0; z-index: 4; }
+
+.bz-grid-range {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--primary);
+  background: var(--bz-grid-range);
+}
+
+.bz-grid-active {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  border: 2px solid var(--primary);
+  border-radius: 2px;
+}
+
+.bz-grid-root:not(:focus-within) .bz-grid-active { border-color: var(--muted-foreground); }
+
+.bz-grid-editor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  pointer-events: auto;
+}
+
+.bz-grid-editor > input,
+.bz-grid-editor > select {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0 0.6875rem;
+  border: 2px solid var(--primary);
+  border-radius: 2px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  outline: none;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.16);
+}
+
+.bz-grid-editor > input[aria-invalid="true"] { border-color: var(--destructive); }
+
+.bz-grid-editor-error {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 4px;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.375rem;
+  background: var(--destructive);
+  color: var(--destructive-foreground, #fff);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.bz-grid-editor-error[hidden] { display: none; }
+
+/* ---- empty, live region, context menu ---- */
+
+.bz-grid-empty {
+  position: absolute;
+  inset: var(--bz-grid-head-h) 0 0 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.bz-grid-empty[hidden] { display: none; }
+
+.bz-grid-empty-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--muted-foreground);
+  pointer-events: auto;
+}
+
+.bz-grid-empty-title { font-weight: 600; }
+
+.bz-grid-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.bz-grid-ctx-layer { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+
+.bz-grid-ctx {
+  position: absolute;
+  min-width: 12rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius, 0.75rem) * 0.8);
+  background: var(--popover, var(--background));
+  color: var(--popover-foreground, var(--foreground));
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.18);
+  pointer-events: auto;
+  outline: none;
+}
+
+.bz-grid-ctx-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.375rem 0.5rem;
+  border: 0;
+  border-radius: calc(var(--radius, 0.75rem) * 0.5);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bz-grid-ctx-item:hover, .bz-grid-ctx-item:focus-visible { background: var(--accent, var(--muted)); outline: none; }
+.bz-grid-ctx-key { color: var(--muted-foreground); font-size: 0.75rem; }
+.bz-grid-ctx-sep { height: 1px; margin: 0.25rem -0.25rem; background: var(--border); }
+
+/* ---- popovers and menus opened from the grid ---- */
+
+.bz-grid-pop { display: flex; flex-direction: column; gap: 0.5rem; width: 16rem; font-size: 0.8125rem; }
+.bz-grid-pop-title { font-weight: 600; }
+.bz-grid-pop-row { display: flex; gap: 0.375rem; }
+.bz-grid-pop-row .bz-grid-btn { height: 1.75rem; }
+.bz-grid-pop-list { display: flex; flex-direction: column; gap: 0.125rem; max-height: 14rem; overflow: auto; }
+.bz-grid-pop-check { display: flex; align-items: center; gap: 0.5rem; padding: 0.125rem 0; cursor: pointer; }
+.bz-grid-pop-check input { accent-color: var(--primary); }
+.bz-grid-pop-radios { display: flex; gap: 1rem; }
+.bz-grid-pop-actions { display: flex; justify-content: flex-end; gap: 0.375rem; }
+
+.bz-grid-pop-select,
+.bz-grid-pop-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 2rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--input, var(--border));
+  border-radius: calc(var(--radius, 0.75rem) * 0.6);
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+}
+
+.bz-grid-pop-select:focus-visible, .bz-grid-pop-input:focus-visible { outline: 2px solid var(--ring); outline-offset: -1px; }
+.bz-grid-menu-scroll { max-height: 22rem; overflow: auto; }
+
+/* ---- status bar ---- */
+
+.bz-grid-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bz-grid-status-sel:empty, .bz-grid-status-agg:empty { display: none; }
+.bz-grid-status-sel { color: var(--primary); font-weight: 500; }
+.bz-grid-pager { display: inline-flex; align-items: center; gap: 0.375rem; }
+.bz-grid-pager .bz-grid-tool { height: 1.5rem; width: 1.5rem; }
+
+@container (max-width: 520px) {
+  .bz-grid-tool:not(.is-icon) > span { display: none; }
+  .bz-grid-search { flex: 1 1 100%; }
+  .bz-grid-status-agg { flex-basis: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bz-grid, .bz-grid * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}

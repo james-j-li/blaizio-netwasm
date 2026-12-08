@@ -15,6 +15,8 @@
   <ItemGroup>
     <ProjectReference Include="../../src/BlaizioNw.Ui/BlaizioNw.Ui.csproj" />
     <ProjectReference Include="../../src/BlaizioNw.Plot/BlaizioNw.Plot.csproj" />
+    <ProjectReference Include="../../src/BlaizioNw.Grid/BlaizioNw.Grid.csproj" />
+    <ProjectReference Include="../../src/BlaizioNw.Grid.Charts/BlaizioNw.Grid.Charts.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>

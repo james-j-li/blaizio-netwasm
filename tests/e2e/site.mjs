@@ -331,6 +331,32 @@ await step('plot', async () => {
   check((await page.evaluate(() => globalThis.bzPlot.surfaces.size)) === 0, 'plot: surfaces left after leaving the page');
 });
 
+await step('data grid', async () => {
+  // The nav link, the page title and a live grid; tests/e2e/grid.mjs covers the grid itself.
+  await page.goto(base + '/');
+  await page.waitForSelector('#showcase [data-slot=card]');
+  await page.click('header nav a[href$="/grid"]');
+  await page.waitForSelector('#grid-hero [role=grid] [role=gridcell]');
+  check(new URL(page.url()).pathname === prefix + '/grid', 'data grid: wrong page ' + page.url());
+  check((await page.title()).startsWith('Data Grid'), 'data grid: title');
+  await page.click('header nav a[href$="components"]');
+  await page.waitForSelector('#components-grid');
+  check((await page.evaluate(() => globalThis.bzGrid?.surfaces?.size ?? 0)) === 0, 'data grid: surfaces left after leaving the page');
+});
+
+await step('header widths', async () => {
+  // The header fits from a tablet to a desktop: no sideways scroll of the page.
+  for (const width of [768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(base + '/');
+    await page.waitForSelector('#showcase [data-slot=card]');
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    check(over <= 0, `header widths: the page scrolls ${over} px sideways at ${width} px`);
+    if (shots) await page.screenshot({ path: join(shots, `site-header-${width}.png`), clip: { x: 0, y: 0, width, height: 64 } });
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+});
+
 // ---- phone ----------------------------------------------------------------------------------------
 const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 watch(phone);
@@ -342,6 +368,7 @@ await step('phone', async () => {
   await phone.waitForSelector('[role=dialog] nav[aria-label=Components]');
   await phone.waitForTimeout(500); // the sheet's slide-in
   await shot(phone, 'phone-menu');
+  check(await phone.isVisible('[role=dialog] a[href$="/grid"]:has-text("Data Grid")'), 'phone: no Data Grid in the menu');
   await phone.click('[role=dialog] a:has-text("Tabs")');
   await phone.waitForSelector('#main h1:has-text("Tabs")');
   await phone.waitForSelector('[role=dialog]', { state: 'detached' });

@@ -1,5 +1,5 @@
 // Browser checks for the "data" families (Tree, Carousel, Sortable, TableOfContents, Attachment,
-// Virtualizer, MessageScroller, Chart): keyboard, focus and the script-driven behaviour unit tests
+// Virtualizer, MessageScroller, Chart, Data Grid): keyboard, focus and the script-driven behaviour unit tests
 // cannot see. Usage (from the repo root, after publishing the gallery):
 //   node tests/e2e/data.mjs artifacts/gallery [screenshots-dir]
 // Each family's checks run only when its section is on the page.
@@ -375,6 +375,26 @@ if (await has('Chart')) {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(300);
   await shot('chart', '[data-section="Chart"]');
+}
+
+// ---- Data grid ---------------------------------------------------------------------------------
+// The gallery's BzDataGrid (tests/e2e/grid.mjs covers the grid itself on the website): it renders in its
+// card with sparklines, sorts from a header and stays inside the card.
+if (await has('Data Grid')) {
+  const g = '#data-grid-demo';
+  await page.$eval(g, (e) => e.scrollIntoView({ block: 'center' }));
+  await page.waitForSelector(`${g} [role=gridcell][data-col=customer]`);
+  check((await page.getAttribute(`${g} [role=grid]`, 'aria-rowcount')) === '1001', 'data grid: not 1,000 rows');
+  check((await page.$$(`${g} svg[data-slot=grid-sparkline]`)).length > 0, 'data grid: no sparklines');
+  const t = await page.$eval(`${g} [role=columnheader][data-col=customer] .bz-grid-htitle`, (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await page.mouse.click(t.x, t.y);
+  await page.waitForSelector(`${g} [role=columnheader][data-col=customer][aria-sort=ascending]`);
+  const fits = await page.$eval(g, (e) => {
+    const card = e.closest('[data-section]').getBoundingClientRect(), r = e.getBoundingClientRect();
+    return r.width > 0 && r.right <= card.right + 1;
+  });
+  check(fits, 'data grid: wider than its section');
+  await shot('data-grid', g);
 }
 
 if (errors.length) fail('console errors:\n' + errors.join('\n'));
