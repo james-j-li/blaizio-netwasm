@@ -10,9 +10,10 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ## [Unreleased]
 
-## [0.1.0] - not yet published
+## [0.1.0] - not yet released
 
-The first version: the whole library as it stands, before its first NuGet release.
+The first version: the whole library as it stands. Published on nuget.org as the prerelease
+`0.1.0-preview.1` (2026-12-08).
 
 ### Added
 
