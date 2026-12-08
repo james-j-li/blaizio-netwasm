@@ -70,6 +70,22 @@ public sealed class BzChat : Component
     /// <summary>Your controls in the prompt's toolbar.</summary>
     public Slot? Toolbar { get; set; }
 
+    /// <summary>
+    /// How much of each reply's <see cref="ChatRun"/> to show under it. Defaults to
+    /// <see cref="ChatUsageDetail.None"/>; <see cref="ChatUsageDetail.Summary"/> adds a quiet line of
+    /// tokens, duration, tool calls and cost.
+    /// </summary>
+    public ChatUsageDetail UsageDetail { get; set; }
+
+    /// <summary>The app's price list, for the cost in the run summary. Without it no cost shows.</summary>
+    public ChatPricing? Pricing { get; set; }
+
+    /// <summary>
+    /// Called with the reply when its run summary is pressed, in <see cref="ChatUsageDetail.Full"/>:
+    /// open your run inspector. In <see cref="ChatUsageDetail.Summary"/> the line is not a button.
+    /// </summary>
+    public Action<ChatMessage>? OnRunOpen { get; set; }
+
     /// <summary>Focus the prompt when the panel appears.</summary>
     public bool AutoFocus { get; set; }
 
@@ -86,6 +102,7 @@ public sealed class BzChat : Component
         var session = Session ?? throw new InvalidOperationException("BzChat needs a Session.");
         var (replyContent, replyActions, empty, suggestions) = (ReplyContent, ReplyActions, Empty, Suggestions);
         var (userVariant, assistantVariant, thinkingLabel) = (UserVariant, AssistantVariant, ThinkingLabel);
+        var (usageDetail, pricing, onRunOpen) = (UsageDetail, Pricing, OnRunOpen);
 
         Node Attachments(ChatMessage m) => new BzAttachmentGroup
         {
@@ -135,7 +152,7 @@ public sealed class BzChat : Component
 
         Node ReplyFooter(ChatMessage m) => new BzMessageFooter
         {
-            Attributes = [Class("gap-0.5 text-xs text-muted-foreground")],
+            Attributes = [Class("flex-wrap gap-0.5 text-xs text-muted-foreground")],
             ChildContent = new Slot(() => new Content[]
             {
                 When(() => m.State.Value == ChatMessageState.Stopped, () => Span(Attr("data-slot", "chat-stopped"), Class("me-1"), "Stopped")),
@@ -144,6 +161,16 @@ public sealed class BzChat : Component
                     () => new BzCodeBlockCopyButton { Value = m.Text.Peek(), AriaLabel = "Copy reply" }.Render()),
                 When(() => m.State.Value is ChatMessageState.Stopped or ChatMessageState.Error, () => RetryButton(session)),
                 When(() => m.State.Value == ChatMessageState.Done && replyActions is not null, () => Span(Class("contents"), replyActions!.With(m))),
+                usageDetail != ChatUsageDetail.None && m.Run is { } run
+                    ? new BzRunSummary
+                    {
+                        Run = run,
+                        Pricing = pricing,
+                        ShowModel = usageDetail == ChatUsageDetail.Full,
+                        OnOpen = usageDetail == ChatUsageDetail.Full && onRunOpen is not null ? () => onRunOpen(m) : null,
+                        Attributes = [Class("ms-auto ps-2")],
+                    }
+                    : Spread(),
             }),
         }.Render();
 

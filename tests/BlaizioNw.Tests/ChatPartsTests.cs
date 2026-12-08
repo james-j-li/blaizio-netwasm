@@ -301,7 +301,8 @@ public class ChatPartsTests
         var pricing = new ChatPricing().Add("model-a", inputPerMillion: 3m, outputPerMillion: 15m, cachedInputPerMillion: 0.3m);
         // 2k × $3 + 1k × $15 + 10k × $0.30, per million.
         Assert.Equal(0.024m, pricing.Cost(run));
-        Assert.Equal("$0.02", pricing.Format(0.024m));
+        Assert.Equal("$0.024", pricing.Format(0.024m));
+        Assert.Equal("$1.20", pricing.Format(1.2m));
         Assert.Equal("$0.0042", pricing.Format(0.0042m));
         Assert.Null(new ChatPricing().Cost(run));
         Assert.Null(new ChatPricing().Add("other", 1m, 1m).Cost(run));
@@ -459,5 +460,61 @@ public class ChatPartsTests
         Assert.Equal("approved", r.Find("[data-role=assistant] [data-slot=approval]").GetAttribute("data-state"));
         Assert.Equal("Sent.", r.Find("[data-role=assistant] [data-slot=streaming-text]").Text);
         Assert.Equal("done", r.Find("[data-role=assistant]").GetAttribute("data-state"));
+    }
+
+    // One tool call, 1 834 + 166 cached tokens in, 320 out, 2.4 s, on "model-a".
+    private static async IAsyncEnumerable<ChatUpdate> Metered(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+    {
+        await Task.Yield();
+        yield return ChatUpdate.ToolStarted("c1", "search");
+        yield return ChatUpdate.ToolEnded("c1", "ok");
+        yield return "Done.";
+        yield return ChatUpdate.Usage("model-a", inputTokens: 1834, outputTokens: 320, cachedInputTokens: 166);
+    }
+
+    private static ChatSession MeteredSession()
+    {
+        // Each read of the clock moves it on 0.4 s: start, tool start, tool end, first text, end = 1.6 s.
+        var clock = new Clock();
+        return new ChatSession(Metered) { Clock = () => { var now = clock.Now; clock.Advance(0.4); return now; } };
+    }
+
+    [Fact]
+    public async Task The_run_summary_is_off_by_default_and_a_quiet_line_in_Summary()
+    {
+        var session = MeteredSession();
+        using (var r = Render(new BzChat { Session = session }))
+        {
+            await session.SendAsync("go");
+            Assert.Empty(r.FindAll("[data-slot=run-summary]"));
+        }
+
+        var pricing = new ChatPricing().Add("model-a", 3m, 15m);
+        using (var r = Render(new BzChat { Session = session, UsageDetail = ChatUsageDetail.Summary, Pricing = pricing, OnRunOpen = _ => throw new InvalidOperationException() }))
+        {
+            var summary = r.Find("[data-role=assistant] [data-slot=run-summary]");
+            Assert.Equal("div", summary.Tag.ToLowerInvariant());
+            Assert.Equal("2k in · 320 out", r.Find("[data-slot=run-summary-tokens]").Text);
+            Assert.Equal("1.6 s", r.Find("[data-slot=run-summary-duration]").Text);
+            Assert.Equal("1 tool", r.Find("[data-slot=run-summary-tools]").Text);
+            Assert.Equal("$0.0108", r.Find("[data-slot=run-summary-cost]").Text);
+            Assert.Empty(r.FindAll("[data-slot=run-summary-model]"));
+            Assert.Contains("model-a", summary.GetAttribute("title"));
+        }
+    }
+
+    [Fact]
+    public async Task In_Full_the_summary_names_the_model_and_opens_the_run()
+    {
+        var session = MeteredSession();
+        ChatMessage? opened = null;
+        using var r = Render(new BzChat { Session = session, UsageDetail = ChatUsageDetail.Full, OnRunOpen = m => opened = m });
+        await session.SendAsync("go");
+        var summary = r.Find("[data-role=assistant] [data-slot=run-summary]");
+        Assert.Equal("button", summary.Tag.ToLowerInvariant());
+        Assert.Equal("model-a", r.Find("[data-slot=run-summary-model]").Text);
+        Assert.Empty(r.FindAll("[data-slot=run-summary-cost]"));
+        r.Click(summary);
+        Assert.Same(session.Messages.Peek()[1], opened);
     }
 }

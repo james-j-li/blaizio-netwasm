@@ -287,10 +287,10 @@ public sealed class ChatPricing
             + (cached ?? 0) * (price.CachedInputPerMillion ?? price.InputPerMillion)) / 1_000_000m;
     }
 
-    /// <summary>An amount as the summary shows it: "$0.0042", "$1.20".</summary>
+    /// <summary>An amount as the summary shows it: "$0.0042", "$0.024", "$1.20".</summary>
     public string Format(decimal cost)
     {
-        var format = cost != 0 && Math.Abs(cost) < 0.01m ? "0.0000" : "0.00";
+        var format = Math.Abs(cost) < 1m ? "0.00##" : "0.00";
         return CurrencySymbol + cost.ToString(format, CultureInfo.InvariantCulture);
     }
 }
