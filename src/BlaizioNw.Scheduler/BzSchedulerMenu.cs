@@ -1,3 +1,4 @@
+using System.Globalization;
 using BlaizioNw.Ui;
 using NetWasm.UI;
 using NetWasm.UI.Reactive;
@@ -10,10 +11,12 @@ namespace BlaizioNw.Scheduler;
 /// <summary>
 /// The timeline's context menu, a Blaizio context menu opened at the pointer from the timeline's
 /// <c>OnContextMenu</c> hook (right-click, long-press, the Menu key or Shift+F10). On an event: its name,
-/// Edit…, Rename, the previous and next event on its resource, Delete. On empty space: New event here
-/// (four hours at the time under the pointer, then its name to type) and Go to today. What would edit
-/// is left out while the timeline is read-only. Edits go the way the keyboard's do, so the timeline's
-/// <c>CanEdit</c> hook is asked. Choosing an item or pressing Escape gives the focus back to the timeline.
+/// Edit…, Rename, Mark as done (or not done), Copy, Cut, the previous and next event on its resource,
+/// Delete. On one of several selected events: "5 events", Copy, Cut and "Delete 5 events". On empty
+/// space: Paste here (when something was copied), New event here (four hours at the time under the
+/// pointer, then its name to type), New milestone here and Go to today. What would edit is left out
+/// while the timeline is read-only. Edits go the way the keyboard's do, so the timeline's <c>CanEdit</c>
+/// hook is asked. Choosing an item or pressing Escape gives the focus back to the timeline.
 /// </summary>
 public sealed class BzSchedulerMenu : Component
 {
@@ -121,6 +124,28 @@ public sealed class BzSchedulerMenu : Component
         if (a.EventId is int id && !s.Events[id].IsRemoved)
         {
             var e = s.Events[id];
+            // The timeline made the event the primary one of the selection (or selected it alone).
+            var count = m.Selected.Peek() == id ? Math.Max(1, m.SelectionCount) : 1;
+            if (count > 1)
+            {
+                // One of several selected: what applies to all of them, the way the keys do it.
+                var title = SchedulerFormat.Events(count);
+                items.Add(new BzContextMenuLabel
+                {
+                    Attributes = [Class("bz-scheduler-menu-title")],
+                    ChildContent = new Slot(() => title),
+                });
+                items.Add(Item("copy", "Copy", "Ctrl+C", () => m.Command("copy")));
+                if (!readOnly)
+                {
+                    items.Add(Item("cut", "Cut", "Ctrl+X", () => m.Command("cut")));
+                    items.Add(new BzContextMenuSeparator());
+                    items.Add(Item("delete", "Delete " + title, "Del", () => m.Command("key:Delete:"), destructive: true));
+                }
+
+                return Div([Style("display:contents"), .. items]);
+            }
+
             var (before, after) = Neighbours(s, e);
             items.Add(new BzContextMenuLabel
             {
@@ -131,6 +156,20 @@ public sealed class BzSchedulerMenu : Component
             {
                 items.Add(Item("edit", "Edit…", "Enter Enter", () => m.RequestEdit(id)));
                 items.Add(Item("rename", "Rename", "F2", () => m.StartRename(id)));
+                if (!e.IsMilestone)
+                {
+                    // The progress grip's own path: CanEdit is asked about it.
+                    var done = e.PercentDone >= 1;
+                    items.Add(Item(done ? "not-done" : "done", done ? "Mark as not done" : "Mark as done", null,
+                        () => m.Command(string.Create(CultureInfo.InvariantCulture, $"progress:{id}:{(done ? 0 : 1)}"))));
+                }
+            }
+
+            items.Add(new BzContextMenuSeparator());
+            items.Add(Item("copy", "Copy", "Ctrl+C", () => Select(m, id, () => m.Command("copy"))));
+            if (!readOnly)
+            {
+                items.Add(Item("cut", "Cut", "Ctrl+X", () => Select(m, id, () => m.Command("cut"))));
             }
 
             // The [ and ] keys' own path: select the event, then the key.
@@ -147,11 +186,19 @@ public sealed class BzSchedulerMenu : Component
             items.Add(new BzContextMenuLabel
             {
                 Attributes = [Class("bz-scheduler-menu-title")],
-                ChildContent = new Slot(() => s.Resources[a.ResourceId].Name + ", " + a.Time.ToString("ddd d MMM HH:mm", System.Globalization.CultureInfo.InvariantCulture)),
+                ChildContent = new Slot(() => s.Resources[a.ResourceId].Name + ", " + a.Time.ToString("ddd d MMM HH:mm", CultureInfo.InvariantCulture)),
             });
             if (!readOnly)
             {
-                items.Add(Item("new", "New event here", null, () => Create(m, a)));
+                if (m.CanPaste)
+                {
+                    // Ctrl+V's own path, at the point the menu was opened at.
+                    items.Add(Item("paste", "Paste here", "Ctrl+V", () => m.Command(string.Create(CultureInfo.InvariantCulture,
+                        $"paste:{m.X(a.Time):0.##}:{m.RowTop(a.ResourceId) + 2}"))));
+                }
+
+                items.Add(Item("new", "New event here", null, () => Create(m, a, NewEventWork, "New event")));
+                items.Add(Item("new-milestone", "New milestone here", null, () => Create(m, a, TimeSpan.Zero, "Milestone")));
             }
 
             items.Add(Item("today", "Go to today", null, m.GoToToday));
@@ -161,27 +208,30 @@ public sealed class BzSchedulerMenu : Component
     }
 
     /// <summary>A key on the timeline, as if pressed with <paramref name="id"/> selected.</summary>
-    private static void Key(TimelineModel m, int id, string key)
+    private static void Key(TimelineModel m, int id, string key) => Select(m, id, () => m.Command("key:" + key + ":"));
+
+    /// <summary>Selects <paramref name="id"/> alone (unless it already is the selection), then runs <paramref name="then"/>.</summary>
+    private static void Select(TimelineModel m, int id, Action then)
     {
-        if (m.Selected.Peek() != id)
+        if (m.Selected.Peek() != id || m.SelectionCount > 1)
         {
-            m.Select(id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            m.Select(id.ToString(CultureInfo.InvariantCulture));
         }
 
-        m.Command("key:" + key + ":");
+        then();
     }
 
-    /// <summary>Four hours at the time under the pointer on that resource, then its name to type.</summary>
-    private static void Create(TimelineModel m, ContextMenuArgs a)
+    /// <summary>An event (four hours) or a milestone (no work) at the time under the pointer on that resource, then its name to type.</summary>
+    private static void Create(TimelineModel m, ContextMenuArgs a, TimeSpan work, string name)
     {
         // Code edits skip CanEdit; this one is the user's, so ask it as the timeline would.
-        if (m.Options.CanEdit is { } canEdit && !canEdit(new EditRequest(EditKind.Create, null, a.ResourceId, a.Time, NewEventWork, "New event")))
+        if (m.Options.CanEdit is { } canEdit && !canEdit(new EditRequest(EditKind.Create, null, a.ResourceId, a.Time, work, name)))
         {
-            m.LastAction.Value = "Not allowed: add an event on " + m.Schedule.Resources[a.ResourceId].Name + ".";
+            m.LastAction.Value = "Not allowed: adding " + (work == TimeSpan.Zero ? "a milestone" : "an event") + " on " + m.Schedule.Resources[a.ResourceId].Name + ".";
             return;
         }
 
-        if (m.Create(a.ResourceId, a.Time, NewEventWork) is int id)
+        if (m.Create(a.ResourceId, a.Time, work, name) is int id)
         {
             m.StartRename(id);
         }

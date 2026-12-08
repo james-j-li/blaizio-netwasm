@@ -151,4 +151,15 @@ public class SchedulerFormatTests
     {
         Assert.Equal(refused, SchedulerFormat.IsRefusal(lastAction));
     }
+
+    [Theory]
+    [InlineData(0, "neutral", "Neutral")]
+    [InlineData(1, "accent", "Accent")]
+    [InlineData(2, "warning", "Warning")]
+    [InlineData(3, "danger", "Danger")]
+    public void Tones_have_a_token_name_and_a_label(int tone, string name, string label)
+    {
+        Assert.Equal(name, SchedulerFormat.ToneName(tone));
+        Assert.Equal(label, SchedulerFormat.ToneLabel(tone));
+    }
 }

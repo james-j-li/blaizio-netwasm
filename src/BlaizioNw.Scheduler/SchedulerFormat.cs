@@ -47,6 +47,24 @@ public static class SchedulerFormat
     /// <summary>The toolbar's selection badge: "5 selected".</summary>
     public static string Selected(int count) => count.ToString("N0", CultureInfo.InvariantCulture) + " selected";
 
+    /// <summary>A time range tone's name in the --tl-range-&lt;tone&gt; tokens, by its number: "neutral", "accent", "warning", "danger".</summary>
+    public static string ToneName(int tone) => tone switch
+    {
+        1 => "accent",
+        2 => "warning",
+        3 => "danger",
+        _ => "neutral",
+    };
+
+    /// <summary>What the View popover calls a tone by default: "Neutral", "Accent", "Warning", "Danger".</summary>
+    public static string ToneLabel(int tone) => tone switch
+    {
+        1 => "Accent",
+        2 => "Warning",
+        3 => "Danger",
+        _ => "Neutral",
+    };
+
     /// <summary>
     /// The toast for an edit, from the undo step it left (<paramref name="undoLabel"/>, the history's
     /// <c>NextUndo</c>), the timeline's message about it (<paramref name="lastAction"/>, which must agree)

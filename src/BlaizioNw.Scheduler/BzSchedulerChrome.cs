@@ -23,6 +23,10 @@ namespace BlaizioNw.Scheduler;
 /// </example>
 public sealed class BzSchedulerChrome
 {
+    private static readonly Icon EmptyIcon = new(
+        "<path d=\"M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z\" /><path d=\"M16 3v4\" /><path d=\"M8 3v4\" /><path d=\"M4 11h16\" /><path d=\"M12 14v4\" /><path d=\"M10 16h4\" />",
+        IconKind.Outline);
+
     private Element? _viewport;
 
     /// <summary>The context menu's request: set by the timeline's <c>OnContextMenu</c>, null while closed.</summary>
@@ -102,14 +106,31 @@ public sealed class BzSchedulerChrome
 
     /// <summary>
     /// The timeline itself (<c>new TimelineView(model)</c>), remembered so that the toolbar can page by
-    /// what is on screen and the menu and editor can give the focus back to it. It fills its parent:
+    /// what is on screen and the menu and editor can give the focus back to it, in a wrapper that also
+    /// holds the empty state: while the schedule has no events, "Drag on a row to add the first event."
+    /// over the rows (it lets the drag through, and is gone once there is one). It fills its parent:
     /// give the parent a height and make it a flex column.
     /// </summary>
     public Node View(TimelineModel model)
     {
         var node = new TimelineView(model).Render();
         _viewport = node as Element;
-        return node;
+        return Div(
+            Class("bz-scheduler-stage"),
+            Attr("data-slot", "scheduler-view"),
+            node,
+            Div(
+                Class("bz-scheduler-empty"),
+                Attr("data-scheduler", "empty"),
+                Attr("hidden", () =>
+                {
+                    _ = model.Revision.Value;
+                    return model.Schedule.EventCount == 0 ? null : "";
+                }),
+                Div(
+                    Class("bz-scheduler-empty-card"),
+                    new BzIcon { Icon = EmptyIcon, Attributes = [Class("bz-scheduler-empty-icon")] },
+                    P(Class("bz-scheduler-empty-text"), "Drag on a row to add the first event."))));
     }
 
     /// <summary>
