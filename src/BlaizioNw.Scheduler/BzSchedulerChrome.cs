@@ -152,6 +152,7 @@ public sealed class BzSchedulerChrome
     public BzSchedulerToolbar Toolbar(TimelineModel model) => new()
     {
         Model = _model = model,
+        Toasts = Toasts ? ToastService ?? BlaizioNw.ToastService.Shared : null,
         Viewport = () => _viewport,
     };
 

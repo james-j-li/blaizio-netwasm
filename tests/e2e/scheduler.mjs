@@ -736,6 +736,72 @@ await step('conflict dialog', async () => {
   await page.waitForFunction((l) => document.querySelector('#scheduler-undo').getAttribute('aria-label') === l, before);
 });
 
+await step('level: split button, options, toast with details', async () => {
+  await page.click('#scheduler-today');
+  await settled(page);
+  const before = await undoLabel(page);
+  const toastOf = (text) => page.waitForSelector(`[data-bz-toast]:has-text("${text}")`, { timeout: 5000 });
+
+  // Only the selected event: one that overlaps, picked on the timeline.
+  const hit = await page.$eval('#scheduler-demo .tl-viewport', (v) => {
+    const r = window.__tlBox(v);
+    const b = [...v.querySelectorAll('.bar.conflict:not(.milestone)')].map((b) => ({ id: b.dataset.id, name: b.getAttribute('aria-label'), q: b.getBoundingClientRect() }))
+      .find(({ q }) => q.width > 20 && q.left > r.left + 10 && q.right < r.right - 10 && q.top > r.top + 8 && q.bottom < r.bottom - 8);
+    return b && { id: b.id, name: b.name, x: b.q.left + Math.min(10, b.q.width / 2), y: b.q.top + b.q.height / 2 };
+  });
+  check(hit, 'level: no overlapping bar on screen');
+  if (!hit) return;
+  await page.mouse.click(hit.x, hit.y);
+  await page.waitForSelector(`#scheduler-demo .bar.selected[data-id="${hit.id}"]`);
+  await page.click('[data-scheduler=level-options]');
+  await page.waitForSelector('[data-scheduler=level-panel]');
+  check(/1 is selected/.test(await page.textContent('[data-scheduler=level-panel]')), 'level: the panel does not count the selection');
+  check((await page.getAttribute('[data-scheduler=level-priority]', 'aria-checked')) === 'true', 'level: priority is not respected by default');
+  await page.click('[data-scheduler=level-selected]');
+  await page.waitForSelector('[data-scheduler=level-selected][aria-checked=true]');
+  // A range that ends before it starts says so and holds the button back; a wide one lets it go.
+  const year = new Date().getFullYear();
+  const segs = async (part, y, mo, d) => {
+    const i = page.locator(`[data-scheduler=${part}] input`);
+    await i.nth(0).fill(String(y)); await i.nth(1).fill(mo); await i.nth(2).fill(d);
+  };
+  await segs('level-from', year - 1, '01', '01');
+  await segs('level-to', year - 2, '12', '31');
+  await page.waitForSelector('[data-scheduler=level-range-error]:not([hidden])');
+  check(await page.isDisabled('[data-scheduler=level-run]'), 'level: Level is enabled with a range that ends first');
+  await shot(page, 'level-options');
+  await page.locator('[data-scheduler=level-to] input').nth(0).fill(String(year + 1));
+  await page.waitForSelector('[data-scheduler=level-range-error][hidden]', { state: 'attached' });
+  await page.click('[data-scheduler=level-run]');
+  await page.waitForSelector('[data-scheduler=level-panel]', { state: 'detached' });
+  check((await undoLabel(page)) === 'Undo “Level resources”', 'level: not one undo step: ' + (await undoLabel(page)));
+  const only = await toastOf('Levelled: ');
+  const onlyText = await only.textContent();
+  const moved = Number((/Levelled: ([\d,]+) events? moved/.exec(onlyText)?.[1] ?? '0').replace(/,/g, ''));
+  check(moved >= 1 && moved < 40, 'level: only the selected event moved ' + moved + ': ' + onlyText);
+  // Its Undo takes the levelling back.
+  await only.$eval('[data-action]', (b) => b.click());
+  await page.waitForFunction((l) => document.querySelector('#scheduler-undo').getAttribute('aria-label') === l, before);
+
+  // The main part levels everything; Details lists each move by name, from and to.
+  await page.waitForSelector('[data-bz-toast]:has-text("Levelled: ")', { state: 'detached', timeout: 10000 }).catch(() => {});
+  await page.click('[data-scheduler=level]');
+  const all = await toastOf('Levelled: ');
+  check(/Undo/.test(await all.textContent()) && /Details/.test(await all.textContent()), 'level: the toast has no Undo or Details: ' + (await all.textContent()));
+  await shot(page, 'level-toast');
+  await all.$eval('[data-cancel]', (b) => b.click());
+  await page.waitForSelector('[data-scheduler=level-details]');
+  const first = await page.textContent('[data-scheduler=level-move]');
+  check(/^.+: \w{3} \d+ \w{3} \d\d:\d\d to \w{3} \d+ \w{3} \d\d:\d\d \(\+[^)]+\)$/.test(first.trim()), 'level: a move reads ' + first);
+  check((await page.textContent('#scheduler-status')).includes('· 0 overlapping'), 'level: overlaps left after Level');
+  await shot(page, 'level-details');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=level-details]', { state: 'detached' });
+  await page.focus('#scheduler-demo .tl-viewport');
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction((l) => document.querySelector('#scheduler-undo').getAttribute('aria-label') === l, before);
+});
+
 // Empty space on screen, clear of every bar (client pixels), or null.
 const emptySpot = (p) => p.$eval('#scheduler-demo .tl-viewport', (v) => {
   const r = window.__tlBox(v);

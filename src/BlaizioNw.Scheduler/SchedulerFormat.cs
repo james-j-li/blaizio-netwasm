@@ -254,7 +254,7 @@ public static class SchedulerFormat
 
     /// <summary>The message for the levelling options' dates, or null when they are fine.</summary>
     public static string? RangeError(DateTime? from, DateTime? to) =>
-        from is { } f && to is { } t && t <= f ? "“To” must be after “From”." : null;
+        from is { } f && to is { } t && t <= f ? "“Until” must be after “From”." : null;
 
     // ---- conflicts ---------------------------------------------------------------------------------------
 
