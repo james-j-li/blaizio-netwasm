@@ -517,4 +517,67 @@ public class ChatPartsTests
         r.Click(summary);
         Assert.Same(session.Messages.Peek()[1], opened);
     }
+
+    private sealed record Stat(string Label, int Value);
+
+    [Fact]
+    public void The_view_registry_draws_registered_kinds_and_nothing_else()
+    {
+        var views = new ChatViews().Register<Stat>("stat", s => Html.Div(Html.Attr("data-test", "stat"), s.Label + ": " + s.Value));
+        Assert.True(views.Has("stat"));
+        Assert.False(views.Has("chart"));
+        Assert.NotNull(views.TryRender(new ViewPart("stat", new Stat("Users", 3))));
+        Assert.Null(views.TryRender(new ViewPart("chart", new Stat("Users", 3))));
+        Assert.Null(views.TryRender(new ViewPart("stat", "not a stat")));
+
+        views.Register<Stat>("broken", _ => throw new InvalidOperationException("boom"));
+        Assert.Null(views.TryRender(new ViewPart("broken", new Stat("x", 1))));
+    }
+
+    [Fact]
+    public void A_view_card_has_a_title_bar_and_a_fixed_body_and_falls_back_when_unknown()
+    {
+        var views = new ChatViews().Register<Stat>("stat", s => Html.Div(Html.Attr("data-test", "stat"), s.Label + ": " + s.Value));
+        using (var r = Render(new BzChatView { Part = new ViewPart("stat", new Stat("Users", 3), "Active users"), Views = views }))
+        {
+            Assert.Equal("Active users", r.Find("[data-slot=chat-view-title]").Text);
+            Assert.Equal("Users: 3", r.Find("[data-slot=chat-view-body] [data-test=stat]").Text);
+            Assert.Contains("h-80", r.Find("[data-slot=chat-view-body]").GetAttribute("class"));
+            Assert.Single(r.FindAll("[data-slot=chat-view-expand]"));
+        }
+
+        using (var r = Render(new BzChatView { Part = new ViewPart("stat", 12, "Wrong spec"), Views = views }))
+        {
+            Assert.Equal("false", r.Find("[data-slot=chat-view]").GetAttribute("data-available"));
+            Assert.Equal("Wrong spec", r.Find("[data-slot=chat-view-title]").Text);
+            Assert.Equal("This view is not available here", r.Find("[data-slot=chat-view-fallback]").Text);
+            Assert.Empty(r.FindAll("[data-slot=chat-view-expand]"));
+        }
+
+        using (var r = Render(new BzChatView { Part = new ViewPart("map", new Stat("x", 1)) }))
+        {
+            Assert.Equal("map", r.Find("[data-slot=chat-view-title]").Text);
+            Assert.Single(r.FindAll("[data-slot=chat-view-fallback]"));
+        }
+    }
+
+    [Fact]
+    public async Task The_panel_draws_views_from_its_registry()
+    {
+        async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            await Task.Yield();
+            yield return "Here:";
+            yield return ChatUpdate.View("stat", new Stat("Orders", 7), "Orders");
+            yield return ChatUpdate.View("unknown", new Stat("x", 1), "Mystery");
+        }
+
+        var (session, _) = Session(Respond);
+        var views = new ChatViews().Register<Stat>("stat", s => Html.Div(Html.Attr("data-test", "stat"), s.Label + ": " + s.Value));
+        using var r = Render(new BzChat { Session = session, Views = views });
+        await session.SendAsync("show");
+        Assert.Equal("Orders: 7", r.Find("[data-role=assistant] [data-test=stat]").Text);
+        Assert.Single(r.FindAll("[data-role=assistant] [data-slot=chat-view-fallback]"));
+        Assert.Equal(2, r.FindAll("[data-role=assistant] [data-slot=chat-view]").Count);
+    }
 }

@@ -86,6 +86,9 @@ public sealed class BzChat : Component
     /// </summary>
     public Action<ChatMessage>? OnRunOpen { get; set; }
 
+    /// <summary>The renderers for the views replies show (<see cref="ChatUpdate.View"/>). Defaults to <see cref="ChatViews.Default"/>.</summary>
+    public ChatViews? Views { get; set; }
+
     /// <summary>Focus the prompt when the panel appears.</summary>
     public bool AutoFocus { get; set; }
 
@@ -103,6 +106,7 @@ public sealed class BzChat : Component
         var (replyContent, replyActions, empty, suggestions) = (ReplyContent, ReplyActions, Empty, Suggestions);
         var (userVariant, assistantVariant, thinkingLabel) = (UserVariant, AssistantVariant, ThinkingLabel);
         var (usageDetail, pricing, onRunOpen) = (UsageDetail, Pricing, OnRunOpen);
+        var views = Views ?? ChatViews.Default;
 
         Node Attachments(ChatMessage m) => new BzAttachmentGroup
         {
@@ -215,6 +219,7 @@ public sealed class BzChat : Component
                 Part = approval,
                 OnAnswer = yes => _ = yes ? session.Approve(approval.ApprovalId) : session.Reject(approval.ApprovalId),
             }.Render(),
+            ViewPart view => new BzChatView { Part = view, Views = views }.Render(),
             _ => Div(Class("contents")),
         };
 
