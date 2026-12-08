@@ -14,8 +14,9 @@ https://github.com/james-j-li/blaizio-netwasm.
 
 - .NET SDK **10.0.303** or later.
 - `NetWasm.Sdk` **0.16.0** (an MSBuild SDK, pinned in `global.json`).
-- `NwUi` / `NwUi.Browser` **0.20.x**. NetWasm.UI is 0.x, so a minor release may change APIs: keep
-  the range `[0.20.0, 0.21.0)` that BlaizioNw is built against.
+- `NwUi` / `NwUi.Browser` **0.20.x**, brought by the BlaizioNw packages. NetWasm.UI is 0.x, so a
+  minor release may change APIs: if you reference it yourself, keep the range `[0.20.0, 0.21.0)`
+  that BlaizioNw is built against.
 - Node is not needed to use the library. `blaizio.css` and the browser scripts are committed.
 
 Check what the repository pins today before copying versions: `global.json` and
@@ -23,17 +24,30 @@ Check what the repository pins today before copying versions: `global.json` and
 
 ## Getting the library
 
-The packages (`BlaizioNw.Base`, `BlaizioNw.Browser`, `BlaizioNw.Syntax`, `BlaizioNw.Ui`) are not on
-a NuGet feed yet. Reference the source:
+The packages are on [nuget.org](https://www.nuget.org/packages?q=BlaizioNw). Releases are
+prereleases for now, so add `--prerelease`, or give the version in the `PackageReference`:
 
 ```sh
-git submodule add https://github.com/james-j-li/blaizio-netwasm external/blaizio-netwasm
-git submodule update --init --recursive   # BlaizioNw itself holds the scheduler as a submodule
+dotnet add package BlaizioNw.Ui --prerelease
+dotnet add package BlaizioNw.Browser --prerelease
 ```
 
-Then use `ProjectReference`s (below). The library's own `Directory.Build.props` and
-`Directory.Packages.props` apply to its projects, so you do not copy them. Alternatively run
-`dotnet pack` on the four projects into a local folder and add that folder as a NuGet source.
+| Package | What it is |
+| --- | --- |
+| `BlaizioNw.Ui` | The styled components and `blaizio.css` (brings `BlaizioNw.Base` and `BlaizioNw.Syntax`). |
+| `BlaizioNw.Browser` | The browser scripts behind `AddBlaizio()`: positioning, focus traps, dismiss, theme. |
+| `BlaizioNw.Plot.Browser` | `BzPlot`, drawn with WebGL2 (brings `BlaizioNw.Plot`). |
+| `BlaizioNw.Grid.Browser` | `BzDataGrid` in the browser (brings `BlaizioNw.Grid`). |
+| `BlaizioNw.Grid.Charts` | Sparkline columns, header histograms and the grid's chart panel. |
+| `NetWasmScheduler.Timeline` | The scheduler's timeline (brings `NetWasmScheduler.Engine`). |
+
+`BlaizioNw.Browser` brings `NwUi.Browser`, so you do not reference NetWasm.UI yourself.
+
+To work on the library itself, or to use a commit that is not released, reference the source
+instead: add the repository as a submodule
+(`git submodule add https://github.com/james-j-li/blaizio-netwasm external/blaizio-netwasm`, then
+`git submodule update --init --recursive`) and replace each `PackageReference` below with a
+`ProjectReference` to `external/blaizio-netwasm/src/<Package>/<Package>.csproj`.
 
 ## Files of a minimal app
 
@@ -59,9 +73,9 @@ Then use `ProjectReference`s (below). The library's own `Directory.Build.props` 
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="NwUi.Browser" Version="[0.20.0, 0.21.0)" />
-    <ProjectReference Include="../external/blaizio-netwasm/src/BlaizioNw.Browser/BlaizioNw.Browser.csproj" />
-    <ProjectReference Include="../external/blaizio-netwasm/src/BlaizioNw.Ui/BlaizioNw.Ui.csproj" />
+    <!-- "*-*" is the newest version, prereleases included; pin one once your app depends on it. -->
+    <PackageReference Include="BlaizioNw.Browser" Version="*-*" />
+    <PackageReference Include="BlaizioNw.Ui" Version="*-*" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="wwwroot/**" CopyToPublishDirectory="PreserveNewest" Link="%(RecursiveDir)%(Filename)%(Extension)" />
@@ -171,8 +185,8 @@ the theme bridge reads the DOM while the app starts, which the Node prerenderer 
 
 ## Adding the scheduler
 
-Reference `external/blaizio-netwasm/external/netwasm-scheduler/src/Scheduling.Timeline/Scheduling.Timeline.csproj`
-(or your own submodule of https://github.com/james-j-li/netwasm-scheduler). Its stylesheet and script
+`dotnet add package NetWasmScheduler.Timeline --prerelease` (source:
+https://github.com/james-j-li/netwasm-scheduler). Its stylesheet and script
 are linked automatically, and its colours follow the Blaizio theme. See the `netwasm-scheduler`
 plugin for the API. For a Blaizio toolbar, context menu, editors and toasts around it, also reference
 `external/blaizio-netwasm/src/BlaizioNw.Scheduler/BlaizioNw.Scheduler.csproj` (not on NuGet yet) and

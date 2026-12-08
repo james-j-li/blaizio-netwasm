@@ -12,6 +12,9 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ### Added
 
+- Install from NuGet: the README, Getting started, the app-setup skill and the website (a new
+  section on the home page, and the Plot, Grid and Scheduler pages) use the packages instead of a
+  submodule.
 - **Scheduler chrome** (`BlaizioNw.Scheduler`, for netwasm-scheduler 0.4.0): `BzSchedulerLinkEditor`
   (lag and Remove for a dependency), `BzSchedulerToasts` (Undo after deletes, Level, paste and unlink),
   `BzSchedulerSkeleton`, an empty state in `chrome.View`, Milestone and progress in the event editor
@@ -25,8 +28,7 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ## [0.1.0] - not yet released
 
-The first version: the whole library as it stands. Published on nuget.org as the prerelease
-`0.1.0-preview.1` (2026-12-08).
+The first version: the whole library as it stands, before its first NuGet release.
 
 ### Added
 

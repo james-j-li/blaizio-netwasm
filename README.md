@@ -8,6 +8,7 @@ Built on [NetWasm.UI](https://github.com/matengo/NetWasm.UI): no Blazor, no Razo
 
 [![CI](https://github.com/james-j-li/blaizio-netwasm/actions/workflows/ci.yml/badge.svg?branch=claude/charming-dirac-nf3ecn)](https://github.com/james-j-li/blaizio-netwasm/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/badge/version-0.1.0-8b5cf6.svg)](CHANGELOG.md)
+[![NuGet](https://img.shields.io/nuget/vpre/BlaizioNw.Ui.svg?label=nuget)](https://www.nuget.org/packages/BlaizioNw.Ui)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
@@ -22,12 +23,26 @@ Built on [NetWasm.UI](https://github.com/matengo/NetWasm.UI): no Blazor, no Razo
 
 ## Quick start
 
-BlaizioNw is at version **0.1.0** and not on NuGet yet, so add it as a submodule and reference the projects.
-You need the .NET SDK 10.0.303 or later.
+BlaizioNw is on NuGet. Its releases are prereleases for now, so add `--prerelease`. You need the
+.NET SDK 10.0.303 or later, and `NetWasm.Sdk` in your `global.json`.
 
 ```sh
-git submodule add https://github.com/james-j-li/blaizio-netwasm external/blaizio-netwasm
-git submodule update --init --recursive
+dotnet add package BlaizioNw.Ui --prerelease
+dotnet add package BlaizioNw.Browser --prerelease
+
+# As you need them: BzPlot, BzDataGrid (and its charts), the scheduler
+dotnet add package BlaizioNw.Plot.Browser --prerelease
+dotnet add package BlaizioNw.Grid.Browser --prerelease
+dotnet add package BlaizioNw.Grid.Charts --prerelease
+dotnet add package NetWasmScheduler.Timeline --prerelease
+```
+
+```json
+// global.json
+{
+  "sdk": { "version": "10.0.303", "rollForward": "latestFeature" },
+  "msbuild-sdks": { "NetWasm.Sdk": "0.16.0" }
+}
 ```
 
 ```xml
@@ -38,9 +53,9 @@ git submodule update --init --recursive
     <OutputType>JsModule</OutputType>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="NwUi.Browser" Version="[0.20.0, 0.21.0)" />
-    <ProjectReference Include="../external/blaizio-netwasm/src/BlaizioNw.Browser/BlaizioNw.Browser.csproj" />
-    <ProjectReference Include="../external/blaizio-netwasm/src/BlaizioNw.Ui/BlaizioNw.Ui.csproj" />
+    <!-- "*-*" is the newest version, prereleases included; pin one once your app depends on it. -->
+    <PackageReference Include="BlaizioNw.Browser" Version="*-*" />
+    <PackageReference Include="BlaizioNw.Ui" Version="*-*" />
   </ItemGroup>
 </Project>
 ```
@@ -51,7 +66,7 @@ git submodule update --init --recursive
 public static void Start() =>
     BrowserApp.Start(new App(), new Services().AddBlaizio(), "#app");
 
-// App.cs
+// App.cs (using NetWasm.UI.Reactive for Signal)
 public sealed class App : Component
 {
     protected override Node Build()

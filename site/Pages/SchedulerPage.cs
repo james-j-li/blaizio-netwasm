@@ -272,8 +272,9 @@ public static class SchedulerPage
         Section(Class("mt-14 flex max-w-3xl flex-col gap-4"), Attr("aria-labelledby", "scheduler-use"),
             H2(Id("scheduler-use"), Class("m-0 text-2xl font-bold tracking-tight"), "Use it"),
             P(Class("m-0 text-muted-foreground"),
-                "Reference ", Code("src/Scheduling.Timeline"), " from the scheduler's repository (it brings ", Code("Scheduling.Engine"),
-                ") and ", Code("src/BlaizioNw.Scheduler"), " from this one for the toolbar, the menu, the event and link editors, the toasts and a loading skeleton. Their stylesheets and scripts come with them; inside BlaizioNw it takes the theme with nothing to configure."),
+                "Add the NuGet package ", Code("NetWasmScheduler.Timeline"), " (", Code("dotnet add package NetWasmScheduler.Timeline --prerelease"),
+                "; it brings ", Code("NetWasmScheduler.Engine"), ", which a server can use on its own), and reference ", Code("src/BlaizioNw.Scheduler"),
+                " from this repository (not on NuGet yet) for the toolbar, the menu, the event and link editors, the toasts and a loading skeleton. Their stylesheets and scripts come with them; inside BlaizioNw it takes the theme with nothing to configure."),
             new BzCodeBlock
             {
                 ChildContent = new Slot(() => new Content[]

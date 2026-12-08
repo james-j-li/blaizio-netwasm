@@ -40,11 +40,33 @@ public static class LandingPage
         }
         """;
 
+    private const string InstallCommands = """
+        dotnet add package BlaizioNw.Ui --prerelease
+        dotnet add package BlaizioNw.Browser --prerelease
+
+        # As you need them: BzPlot, BzDataGrid (and its charts), the scheduler
+        dotnet add package BlaizioNw.Plot.Browser --prerelease
+        dotnet add package BlaizioNw.Grid.Browser --prerelease
+        dotnet add package BlaizioNw.Grid.Charts --prerelease
+        dotnet add package NetWasmScheduler.Timeline --prerelease
+        """;
+
+    private const string GlobalJson = """
+        {
+          "sdk": {
+            "version": "10.0.303",
+            "rollForward": "latestFeature"
+          },
+          "msbuild-sdks": { "NetWasm.Sdk": "0.16.0" }
+        }
+        """;
+
     public static Node Build()
     {
         SiteJs.SetTitle("BlaizioNw - accessible components for NetWasm.UI");
         return Main(Id("main"), Class("flex-1"),
             Hero(),
+            Install(),
             Showcase(),
             Features(),
             Categories(),
@@ -104,6 +126,39 @@ public static class LandingPage
                             new BzCodeBlockContent { Code = Usage, Language = "csharp" },
                         }),
                     })));
+
+    // ---- install ----------------------------------------------------------------------------------
+
+    private static Node Install() =>
+        Section(Id("install"), Class("mx-auto max-w-7xl px-4 pt-20 sm:px-6"), Attr("aria-labelledby", "install-title"),
+            SectionHeading("install-title", "Install from NuGet",
+                "Releases are prereleases for now, so add --prerelease. Your app is a NetWasm.UI app on the .NET SDK 10.0.303 or later."),
+            Div(Class("mx-auto flex max-w-3xl min-w-0 flex-col gap-4"),
+                CodeCard("Terminal", InstallCommands, "bash"),
+                CodeCard("global.json", GlobalJson, "json"),
+                P(Class("m-0 text-sm text-muted-foreground"),
+                    "Then call ", Code("AddBlaizio()"), " when the app starts; ", Code("blaizio.css"),
+                    " is linked for you. The full walk-through, with ", Code("index.html"), " and publishing, is in ",
+                    A(Href(Links.Repository + "/blob/claude/charming-dirac-nf3ecn/docs/getting-started.md"), Class("font-medium text-foreground underline underline-offset-4"),
+                        Attr("target", "_blank"), Attr("rel", "noopener"), "Getting started"),
+                    ".")));
+
+    private static Node CodeCard(string title, string code, string language) =>
+        new BzCodeBlock
+        {
+            ChildContent = new Slot(() => new Content[]
+            {
+                new BzCodeBlockHeader
+                {
+                    ChildContent = new Slot(() => new Content[]
+                    {
+                        new BzCodeBlockTitle { ChildContent = new Slot(() => title) },
+                        new BzCodeBlockActions { ChildContent = new Slot(() => new BzCodeBlockCopyButton()) },
+                    }),
+                },
+                new BzCodeBlockContent { Code = code, Language = language },
+            }),
+        }.Render();
 
     // ---- showcase ---------------------------------------------------------------------------------
 

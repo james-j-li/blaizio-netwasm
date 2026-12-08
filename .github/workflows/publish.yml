@@ -33,7 +33,11 @@ jobs:
   pack:
     runs-on: ubuntu-latest
     steps:
+      # The scheduler submodule: src/BlaizioNw.Scheduler references it (it is not packed yet, but
+      # dotnet pack still restores it).
       - uses: actions/checkout@v7
+        with:
+          submodules: true
 
       - uses: actions/setup-dotnet@v6
         with:
