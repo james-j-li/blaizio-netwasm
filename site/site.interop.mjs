@@ -33,12 +33,14 @@ export function focusSoon(selector) {
 }
 
 // After the next frame, scrolls a scrolling box so that the element in it matching itemSelector is in
-// its middle (the current demo in the scheduler demos' rail), without scrolling the page.
+// its middle when it is out of view (the current demo in the scheduler demos' rail), without
+// scrolling the page.
 export function centerInBox(boxSelector, itemSelector) {
   requestAnimationFrame(() => {
     const box = document.querySelector(boxSelector), item = box?.querySelector(itemSelector);
     if (!box || !item) return;
     const b = box.getBoundingClientRect(), r = item.getBoundingClientRect();
+    if (r.top >= b.top && r.bottom <= b.bottom) return;   // already in view
     box.scrollTop += r.top - b.top - (b.height - r.height) / 2;
   });
 }
