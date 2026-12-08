@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/images/logo.svg" width="96" height="96" alt="BlaizioNw logo: a fluffy cat">
+
 # BlaizioNw
 
 **C# UI components for the browser, compiled to WebAssembly.**<br>

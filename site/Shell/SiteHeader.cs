@@ -46,7 +46,8 @@ public sealed class SiteHeader : Component
 
     public static Node Logo() =>
         Link("/", Class("flex items-center gap-2 font-semibold tracking-tight"), Attr("aria-label", "BlaizioNw home"),
-            Span(Class("flex size-7 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground"), Attr("aria-hidden", "true"), "B"),
+            Span(Class("flex size-7 items-center justify-center rounded-lg bg-primary"), Attr("aria-hidden", "true"),
+                new BzIcon { Icon = SiteIcons.Cat, Attributes = [Class("size-7")] }),
             Span("BlaizioNw"));
 
     private static Node NavItem(string href, string label) =>

@@ -12,6 +12,8 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ### Added
 
+- A logo: a fluffy cat on the Nova purple tile, in the site header, the favicon, the README and
+  every NuGet package icon (`docs/images/logo.svg`, `docs/images/package-icon.png`).
 - Install from NuGet: the README, Getting started, the app-setup skill and the website (a new
   section on the home page, and the Plot, Grid and Scheduler pages) use the packages instead of a
   submodule.
