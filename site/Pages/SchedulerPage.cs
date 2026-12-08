@@ -39,6 +39,10 @@ public static class SchedulerPage
 
         // In a component; the view fills its parent, so give the parent a height.
         Div(Class("flex h-[34rem] flex-col"), new TimelineView(timeline).Render());
+
+        // Edits from your own code are undoable and animated like a drag.
+        timeline.Move(coat.Id, notBefore: projectStart.AddDays(1), resourceId: paint.Id);
+        timeline.FindNext("Paint");   // scroll to it, select it, pulse it
         """;
 
     public static Node Build()
@@ -50,7 +54,7 @@ public static class SchedulerPage
 
         return Main(Id("main"), Class("mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 lg:py-14"),
             Div(Class("mb-8 flex max-w-3xl flex-col gap-3"),
-                new BzBadge { Variant = BadgeVariant.Secondary, ChildContent = new Slot(() => "In the family") }.Render(),
+                new BzBadge { Variant = BadgeVariant.Secondary, ChildContent = new Slot(() => $"In the family · v{TimelineModel.Version}") }.Render(),
                 H1(Class("m-0 text-3xl font-bold tracking-tight sm:text-4xl"), "Scheduler"),
                 P(Class("m-0 text-lg text-muted-foreground"),
                     "A resource timeline for NetWasm.UI, over a scheduling engine that runs the same in the browser and on a server. ",
@@ -62,14 +66,32 @@ public static class SchedulerPage
             Toolbar(m),
             Div(Id("scheduler-demo"), Class("flex h-[34rem] flex-col overflow-hidden rounded-xl border border-border"),
                 new TimelineView(m).Render()),
+            // A new span per message, so each one slides in.
             P(Id("scheduler-status"), Class("mt-2 min-h-6 text-sm text-muted-foreground"), Attr("aria-live", "polite"),
-                Text(() => Status(m))),
+                Each(() => new[] { Status(m) }, s => s, s => Span(Class("inline-block animate-in fade-in-0 slide-in-from-bottom-1 duration-300"), s))),
+            KeyboardHint(),
             Features(),
             UsageBlock());
     }
 
-    private static Node Toolbar(TimelineModel m) =>
-        Div(Class("mb-3 flex flex-wrap items-center gap-2"),
+    private static Node Toolbar(TimelineModel m)
+    {
+        var query = "";
+        return Div(Class("mb-3 flex flex-wrap items-center gap-2"),
+            Input(
+                Type("search"),
+                Id("scheduler-find"),
+                Class("h-8 w-48 rounded-md border border-input bg-background px-3 text-sm text-foreground shadow-xs outline-none transition-[width,box-shadow,border-color] duration-200 placeholder:text-muted-foreground focus:w-60 focus:border-ring focus:ring-[3px] focus:ring-ring/50"),
+                Attr("placeholder", "Find a job, e.g. Job 42"),
+                Attr("aria-label", "Find an event by name (Enter for the next match)"),
+                OnInput(e => query = e.Value ?? ""),
+                OnKeyDown(e =>
+                {
+                    if (e.Key == "Enter")
+                    {
+                        m.FindNext(query);
+                    }
+                })),
             Div([Class("inline-flex gap-1 rounded-lg border border-border p-0.5"), Attr("role", "group"), Attr("aria-label", "Zoom"),
                 .. TimelineModel.Zooms.Select((z, i) => (Content)ZoomButton(m, z, i))]),
             HistoryButton(m, "scheduler-undo", "Undo", "Ctrl+Z", () => m.History.NextUndo, m.Undo),
@@ -84,6 +106,16 @@ public static class SchedulerPage
             }.Render(),
             ToggleButton("scheduler-deps", "Dependencies", m.ShowDependencies, () => m.ShowDependencies.Value = !m.ShowDependencies.Peek()),
             ToggleButton("scheduler-critical", "Critical path", m.ShowCritical, () => m.ToggleCritical()));
+    }
+
+    private static Node KeyboardHint() =>
+        P(Class("m-0 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground"),
+            "Click an event, then", Key("←"), Key("→"), "move it (", Key("Shift"), "a day),", Key("↑"), Key("↓"),
+            "change its resource,", Key("+"), Key("−"), "its work,", Key("["), Key("]"), "its neighbours.",
+            Key("Ctrl"), "+ wheel zooms about the pointer;", Key("Ctrl"), Key("Z"), "undoes.");
+
+    private static Node Key(string label) =>
+        Span(Class("inline-flex h-5 min-w-5 items-center justify-center rounded border border-border bg-muted px-1 font-sans text-[0.68rem] font-medium text-foreground"), label);
 
     private static Node ZoomButton(TimelineModel m, Zoom zoom, int index) =>
         new BzButton
@@ -170,12 +202,12 @@ public static class SchedulerPage
 
     private static Node Features() =>
         Section(Class("mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"), Attr("aria-label", "What it does"),
-            Feature("Drag, resize, undo", "Move a bar in time or onto another resource, stretch it by its right edge. Everything that depends on it is rescheduled on drop, and every edit undoes."),
-            Feature("Lanes and levelling", "Overlapping events stack in lanes and keep a red edge. Level delays events until nothing overlaps, keeping every dependency: one undo."),
-            Feature("Calendars per resource", "A crew can keep its own hours and days. Here Paint works 06–14 and Logistics six days a week; their rows shade their own nights."),
-            Feature("Dependencies and the critical path", "Finish-to-start with lag, drawn as lines at Days and Hours zoom. The critical path stays current through every edit for a few milliseconds."),
-            Feature("Tens of thousands of events", "Only what is on screen is rendered, and Weeks zoom is drawn on a canvas. The full demo keeps 100,000 events smooth."),
-            Feature("One engine, browser and server", "The engine is plain netstandard2.1 with no dependencies: the same assembly schedules a project in WebAssembly or behind an ASP.NET endpoint."));
+            Feature("Drag, resize, undo", "Move a bar in time or onto another resource, stretch it by its right edge. A pill says when and where it will land; everything that depends on it glides to its new place, and every edit undoes."),
+            Feature("Keyboard and find", "Arrows move the selected event, + and − change its work, [ and ] walk its resource. Find scrolls to a job, selects it and pulses it. A card on hover tells the rest."),
+            Feature("Lanes and levelling", "Overlapping events stack in lanes and keep a red edge; a drop onto another event shakes. Level delays events until nothing overlaps and the bars ripple into place: one undo."),
+            Feature("Calendars per resource", "A crew can keep its own hours and days. Here Paint works 06–14 and Logistics six days a week; their rows shade their own nights. A marker shows where the project ends."),
+            Feature("Dependencies and the critical path", "Finish-to-start with lag, drawn as lines. Select an event and its lines draw in and its neighbours are outlined. The critical path stays current through every edit."),
+            Feature("Tens of thousands of events", "Only what is on screen is rendered, Weeks zoom is a canvas, Ctrl+wheel zooms about the pointer, and motion uses transforms only: the full demo keeps 100,000 events smooth. Reduced motion is respected."));
 
     private static Node Feature(string title, string body) =>
         Div(Class("flex flex-col gap-2 rounded-2xl border border-border p-5"),

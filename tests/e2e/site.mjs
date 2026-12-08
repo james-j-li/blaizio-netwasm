@@ -191,6 +191,36 @@ await step('scheduler', async () => {
   await page.click('#scheduler-undo');
   await page.waitForFunction(() => !document.querySelector('#scheduler-status').textContent.includes('· 0 overlapping'));
 
+  // The version, from the component itself.
+  check(/v\d+\.\d+\.\d+/.test(await page.textContent('#main')), 'scheduler: no version shown');
+
+  // Find scrolls to a job, selects it and pulses it; the keyboard moves it; Ctrl+Z takes that back.
+  await page.fill('#scheduler-find', 'Job 250 ');
+  await page.press('#scheduler-find', 'Enter');
+  await page.waitForFunction(() => document.querySelector('#scheduler-demo .bar.selected')?.getAttribute('aria-label')?.startsWith('Job 250 '));
+  await page.waitForSelector('#scheduler-demo .bar.tl-pulse');
+  await page.focus('#scheduler-demo .tl-viewport');
+  await page.keyboard.press('Shift+ArrowRight');
+  await page.waitForFunction(() => /Move Job 250 /.test(document.querySelector('#scheduler-undo').title));
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction(() => !/Move Job 250 /.test(document.querySelector('#scheduler-undo').title));
+
+  // A card on hover, in both themes.
+  await page.waitForTimeout(600); // the glide back
+  const hover = await page.$eval('#scheduler-demo .tl-viewport', (v) => {
+    const r = v.getBoundingClientRect();
+    const b = [...v.querySelectorAll('.bar')].map((b) => ({ b, r: b.getBoundingClientRect() }))
+      .find(({ r: q }) => q.width > 40 && q.left > r.left + 240 && q.right < r.right - 40 && q.top > r.top + 60 && q.bottom < r.bottom - 120);
+    return b && { x: b.r.left + 16, y: b.r.top + 12, name: b.b.getAttribute('aria-label') };
+  });
+  check(hover, 'scheduler: no bar to hover');
+  await page.mouse.move(hover.x, hover.y, { steps: 3 });
+  await page.waitForSelector('#scheduler-demo .tl-card.open');
+  check((await page.textContent('#scheduler-demo .tl-card')).startsWith(hover.name), 'scheduler: the hover card does not name the bar');
+  await page.waitForTimeout(250);
+  await both(page, 'scheduler-card');
+  await page.mouse.move(5, 5);
+
   // Weeks zoom is drawn on the canvas.
   await page.click('[data-zoom=Weeks]');
   await page.waitForFunction(() => document.querySelector('#scheduler-demo .tl-overview')?.style.display === 'block');
