@@ -1,8 +1,117 @@
+<div align="center">
+
 # BlaizioNw
 
-A port of [Blaizio](https://github.com/blaizio/blaizio) (MIT), a Blazor component library, to
-[NetWasm.UI](https://github.com/matengo/NetWasm.UI). C# components compiled to WebAssembly: no
-Blazor, no Razor runtime.
+**Fast C# UI for the browser.** 77 component families, a WebGL chart for ten million points,
+a data grid for a million rows and a resource scheduler, all written in C# and compiled to
+WebAssembly with [NetWasm.UI](https://github.com/matengo/NetWasm.UI). No Blazor, no Razor runtime.
+
+[![CI](https://github.com/james-j-li/blaizio-netwasm/actions/workflows/ci.yml/badge.svg?branch=claude/charming-dirac-nf3ecn)](https://github.com/james-j-li/blaizio-netwasm/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
+[**Live website**](https://james-j-li.github.io/blaizio-netwasm/) ·
+[Plot demo](https://james-j-li.github.io/blaizio-netwasm/plot) ·
+[Data grid demo](https://james-j-li.github.io/blaizio-netwasm/grid) ·
+[Scheduler demo](https://james-j-li.github.io/blaizio-netwasm/scheduler) ·
+[Example app](https://james-j-li.github.io/blaizio-netwasm/examples/dashboard)
+
+</div>
+
+## Performance at a glance
+
+Every number below comes from a benchmark script in this repository, run in headless Chromium on a
+4-core Xeon **with no GPU**, against the same data in the same browser. A laptop with a GPU is faster
+for every library; what matters is the comparison on one machine.
+
+| Component | Workload | BlaizioNw | Best of the others |
+|---|---|---|---|
+| [**BzPlot**](#bzplot-a-chart-for-millions-of-points) | 10,000,000 points, 180 zoom and pan steps | **17.9 ms** mean frame, 4 slow frames | uPlot 28.1 ms, 34 slow frames |
+| [**BzDataGrid**](#bzdatagrid-a-grid-for-a-million-rows) | 1,000,000 rows: sort by price | **118 ms** | RevoGrid 1,068 ms |
+| | 1,000,000 rows: text filter | **72 ms** | Handsontable 784 ms |
+| | 1,000,000 rows: memory, data included | **158 MB** | Glide Data Grid 271 MB |
+| [**Scheduler**](#scheduler-100000-events-at-60-fps) | 100,000 events on 5,000 resources | **291 ms** to first bars, **0** slow scroll frames | (no comparison run yet) |
+
+Where BlaizioNw is not first, the tables below say so: uPlot draws its first frame sooner, and Glide
+Data Grid (canvas) and RevoGrid render the first page of a grid sooner.
+
+## BzPlot: a chart for millions of points
+
+![BzPlot drawing a million points from two sensors, with a navigator strip](docs/images/plot.png)
+
+Line, area, scatter and bar series with smooth zoom and pan, a navigator, live appends and a tooltip,
+drawn with WebGL2 (Canvas 2D fallback). C# keeps a level-of-detail pyramid of the data, so every frame
+draws 2 to 8 vertices per pixel, whatever the size of the series.
+
+`bench/plot.mjs`: two line series, zoomed in to 1/2000 of their range, panned and zoomed back out,
+180 view changes ([full results](bench/results/plot-2026-12-07.md)).
+
+| 10,000,000 points | First draw | Mean frame | p95 frame | Frames over 33 ms |
+|---|---|---|---|---|
+| **BzPlot** | 226 ms | **17.9 ms** | **24.5 ms** | **4 of 180** |
+| uPlot | **177 ms** | 28.1 ms | 96.9 ms | 34 of 180 |
+| ECharts | 871 ms | 98.8 ms | 197.9 ms | 180 of 180 |
+| Chart.js | 295 ms | 378.7 ms | 922.5 ms | 115 of 180 |
+| Plotly (scattergl) | did not finish in 3 minutes | | | |
+
+Up to a million points BzPlot, uPlot and ECharts all hold 60 fps. uPlot draws its first frame
+soonest, with BzPlot 25 to 50 ms behind it (68 ms at 100,000 points, 80 ms at a million). At ten
+million, BzPlot's frames cost what they did at a hundred thousand.
+
+## BzDataGrid: a grid for a million rows
+
+![BzDataGrid with 100,000 rows, a price histogram in the header and the chart panel open](docs/images/grid.png)
+
+Multi-column sort, typed filters and quick search, grouping with aggregates, pinned, resizable and
+reorderable columns, range selection with copy, editing with validation and undo, CSV export and the
+ARIA grid keyboard model. Sorting and filtering run in C# over typed column caches (radix and counting
+sorts); the page only ever holds a fixed pool of row elements.
+
+`bench/grid.mjs`: the same seeded 16-column dataset through seven grids in a 1200×600 box, median of 3
+runs ([all sizes and the method](bench/results/grid-2026-12-08.md)).
+
+| 1,000,000 rows | First render | Scroll: mean / p95 frame | Sort price / name | Filter 1 / 2 | Memory |
+|---|---|---|---|---|---|
+| **BzDataGrid** | 382 ms | 18.8 / 27.9 ms | **118 / 706 ms** | **72 / 85 ms** | **158 MB** |
+| AG Grid Community 36.3 | 1,333 ms | 22.5 / 68.7 ms | 4,940 / 6,086 ms | 2,600 / 1,300 ms | 480 MB |
+| Tabulator 6.7 | 684 ms | 43.6 / 82.3 ms | 7,736 / 7,814 ms | 2,015 / 1,208 ms | 424 MB |
+| TanStack Table 9.3 + Virtual | 1,898 ms | 20.7 / 64.4 ms | 6,050 / 9,628 ms | 2,894 / 1,791 ms | 753 MB |
+| RevoGrid 4.32 | 234 ms | 18.8 / 27.7 ms | 1,068 / 4,036 ms | 1,037 / 1,394 ms | 279 MB |
+| Handsontable 18.1 | 249 ms | 17.4 / 35.4 ms | 6,099 / 10,424 ms | 784 / 879 ms | 300 MB |
+| Glide Data Grid 6.0 (canvas) | **143 ms** | **16.7 / 18.2 ms** | 1,622 / 4,299 ms | 4,900 / 5,056 ms | 271 MB |
+
+At a million rows BzDataGrid sorts by price 9 times faster than the next best (RevoGrid) and filters
+11 times faster (Handsontable), with the least memory. Its first render is third here, and at 10,000
+rows (251 ms) it is the slowest of the seven; at 100,000 it is in the middle.
+
+## Scheduler: 100,000 events at 60 fps
+
+![The scheduler's resource timeline at Weeks zoom, with lanes per resource](docs/images/scheduler.png)
+
+A resource timeline over a scheduling engine (calendars, dependencies, the critical path, levelling)
+that runs the same in the browser and on a server. It lives in
+[netwasm-scheduler](https://github.com/james-j-li/netwasm-scheduler) and is shown here at `/scheduler`
+in this theme.
+
+Its `bench/timeline.mjs` generates, schedules and renders the whole project in the browser
+([results](https://github.com/james-j-li/netwasm-scheduler/tree/HEAD/bench/results)):
+
+| | 20,000 events, 1,000 resources | 100,000 events, 5,000 resources |
+|---|---|---|
+| WebAssembly download | 652 KB | 652 KB |
+| Generate and schedule the project, in the browser | 43 ms | 122 ms |
+| First bars on screen, from navigation | 257 ms | 291 ms |
+| Scrolling at any zoom: frames over 33 ms | 0 to 1 of 239 | 0 of 239 |
+| Dragging a bar: frames over 33 ms | 0 | 0 to 1 |
+| A drop: engine + re-render | 0.3 + 2.0 ms | 1.4 + 2.1 ms |
+| A drop, until the next frame is painted | 14 ms | 14 ms |
+| Critical path, first computation | 21 ms | 112 ms |
+| Level everything (engine) | 68 ms | 440 ms |
+
+## What's inside
+
+BlaizioNw started as a port of [Blaizio](https://github.com/blaizio/blaizio) (MIT), a Blazor component
+library, to NetWasm.UI, and adds its own app layer, chart and grid on top.
 
 | Package | Target | What it holds |
 |---|---|---|
@@ -72,7 +181,10 @@ and holds the porting recipe.
 
 Scripts answer C# through `CallAsync` / `InvokeAsync` (`Interop/BzScripts.cs`).
 
-## Plot
+## How the plot and the grid are built
+
+<details>
+<summary><b>BzPlot</b>: who does what, C#, the GPU and <code>plot.mjs</code></summary>
 
 `BzPlot` (`src/BlaizioNw.Plot`) is a chart for big data: line, area, scatter and bar series with
 smooth zoom and pan, a navigator, live appends and a tooltip, in the theme's colours. It is new
@@ -111,24 +223,12 @@ How it divides the work:
 points, a live stream and twenty years of bars. Tests: `tests/BlaizioNw.Tests/PlotTests.cs`,
 `node --test tests/js/*.test.mjs`, and the `plot` step of `tests/e2e/site.mjs`.
 
-`bench/plot.mjs` compares it with uPlot, ECharts, Chart.js and Plotly drawing the same data in the
-same browser (`cd bench/plot && npm ci` first): two line series, zoomed in to 1/2000 of their range,
-panned and zoomed back out, 180 view changes in all. Headless Chromium, 4-core Xeon, no GPU
-([full results](bench/results/plot-2026-12-07.md)):
+Reproduce the benchmark: `cd bench/plot && npm ci`, publish the site to `artifacts/site`, then `node bench/plot.mjs artifacts/site`.
 
-| 10,000,000 points | First draw | Mean frame | Frames over 33 ms |
-|---|---|---|---|
-| BzPlot | 226 ms | 17.9 ms | 4 of 180 |
-| uPlot | 177 ms | 28.1 ms | 34 of 180 |
-| ECharts | 871 ms | 98.8 ms | 180 of 180 |
-| Chart.js | 295 ms | 378.7 ms | 115 of 180 |
-| Plotly (scattergl) | did not finish in 3 minutes | | |
+</details>
 
-Up to a million points BzPlot, uPlot and ECharts all hold 60 fps. uPlot draws its first frame
-soonest, with BzPlot 25 to 50 ms behind it (68 ms at 100,000 points, 80 ms at a million). At ten million,
-BzPlot's frames cost what they did at a hundred thousand.
-
-## Data Grid
+<details>
+<summary><b>BzDataGrid</b>: the data pipeline, the pooled DOM and <code>grid.mjs</code></summary>
 
 `BzDataGrid` (`src/BlaizioNw.Grid`) is a data grid for large tables: a million rows by hundreds of
 columns, with multi-column sort, typed filters (text, number, date, boolean, set) and quick search,
@@ -171,28 +271,10 @@ million) with sparklines, histograms, grouping and the chart panel, 2,000 editab
 rows by 200 columns. Tests: `GridTests`, `GridPipelineTests` and `GridChartsTests`,
 `node --test tests/js/*.test.mjs`, and `tests/e2e/grid.mjs` on the website.
 
-### Benchmark
-
-`bench/grid.mjs` runs the same seeded dataset through BzDataGrid and six other grids in headless
-Chromium (no GPU, 4-core 2.1 GHz Xeon, 1200×600 box, median of 3 runs). One million rows by 16 columns:
-
-| Library | First render | Scroll: mean / p95 frame | Sort price / name | Filter 1 / 2 | Memory | DOM elements |
-|---|---|---|---|---|---|---|
-| BzDataGrid | 382 ms | 18.8 / 27.9 ms | 118 / 706 ms | 72 / 85 ms | 158 MB | 2,013 |
-| AG Grid Community 36.3 | 1,333 ms | 22.5 / 68.7 ms | 4,940 / 6,086 ms | 2,600 / 1,300 ms | 480 MB | 670 |
-| Tabulator 6.7 | 684 ms | 43.6 / 82.3 ms | 7,736 / 7,814 ms | 2,015 / 1,208 ms | 424 MB | 2,505 |
-| TanStack Table 9.3 + Virtual | 1,898 ms | 20.7 / 64.4 ms | 6,050 / 9,628 ms | 2,894 / 1,791 ms | 753 MB | 297 |
-| RevoGrid 4.32 | 234 ms | 18.8 / 27.7 ms | 1,068 / 4,036 ms | 1,037 / 1,394 ms | 279 MB | 456 |
-| Handsontable 18.1 | 249 ms | 17.4 / 35.4 ms | 6,099 / 10,424 ms | 784 / 879 ms | 300 MB | 361 |
-| Glide Data Grid 6.0 (canvas) | 143 ms | 16.7 / 18.2 ms | 1,622 / 4,299 ms | 4,900 / 5,056 ms | 271 MB | 30 |
-
-BzDataGrid sorts and filters a million rows fastest here and uses the least memory (the data included,
-in WebAssembly memory); its first render is third, and it keeps more elements in the page than all but
-Tabulator. At 10,000 rows its first render (251 ms) is the slowest of the seven; at 100,000 it is in
-the middle. All sizes, the method
-and the notes: [bench/results/grid-2026-12-08.md](bench/results/grid-2026-12-08.md). Run it with
-`cd bench/grid && npm ci && npm run build`, publish the site to `artifacts/site`, then
+Reproduce the benchmark: `cd bench/grid && npm ci && npm run build`, publish the site to `artifacts/site`, then
 `node bench/grid.mjs artifacts/site`.
+
+</details>
 
 ## Website
 
@@ -280,6 +362,13 @@ Node is a development-only dependency, used in two places:
   built together so utilities keep Tailwind's order).
 
 Both outputs are committed, so a consumer never needs Node.
+
+## Contributing
+
+BlaizioNw is MIT licensed and contributions from anyone are welcome: bug reports, fixes, demos,
+benchmarks and new components. Start with [CONTRIBUTING.md](CONTRIBUTING.md); everyone taking part
+follows the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately, as
+[SECURITY.md](SECURITY.md) describes.
 
 ## Special thanks
 
