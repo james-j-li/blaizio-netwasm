@@ -1,0 +1,42 @@
+name: Bug report
+description: Something in BlaizioNw doesn't work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting. Please search existing issues first. Security problems go through [SECURITY.md](https://github.com/james-j-li/blaizio-netwasm/blob/HEAD/SECURITY.md), not here.
+  - type: input
+    id: component
+    attributes:
+      label: Component or package
+      placeholder: e.g. BzDialog, BzDataGrid, BlaizioNw.Plot
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: A minimal C# snippet that renders the component, or steps on the website or gallery.
+      render: csharp
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and OS
+      placeholder: e.g. Chrome 142 on Windows 11, Safari on iOS 19
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Screenshots, console errors, whether it worked in upstream Blaizio.
