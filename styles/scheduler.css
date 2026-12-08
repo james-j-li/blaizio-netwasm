@@ -27,3 +27,105 @@
   --tl-range-accent-text: #c4b5fd;
   --tl-range-danger-text: #fca5a5;
 }
+
+/*
+  The resource grid (Timeline 0.5): group headers, the badge tones, the Load column and the group
+  load strips, and the minimap, in Blaizio's colours. Plain values worked out from the theme's own
+  (oklch converted to sRGB), because the timeline reads them per row while scrolling.
+
+  Badges are BzBadge's look: the neutral tone is the secondary badge, the accent tone the primary's
+  tint, warning and danger a tenth of the warning and destructive colours with their text deepened in
+  light mode and lightened in dark mode. Every badge's text is 5.8:1 or more on its tint (light: 6.6 to
+  13.3; dark: 5.9 to 14.8). The badge and avatar sizes follow BzBadge (12 px medium text in a 20 px
+  pill) and BzAvatar's small size (24 px, medium initials).
+*/
+:root .tl-viewport {
+  --tl-group: rgba(96, 90, 108, 0.07);
+  --tl-badge-neutral: #f4f2fb;
+  --tl-badge-neutral-text: #2c243a;
+  --tl-badge-accent: #f1e8fa;
+  --tl-badge-accent-text: #6822a2;
+  --tl-badge-warning: #f2eae5;
+  --tl-badge-warning-text: #7b4400;
+  --tl-badge-danger: #f6e4e7;
+  --tl-badge-danger-text: #980e14;
+  --tl-load-track: #eeebf4;
+  --tl-load-fill: #8f3fd7;
+  --tl-load-1: rgba(143, 63, 215, 0.08);
+  --tl-load-2: rgba(143, 63, 215, 0.16);
+  --tl-load-3: rgba(143, 63, 215, 0.26);
+  --tl-load-4: rgba(143, 63, 215, 0.38);
+  --tl-load-over: rgba(190, 18, 25, 0.3);
+  --tl-minimap-bg: #f6f4fa;
+  --tl-minimap-fill: #b07ee6;
+  --tl-minimap-over: #be1219;
+  --tl-minimap-frame: #8f3fd7;
+}
+
+:root.dark .tl-viewport,
+:root[data-theme="dark"] .tl-viewport,
+:root .dark .tl-viewport,
+:root [data-theme="dark"] .tl-viewport {
+  --tl-group: rgba(255, 255, 255, 0.045);
+  --tl-badge-neutral: #272231;
+  --tl-badge-neutral-text: #fafafa;
+  --tl-badge-accent: #312341;
+  --tl-badge-accent-text: #d2b4f9;
+  --tl-badge-warning: #3b2c20;
+  --tl-badge-warning-text: #dea143;
+  --tl-badge-danger: #3b2429;
+  --tl-badge-danger-text: #f28881;
+  --tl-load-track: #2c2836;
+  --tl-load-fill: #ab71ea;
+  --tl-load-1: rgba(171, 113, 234, 0.12);
+  --tl-load-2: rgba(171, 113, 234, 0.22);
+  --tl-load-3: rgba(171, 113, 234, 0.34);
+  --tl-load-4: rgba(171, 113, 234, 0.48);
+  --tl-load-over: rgba(221, 118, 111, 0.42);
+  --tl-minimap-bg: #1a1621;
+  --tl-minimap-fill: #8d5fc4;
+  --tl-minimap-over: #dd766f;
+  --tl-minimap-frame: #c9a7f5;
+}
+
+/* Nova Calm: the same tones on its near-neutral greys, flatter group headers and minimap. */
+:root.preset-calm .tl-viewport {
+  --tl-group: rgba(24, 24, 32, 0.035);
+  --tl-badge-neutral: #f4f3f5;
+  --tl-badge-neutral-text: #29282f;
+  --tl-badge-accent: #f2eafa;
+  --tl-badge-warning: #f3ece5;
+  --tl-badge-danger: #f7e6e7;
+  --tl-load-track: #efeef1;
+  --tl-minimap-bg: #f7f7f8;
+}
+
+:root.preset-calm.dark .tl-viewport,
+:root.preset-calm[data-theme="dark"] .tl-viewport {
+  --tl-group: rgba(255, 255, 255, 0.03);
+  --tl-badge-neutral: #1e1e20;
+  --tl-badge-neutral-text: #f3f3f5;
+  --tl-badge-accent: #2d223c;
+  --tl-badge-warning: #382b1a;
+  --tl-badge-danger: #372323;
+  --tl-load-track: #242327;
+  --tl-minimap-bg: #161618;
+}
+
+/* BzBadge's shape and type on the grid's badges, BzAvatar's on its avatars. */
+:root .tl-viewport .tl-badge {
+  box-sizing: border-box;
+  height: 1.25rem;
+  padding: 0 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.125rem;
+  white-space: nowrap;
+}
+:root .tl-viewport .tl-avatar { font-size: 0.6875rem; font-weight: 500; letter-spacing: 0; }
+/* Calm: the avatar without its ring, and hairline group separators. */
+:root.preset-calm .tl-viewport .tl-avatar { box-shadow: none; }
+:root.preset-calm .tl-viewport .tl-group-label,
+:root.preset-calm .tl-viewport .tl-group-row { border-bottom-color: var(--tl-grid); }

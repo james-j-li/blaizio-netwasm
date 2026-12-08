@@ -21,12 +21,87 @@ public class SchedulerFormatTests
     }
 
     [Theory]
-    [InlineData(0, 8)]
-    [InlineData(1, 72)]
-    [InlineData(2, 336)]
-    public void Page_step_grows_with_the_zoom(int zoom, double hours)
+    [InlineData(1000, 6, 133.333)]   // Days: 1,000 px is about 167 hours, 80% of it
+    [InlineData(1000, 0.055, 14545.45)]
+    [InlineData(500, 480, 0.833)]
+    [InlineData(0, 6, 0)]
+    public void Page_hours_are_most_of_the_visible_span_at_any_scale(double body, double pph, double hours)
     {
-        Assert.Equal(TimeSpan.FromHours(hours), SchedulerFormat.PageStep(zoom));
+        Assert.Equal(hours, SchedulerFormat.PageHours(body, pph), 2);
+    }
+
+    // The timeline's range and presets (TimelineModel.MinScale, MaxScale, Presets).
+    private const double Min = 0.055, Max = 480;
+    private static readonly (string, double)[] Presets = [("Hours", 40), ("Days", 6), ("Weeks", 1.25), ("Months", 0.165), ("Quarters", 0.055)];
+
+    [Fact]
+    public void Zoom_slider_is_logarithmic_with_the_ends_at_min_and_max()
+    {
+        Assert.Equal(0, SchedulerFormat.SliderFromScale(Min, Min, Max));
+        Assert.Equal(SchedulerFormat.ZoomSteps, SchedulerFormat.SliderFromScale(Max, Min, Max));
+        // The geometric middle of the range is the middle of the slider.
+        Assert.Equal(500, SchedulerFormat.SliderFromScale(Math.Sqrt(Min * Max), Min, Max));
+        Assert.Equal(Math.Sqrt(Min * Max), SchedulerFormat.ScaleFromSlider(500, Min, Max), 6);
+        // Out of range clamps.
+        Assert.Equal(0, SchedulerFormat.SliderFromScale(0.001, Min, Max));
+        Assert.Equal(Max, SchedulerFormat.ScaleFromSlider(5000, Min, Max), 6);
+    }
+
+    [Theory]
+    [InlineData(40)]
+    [InlineData(6)]
+    [InlineData(1.25)]
+    [InlineData(0.165)]
+    public void Zoom_slider_round_trips_a_preset_to_itself(double pph)
+    {
+        var back = SchedulerFormat.ScaleFromSlider(SchedulerFormat.SliderFromScale(pph, Min, Max), Min, Max);
+        // A step is about 0.9%: the round trip lands close enough to snap back to the preset.
+        Assert.NotNull(SchedulerFormat.NearPreset(back, Presets));
+        Assert.Equal(pph, back, pph * 0.006);
+    }
+
+    [Theory]
+    [InlineData(6, "Days")]
+    [InlineData(0.055, "Quarters")]
+    [InlineData(3, "between Days and Weeks")]
+    [InlineData(20, "between Hours and Days")]
+    [InlineData(0.5, "between Weeks and Months")]
+    [InlineData(100, "more detail than Hours")]
+    public void Zoom_value_text_names_the_preset_or_the_two_around_it(double pph, string text)
+    {
+        Assert.Equal(text, SchedulerFormat.ZoomValueText(pph, Presets));
+    }
+
+    [Fact]
+    public void Preset_label_is_custom_between_presets()
+    {
+        Assert.Equal("Weeks", SchedulerFormat.PresetLabel("Weeks"));
+        Assert.Equal("Custom", SchedulerFormat.PresetLabel(null));
+        Assert.Equal("Days", SchedulerFormat.NearPreset(6.03, Presets));
+        Assert.Null(SchedulerFormat.NearPreset(6.5, Presets));
+    }
+
+    [Fact]
+    public void Popover_room_keeps_below_a_sticky_header_and_on_screen()
+    {
+        // A bar near the top, under a 64 px header: below, as tall as the rest of the screen.
+        Assert.Equal((true, 900 - 130 - 6 - 8), SchedulerFormat.PopoverRoom(100, 130, 64, 900, 6));
+        // Near the bottom: above, and not over the header.
+        Assert.Equal((false, 800 - 6 - 8 - 64), SchedulerFormat.PopoverRoom(800, 830, 64, 900, 6));
+        // A bar half under the header counts from the header's edge.
+        Assert.Equal((true, 900 - 64 - 6 - 8), SchedulerFormat.PopoverRoom(40, 60, 64, 900, 6));
+        // Unknown screen: below, uncapped. A tiny one still gets 160 px (it scrolls).
+        Assert.True(SchedulerFormat.PopoverRoom(10, 20, 0, 0, 6).Below);
+        Assert.Equal(160, SchedulerFormat.PopoverRoom(100, 120, 90, 200, 6).Room);
+    }
+
+    [Theory]
+    [InlineData("Stack", "grows")]
+    [InlineData("Pack", "thinner")]
+    [InlineData("Overlap", "over each other")]
+    public void Layout_hint_says_what_the_layout_does(string layout, string words)
+    {
+        Assert.Contains(words, SchedulerFormat.LayoutHint(layout));
     }
 
     [Theory]

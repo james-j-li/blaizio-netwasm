@@ -54,7 +54,8 @@ internal static class DashboardPages
                         Tooltip = new BzChartTooltip(),
                     }),
                 Panel("Recent activity", null, Spread(), ActivityFeed(4))),
-            Panel("Deployments", "The latest builds across projects", Spread(), DeploymentsTable()));
+            Panel("Deployments", "The latest builds across projects", Spread(), DeploymentsTable()),
+            Panel("Schedule", "This week's jobs across the crews", Spread(), DashboardSchedule.Build()));
     }
 
     private static Node DeploymentsTable() => new BzTable

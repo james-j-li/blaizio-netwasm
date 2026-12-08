@@ -1,5 +1,7 @@
 // The website's scheduler page with BlaizioNw.Scheduler's chrome (src/BlaizioNw.Scheduler): the toolbar
-// (zoom, Today, Earlier and Later, undo, the selection badge), the context menu (Delete and its toast's
+// (the zoom slider, presets and fits, Today, Earlier and Later, undo, the selection badge, the row
+// filter), the grid (sorting, group by and folding, layouts, badge contrast), the footer (summary,
+// minimap, histograms), the event filter (hide and dim), the editor below the sticky header, the context menu (Delete and its toast's
 // Undo, Mark as done, Copy and Paste, New milestone, Delete N events), the editor (Shift+Enter, one undo
 // per Save, as soon as possible, progress, Milestone, Escape), the link editor (lag, Remove), the View
 // popover (dependency lines, density, time ranges), range-label contrast in Nova and Nova Calm, light
@@ -47,25 +49,48 @@ const shot = async (page, name) => { if (shots) await page.screenshot({ path: jo
 const detail = (e) => (e?.message ?? String(e)).split('\n').slice(1).filter((l) => l.trim()).map((l) => '\n    ' + l).join('');
 const step = async (name, run) => { try { await run(); } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}${detail(e)}`); } };
 
+// Where bars can be seen on the timeline (client pixels): right of the grid, under the header, above
+// the summary row and the minimap. Defined in every page before it loads.
+const boxScript = () => {
+  window.__tlBox = (v) => {
+    const r = v.getBoundingClientRect();
+    const labels = v.querySelector('.tl-labels')?.getBoundingClientRect();
+    const foot = v.querySelector('.tl-foot:not(.off)')?.getBoundingClientRect();
+    return { left: labels ? Math.max(r.left, labels.right) : r.left, right: r.right, top: r.top + 52, bottom: foot && foot.height > 0 ? Math.min(r.bottom, foot.top) : r.bottom };
+  };
+};
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+await page.addInitScript(boxScript);
 watch(page);
 // Motion off: bars land at once, so their boxes can be measured right after an edit.
 await page.emulateMedia({ reducedMotion: 'reduce' });
 
-const open = async (p) => {
-  await p.goto(base + '/scheduler');
+// Ungrouped (?group=0) unless asked: the checks of editing need many bars on screen.
+const open = async (p, query = '?group=0') => {
+  await p.goto(base + '/scheduler' + query);
   await p.waitForSelector('#scheduler-demo .bar');
   await p.waitForSelector('[data-slot=scheduler-toolbar] [data-scheduler=today]');
 };
 // A bar wholly on screen, clear of the edges (the names column, the header, the bottom for a popover).
 const someBar = (p) => p.$eval('#scheduler-demo .tl-viewport', (v) => {
-  const r = v.getBoundingClientRect();
+  const r = window.__tlBox(v);
   const hit = [...v.querySelectorAll('.bar')].map((b) => ({ b, q: b.getBoundingClientRect() }))
-    .find(({ q }) => q.width > 40 && q.left > r.left + 240 && q.right < r.right - 60 && q.top > r.top + 60 && q.bottom < r.bottom - 40);
+    .find(({ q }) => q.width > 40 && q.left > r.left + 20 && q.right < r.right - 60 && q.top > r.top + 8 && q.bottom < r.bottom - 40);
   return hit && { id: hit.b.dataset.id, x: hit.q.left + 14, y: hit.q.top + hit.q.height / 2, w: hit.q.width, name: hit.b.getAttribute('aria-label') };
 });
 const barWidth = (p, id) => p.$eval(`#scheduler-demo .bar[data-id="${id}"]`, (b) => b.getBoundingClientRect().width);
 const undoLabel = (p) => p.getAttribute('#scheduler-undo', 'aria-label');
+// The timeline at rest: its scroll has stopped (Today scrolls smoothly, for over a second on a slow
+// machine) and no bar is gliding, so a position read now is still right when the pointer gets there.
+const settled = (p) => p.waitForFunction(() => {
+  const v = document.querySelector('#scheduler-demo .tl-viewport');
+  const at = v.scrollLeft + ':' + v.scrollTop, was = window.__tlAt;
+  window.__tlAt = at;
+  window.__tlStill = at === was ? (window.__tlStill ?? 0) + 1 : 0;
+  return window.__tlStill >= 3 && !v.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect?.target?.classList?.contains('bar'));
+}, null, { polling: 100 });
+// Where a bar is now (it may have moved since it was first found).
+const barPoint = (p, id) => p.$eval(`#scheduler-demo .bar[data-id="${id}"]`, (b) => { const q = b.getBoundingClientRect(); return { x: q.left + 14, y: q.top + q.height / 2 }; });
 
 await step('toolbar', async () => {
   await open(page);
@@ -77,11 +102,35 @@ await step('toolbar', async () => {
   check(unnamed.length === 0, 'toolbar: unnamed controls: ' + unnamed.join(' | '));
   await page.evaluate(() => window.scrollTo(0, 300));
 
-  // Zoom: the segmented control drives the timeline and follows it.
-  await page.click('[data-scheduler=zoom] [role=radio][data-value=Hours]');
+  // Zoom: the preset menu drives the timeline, and its button and the slider name where it is.
+  const pph = () => page.$eval('#scheduler-demo .tl-body', (b) => +b.dataset.pxPerHour);
+  const zoomLabel = () => page.$eval('[data-scheduler=zoom-menu]', (b) => b.textContent.trim());
+  const valueText = () => page.getAttribute('[data-scheduler=zoom-slider] [role=slider]', 'aria-valuetext');
+  const preset = async (name) => {
+    await page.click('[data-scheduler=zoom-menu]');
+    await page.click(`[data-scheduler=zoom-list] [data-scheduler=preset-${name.toLowerCase()}]`);
+    await page.waitForFunction((n) => document.querySelector('[data-scheduler=zoom-menu]')?.textContent.trim() === n, name);
+  };
+  await preset('Hours');
   await page.waitForFunction(() => document.querySelector('#scheduler-demo .tl-body')?.dataset.pxPerHour === '40');
-  check((await page.getAttribute('[data-scheduler=zoom] [data-value=Hours]', 'aria-checked')) === 'true', 'zoom: Hours not checked');
-  await page.click('[data-scheduler=zoom] [role=radio][data-value=Days]');
+  check((await valueText()) === 'Hours', 'zoom: slider valuetext at Hours: ' + (await valueText()));
+  check((await page.getAttribute('[data-scheduler=zoom-slider] [role=slider]', 'aria-label')) === 'Zoom', 'zoom: the slider is not named Zoom');
+  // The slider: a step to the left is a little less detail, between two presets.
+  await page.focus('[data-scheduler=zoom-slider] [role=slider]');
+  for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowLeft');
+  await page.waitForFunction(() => +document.querySelector('#scheduler-demo .tl-body').dataset.pxPerHour < 39);
+  check((await zoomLabel()) === 'Custom', 'zoom: the menu button does not say Custom between presets: ' + (await zoomLabel()));
+  check((await valueText()) === 'between Hours and Days', 'zoom: slider valuetext between presets: ' + (await valueText()));
+  // + and − multiply the scale; the slider follows.
+  const sliderBefore = +(await page.getAttribute('[data-scheduler=zoom-slider] [role=slider]', 'aria-valuenow'));
+  const scaleBefore = await pph();
+  await page.click('#scheduler-zoom-out');
+  await page.waitForFunction((b) => +document.querySelector('#scheduler-demo .tl-body').dataset.pxPerHour < b * 0.7, scaleBefore);
+  check(+(await page.getAttribute('[data-scheduler=zoom-slider] [role=slider]', 'aria-valuenow')) < sliderBefore, 'zoom: the slider did not follow −');
+  await preset('Weeks');
+  await page.waitForFunction(() => document.querySelector('#scheduler-demo .tl-body')?.dataset.pxPerHour === '1.25');
+  check((await valueText()) === 'Weeks', 'zoom: slider valuetext at Weeks: ' + (await valueText()));
+  await preset('Days');
   await page.waitForFunction(() => document.querySelector('#scheduler-demo .tl-body')?.dataset.pxPerHour === '6');
 
   // Later scrolls right by most of a screen, Earlier back, Today says where it went.
@@ -126,7 +175,7 @@ await step('toolbar', async () => {
 
 await step('menu', async () => {
   await page.click('#scheduler-today');
-  await page.waitForTimeout(300);
+  await settled(page);
   const bar = await someBar(page);
   check(bar, 'menu: no bar on screen');
   await page.mouse.click(bar.x, bar.y, { button: 'right' });
@@ -150,8 +199,11 @@ await step('menu', async () => {
   check(!/^Undo “Delete /.test(await undoLabel(page)), 'toast: Undo did not undo the delete');
   await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
 
-  // Escape closes it and gives the focus back, keeping the selection.
-  await page.mouse.click(bar.x, bar.y, { button: 'right' });
+  // Escape closes it and gives the focus back, keeping the selection. The bar glided back in after
+  // the undo: wait for it to land, and aim at where it is now.
+  await settled(page);
+  const again = await barPoint(page, bar.id);
+  await page.mouse.click(again.x, again.y, { button: 'right' });
   await page.waitForSelector('[data-scheduler=menu][role=menu]');
   await page.keyboard.press('Escape');
   await page.waitForSelector('[data-scheduler=menu]', { state: 'detached' });
@@ -160,10 +212,10 @@ await step('menu', async () => {
 
   // Empty space: a new event, four hours, named by typing.
   const empty = await page.$eval('#scheduler-demo .tl-viewport', (v) => {
-    const r = v.getBoundingClientRect();
+    const r = window.__tlBox(v);
     const bars = [...v.querySelectorAll('.bar')].map((b) => b.getBoundingClientRect());
-    for (let y = r.top + 70; y < r.bottom - 30; y += 8) {
-      for (let x = r.left + 260; x < r.right - 200; x += 20) {
+    for (let y = r.top + 18; y < r.bottom - 30; y += 8) {
+      for (let x = r.left + 40; x < r.right - 200; x += 20) {
         if (!bars.some((q) => x > q.left - 120 && x < q.right + 4 && y > q.top - 4 && y < q.bottom + 4)) return { x, y };
       }
     }
@@ -247,7 +299,7 @@ await step('editor', async () => {
 
 await step('editor: one undo, as soon as possible, progress, milestone', async () => {
   await page.click('#scheduler-today');
-  await page.waitForTimeout(300);
+  await settled(page);
   const bar = await someBar(page);
   check(bar, 'editor+: no bar on screen');
   await page.mouse.click(bar.x, bar.y);
@@ -371,7 +423,8 @@ await step('link editor', async () => {
   let line = null;
   let at = null;
   const depCount = () => page.evaluate(() => (document.querySelector('#scheduler-demo .tl-dep.selected')?.getAttribute('d') ?? '').split('M').length - 1);
-  for (const { r } of bars.filter(({ r }) => r.left > 340 && r.left < 1250 && r.top > 250 && r.bottom < 700).slice(0, 40)) {
+  const box = await page.$eval('#scheduler-demo .tl-viewport', (v) => window.__tlBox(v));
+  for (const { r } of bars.filter(({ r }) => r.left > box.left + 20 && r.left < box.right - 60 && r.top > box.top + 8 && r.bottom < box.bottom - 8).slice(0, 40)) {
     const point = { x: r.left + Math.min(14, r.width / 2), y: r.top + r.height / 2 };
     await page.mouse.click(point.x, point.y);
     await page.waitForTimeout(80);
@@ -423,10 +476,10 @@ await step('link editor', async () => {
 
 // Empty space on screen, clear of every bar (client pixels), or null.
 const emptySpot = (p) => p.$eval('#scheduler-demo .tl-viewport', (v) => {
-  const r = v.getBoundingClientRect();
+  const r = window.__tlBox(v);
   const bars = [...v.querySelectorAll('.bar')].map((b) => b.getBoundingClientRect());
-  for (let y = r.top + 70; y < r.bottom - 30; y += 8) {
-    for (let x = r.left + 260; x < r.right - 200; x += 20) {
+  for (let y = r.top + 18; y < r.bottom - 30; y += 8) {
+    for (let x = r.left + 40; x < r.right - 200; x += 20) {
       if (!bars.some((q) => x > q.left - 120 && x < q.right + 30 && y > q.top - 6 && y < q.bottom + 6)) return { x, y };
     }
   }
@@ -494,8 +547,8 @@ await step('menu: done, copy and paste, milestone', async () => {
 await step('several selected', async () => {
   // Ctrl+click two bars: the toolbar counts them, the menu speaks of both, and the x lets go.
   const bars = await page.$$eval('#scheduler-demo .bar:not(.milestone)', (bs) => bs.map((b) => ({ id: b.dataset.id, r: b.getBoundingClientRect().toJSON() })));
-  const vp = await page.$eval('#scheduler-demo .tl-viewport', (v) => v.getBoundingClientRect().toJSON());
-  const two = bars.filter(({ r }) => r.width > 30 && r.left > vp.left + 240 && r.right < vp.right - 40 && r.top > vp.top + 60 && r.bottom < vp.bottom - 20).slice(0, 2);
+  const vp = await page.$eval('#scheduler-demo .tl-viewport', (v) => window.__tlBox(v));
+  const two = bars.filter(({ r }) => r.width > 30 && r.left > vp.left + 20 && r.right < vp.right - 40 && r.top > vp.top + 8 && r.bottom < vp.bottom - 20).slice(0, 2);
   check(two.length === 2, 'selection: fewer than two bars on screen');
   if (two.length < 2) return;
   check(!(await page.isVisible('[data-scheduler=selection]')), 'selection: the badge shows for one or none');
@@ -635,7 +688,8 @@ await step('dark link editor', async () => {
   await page.$eval('#scheduler-demo', (e) => e.scrollIntoView({ block: 'center' }));
   const bars = await page.$$eval('#scheduler-demo .bar:not(.milestone)', (bs) => bs.map((b) => b.getBoundingClientRect().toJSON()));
   let line = null;
-  for (const r of bars.filter((r) => r.left > 340 && r.left < 1250 && r.top > 250 && r.bottom < 700).slice(0, 40)) {
+  const box = await page.$eval('#scheduler-demo .tl-viewport', (v) => window.__tlBox(v));
+  for (const r of bars.filter((r) => r.left > box.left + 20 && r.left < box.right - 60 && r.top > box.top + 8 && r.bottom < box.bottom - 8).slice(0, 40)) {
     await page.mouse.click(r.left + Math.min(14, r.width / 2), r.top + r.height / 2);
     await page.waitForTimeout(80);
     line = await lineOf(page);
@@ -702,8 +756,237 @@ await step('nova calm', async () => {
   check(/rgba\(0, 0, 0, 0\.5\)/.test(novaDark), 'nova dark: the timeline\'s own dark shadow is gone: ' + novaDark);
 });
 
+// ---- Timeline 0.5: zoom fits, the row filter, the grid, groups, layouts, the footer, the event filter --
+
+const openView = async () => {
+  await page.click('#scheduler-view');
+  await page.waitForSelector('[data-scheduler=view-panel]');
+  await page.waitForTimeout(150);
+};
+const closeView = async () => {
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=view-panel]', { state: 'detached' });
+};
+
+await step('zoom: fit', async () => {
+  await page.$eval('#scheduler-toolbar', (e) => e.scrollIntoView({ block: 'start' }));
+  await page.evaluate(() => window.scrollBy(0, -70));
+  // Fit selection waits for a selection.
+  await page.click('[data-scheduler=zoom-menu]');
+  await page.waitForSelector('[data-scheduler=zoom-list]');
+  check((await page.getAttribute('[data-scheduler=fit-selection]', 'aria-disabled')) === 'true' || (await page.getAttribute('[data-scheduler=fit-selection]', 'data-disabled')) !== null,
+    'zoom: Fit selection is enabled with nothing selected');
+  await shot(page, 'zoom-menu');
+  // Fit project: the whole project, start to end marker, across the screen.
+  await page.click('[data-scheduler=zoom-list] [data-scheduler=fit]');
+  await page.waitForFunction(() => +document.querySelector('#scheduler-demo .tl-body').dataset.pxPerHour < 1.25);
+  await page.waitForTimeout(400);
+  const fit = await page.$eval('#scheduler-demo .tl-viewport', (v) => {
+    const box = window.__tlBox(v);
+    const end = v.querySelector('.tl-marker.end').getBoundingClientRect();
+    const body = v.querySelector('.tl-body').getBoundingClientRect();
+    return { box, end: end.left, start: body.left, scrollLeft: v.scrollLeft };
+  });
+  check(fit.end > fit.box.left && fit.end < fit.box.right, `zoom: Fit leaves the project's end off screen (${fit.end} not in ${fit.box.left}-${fit.box.right})`);
+  check(fit.scrollLeft < 60, 'zoom: Fit does not start at the project start: scrollLeft ' + fit.scrollLeft);
+  check((await page.textContent('[data-scheduler=zoom-menu]')).trim() === 'Custom', 'zoom: the menu does not say Custom after a fit');
+  await shot(page, 'fit');
+  await page.click('[data-scheduler=zoom-menu]');
+  await page.click('[data-scheduler=zoom-list] [data-scheduler=preset-days]');
+  await page.waitForFunction(() => document.querySelector('#scheduler-demo .tl-body')?.dataset.pxPerHour === '6');
+  await page.click('#scheduler-today');
+  await settled(page);
+  // Empty space: Zoom to fit in the menu.
+  const spot = await emptySpot(page);
+  if (spot) {
+    await page.mouse.click(spot.x, spot.y, { button: 'right' });
+    await page.waitForSelector('[data-scheduler=menu][role=menu]');
+    check((await menuItems(page)).includes('zoom-fit'), 'menu: no Zoom to fit on empty space');
+    await closeMenu(page);
+  }
+});
+
+await step('row filter', async () => {
+  const count = () => page.textContent('[data-scheduler=filter-count]');
+  check((await count()).trim() === '', 'filter: a count shows with no filter');
+  await page.fill('#scheduler-filter', 'Paint');
+  await page.waitForFunction(() => document.querySelector('[data-scheduler=filter-count]')?.textContent === '38 of 300 rows');
+  const names = await page.$$eval('#scheduler-demo .tl-labels .tl-row-label', (rows) => rows.map((r) => r.textContent));
+  check(names.length > 0 && names.every((n) => n.includes('Paint')), 'filter: rows that do not match: ' + names.filter((n) => !n.includes('Paint')).slice(0, 3).join(' | '));
+  await shot(page, 'filter');
+  await page.click('[data-scheduler=filter-clear]');
+  await page.waitForFunction(() => document.querySelector('[data-scheduler=filter-count]')?.textContent === '');
+  check((await page.inputValue('#scheduler-filter')) === '', 'filter: clear left text');
+  await page.waitForFunction(() => document.querySelector('#scheduler-demo .tl-labels')?.getAttribute('aria-rowcount') === '300');
+});
+
+await step('sort', async () => {
+  const head = '#scheduler-demo .tl-col-head[data-col=status]';
+  check((await page.getAttribute(head, 'aria-sort')) === 'none', 'sort: status starts sorted');
+  await page.click(head + ' .tl-sort');
+  await page.waitForFunction((h) => document.querySelector(h).getAttribute('aria-sort') === 'ascending', head);
+  const first = await page.$$eval('#scheduler-demo .tl-labels .tl-row-label .tl-badge', (b) => b.slice(0, 3).map((x) => x.textContent));
+  check(first.every((t) => t === 'Active'), 'sort: ascending status does not start with Active: ' + first.join(', '));
+  await page.click(head + ' .tl-sort');
+  await page.waitForFunction((h) => document.querySelector(h).getAttribute('aria-sort') === 'descending', head);
+  await page.click(head + ' .tl-sort');
+  await page.waitForFunction((h) => document.querySelector(h).getAttribute('aria-sort') === 'none', head);
+});
+
+await step('group by', async () => {
+  await openView();
+  await page.click('[data-scheduler=group-by]');
+  await page.click('[data-scheduler=group-by-list] [data-value=Department]');
+  await page.waitForSelector('#scheduler-demo .tl-group-label');
+  const groups = await page.$$eval('#scheduler-demo .tl-group-label', (g) => g.map((x) => x.textContent));
+  check(groups[0]?.includes('Assembly'), 'group by: the first group is not Assembly: ' + groups[0]);
+  await shot(page, 'grouped');
+  await page.click('[data-scheduler=collapse-all]');
+  await page.waitForFunction(() => document.querySelectorAll('#scheduler-demo .tl-labels .tl-row-label').length === 0);
+  check((await page.$$('#scheduler-demo .tl-group-label')).length === 8, 'group by: Collapse all does not leave the 8 headers');
+  await page.click('[data-scheduler=expand-all]');
+  await page.waitForSelector('#scheduler-demo .tl-labels .tl-row-label');
+  await page.click('[data-scheduler=group-by]');
+  await page.click('[data-scheduler=group-by-list] [data-value=None]');
+  await page.waitForSelector('#scheduler-demo .tl-group-label', { state: 'detached' });
+  await closeView();
+});
+
+await step('layout', async () => {
+  const heights = () => page.$$eval('#scheduler-demo .tl-labels .tl-row-label', (rows) => [...new Set(rows.map((r) => Math.round(r.getBoundingClientRect().height)))]);
+  check((await heights()).length > 1, 'layout: Stack rows are all one height (no overlaps on screen?)');
+  await openView();
+  await page.click('[data-scheduler=layout] [data-value=Pack]');
+  await page.waitForFunction(() => /thinner/.test(document.querySelector('[data-scheduler=layout-hint]').textContent));
+  await page.waitForTimeout(200);
+  const packed = await heights();
+  check(packed.length === 1, 'layout: Pack rows differ in height: ' + packed.join(', '));
+  await page.click('[data-scheduler=layout] [data-value=Overlap]');
+  await page.waitForFunction(() => /over each other/.test(document.querySelector('[data-scheduler=layout-hint]').textContent));
+  await page.click('[data-scheduler=layout] [data-value=Stack]');
+  await page.waitForFunction(() => /grows/.test(document.querySelector('[data-scheduler=layout-hint]').textContent));
+  await closeView();
+});
+
+await step('footer: summary, minimap, histograms', async () => {
+  const foot = (cls) => page.$eval(`#scheduler-demo .${cls}`, (e) => !e.classList.contains('off') && e.getBoundingClientRect().height > 0);
+  check(await foot('tl-minimap-row'), 'minimap: not shown on a wide screen');
+  check(await foot('tl-summary-row'), 'summary: not shown by default');
+  await openView();
+  await page.click('[data-scheduler=minimap]');
+  await page.waitForFunction(() => document.querySelector('#scheduler-demo .tl-minimap-row').classList.contains('off'));
+  await page.click('[data-scheduler=minimap]');
+  await page.waitForFunction(() => !document.querySelector('#scheduler-demo .tl-minimap-row').classList.contains('off'));
+  await page.click('[data-scheduler=summary] [data-value=Hours]');
+  await page.waitForFunction(() => /Booked hours/.test(document.querySelector('#scheduler-demo .tl-summary-row').textContent));
+  await page.click('[data-scheduler=summary] [data-value=Off]');
+  await page.waitForFunction(() => document.querySelector('#scheduler-demo .tl-summary-row').classList.contains('off'));
+  await page.click('[data-scheduler=summary] [data-value=Events]');
+  await page.waitForFunction(() => !document.querySelector('#scheduler-demo .tl-summary-row').classList.contains('off'));
+  // Every histogram: each row grows by one.
+  const height = () => page.$eval('#scheduler-demo .tl-body-row', (r) => parseFloat(r.style.height));
+  const before = await height();
+  await page.click('[data-scheduler=histograms]');
+  await page.waitForFunction((b) => parseFloat(document.querySelector('#scheduler-demo .tl-body-row').style.height) > b + 300 * 20, before);
+  await shot(page, 'histograms');
+  await page.click('[data-scheduler=histograms]');
+  await page.waitForFunction((b) => parseFloat(document.querySelector('#scheduler-demo .tl-body-row').style.height) === b, before);
+  await closeView();
+});
+
+await step('event filter', async () => {
+  const bars = () => page.$$eval('#scheduler-demo .bar', (b) => b.length);
+  const all = await bars();
+  check(!(await page.isVisible('[data-scheduler=filter-mode-section]')), 'event filter: Filtered events shows with no filter');
+  await page.click('#scheduler-event-filter button:has-text("Unfinished")');
+  await page.waitForFunction((n) => document.querySelectorAll('#scheduler-demo .bar').length < n, all);
+  await openView();
+  check(await page.isVisible('[data-scheduler=filter-mode-section]'), 'event filter: no Filtered events choice while a filter is on');
+  await page.click('[data-scheduler=filter-mode] [data-value=Dim]');
+  await page.waitForSelector('#scheduler-demo .bar.filtered');
+  await closeView();
+  await shot(page, 'event-filter-dim');
+  await openView();
+  await page.click('[data-scheduler=filter-mode] [data-value=Hide]');
+  await closeView();
+  await page.click('#scheduler-event-filter button:has-text("Overlapping")');
+  await page.waitForFunction(() => [...document.querySelectorAll('#scheduler-demo .bar')].every((b) => b.classList.contains('conflict')));
+  await page.click('#scheduler-event-filter button:has-text("All")');
+  await page.waitForFunction((n) => document.querySelectorAll('#scheduler-demo .bar').length >= n, all);
+});
+
+await step('badges', async () => {
+  // The grid's badges: their text 4.5:1 and up on their tint, light and dark, Nova and Nova Calm.
+  for (const cls of [[], ['dark'], ['preset-calm'], ['preset-calm', 'dark']]) {
+    await page.evaluate((cls) => { document.documentElement.classList.remove('dark', 'preset-calm'); for (const c of cls) document.documentElement.classList.add(c); }, cls);
+    const low = await page.$eval('#scheduler-demo .tl-viewport', (v) => {
+      const ctx = document.createElement('canvas').getContext('2d');
+      const solid = (c) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = '#000'; ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); const d = ctx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+      const lum = ([r, g, b]) => [r, g, b].map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }).reduce((t, x, i) => t + x * [0.2126, 0.7152, 0.0722][i], 0);
+      const over = (fg, bg) => [0, 1, 2].map((i) => fg[i] * fg[3] + bg[i] * (1 - fg[3])).concat(1);
+      const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+      const s = getComputedStyle(v);
+      const surface = solid(s.getPropertyValue('--tl-surface'));
+      const out = [];
+      for (const t of ['neutral', 'accent', 'warning', 'danger']) {
+        const tint = over(solid(s.getPropertyValue(`--tl-badge-${t}`)), surface);
+        const r = ratio(solid(s.getPropertyValue(`--tl-badge-${t}-text`)), tint);
+        if (r < 4.5) out.push(`${t} ${r.toFixed(2)}`);
+      }
+      // And a badge as drawn.
+      const b = v.querySelector('.tl-badge');
+      if (b) {
+        const bs = getComputedStyle(b);
+        const r = ratio(solid(bs.color), over(solid(bs.backgroundColor), surface));
+        if (r < 4.5) out.push(`${b.textContent} as drawn ${r.toFixed(2)}`);
+      }
+      return out;
+    });
+    check(low.length === 0, `badges (${cls.join(' ') || 'nova'}): low contrast: ${low.join(', ')}`);
+    if (cls.includes('dark')) await shot(page, `grid-${cls.join('-')}`);
+  }
+  await page.evaluate(() => document.documentElement.classList.remove('dark', 'preset-calm'));
+});
+
+await step('editor below the header', async () => {
+  // A short window and a bar low on it: the editor opens above the bar but not over the sticky header.
+  await page.setViewportSize({ width: 1440, height: 640 });
+  await page.click('#scheduler-today');
+  await settled(page);
+  const header = await page.$eval('header', (h) => h.getBoundingClientRect().bottom);
+  const target = await page.$eval('#scheduler-demo .tl-viewport', (v) => {
+    const box = window.__tlBox(v);
+    const bars = [...v.querySelectorAll('.bar:not(.milestone)')].map((b) => ({ b, q: b.getBoundingClientRect() }))
+      .filter(({ q }) => q.width > 40 && q.left > box.left + 20 && q.right < box.right - 60 && q.top > box.top + 8 && q.bottom < box.bottom - 8);
+    const low = bars.sort((a, b) => b.q.top - a.q.top)[0];
+    return low && { id: low.b.dataset.id, top: low.q.top - v.getBoundingClientRect().top };
+  });
+  check(target, 'editor: no bar to open');
+  if (!target) return;
+  // Scroll the page so that the bar sits 100 px from the window's bottom.
+  await page.evaluate(({ top }) => {
+    const v = document.querySelector('#scheduler-demo .tl-viewport');
+    const y = v.getBoundingClientRect().top + top;
+    window.scrollBy(0, y - (innerHeight - 100));
+  }, target);
+  await page.waitForTimeout(200);
+  const bar = await page.$eval(`#scheduler-demo .bar[data-id="${target.id}"]`, (b) => b.getBoundingClientRect().toJSON());
+  await page.mouse.click(bar.left + 14, bar.top + bar.height / 2);
+  await page.keyboard.press('Shift+Enter');
+  await page.waitForSelector('[data-scheduler=editor-surface][role=dialog]');
+  await page.waitForTimeout(300);
+  const surface = await page.$eval('[data-scheduler=editor-surface]', (e) => e.getBoundingClientRect().toJSON());
+  check(surface.top >= header - 1, `editor: over the sticky header (top ${surface.top}, header ends at ${header})`);
+  check(surface.bottom <= 640 + 1, `editor: past the window's bottom (${surface.bottom})`);
+  await shot(page, 'editor-low');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+});
+
 // ---- phone ----------------------------------------------------------------------------------------
 const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+await phone.addInitScript(boxScript);
 watch(phone);
 await step('phone', async () => {
   await open(phone);
@@ -754,7 +1037,7 @@ await step('empty', async () => {
   const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   watch(p);
   await p.emulateMedia({ reducedMotion: 'reduce' });
-  await p.goto(base + '/scheduler?empty=1');
+  await p.goto(base + '/scheduler?empty=1&group=0');
   await p.waitForSelector('#scheduler-demo [data-scheduler=empty]', { state: 'visible' });
   check((await p.textContent('#scheduler-demo [data-scheduler=empty]')).includes('Drag on a row to add the first event.'), 'empty: text');
   check((await p.$eval('#scheduler-demo [data-scheduler=empty]', (e) => getComputedStyle(e).pointerEvents)) === 'none', 'empty: it catches the pointer');

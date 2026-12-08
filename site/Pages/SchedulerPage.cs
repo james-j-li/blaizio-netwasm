@@ -6,6 +6,7 @@ using NetWasm.UI;
 using NetWasm.UI.Reactive;
 using Scheduling;
 using Scheduling.Timeline;
+using Resource = Scheduling.Resource;
 using static NetWasm.UI.Html;
 
 namespace Site;
@@ -34,6 +35,8 @@ public static class SchedulerPage
         var crew = schedule.AddResource("Crew 1");
         var paint = schedule.AddResource("Paint", new WorkCalendar(TimeSpan.FromHours(6), TimeSpan.FromHours(14),
             DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday));
+        crew.Tag = new Crew("Assembly", "Lead", "Active", RangeTone.Accent);
+        paint.Tag = new Crew("Finishing", "Painter", "Overtime", RangeTone.Warning);
         var cut = schedule.AddEvent("Cut", crew.Id, TimeSpan.FromHours(6));
         var coat = schedule.AddEvent("Paint", paint.Id, TimeSpan.FromHours(4));
         var ship = schedule.AddEvent("Ship", paint.Id, TimeSpan.Zero);       // no work: a milestone
@@ -42,25 +45,49 @@ public static class SchedulerPage
         schedule.ScheduleAll();
         schedule.SetPercentDone(cut.Id, 0.5);
 
+        Func<Resource, string> department = r => ((Crew)r.Tag!).Department;
+        Func<Resource, string> role = r => ((Crew)r.Tag!).Role;
+
         // The chrome makes the timeline's hooks: right-click opens its menu, Shift+Enter its editor,
         // a double-click on a dependency line the link editor.
-        var chrome = new BzSchedulerChrome();
+        var chrome = new BzSchedulerChrome { TopInset = 57 };   // the page's sticky header
         var timeline = new TimelineModel(schedule, chrome.Options(new TimelineOptions
         {
             ColourOf = e => e.ResourceId % 4,
-            Now = () => DateTime.Now,
+            Now = TimelineModel.LocalNow,
             BarContent = e => new BarContent(e.Name, Badge: e.PercentDone >= 1 ? "Done" : null),
+            // The grid: click a header to sort by it, drag its edge to resize it.
+            Columns =
+            [
+                SchedulerColumns.Avatar("Crew", detail: role),
+                SchedulerColumns.Badge("status", "Status", r => (((Crew)r.Tag!).Status, ((Crew)r.Tag!).Tone)),
+                SchedulerColumns.Load(),
+            ],
+            GroupBy = department,
+            Minimap = true,
+            Summary = SummaryMode.Events,
         }));
         // Shown behind the bars, not scheduled: the View popover hides them, by tone.
         timeline.AddRange(new TimeRange("audit", "Audit", projectStart.AddDays(2), projectStart.AddDays(3), Tone: RangeTone.Warning));
+        // Only what is not finished; View can dim the rest instead of hiding it.
+        timeline.EventFilter.Value = e => e.PercentDone < 1;
+
+        var toolbar = chrome.Toolbar(timeline);
+        toolbar.GroupOptions = [("Department", department), ("Role", role)];
 
         // In a component; the view fills its parent, so give the parent a height.
         return Div(
-            chrome.Toolbar(timeline),
+            toolbar,
             Div(Class("flex h-[34rem] flex-col"), chrome.View(timeline)),
             chrome.Overlays(timeline),       // the menu, the two editors and the toasts
             new BzToastProvider());          // where the toasts show: once per app
+
+        // Who each crew is: anything you like, kept on the resource (Resource.Tag).
+        record Crew(string Department, string Role, string Status, RangeTone Tone);
         """;
+
+    /// <summary>Who a crew is in <see cref="Example"/>: kept on the resource (<see cref="Resource.Tag"/>).</summary>
+    private sealed record Crew(string Department, string Role, string Status, RangeTone Tone);
 
     /// <summary>The usage snippet, compiled, so that it stays true.</summary>
     internal static Node Example(DateTime projectStart)
@@ -69,6 +96,8 @@ public static class SchedulerPage
         var crew = schedule.AddResource("Crew 1");
         var paint = schedule.AddResource("Paint", new WorkCalendar(TimeSpan.FromHours(6), TimeSpan.FromHours(14),
             DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday));
+        crew.Tag = new Crew("Assembly", "Lead", "Active", RangeTone.Accent);
+        paint.Tag = new Crew("Finishing", "Painter", "Overtime", RangeTone.Warning);
         var cut = schedule.AddEvent("Cut", crew.Id, TimeSpan.FromHours(6));
         var coat = schedule.AddEvent("Paint", paint.Id, TimeSpan.FromHours(4));
         var ship = schedule.AddEvent("Ship", paint.Id, TimeSpan.Zero);       // no work: a milestone
@@ -77,21 +106,39 @@ public static class SchedulerPage
         schedule.ScheduleAll();
         schedule.SetPercentDone(cut.Id, 0.5);
 
+        Func<Resource, string> department = r => ((Crew)r.Tag!).Department;
+        Func<Resource, string> role = r => ((Crew)r.Tag!).Role;
+
         // The chrome makes the timeline's hooks: right-click opens its menu, Shift+Enter its editor,
         // a double-click on a dependency line the link editor.
-        var chrome = new BzSchedulerChrome();
+        var chrome = new BzSchedulerChrome { TopInset = 57 };   // the page's sticky header
         var timeline = new TimelineModel(schedule, chrome.Options(new TimelineOptions
         {
             ColourOf = e => e.ResourceId % 4,
-            Now = () => DateTime.Now,
+            Now = TimelineModel.LocalNow,
             BarContent = e => new BarContent(e.Name, Badge: e.PercentDone >= 1 ? "Done" : null),
+            // The grid: click a header to sort by it, drag its edge to resize it.
+            Columns =
+            [
+                SchedulerColumns.Avatar("Crew", detail: role),
+                SchedulerColumns.Badge("status", "Status", r => (((Crew)r.Tag!).Status, ((Crew)r.Tag!).Tone)),
+                SchedulerColumns.Load(),
+            ],
+            GroupBy = department,
+            Minimap = true,
+            Summary = SummaryMode.Events,
         }));
         // Shown behind the bars, not scheduled: the View popover hides them, by tone.
         timeline.AddRange(new TimeRange("audit", "Audit", projectStart.AddDays(2), projectStart.AddDays(3), Tone: RangeTone.Warning));
+        // Only what is not finished; View can dim the rest instead of hiding it.
+        timeline.EventFilter.Value = e => e.PercentDone < 1;
+
+        var toolbar = chrome.Toolbar(timeline);
+        toolbar.GroupOptions = [("Department", department), ("Role", role)];
 
         // In a component; the view fills its parent, so give the parent a height.
         return Div(
-            chrome.Toolbar(timeline),
+            toolbar,
             Div(Class("flex h-[34rem] flex-col"), chrome.View(timeline)),
             chrome.Overlays(timeline),       // the menu, the two editors and the toasts
             new BzToastProvider());          // where the toasts show: once per app
@@ -101,28 +148,60 @@ public static class SchedulerPage
     {
         SiteJs.SetTitle("Scheduler - BlaizioNw");
         // ?loading=1 shows the skeleton the page would show while a schedule loads; ?empty=1 starts with
-        // no events, to show the empty state (both for the browser checks, and to look at).
+        // no events, to show the empty state (both for the browser checks, and to look at); ?group=0
+        // starts ungrouped.
         var loading = SiteJs.Query("loading") == "1";
         var empty = SiteJs.Query("empty") == "1";
-        // The project starts this week, so that Today has something to show.
-        var today = DateTime.Today;
+        // ?group=0 starts with the rows ungrouped (the browser checks that need many bars on screen).
+        var grouped = SiteJs.Query("group") != "0";
+        // Today has something to show: the project started two weeks ago.
+        var today = TimelineModel.LocalNow().Date;
         var monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7)).AddHours(8);
-        var schedule = DemoProject.Create(Resources, empty ? 0 : EventsPerResource, shifts: true, start: monday);
+        // Two weeks in: the jobs start over the first ten weeks, so this week is a busy one.
+        var schedule = DemoProject.Create(Resources, empty ? 0 : EventsPerResource, shifts: true, start: empty ? monday : monday.AddDays(-14));
+        foreach (var r in schedule.Resources)
+        {
+            r.Tag = CrewInfo.For(r);
+        }
+
         var shipBy = empty ? monday.AddDays(60) : AddProgressAndMilestones(schedule);
-        var chrome = new BzSchedulerChrome();
+        // Below the site's sticky header (h-14 and its border).
+        var chrome = new BzSchedulerChrome { TopInset = 57 };
         TimelineModel? model = null;
+        var wide = BrowserReadings.MatchMedia?.Invoke("(min-width: 1024px)") ?? true;
+        var narrow = !(BrowserReadings.MatchMedia?.Invoke("(min-width: 768px)") ?? true);
         // The demo's jobs are four steps, created in order: colour each bar by its step, milestones amber.
         var m = model = new TimelineModel(schedule, chrome.Options(new TimelineOptions
         {
             ColourOf = e => e.IsMilestone ? 6 : e.Id % 4,
-            Now = () => DateTime.Now,
+            Now = TimelineModel.LocalNow,
             // With the critical path shown: "Late" on a critical event that ends after the "Ship by" deadline.
             BarContent = e => new BarContent(e.Name, Badge: model is { } tm && tm.ShowCritical.Peek() && e.Critical && e.End > shipBy ? "Late" : null),
+            // On a phone, the crew alone: the grid must leave room for the bars.
+            Columns = narrow
+                ? [SchedulerColumns.Avatar("Crew", r => ((CrewInfo)r.Tag!).Role, width: 150)]
+                :
+                [
+                    SchedulerColumns.Avatar("Crew", r => ((CrewInfo)r.Tag!).Role),
+                    SchedulerColumns.Badge("status", "Status", r => (((CrewInfo)r.Tag!).Status, ((CrewInfo)r.Tag!).Tone)),
+                    SchedulerColumns.Load(),
+                ],
+            GroupBy = grouped ? CrewInfo.ByDepartment : null,
+            // The minimap needs the room of a wide screen; View turns it on anywhere.
+            Minimap = wide,
+            Summary = SummaryMode.Events,
         }));
         m.SetRanges(Ranges(schedule, monday, shipBy));
+        // Open on today (the timeline opens at the project's start), once it is on the page and has a size.
+        if (!loading && !empty)
+        {
+            Timers.After(1, () => m.GoTo(today.AddHours(8)));
+        }
+
         var toolbar = chrome.Toolbar(m);
         toolbar.IdPrefix = "scheduler";
         toolbar.Attributes = [Id("scheduler-toolbar"), Class("mb-3")];
+        toolbar.GroupOptions = [("Department", CrewInfo.ByDepartment), ("Role", CrewInfo.ByRole)];
         // The View popover names the tones after what they mean here.
         toolbar.ToneLabels = new Dictionary<RangeTone, string>
         {
@@ -130,10 +209,6 @@ public static class SchedulerPage
             [RangeTone.Warning] = "Maintenance",
             [RangeTone.Danger] = "Deadlines",
         };
-        // The trailing slot holds the page's own control: read-only hides Undo, Redo and Level.
-        toolbar.Trailing = new Slot(() => Label(Class("flex items-center gap-2 text-sm text-muted-foreground"),
-            new BzSwitch { Checked = m.ReadOnly, Size = SwitchSize.Sm, Attributes = [Id("scheduler-readonly")] },
-            "Read-only"));
 
         return Main(Id("main"), Class("mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 lg:py-14"),
             Div(Class("mb-8 flex max-w-3xl flex-col gap-3"),
@@ -147,12 +222,23 @@ public static class SchedulerPage
                     "Drag on empty space to add an event, then type its name. Right-click a bar for its menu, or select it and press ",
                     Key("Shift"), " ", Key("Enter"), " for the editor (name, resource, start, work, progress, milestone); ", Key("F2"), " renames it, ",
                     Key("Del"), " deletes it, and a toast offers Undo. Drag the dot at a bar's end onto another to link them; click a line to select it, ",
-                    "double-click it (or press ", Key("Enter"), ") to set its lag. ", Strong(Class("text-foreground"), "View"),
-                    " switches every line on, sets the row density and shows or hides the time ranges."),
+                    "double-click it (or press ", Key("Enter"), ") to set its lag."),
+                P(Class("m-0 text-muted-foreground"),
+                    "The crews are grouped by department: click a column header to sort, type in ", Strong(Class("text-foreground"), "Filter rows"),
+                    " to narrow them down, and drag the zoom slider (or ", Key("Ctrl"), " + wheel) from hours to quarters; the menu beside it has the presets and ",
+                    Strong(Class("text-foreground"), "Fit"), ". ", Strong(Class("text-foreground"), "View"),
+                    " groups by role instead, packs or overlaps the lanes, shows the minimap, the summary row and every histogram, and dims what the event filter leaves out."),
                 Div(Class("flex flex-wrap gap-2 pt-1"),
                     LinkButton(Links.SchedulerDemo, "Full demo: 20,000 events", ButtonVariant.Default),
                     LinkButton(Links.Scheduler, "Source on GitHub", ButtonVariant.Outline))),
             toolbar,
+            // The page's own controls, under the toolbar: the event filter, and read-only (which hides
+            // Undo, Redo and Level).
+            Div(Class("mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2"),
+                EventFilters(m),
+                Label(Class("flex items-center gap-2 text-sm text-muted-foreground"),
+                    new BzSwitch { Checked = m.ReadOnly, Size = SwitchSize.Sm, Attributes = [Id("scheduler-readonly")] },
+                    "Read-only")),
             Div(Id("scheduler-demo"), Class("flex h-[34rem] flex-col overflow-hidden rounded-xl border border-border"),
                 loading ? new BzSchedulerSkeleton { Rows = 14 }.Render() : chrome.View(m)),
             chrome.Overlays(m),
@@ -174,7 +260,7 @@ public static class SchedulerPage
     /// </summary>
     private static DateTime AddProgressAndMilestones(Schedule schedule)
     {
-        var soon = DateTime.Now.AddDays(3);
+        var soon = TimelineModel.LocalNow().AddDays(3);
         foreach (var e in schedule.Events)
         {
             if (e.Start < soon)
@@ -213,6 +299,84 @@ public static class SchedulerPage
         return ranges;
     }
 
+    /// <summary>What the page knows about a crew, kept in <see cref="Resource.Tag"/>: its department, role and status.</summary>
+    private sealed record CrewInfo(string Department, string Role, string Status, RangeTone Tone)
+    {
+        private static readonly string[] Roles = ["Lead", "Technician", "Operator", "Apprentice", "Specialist"];
+
+        /// <summary>The grouping functions (one instance each, so the View popover knows which is on).</summary>
+        public static readonly Func<Resource, string> ByDepartment = r => ((CrewInfo)r.Tag!).Department;
+
+        public static readonly Func<Resource, string> ByRole = r => ((CrewInfo)r.Tag!).Role;
+
+        /// <summary>"Assembly 012" is in Assembly; its role and status follow from its number.</summary>
+        public static CrewInfo For(Resource r)
+        {
+            var space = r.Name.IndexOf(' ');
+            var (status, tone) = (r.Id * 7 % 11) switch
+            {
+                0 => ("Away", RangeTone.Danger),
+                1 or 2 => ("Overtime", RangeTone.Warning),
+                3 => ("Training", RangeTone.Neutral),
+                _ => ("Active", RangeTone.Accent),
+            };
+            return new CrewInfo(space > 0 ? r.Name[..space] : r.Name, Roles[r.Id / 8 % Roles.Length], status, tone);
+        }
+
+        /// <summary>A short description (records print every member, which costs download size in WebAssembly).</summary>
+        public override string ToString() => Department;
+    }
+
+    /// <summary>
+    /// A filter over the events, above the timeline: all of them, the critical path (shown with it), those
+    /// that overlap another on their resource, or those not finished. View says whether the rest hide or dim.
+    /// </summary>
+    private static Node EventFilters(TimelineModel m)
+    {
+        var value = new Signal<string?>("all");
+        void Apply(string? v)
+        {
+            if (v is null)
+            {
+                // Pressing the one that is on: back to All.
+                value.Value = "all";
+                v = "all";
+            }
+
+            if (v == "critical" && !m.ShowCritical.Peek())
+            {
+                m.ToggleCritical();
+            }
+
+            m.EventFilter.Value = v switch
+            {
+                "critical" => e => e.Critical,
+                "overlapping" => e => e.Conflict,
+                "unfinished" => e => e.PercentDone < 1,
+                _ => null,
+            };
+        }
+
+        return Div(Class("flex flex-wrap items-center gap-x-3 gap-y-2"),
+            Span(Id("scheduler-events-label"), Class("text-sm text-muted-foreground"), "Events"),
+            new BzToggleGroup
+            {
+                Value = value,
+                OnValueChange = Apply,
+                Variant = ToggleVariant.Outline,
+                Size = ToggleSize.Sm,
+                Spacing = 0,
+                Attributes = [Id("scheduler-event-filter"), Attr("aria-labelledby", "scheduler-events-label")],
+                ChildContent = new Slot(() => new Content[]
+                {
+                    new BzToggleGroupItem { Value = "all", ChildContent = new Slot(() => "All") },
+                    new BzToggleGroupItem { Value = "critical", ChildContent = new Slot(() => "Critical") },
+                    new BzToggleGroupItem { Value = "overlapping", ChildContent = new Slot(() => "Overlapping") },
+                    new BzToggleGroupItem { Value = "unfinished", ChildContent = new Slot(() => "Unfinished") },
+                }),
+            }.Render());
+    }
+
     private static Node KeyboardHint() =>
         P(Class("m-0 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground"),
             "Click an event, then", Key("←"), Key("→"), "move it (", Key("Shift"), "further),", Key("↑"), Key("↓"),
@@ -220,7 +384,9 @@ public static class SchedulerPage
             Key(","), Key("."), "its progress,", Key("F2"), "renames,", Key("Del"), "deletes,", Key("Shift"), Key("Enter"), "edits,",
             Key("Shift"), Key("F10"), "opens the menu.", Key("Ctrl"), "+ click or", Key("Shift"), "+ drag selects several;",
             Key("Ctrl"), Key("C"), Key("X"), Key("V"), "copy, cut and paste;", Key("Alt"), "+ click adds a milestone;",
-            Key("Ctrl"), "+ wheel zooms about the pointer;", Key("Ctrl"), Key("Z"), "undoes.");
+            Key("Ctrl"), "+ wheel zooms about the pointer,", Key("Ctrl"), Key("="), Key("−"), "zoom in and out,", Key("Ctrl"), Key("0"), "fits the project;",
+            Key("Ctrl"), Key("Z"), "undoes. In the grid,", Key("↑"), Key("↓"), "move between rows,", Key("←"), Key("→"), "fold and unfold a group,",
+            Key("H"), "shows a row's histogram.");
 
     private static Node Key(string label) =>
         Span(Class("inline-flex h-5 min-w-5 items-center justify-center rounded border border-border bg-muted px-1 font-sans text-[0.68rem] font-medium text-foreground"), label);
@@ -257,11 +423,15 @@ public static class SchedulerPage
             Feature("Time ranges", "Maintenance across every crew, a Ship by deadline, crews away: named stretches drawn behind the bars and never scheduled. View hides them all, or one tone at a time. With the critical path on, Late marks what ends after the deadline."),
             Feature("Select several, copy and paste", "Ctrl+click or Shift+drag selects several events; the toolbar counts them. Drag or arrow them together, copy, cut and paste them with their links, delete them in one undo."),
             Feature("Keyboard and find", "Arrows move the selected event, + and − change its work, [ and ] walk its resource, L then Enter links it. Find scrolls to a job, selects it and pulses it. A card on hover tells the rest."),
-            Feature("Lanes and levelling", "Overlapping events stack in lanes and keep a red edge; a drop onto another event shakes. Level delays events until nothing overlaps and the bars ripple into place: one undo."),
+            Feature("Lanes, layouts and levelling", "Overlapping events stack in lanes and keep a red edge; Pack keeps every row one height with thinner lanes, Overlap draws them over each other. Level delays events until nothing overlaps and the bars ripple into place: one undo."),
+            Feature("A grid of columns", "Avatars with each crew's role, a status badge and a load bar for what is on screen, from SchedulerColumns. Click a header to sort (again for descending, a third time for off), drag an edge to resize."),
+            Feature("Filter, group and fold", "Filter rows as you type and see how many are left. Group by department or role from View, each group with a load strip across the time; fold one, or Collapse all. The event filter above hides or dims what it leaves out."),
+            Feature("Continuous zoom", "From five minutes to a quarter in one slider, logarithmic so every preset sits evenly along it; Ctrl+wheel and pinch zoom about the pointer. The menu has Hours to Quarters, Fit project (Ctrl+0) and Fit selection."),
+            Feature("Minimap, summary and histograms", "The minimap shows the whole project and how busy each moment is; drag its frame to move. A summary row counts events or booked hours per column, and a histogram under a row shows its load against its hours."),
             Feature("Calendars per resource", "A crew can keep its own hours and days. Here Paint works 06–14 and Logistics six days a week; their rows shade their own nights. A marker shows where the project ends."),
             Feature("Dependencies and the critical path", "Finish-to-start with lag. Lines draw for the event under the pointer and the selected one, or all of them from View. The critical path stays current through every edit."),
             Feature("Density, bars and themes", "Compact, default or comfortable rows, soft or solid bars, zebra rows. Its colours are tokens on the theme's own: light and dark, Nova and Nova Calm, with nothing to set."),
-            Feature("Tens of thousands of events", "Only what is on screen is rendered, Weeks zoom is a canvas, Ctrl+wheel zooms about the pointer, and motion uses transforms only: the full demo keeps 100,000 events smooth. Reduced motion is respected."));
+            Feature("Tens of thousands of events", "Only what is on screen is rendered, far-out zooms draw on a canvas, and motion uses transforms only: the full demo keeps 100,000 events smooth. Reduced motion is respected."));
 
     private static Node Feature(string title, string body) =>
         Div(Class("flex flex-col gap-2 rounded-2xl border border-border p-5"),

@@ -26,6 +26,9 @@ public sealed class BzSchedulerEventEditor : Component
     /// <summary>The narrowest screen that gets the popover; below it, a dialog.</summary>
     public const string WideQuery = "(min-width: 640px)";
 
+    /// <summary>The popover's distance from the bar.</summary>
+    private const double Gap = 6;
+
     public TimelineModel Model { get; set; } = null!;
 
     /// <summary>The request: set it (the hook does) to open the editor at the bar; null closes it.</summary>
@@ -37,12 +40,24 @@ public sealed class BzSchedulerEventEditor : Component
     /// <summary>At most this many resources are listed at once; typing narrows them down.</summary>
     public int MaxResourceOptions { get; set; } = 50;
 
+    /// <summary>
+    /// Pixels at the top of the screen that the page's sticky header covers: the popover stays below them
+    /// (and above the screen's bottom), opening above the bar instead when there is more room there.
+    /// <see cref="BzSchedulerChrome.TopInset"/> sets it.
+    /// </summary>
+    public double TopInset { get; set; }
+
+    /// <summary>The screen's height in pixels, read when the popover opens (the chrome reads it from the page); null when unknown.</summary>
+    public Func<double?>? ScreenHeight { get; set; }
+
     protected override Node Build()
     {
         var m = Model;
         var args = Args;
         var refocus = ReturnFocus ?? (() => { });
         var cap = MaxResourceOptions;
+        var inset = TopInset;
+        var screen = ScreenHeight;
         // Resource names, made unique once (a timeline keeps its resources).
         string[]? keys = null;
         string[] Keys() => keys ??= SchedulerFormat.UniqueKeys(m.Schedule.Resources.Select(r => r.Name).ToArray());
@@ -68,7 +83,7 @@ public sealed class BzSchedulerEventEditor : Component
             Each(
                 () => shown.Value is { } h ? [h] : Array.Empty<Shown>(),
                 h => h,
-                h => Editor(m, h, args, shown, refocus, Keys, cap)));
+                h => Editor(m, h, args, shown, refocus, Keys, cap, inset, screen?.Invoke() ?? 0)));
     }
 
     /// <summary>One opening of the editor (compared by reference: two equal requests are two openings).</summary>
@@ -80,7 +95,7 @@ public sealed class BzSchedulerEventEditor : Component
         public Action? Close { get; set; }
     }
 
-    private static Node Editor(TimelineModel m, Shown h, Signal<EditRequestArgs?> args, Signal<Shown?> shown, Action refocus, Func<string[]> keysOf, int cap)
+    private static Node Editor(TimelineModel m, Shown h, Signal<EditRequestArgs?> args, Signal<Shown?> shown, Action refocus, Func<string[]> keysOf, int cap, double inset, double screen)
     {
         var a = h.Args;
         var s = m.Schedule;
@@ -437,24 +452,34 @@ public sealed class BzSchedulerEventEditor : Component
             }.Render();
         }
 
+        var anchorTop = Math.Max(a.Top, inset - Math.Max(1, a.Height));
+        var anchorHeight = Math.Max(1, a.Height);
+        var (below, room) = SchedulerFormat.PopoverRoom(anchorTop, anchorTop + anchorHeight, inset, screen, Gap);
         return new BzPopover
         {
             Open = open,
             OnOpenChange = Changed,
             ChildContent = new Slot(() => new Content[]
             {
-                // The bar's rectangle, fixed where it was when the editor was asked for.
+                // The bar's rectangle, fixed where it was when the editor was asked for (a bar under a
+                // sticky header counts from the header's edge).
                 new BzPopoverAnchor
                 {
                     Attributes = [Attr("aria-hidden", "true"), Style(string.Create(CultureInfo.InvariantCulture,
-                        $"position:fixed;left:{a.Left:0.#}px;top:{a.Top:0.#}px;width:{Math.Max(1, a.Width):0.#}px;height:{Math.Max(1, a.Height):0.#}px;pointer-events:none"))],
+                        $"position:fixed;left:{a.Left:0.#}px;top:{anchorTop:0.#}px;width:{Math.Max(1, a.Width):0.#}px;height:{anchorHeight:0.#}px;pointer-events:none"))],
                 },
                 new BzPopoverContent
                 {
-                    Side = Side.Bottom,
+                    Side = below ? Side.Bottom : Side.Top,
                     Align = Align.Start,
-                    SideOffset = 6,
-                    Attributes = [Class("bz-scheduler-editor-popover"), Attr("data-scheduler", "editor-surface")],
+                    SideOffset = Gap,
+                    Attributes =
+                    [
+                        Class("bz-scheduler-editor-popover"),
+                        Attr("data-scheduler", "editor-surface"),
+                        // Never taller than the room on its side: it scrolls inside instead.
+                        double.IsInfinity(room) ? Spread() : Style(string.Create(CultureInfo.InvariantCulture, $"max-height:min(var(--bz-available-height, 100vh), {room:0}px)")),
+                    ],
                     ChildContent = new Slot(() => new Content[]
                     {
                         new BzPopoverHeader

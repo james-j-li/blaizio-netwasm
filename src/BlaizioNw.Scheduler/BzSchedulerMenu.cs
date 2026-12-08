@@ -14,7 +14,8 @@ namespace BlaizioNw.Scheduler;
 /// Edit…, Rename, Mark as done (or not done), Copy, Cut, the previous and next event on its resource,
 /// Delete. On one of several selected events: "5 events", Copy, Cut and "Delete 5 events". On empty
 /// space: Paste here (when something was copied), New event here (four hours at the time under the
-/// pointer, then its name to type), New milestone here and Go to today. What would edit is left out
+/// pointer, then its name to type), New milestone here, Go to today, Zoom to fit, and Zoom to selection
+/// while something is selected (an event's menu has it too). What would edit is left out
 /// while the timeline is read-only. Edits go the way the keyboard's do, so the timeline's <c>CanEdit</c>
 /// hook is asked. Choosing an item or pressing Escape gives the focus back to the timeline.
 /// </summary>
@@ -136,6 +137,7 @@ public sealed class BzSchedulerMenu : Component
                     ChildContent = new Slot(() => title),
                 });
                 items.Add(Item("copy", "Copy", "Ctrl+C", () => m.Command("copy")));
+                items.Add(Item("zoom-selection", "Zoom to selection", null, () => m.ZoomToSelection()));
                 if (!readOnly)
                 {
                     items.Add(Item("cut", "Cut", "Ctrl+X", () => m.Command("cut")));
@@ -175,6 +177,7 @@ public sealed class BzSchedulerMenu : Component
             // The [ and ] keys' own path: select the event, then the key.
             items.Add(Item("previous", "Go to previous on this resource", "[", () => Key(m, id, "["), disabled: before is null));
             items.Add(Item("next", "Go to next on this resource", "]", () => Key(m, id, "]"), disabled: after is null));
+            items.Add(Item("zoom-selection", "Zoom to selection", null, () => m.ZoomToSelection()));
             if (!readOnly)
             {
                 items.Add(new BzContextMenuSeparator());
@@ -202,6 +205,11 @@ public sealed class BzSchedulerMenu : Component
             }
 
             items.Add(Item("today", "Go to today", null, m.GoToToday));
+            items.Add(Item("zoom-fit", "Zoom to fit", "Ctrl+0", () => m.ZoomToFit()));
+            if (m.SelectionCount > 0)
+            {
+                items.Add(Item("zoom-selection", "Zoom to selection", null, () => m.ZoomToSelection()));
+            }
         }
 
         return Div([Style("display:contents"), .. items]);

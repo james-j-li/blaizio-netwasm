@@ -117,14 +117,134 @@ public static class SchedulerFormat
         next is { Length: > 0 } what ? verb + " “" + what + "”" : "Nothing to " + verb.ToLowerInvariant();
 
     /// <summary>
-    /// How far the Earlier and Later buttons move when the visible width is not known: about 80% of a
-    /// typical screen at each zoom (Hours, Days, Weeks).
+    /// How many hours Earlier and Later move: 80% of the visible time span, <paramref name="bodyPx"/>
+    /// pixels of timeline at <paramref name="pxPerHour"/>. Works at any scale.
     /// </summary>
-    public static TimeSpan PageStep(int zoomIndex) => zoomIndex switch
+    public static double PageHours(double bodyPx, double pxPerHour) =>
+        pxPerHour > 0 && bodyPx > 0 ? bodyPx * 0.8 / pxPerHour : 0;
+
+    /// <summary>The zoom slider's number of steps: its value runs from 0 (least detail) to this (most).</summary>
+    public const int ZoomSteps = 1000;
+
+    /// <summary>
+    /// Where a scale sits on the zoom slider: 0 at <paramref name="min"/>, <see cref="ZoomSteps"/> at
+    /// <paramref name="max"/>, logarithmic in between (each step multiplies the scale by the same factor),
+    /// rounded to a whole step.
+    /// </summary>
+    public static double SliderFromScale(double scale, double min, double max)
     {
-        0 => TimeSpan.FromHours(8),
-        1 => TimeSpan.FromDays(3),
-        _ => TimeSpan.FromDays(14),
+        if (!(min > 0) || !(max > min) || double.IsNaN(scale))
+        {
+            return 0;
+        }
+
+        var t = Math.Log(Math.Clamp(scale, min, max) / min) / Math.Log(max / min);
+        return Math.Round(t * ZoomSteps);
+    }
+
+    /// <summary>The scale at a zoom slider position (the inverse of <see cref="SliderFromScale"/>).</summary>
+    public static double ScaleFromSlider(double position, double min, double max)
+    {
+        if (!(min > 0) || !(max > min) || double.IsNaN(position))
+        {
+            return min;
+        }
+
+        var t = Math.Clamp(position, 0, ZoomSteps) / ZoomSteps;
+        return min * Math.Exp(t * Math.Log(max / min));
+    }
+
+    /// <summary>
+    /// The preset a scale is close enough to that the slider should land on it exactly: within
+    /// <paramref name="tolerance"/> (relative, on a log scale; by default a little over one slider step
+    /// over the timeline's range). Null when it is between them.
+    /// </summary>
+    public static string? NearPreset(double scale, IReadOnlyList<(string Name, double PxPerHour)> presets, double tolerance = 0.012)
+    {
+        if (!(scale > 0))
+        {
+            return null;
+        }
+
+        foreach (var (name, pph) in presets)
+        {
+            if (pph > 0 && Math.Abs(Math.Log(scale / pph)) <= tolerance)
+            {
+                return name;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The zoom slider's spoken value: the preset at this scale ("Days"), else the two it lies between
+    /// ("between Days and Weeks"), or "more detail than Hours" / "less detail than Quarters" past the ends.
+    /// <paramref name="presets"/> may come in any order.
+    /// </summary>
+    public static string ZoomValueText(double scale, IReadOnlyList<(string Name, double PxPerHour)> presets)
+    {
+        if (presets.Count == 0 || !(scale > 0))
+        {
+            return "";
+        }
+
+        if (NearPreset(scale, presets, 1e-6) is { } exact)
+        {
+            return exact;
+        }
+
+        // Most detail first.
+        var sorted = new List<(string Name, double PxPerHour)>(presets);
+        sorted.Sort((a, b) => b.PxPerHour.CompareTo(a.PxPerHour));
+        if (scale > sorted[0].PxPerHour)
+        {
+            return "more detail than " + sorted[0].Name;
+        }
+
+        for (var i = 1; i < sorted.Count; i++)
+        {
+            if (scale > sorted[i].PxPerHour)
+            {
+                return "between " + sorted[i - 1].Name + " and " + sorted[i].Name;
+            }
+        }
+
+        return "less detail than " + sorted[^1].Name;
+    }
+
+    /// <summary>The zoom menu button's label: the preset's name, or "Custom" between presets.</summary>
+    public static string PresetLabel(string? preset) => string.IsNullOrEmpty(preset) ? "Custom" : preset;
+
+    /// <summary>
+    /// Where a popover at a bar goes, and how tall it may be: below the bar (from <paramref name="top"/>
+    /// to <paramref name="bottom"/>, client pixels) when there is room for most editors there or more
+    /// room than above, else above it, never over the top <paramref name="inset"/> pixels (a sticky
+    /// header) nor past the bottom of a screen <paramref name="screen"/> pixels tall (0 when unknown:
+    /// below, with no cap). <paramref name="gap"/> is the popover's distance from the bar, and 8 px are
+    /// kept clear at the screen's edges. The room is at least 160 px: on a tiny screen it scrolls.
+    /// </summary>
+    public static (bool Below, double Room) PopoverRoom(double top, double bottom, double inset, double screen, double gap)
+    {
+        const double edge = 8, enough = 360, least = 160;
+        if (!(screen > 0))
+        {
+            return (true, double.PositiveInfinity);
+        }
+
+        var below = screen - Math.Max(bottom, inset) - gap - edge;
+        var above = top - gap - edge - Math.Max(0, inset);
+        return below >= enough || below >= above
+            ? (true, Math.Max(least, Math.Floor(below)))
+            : (false, Math.Max(least, Math.Floor(above)));
+    }
+
+    /// <summary>One line on what a row layout does, for the View popover.</summary>
+    public static string LayoutHint(string layout) => layout switch
+    {
+        "Pack" => "Rows keep one height; overlapping bars get thinner lanes.",
+        "Overlap" => "Rows keep one height; overlapping bars are drawn over each other.",
+        _ => "Each overlap gets a lane of its own and the row grows.",
     };
 
     /// <summary>Hours typed in the editor as work: whole quarter hours, at least one.</summary>
