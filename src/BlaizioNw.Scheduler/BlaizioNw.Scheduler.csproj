@@ -1,0 +1,28 @@
+<Project Sdk="NetWasm.Sdk">
+  <!--
+    The scheduler chrome: a toolbar, a context menu and an event editor for the family's scheduler
+    (Scheduling.Timeline, the submodule in external/netwasm-scheduler), built from BlaizioNw
+    components and wired through the timeline's hooks (OnContextMenu, OnEditRequest).
+
+    Not packable yet: the scheduler is not on NuGet, so a package could only point at a project
+    reference. Once NetWasmScheduler.Timeline is published, reference the package here and drop
+    IsPackable=false.
+
+    net10.0-netwasm (NetWasm.Sdk) because the timeline is: it reads the timeline's scroll box through
+    BrowserDom. So the in-memory unit tests (net10.0) link only SchedulerFormat.cs, which has no
+    scheduler types in it; tests/e2e/scheduler.mjs checks the components in a browser.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-netwasm</TargetFramework>
+    <OutputType>Library</OutputType>
+    <RootNamespace>BlaizioNw.Scheduler</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NwUi.Browser" />
+    <ProjectReference Include="../BlaizioNw.Ui/BlaizioNw.Ui.csproj" />
+    <ProjectReference Include="../../external/netwasm-scheduler/src/Scheduling.Timeline/Scheduling.Timeline.csproj" />
+    <NwUiAsset Include="wwwroot/bz-scheduler.css" />
+  </ItemGroup>
+</Project>

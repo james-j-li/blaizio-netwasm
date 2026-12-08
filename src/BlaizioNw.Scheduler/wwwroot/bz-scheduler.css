@@ -1,0 +1,84 @@
+/* The scheduler chrome (BlaizioNw.Scheduler): layout only, on the theme's tokens. The controls are
+   Blaizio components and keep their own look; this lays them out in a row, sizes the popovers and
+   colours the few words the chrome writes itself. Plain CSS (no Tailwind build needed), unlayered so it
+   sits over the components' utility classes where it has to. */
+
+/* ---- toolbar -------------------------------------------------------------------------------- */
+
+.bz-scheduler-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.bz-scheduler-toolbar [hidden] { display: none !important; }
+.bz-scheduler-spacer { flex: 1 1 0; min-width: 0; }
+.bz-scheduler-group { display: inline-flex; align-items: center; gap: 0.25rem; }
+.bz-scheduler-group[hidden] { display: none; }
+
+/* Earlier / Today / Later: one outline group. Each button sits in its tooltip's display:contents
+   wrapper, so the group squares the inner corners itself. */
+.bz-scheduler-nav { display: inline-flex; align-items: stretch; }
+.bz-scheduler-nav > :not(:first-child) [data-slot="button"] {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  margin-inline-start: -1px;
+}
+.bz-scheduler-nav > :not(:last-child) [data-slot="button"] {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.bz-scheduler-nav [data-slot="button"]:focus-visible { position: relative; z-index: 1; }
+
+/* Find: the height of the small buttons, wider while typing. */
+.bz-scheduler-find { width: 13rem; max-width: 100%; transition: width 150ms ease; }
+.bz-scheduler-find:focus-within { width: 16rem; }
+.bz-scheduler-find [data-slot="input-group"] { height: 2rem; }
+.bz-scheduler-find[data-state="no-match"] [data-slot="input-group"] { border-color: var(--input); box-shadow: none; }
+.bz-scheduler-find[data-state="no-match"] input { color: var(--muted-foreground); }
+.bz-scheduler-no-match { color: var(--muted-foreground); font-size: 0.75rem; white-space: nowrap; }
+.bz-scheduler-no-match:empty { display: none; }
+
+/* The shortcut beside a tooltip's words. */
+.bz-scheduler-keys { margin-inline-start: 0.75rem; opacity: 0.7; font-size: 0.75em; }
+.bz-scheduler-tip { max-width: 18rem; text-wrap: pretty; }
+
+/* ---- the View popover ------------------------------------------------------------------------ */
+
+.bz-scheduler-view { width: 18rem; max-width: calc(100vw - 1rem); display: flex; flex-direction: column; gap: 0.875rem; }
+.bz-scheduler-section { display: flex; flex-direction: column; gap: 0.5rem; }
+.bz-scheduler-section-title { font-size: 0.75rem; font-weight: 500; color: var(--muted-foreground); }
+.bz-scheduler-radios { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+.bz-scheduler-radio { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; cursor: pointer; }
+.bz-scheduler-switch { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-size: 0.875rem; }
+
+/* ---- the context menu ------------------------------------------------------------------------ */
+
+.bz-scheduler-menu { min-width: 15rem; max-width: min(20rem, calc(100vw - 1rem)); }
+.bz-scheduler-menu-title {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+
+/* ---- the editor ------------------------------------------------------------------------------ */
+
+.bz-scheduler-editor-popover { width: 20rem; max-width: calc(100vw - 1rem); }
+.bz-scheduler-editor { display: flex; flex-direction: column; gap: 0.875rem; margin-top: 0.75rem; }
+.bz-scheduler-field { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.bz-scheduler-start { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.bz-scheduler-start > * { min-width: 0; }
+.bz-scheduler-hint { margin: 0; font-size: 0.75rem; color: var(--muted-foreground); }
+.bz-scheduler-more { padding: 0.375rem 0.5rem; font-size: 0.75rem; color: var(--muted-foreground); border-top: 1px solid var(--border); }
+.bz-scheduler-more[hidden] { display: none; }
+.bz-scheduler-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; font-size: 0.75rem; color: var(--muted-foreground); }
+.bz-scheduler-summary-text { flex-basis: 100%; font-variant-numeric: tabular-nums; }
+.bz-scheduler-refused { margin: 0; font-size: 0.8125rem; color: var(--destructive); }
+.bz-scheduler-refused[hidden] { display: none; }
+.bz-scheduler-editor-footer { display: flex; align-items: center; gap: 0.5rem; padding-top: 0.25rem; }
+.bz-scheduler-delete[data-slot="button"] { color: var(--destructive); }
+.bz-scheduler-delete[data-slot="button"]:hover { color: var(--destructive); }
