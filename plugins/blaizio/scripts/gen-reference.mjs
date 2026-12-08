@@ -193,7 +193,7 @@ const llms = [
   `- [Components](${siteBase}/components): every component with live demos and their source`,
   `- [Plot](${siteBase}/plot): BzPlot with 10 million points, a million scatter points, a live stream and bars`,
   `- [Data Grid](${siteBase}/grid): BzDataGrid with 100,000 to a million rows, editing with undo, 200 columns, sparklines, a chart panel and a benchmark against other grids`,
-  `- [Scheduler](${siteBase}/scheduler): the NetWasm.UI resource scheduler (Gantt timeline), from netwasm-scheduler, with BlaizioNw.Scheduler's toolbar, context menu and event editor`,
+  `- [Scheduler](${siteBase}/scheduler): the NetWasm.UI resource scheduler (Gantt timeline), from netwasm-scheduler, with BlaizioNw.Scheduler's toolbar, context menu, event and link editors, and toasts with Undo`,
   `- [Example app](${siteBase}/examples/dashboard): a routed dashboard built from the app layer, on a desktop and a phone`,
   `- [Source](${repo}): the repository`,
   "",

@@ -163,5 +163,7 @@ light and dark, with bar labels at 4.5:1 or more.
 Write plain colours in these tokens, not `color-mix()` or relative colours: the timeline reads them
 per row and per bar while dragging, and `color-mix()` there made dragging slow in Chromium.
 
-The scheduler chrome (`BlaizioNw.Scheduler`: toolbar, menu, editor) is Blaizio components and
-`bz-scheduler.css`, layout on the theme's variables, so it needs no theming of its own.
+The scheduler chrome (`BlaizioNw.Scheduler`: toolbar, menu, editors, toasts, skeleton) is Blaizio
+components and `bz-scheduler.css`, layout on the theme's variables, so it needs no theming of its own.
+`styles/scheduler.css` darkens the timeline's `--tl-neutral`, `--tl-accent` and `--tl-danger` on Nova
+and Nova Calm (light and dark) so time-range labels keep 4.5:1 over their tints and hatching.

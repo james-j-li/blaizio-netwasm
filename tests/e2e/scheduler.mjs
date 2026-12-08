@@ -1,7 +1,10 @@
 // The website's scheduler page with BlaizioNw.Scheduler's chrome (src/BlaizioNw.Scheduler): the toolbar
-// (zoom, Today, Earlier and Later, undo), the context menu (Delete, then Ctrl+Z), the editor (Shift+Enter,
-// Work, Save, Escape), the View popover (dependency lines, density), a phone's width and the editor in
-// dark mode. Usage (from the repo root):
+// (zoom, Today, Earlier and Later, undo, the selection badge), the context menu (Delete and its toast's
+// Undo, Mark as done, Copy and Paste, New milestone, Delete N events), the editor (Shift+Enter, one undo
+// per Save, as soon as possible, progress, Milestone, Escape), the link editor (lag, Remove), the View
+// popover (dependency lines, density, time ranges), range-label contrast in Nova and Nova Calm, light
+// and dark, the skeleton (?loading=1), the empty state (?empty=1), a phone's width and dark mode.
+// Usage (from the repo root):
 //   dotnet publish site -c Release -o artifacts/site
 //   node tests/e2e/scheduler.mjs artifacts/site [screenshots-dir]
 import { createServer } from 'node:http';
