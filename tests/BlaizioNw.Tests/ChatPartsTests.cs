@@ -1,0 +1,326 @@
+using System.Runtime.CompilerServices;
+using BlaizioNw;
+using BlaizioNw.Ui;
+using NetWasm.UI;
+using NetWasm.UI.Reactive;
+using NetWasm.UI.Testing;
+
+namespace BlaizioNw.Tests;
+
+// The reply as parts (text, reasoning, tools, approvals, views), the run record and pricing.
+public class ChatPartsTests
+{
+    private static readonly DateTimeOffset T0 = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
+    // A clock the test moves by hand.
+    private sealed class Clock
+    {
+        public DateTimeOffset Now { get; set; } = T0;
+
+        public void Advance(double seconds) => Now = Now.AddSeconds(seconds);
+    }
+
+    private static (ChatSession session, Clock clock) Session(ChatResponder responder)
+    {
+        var clock = new Clock();
+        var session = new ChatSession(responder) { Clock = () => clock.Now };
+        return (session, clock);
+    }
+
+    [Fact]
+    public async Task Parts_keep_arrival_order_and_Text_joins_the_text_parts()
+    {
+        async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            yield return new ChatUpdate(Thinking: "Plan. ");
+            yield return new ChatUpdate(Thinking: "Search.");
+            yield return "Let me ";
+            yield return "look. ";
+            await Task.Yield();
+            yield return ChatUpdate.ToolStarted("c1", "search", "{\"q\":");
+            yield return ChatUpdate.ToolArgs("c1", "\"x\"}");
+            yield return ChatUpdate.ToolEnded("c1", "3 hits");
+            yield return new ChatUpdate(Thinking: "Good.");
+            yield return "Found ";
+            yield return "three.";
+            yield return ChatUpdate.View("chart", 42, "Hits");
+        }
+
+        var (session, _) = Session(Respond);
+        await session.SendAsync("go");
+        var reply = session.Messages.Peek()[1];
+        var parts = reply.Parts.Peek();
+
+        Assert.Equal(
+            [ChatPartKind.Reasoning, ChatPartKind.Text, ChatPartKind.ToolCall, ChatPartKind.Reasoning, ChatPartKind.Text, ChatPartKind.View],
+            parts.Select(p => p.Kind));
+        Assert.Equal("Plan. Search.", ((ReasoningPart)parts[0]).Text.Peek());
+        Assert.Equal("Let me look. ", ((TextPart)parts[1]).Text.Peek());
+        Assert.Equal("Found three.", ((TextPart)parts[4]).Text.Peek());
+        Assert.Equal("Let me look. Found three.", reply.Content);
+        Assert.Equal("Plan. Search.Good.", reply.Thinking.Peek());
+        var view = Assert.IsType<ViewPart>(parts[5]);
+        Assert.Equal(("chart", (object)42, "Hits"), (view.ViewKind, view.Spec, view.Title));
+        Assert.Equal(parts.Count, parts.Select(p => p.Id).Distinct().Count());
+    }
+
+    [Fact]
+    public async Task A_plain_text_reply_is_one_text_part()
+    {
+        async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            await Task.Yield();
+            yield return "Hello ";
+            yield return "there";
+        }
+
+        var (session, _) = Session(Respond);
+        await session.SendAsync("hi");
+        var reply = session.Messages.Peek()[1];
+        var part = Assert.IsType<TextPart>(Assert.Single(reply.Parts.Peek()));
+        Assert.Equal("Hello there", part.Text.Peek());
+        Assert.Equal("Hello there", reply.Content);
+
+        var loaded = new ChatMessage(ChatRole.Assistant, "From history");
+        Assert.Equal("From history", Assert.IsType<TextPart>(Assert.Single(loaded.Parts.Peek())).Text.Peek());
+        Assert.Empty(new ChatMessage(ChatRole.Assistant).Parts.Peek());
+        Assert.Null(loaded.Run);
+    }
+
+    [Fact]
+    public async Task A_tool_call_runs_then_ends_with_its_result_and_a_timed_step()
+    {
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            yield return ChatUpdate.ToolStarted("c1", "get_weather", "{\"city\":\"Oslo\"}");
+            await release.Task;
+            yield return ChatUpdate.ToolEnded("c1", "4 °C");
+            yield return ChatUpdate.ToolStarted("c2", "send", "{}");
+            yield return ChatUpdate.ToolEnded("c2", "Mailbox full", isError: true);
+        }
+
+        var (session, clock) = Session(Respond);
+        var sending = session.SendAsync("weather?");
+        var reply = session.Messages.Peek()[1];
+        var tool = Assert.IsType<ToolCallPart>(Assert.Single(reply.Parts.Peek()));
+        Assert.Equal(ChatMessageState.Streaming, reply.State.Peek());
+        Assert.Equal(ToolCallStatus.Running, tool.Status.Peek());
+        Assert.Equal(("c1", "get_weather", "{\"city\":\"Oslo\"}"), (tool.CallId, tool.Name, tool.Arguments.Peek()));
+        Assert.Null(tool.Duration);
+
+        clock.Advance(1.5);
+        release.SetResult();
+        await sending;
+
+        Assert.Equal(ToolCallStatus.Done, tool.Status.Peek());
+        Assert.Equal("4 °C", tool.Result.Peek());
+        Assert.Equal(TimeSpan.FromSeconds(1.5), tool.Duration);
+        var failed = Assert.IsType<ToolCallPart>(reply.Parts.Peek()[1]);
+        Assert.Equal(ToolCallStatus.Error, failed.Status.Peek());
+        Assert.Equal("Mailbox full", failed.Result.Peek());
+
+        var steps = reply.Run!.Steps;
+        Assert.Equal(2, steps.Count);
+        Assert.Equal((ChatRunStepKind.Tool, "get_weather", ChatRunStepStatus.Done, "4 °C"), (steps[0].Kind, steps[0].Name, steps[0].Status, steps[0].Output));
+        Assert.Equal(TimeSpan.FromSeconds(1.5), steps[0].Duration);
+        Assert.Equal(ChatRunStepStatus.Error, steps[1].Status);
+        Assert.Equal(2, reply.Run.ToolCount);
+    }
+
+    [Fact]
+    public async Task Stop_ends_running_tools_as_errors()
+    {
+        async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            yield return ChatUpdate.ToolStarted("c1", "slow");
+            await Task.Delay(Timeout.Infinite, ct);
+            yield return "never";
+        }
+
+        var (session, _) = Session(Respond);
+        var sending = session.SendAsync("go");
+        var reply = session.Messages.Peek()[1];
+        session.Stop();
+        await sending;
+
+        var tool = Assert.IsType<ToolCallPart>(Assert.Single(reply.Parts.Peek()));
+        Assert.Equal(ToolCallStatus.Error, tool.Status.Peek());
+        Assert.NotNull(tool.EndedAt.Peek());
+        Assert.Equal(ChatMessageState.Stopped, reply.State.Peek());
+        Assert.Equal(ChatRunStepStatus.Error, Assert.Single(reply.Run!.Steps).Status);
+    }
+
+    // Asks for approval, waits for the answer, then says what happened.
+    private static async IAsyncEnumerable<ChatUpdate> Asks(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+    {
+        yield return ChatUpdate.ApprovalAsked("a1", "Send the email?", "To: team@example.com");
+        var approved = await request.WaitForApprovalAsync("a1", ct);
+        yield return approved ? "Sent." : "Not sent.";
+    }
+
+    [Theory]
+    [InlineData(true, ApprovalState.Approved, "Sent.")]
+    [InlineData(false, ApprovalState.Rejected, "Not sent.")]
+    public async Task An_approval_waits_for_the_answer(bool approve, ApprovalState state, string text)
+    {
+        var (session, _) = Session(Asks);
+        var sending = session.SendAsync("email the team");
+        var reply = session.Messages.Peek()[1];
+        var part = Assert.IsType<ApprovalPart>(Assert.Single(reply.Parts.Peek()));
+        Assert.Equal(("Send the email?", "To: team@example.com", ApprovalState.Waiting), (part.Title, part.Detail, part.State.Peek()));
+        Assert.True(session.Busy.Value);
+        Assert.False(session.Approve("other"));
+
+        Assert.True(approve ? session.Approve("a1") : session.Reject("a1"));
+        Assert.False(session.Approve("a1"));   // answered once
+        await sending;
+
+        Assert.Equal(state, part.State.Peek());
+        Assert.Equal(text, reply.Content);
+        Assert.Equal(ChatMessageState.Done, reply.State.Peek());
+        var step = Assert.Single(reply.Run!.Steps);
+        Assert.Equal((ChatRunStepKind.Approval, ChatRunStepStatus.Done, approve ? "Approved" : "Rejected"), (step.Kind, step.Status, step.Output));
+    }
+
+    [Fact]
+    public async Task Stop_cancels_a_waiting_approval()
+    {
+        var (session, _) = Session(Asks);
+        var sending = session.SendAsync("email the team");
+        var reply = session.Messages.Peek()[1];
+        var part = Assert.IsType<ApprovalPart>(Assert.Single(reply.Parts.Peek()));
+
+        session.Stop();
+        await sending;
+
+        Assert.Equal(ApprovalState.Cancelled, part.State.Peek());
+        Assert.Equal(ChatMessageState.Stopped, reply.State.Peek());
+        Assert.False(session.Approve("a1"));
+        Assert.Equal("", reply.Content);
+    }
+
+    [Fact]
+    public async Task A_responder_that_ends_without_waiting_cancels_its_approval()
+    {
+        async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            await Task.Yield();
+            yield return ChatUpdate.ApprovalAsked("a1", "Go on?");
+        }
+
+        var (session, _) = Session(Respond);
+        await session.SendAsync("hi");
+        var part = Assert.IsType<ApprovalPart>(Assert.Single(session.Messages.Peek()[1].Parts.Peek()));
+        Assert.Equal(ApprovalState.Cancelled, part.State.Peek());
+    }
+
+    [Fact]
+    public async Task The_run_records_timings_usage_and_steps()
+    {
+        Clock? clock = null;
+        async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            await Task.Yield();
+            clock!.Advance(0.5);
+            yield return ChatUpdate.StepStarted("plan", ChatRunStepKind.Model, "planner", input: "the prompt");
+            yield return ChatUpdate.ToolStarted("c1", "search", parentId: "plan");
+            clock.Advance(0.25);
+            yield return ChatUpdate.ToolEnded("c1", "ok");
+            yield return ChatUpdate.StepEnded("plan", "a plan", inputTokens: 100, outputTokens: 20);
+            yield return ChatUpdate.Usage("model-a", inputTokens: 1000, outputTokens: 200);
+            clock.Advance(0.25);
+            yield return "Answer";
+            yield return ChatUpdate.Usage("model-b", inputTokens: 500, outputTokens: 50, cachedInputTokens: 300);
+            clock.Advance(1);
+        }
+
+        var session = new ChatSession(Respond);
+        clock = new Clock();
+        session.Clock = () => clock.Now;
+        ChatRun? ended = null;
+        ChatMessage? endedReply = null;
+        session.RunEnded += (m, r) => (endedReply, ended) = (m, r);
+        await session.SendAsync("hi");
+
+        var reply = session.Messages.Peek()[1];
+        var run = reply.Run!;
+        Assert.Same(run, ended);
+        Assert.Same(reply, endedReply);
+        Assert.Equal("model-b", run.Model);
+        Assert.Equal(1500, run.InputTokens);
+        Assert.Equal(250, run.OutputTokens);
+        Assert.Equal(300, run.CachedInputTokens);
+        Assert.Equal(T0, run.StartedAt);
+        Assert.Equal(TimeSpan.FromSeconds(1), run.TimeToFirstText);
+        Assert.Equal(TimeSpan.FromSeconds(2), run.Duration);
+        Assert.Null(run.Error);
+
+        Assert.Equal(["plan", "c1"], run.Steps.Select(s => s.Id));
+        var plan = run.Steps[0];
+        Assert.Equal((ChatRunStepKind.Model, "planner", "the prompt", "a plan", 100L, 20L), (plan.Kind, plan.Name, plan.Input, plan.Output, plan.InputTokens, plan.OutputTokens));
+        Assert.Equal("plan", run.Steps[1].ParentId);
+        Assert.Equal(TimeSpan.FromSeconds(0.25), run.Steps[1].Duration);
+        Assert.Equal(1, run.ToolCount);
+    }
+
+    [Fact]
+    public async Task A_failed_run_keeps_its_error_and_a_user_message_has_no_run()
+    {
+        async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            yield return ChatUpdate.StepStarted("s", ChatRunStepKind.Agent, "researcher");
+            await Task.Yield();
+            throw new InvalidOperationException("Model unreachable");
+        }
+
+        var (session, _) = Session(Respond);
+        await session.SendAsync("hi");
+        Assert.Null(session.Messages.Peek()[0].Run);
+        var run = session.Messages.Peek()[1].Run!;
+        Assert.Equal("Model unreachable", run.Error);
+        Assert.NotNull(run.EndedAt);
+        Assert.Null(run.TimeToFirstText);
+        Assert.Equal(ChatRunStepStatus.Error, Assert.Single(run.Steps).Status);
+    }
+
+    [Fact]
+    public async Task Pricing_costs_a_run_from_the_apps_table()
+    {
+        async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            await Task.Yield();
+            yield return ChatUpdate.Usage("Model-A", inputTokens: 2_000, outputTokens: 1_000, cachedInputTokens: 10_000);
+            yield return "ok";
+        }
+
+        var (session, _) = Session(Respond);
+        await session.SendAsync("hi");
+        var run = session.Messages.Peek()[1].Run!;
+
+        var pricing = new ChatPricing().Add("model-a", inputPerMillion: 3m, outputPerMillion: 15m, cachedInputPerMillion: 0.3m);
+        // 2k × $3 + 1k × $15 + 10k × $0.30, per million.
+        Assert.Equal(0.024m, pricing.Cost(run));
+        Assert.Equal("$0.02", pricing.Format(0.024m));
+        Assert.Equal("$0.0042", pricing.Format(0.0042m));
+        Assert.Null(new ChatPricing().Cost(run));
+        Assert.Null(new ChatPricing().Add("other", 1m, 1m).Cost(run));
+
+        // Without a cached price, cached tokens cost the input price.
+        Assert.Equal(0.051m, new ChatPricing().Add("model-a", 3m, 15m).Cost(run));
+    }
+
+    [Fact]
+    public async Task A_run_with_no_usage_has_no_cost()
+    {
+        var (session, _) = Session((request, ct) => Text());
+        await session.SendAsync("hi");
+        Assert.Null(new ChatPricing().Add("m", 1m, 1m).Cost(session.Messages.Peek()[1].Run!));
+
+        static async IAsyncEnumerable<ChatUpdate> Text()
+        {
+            await Task.Yield();
+            yield return "ok";
+        }
+    }
+}

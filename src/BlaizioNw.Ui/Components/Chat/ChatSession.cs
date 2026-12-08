@@ -67,16 +67,59 @@ public sealed record ChatPrompt(string Text, IReadOnlyList<ChatAttachment> Attac
 /// One piece of a streamed reply. <see cref="Text"/> is appended to the answer, <see cref="Thinking"/>
 /// to the model's visible reasoning, and <see cref="Status"/> replaces the activity line the thinking
 /// indicator shows ("Searching the docs", "Reading report.pdf"). A plain string converts to text, so a
-/// responder can <c>yield return "word ";</c>.
+/// responder can <c>yield return "word ";</c>. The static factories make the other kinds of update:
+/// tool calls (<see cref="ToolStarted"/>, <see cref="ToolArgs"/>, <see cref="ToolEnded"/>), an
+/// approval (<see cref="ApprovalAsked"/>), a rich result (<see cref="View"/>), token counts
+/// (<see cref="Usage"/>) and steps of the run (<see cref="StepStarted"/>, <see cref="StepEnded"/>).
 /// </summary>
 public sealed record ChatUpdate(string? Text = null, string? Thinking = null, string? Status = null)
 {
+    /// <summary>A tool call, an approval, a view, usage or a step; null for a text-only update. Applied after <see cref="Text"/>.</summary>
+    public ChatEvent? Event { get; init; }
+
     public static implicit operator ChatUpdate(string text) => new(text);
+
+    /// <summary>The model called a tool: adds a running tool card, and a Tool step to the run (under <paramref name="parentId"/>).</summary>
+    public static ChatUpdate ToolStarted(string callId, string name, string arguments = "", string? parentId = null) =>
+        new() { Event = new ChatToolStarted(callId, name, arguments ?? "", parentId) };
+
+    /// <summary>More of a tool call's arguments, as the model streams them.</summary>
+    public static ChatUpdate ToolArgs(string callId, string argumentsDelta) =>
+        new() { Event = new ChatToolArgs(callId, argumentsDelta ?? "") };
+
+    /// <summary>A tool returned <paramref name="result"/>, or failed with it when <paramref name="isError"/>.</summary>
+    public static ChatUpdate ToolEnded(string callId, string? result, bool isError = false) =>
+        new() { Event = new ChatToolEnded(callId, result, isError) };
+
+    /// <summary>
+    /// Asks the person before going on: shows Approve and Reject. Then wait for the answer with
+    /// <see cref="ChatRequest.WaitForApprovalAsync"/>.
+    /// </summary>
+    public static ChatUpdate ApprovalAsked(string approvalId, string title, string? detail = null) =>
+        new() { Event = new ChatApprovalAsked(approvalId, title, detail) };
+
+    /// <summary>Shows a rich result: <paramref name="kind"/> names a renderer registered in <see cref="ChatViews"/>, which draws <paramref name="spec"/>.</summary>
+    public static ChatUpdate View(string kind, object spec, string? title = null) =>
+        new() { Event = new ChatViewShown(kind, spec, title) };
+
+    /// <summary>The model and token counts. Several add up (one per model call); the latest model name wins.</summary>
+    public static ChatUpdate Usage(string? model = null, long? inputTokens = null, long? outputTokens = null, long? cachedInputTokens = null) =>
+        new() { Event = new ChatUsage(model, inputTokens, outputTokens, cachedInputTokens) };
+
+    /// <summary>Starts a step of your own in the run record (a model call, a sub-agent); end it with <see cref="StepEnded"/>.</summary>
+    public static ChatUpdate StepStarted(string id, ChatRunStepKind kind, string name, string? input = null, string? parentId = null) =>
+        new() { Event = new ChatStepStarted(id, kind, name, input, parentId) };
+
+    /// <summary>Ends a step started with <see cref="StepStarted"/>.</summary>
+    public static ChatUpdate StepEnded(string id, string? output = null, bool isError = false, long? inputTokens = null, long? outputTokens = null) =>
+        new() { Event = new ChatStepEnded(id, output, isError, inputTokens, outputTokens) };
 }
 
 /// <summary>What a <see cref="ChatResponder"/> answers: the conversation so far, oldest first, ending with the person's latest message.</summary>
 public sealed class ChatRequest
 {
+    private readonly Dictionary<string, TaskCompletionSource<bool>> _approvals = new(StringComparer.Ordinal);
+
     public ChatRequest(IReadOnlyList<ChatMessage> messages) => Messages = messages;
 
     /// <summary>Every message before the reply being written, system messages included.</summary>
@@ -84,6 +127,47 @@ public sealed class ChatRequest
 
     /// <summary>The person's latest message: the one being answered.</summary>
     public ChatMessage? Prompt => Messages.LastOrDefault(m => m.Role == ChatRole.User);
+
+    /// <summary>
+    /// Waits for the person to answer the approval asked with <see cref="ChatUpdate.ApprovalAsked"/>:
+    /// true for Approve, false for Reject. Cancelled when <paramref name="cancellationToken"/> is (pass
+    /// the responder's token, so Stop ends the wait) and when the reply ends without an answer.
+    /// </summary>
+    public Task<bool> WaitForApprovalAsync(string approvalId, CancellationToken cancellationToken = default)
+    {
+        var source = Approval(approvalId);
+        if (source.Task.IsCompleted || !cancellationToken.CanBeCanceled)
+        {
+            return source.Task;
+        }
+
+        return WaitAsync(source.Task, cancellationToken);
+
+        static async Task<bool> WaitAsync(Task<bool> answer, CancellationToken ct)
+        {
+            var cancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using (ct.Register(() => cancelled.TrySetCanceled(ct)))
+            {
+                var first = await Task.WhenAny(answer, cancelled.Task);
+                return await first;
+            }
+        }
+    }
+
+    internal void Answer(string approvalId, bool approved) => Approval(approvalId).TrySetResult(approved);
+
+    internal void Cancel(string approvalId) => Approval(approvalId).TrySetCanceled();
+
+    private TaskCompletionSource<bool> Approval(string approvalId)
+    {
+        if (!_approvals.TryGetValue(approvalId ?? throw new ArgumentNullException(nameof(approvalId)), out var source))
+        {
+            source = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _approvals[approvalId] = source;
+        }
+
+        return source;
+    }
 }
 
 /// <summary>
@@ -95,8 +179,8 @@ public sealed class ChatRequest
 public delegate IAsyncEnumerable<ChatUpdate> ChatResponder(ChatRequest request, CancellationToken cancellationToken);
 
 /// <summary>
-/// One message in a <see cref="ChatSession"/>. Its text, reasoning and state are signals, so a reply
-/// that streams in updates only its own bubble.
+/// One message in a <see cref="ChatSession"/>. Its text, reasoning, parts and state are signals, so a
+/// reply that streams in updates only its own bubble.
 /// </summary>
 public sealed class ChatMessage
 {
@@ -104,11 +188,34 @@ public sealed class ChatMessage
 
     public ChatMessage(ChatRole role, string text = "", IReadOnlyList<ChatAttachment>? attachments = null, string? id = null)
     {
+        text ??= "";
         Role = role;
         Id = id ?? "msg-" + Interlocked.Increment(ref _next).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        CreatedAt = DateTimeOffset.Now;
         Text = new Signal<string>(text);
+        Thinking = new Signal<string>("");
+        Status = new Signal<string?>(null);
+        Error = new Signal<string?>(null);
         Attachments = attachments ?? Array.Empty<ChatAttachment>();
         State = new Signal<ChatMessageState>(ChatMessageState.Done);
+        Parts = new Signal<IReadOnlyList<ChatPart>>(text.Length > 0 ? new ChatPart[] { new TextPart(text) } : Array.Empty<ChatPart>());
+    }
+
+    // The reply as one of its text parts shows it to a ReplyContent slot: everything shared, but Text
+    // is that part's text.
+    private ChatMessage(ChatMessage reply, TextPart part)
+    {
+        Role = reply.Role;
+        Id = reply.Id;
+        CreatedAt = reply.CreatedAt;
+        Text = part.Text;
+        Thinking = reply.Thinking;
+        Status = reply.Status;
+        Error = reply.Error;
+        Attachments = reply.Attachments;
+        State = reply.State;
+        Parts = reply.Parts;
+        Run = reply.Run;
     }
 
     /// <summary>Unique in the session; the transcript keys rows and scroll targets on it.</summary>
@@ -117,41 +224,99 @@ public sealed class ChatMessage
     public ChatRole Role { get; }
 
     /// <summary>When the message was created.</summary>
-    public DateTimeOffset CreatedAt { get; } = DateTimeOffset.Now;
+    public DateTimeOffset CreatedAt { get; }
 
-    /// <summary>The message text (tracked). Grows while the reply streams.</summary>
+    /// <summary>The message text (tracked): every text part, joined. Grows while the reply streams.</summary>
     public Signal<string> Text { get; }
 
-    /// <summary>The model's visible reasoning, if the responder sends any (tracked).</summary>
-    public Signal<string> Thinking { get; } = new("");
+    /// <summary>The model's visible reasoning, if the responder sends any (tracked): every reasoning part, joined.</summary>
+    public Signal<string> Thinking { get; }
 
     /// <summary>What the model is doing right now, shown beside the thinking indicator (tracked). Cleared when the reply ends.</summary>
-    public Signal<string?> Status { get; } = new(null);
+    public Signal<string?> Status { get; }
 
     /// <summary>Where the message is in its life (tracked).</summary>
     public Signal<ChatMessageState> State { get; }
 
     /// <summary>Why the reply failed, when <see cref="State"/> is <see cref="ChatMessageState.Error"/> (tracked).</summary>
-    public Signal<string?> Error { get; } = new(null);
+    public Signal<string?> Error { get; }
+
+    /// <summary>
+    /// The reply's pieces in the order they arrived (tracked): text, reasoning, tool calls, approvals
+    /// and views. A message made with text starts with one <see cref="TextPart"/>.
+    /// </summary>
+    public Signal<IReadOnlyList<ChatPart>> Parts { get; }
+
+    /// <summary>The record of the reply (model, tokens, timings, steps); null for the person's messages and loaded history.</summary>
+    public ChatRun? Run { get; internal set; }
 
     /// <summary>Files sent with the message.</summary>
     public IReadOnlyList<ChatAttachment> Attachments { get; }
 
     /// <summary>The text as it stands, untracked: for a responder building the model's input.</summary>
     public string Content => Text.Peek();
+
+    internal ChatMessage ViewOf(TextPart part) => part.View ??= new ChatMessage(this, part);
+
+    internal void AppendText(string text)
+    {
+        if (Parts.Peek() is { Count: > 0 } parts && parts[parts.Count - 1] is TextPart last)
+        {
+            last.Text.Value = last.Text.Peek() + text;
+        }
+        else
+        {
+            AddPart(new TextPart(text));
+        }
+
+        Text.Value = Text.Peek() + text;
+    }
+
+    internal void AppendReasoning(string text)
+    {
+        if (Parts.Peek() is { Count: > 0 } parts && parts[parts.Count - 1] is ReasoningPart last)
+        {
+            last.Text.Value = last.Text.Peek() + text;
+        }
+        else
+        {
+            AddPart(new ReasoningPart(text));
+        }
+
+        Thinking.Value = Thinking.Peek() + text;
+    }
+
+    internal void AddPart(ChatPart part) => Parts.Value = Parts.Peek().Append(part).ToArray();
+
+    internal T? FindPart<T>(Func<T, bool> match)
+        where T : ChatPart
+    {
+        var parts = Parts.Peek();
+        for (var i = parts.Count - 1; i >= 0; i--)
+        {
+            if (parts[i] is T part && match(part))
+            {
+                return part;
+            }
+        }
+
+        return null;
+    }
 }
 
 /// <summary>
 /// A conversation and its streaming reply: the model behind <see cref="BzChat"/>. Send a prompt and the
 /// session appends the person's message and a pending reply, runs the <see cref="ChatResponder"/>, and
-/// streams its updates into the reply. Stop cancels it; Retry runs it again. Usable without BzChat, to
-/// drive your own transcript.
+/// streams its updates into the reply's parts. Stop cancels it; Retry runs it again. Each reply also
+/// gets a <see cref="ChatRun"/>: the session times it and records its tool calls and approvals as
+/// steps. Usable without BzChat, to drive your own transcript.
 /// </summary>
 public sealed class ChatSession
 {
     private readonly Signal<bool> _busy = new(false);
     private CancellationTokenSource? _run;
     private ChatMessage? _reply;
+    private ChatRequest? _request;
 
     public ChatSession(ChatResponder responder, IEnumerable<ChatMessage>? history = null)
     {
@@ -170,6 +335,12 @@ public sealed class ChatSession
 
     /// <summary>Raised when a reply ends, however it ended (done, stopped or failed).</summary>
     public event Action<ChatMessage>? ReplyEnded;
+
+    /// <summary>Raised after <see cref="ReplyEnded"/> with the reply's finished <see cref="ChatRun"/>: log it, bill it, show it.</summary>
+    public event Action<ChatMessage, ChatRun>? RunEnded;
+
+    // The time the run record uses; tests replace it.
+    internal Func<DateTimeOffset> Clock { get; set; } = () => DateTimeOffset.UtcNow;
 
     /// <summary>Sends text as the person's message and streams the reply. Ignored while a reply is being written, and when empty.</summary>
     public Task SendAsync(string text) => SendAsync(new ChatPrompt(text));
@@ -194,7 +365,10 @@ public sealed class ChatSession
         return message;
     }
 
-    /// <summary>Stops the reply being written. What arrived stays, marked <see cref="ChatMessageState.Stopped"/>.</summary>
+    /// <summary>
+    /// Stops the reply being written. What arrived stays, marked <see cref="ChatMessageState.Stopped"/>;
+    /// running tool calls end as errors and a waiting approval is cancelled.
+    /// </summary>
     public void Stop()
     {
         if (_reply is not { } reply)
@@ -205,6 +379,15 @@ public sealed class ChatSession
         _run?.Cancel();
         End(reply, ChatMessageState.Stopped, null);
     }
+
+    /// <summary>
+    /// Approves a waiting <see cref="ApprovalPart"/> of the reply being written: the responder's
+    /// <see cref="ChatRequest.WaitForApprovalAsync"/> returns true. False when there is no such approval waiting.
+    /// </summary>
+    public bool Approve(string approvalId) => Answer(approvalId, true);
+
+    /// <summary>Rejects a waiting approval: <see cref="ChatRequest.WaitForApprovalAsync"/> returns false. False when there is no such approval waiting.</summary>
+    public bool Reject(string approvalId) => Answer(approvalId, false);
 
     /// <summary>Writes the last reply again: drops it and runs the responder on the conversation before it.</summary>
     public Task RetryAsync()
@@ -235,10 +418,10 @@ public sealed class ChatSession
     private async Task ReplyAsync()
     {
         var request = new ChatRequest(Messages.Peek());
-        var reply = new ChatMessage(ChatRole.Assistant);
+        var reply = new ChatMessage(ChatRole.Assistant) { Run = new ChatRun(Clock()) };
         reply.State.Value = ChatMessageState.Pending;
         var run = new CancellationTokenSource();
-        (_run, _reply) = (run, reply);
+        (_run, _reply, _request) = (run, reply, request);
         _busy.Value = true;
         Append(reply);
 
@@ -270,11 +453,16 @@ public sealed class ChatSession
         }
     }
 
-    private static void Apply(ChatMessage reply, ChatUpdate update)
+    private void Apply(ChatMessage reply, ChatUpdate update)
     {
+        if (!ReferenceEquals(_reply, reply))
+        {
+            return;
+        }
+
         if (update.Thinking is { Length: > 0 } thinking)
         {
-            reply.Thinking.Value = reply.Thinking.Peek() + thinking;
+            reply.AppendReasoning(thinking);
         }
 
         if (update.Status is not null)
@@ -284,9 +472,87 @@ public sealed class ChatSession
 
         if (update.Text is { Length: > 0 } text)
         {
-            reply.Text.Value = reply.Text.Peek() + text;
+            reply.Run?.MarkFirstText(Clock());
+            reply.AppendText(text);
             reply.State.Value = ChatMessageState.Streaming;
         }
+
+        if (update.Event is { } e)
+        {
+            Apply(reply, e);
+        }
+    }
+
+    private void Apply(ChatMessage reply, ChatEvent e)
+    {
+        var run = reply.Run;
+        switch (e)
+        {
+            case ChatToolStarted started when reply.FindPart<ToolCallPart>(p => p.CallId == started.CallId) is null:
+            {
+                var now = Clock();
+                reply.AddPart(new ToolCallPart(started.CallId, started.Name, started.Arguments, now, started.ParentId));
+                run?.StartStep(started.CallId, started.ParentId, ChatRunStepKind.Tool, started.Name, started.Arguments, now);
+                reply.State.Value = ChatMessageState.Streaming;
+                break;
+            }
+
+            case ChatToolArgs args when reply.FindPart<ToolCallPart>(p => p.CallId == args.CallId) is { } tool:
+                tool.Arguments.Value = tool.Arguments.Peek() + args.ArgumentsDelta;
+                run?.FindStep(args.CallId)?.AppendInput(args.ArgumentsDelta);
+                break;
+
+            case ChatToolEnded ended when reply.FindPart<ToolCallPart>(p => p.CallId == ended.CallId) is { } tool:
+            {
+                var now = Clock();
+                tool.Result.Value = ended.Result;
+                tool.EndedAt.Value = now;
+                tool.Status.Value = ended.IsError ? ToolCallStatus.Error : ToolCallStatus.Done;
+                run?.FindStep(ended.CallId)?.End(now, ended.IsError ? ChatRunStepStatus.Error : ChatRunStepStatus.Done, ended.Result);
+                break;
+            }
+
+            case ChatApprovalAsked asked when reply.FindPart<ApprovalPart>(p => p.ApprovalId == asked.ApprovalId) is null:
+                reply.AddPart(new ApprovalPart(asked.ApprovalId, asked.Title, asked.Detail));
+                run?.StartStep(asked.ApprovalId, null, ChatRunStepKind.Approval, asked.Title, asked.Detail, Clock());
+                reply.State.Value = ChatMessageState.Streaming;
+                break;
+
+            case ChatViewShown view:
+                reply.AddPart(new ViewPart(view.ViewKind, view.Spec, view.Title));
+                reply.State.Value = ChatMessageState.Streaming;
+                break;
+
+            case ChatUsage usage:
+                run?.AddUsage(usage);
+                break;
+
+            case ChatStepStarted step when run is not null && run.FindStep(step.Id) is null:
+                run.StartStep(step.Id, step.ParentId, step.Kind, step.Name, step.Input, Clock());
+                break;
+
+            case ChatStepEnded step:
+                run?.FindStep(step.Id)?.End(Clock(), step.IsError ? ChatRunStepStatus.Error : ChatRunStepStatus.Done, step.Output, step.InputTokens, step.OutputTokens);
+                break;
+        }
+    }
+
+    private bool Answer(string approvalId, bool approved)
+    {
+        if (_reply is not { } reply || _request is not { } request
+            || reply.FindPart<ApprovalPart>(p => p.ApprovalId == approvalId) is not { } part
+            || part.State.Peek() != ApprovalState.Waiting)
+        {
+            return false;
+        }
+
+        Scheduler.Batch(() =>
+        {
+            part.State.Value = approved ? ApprovalState.Approved : ApprovalState.Rejected;
+            reply.Run?.FindStep(approvalId)?.End(Clock(), ChatRunStepStatus.Done, approved ? "Approved" : "Rejected");
+        });
+        request.Answer(approvalId, approved);
+        return true;
     }
 
     // Ends the reply once: a Stop and the loop noticing the cancellation both land here.
@@ -297,14 +563,44 @@ public sealed class ChatSession
             return;
         }
 
-        (_run, _reply) = (null, null);
+        var request = _request;
+        (_run, _reply, _request) = (null, null, null);
+        var now = Clock();
+        var cancelled = new List<string>();
         Scheduler.Batch(() =>
         {
+            foreach (var part in reply.Parts.Peek())
+            {
+                switch (part)
+                {
+                    case ToolCallPart tool when tool.Status.Peek() == ToolCallStatus.Running:
+                        tool.EndedAt.Value = now;
+                        tool.Status.Value = state == ChatMessageState.Done ? ToolCallStatus.Done : ToolCallStatus.Error;
+                        break;
+                    case ApprovalPart approval when approval.State.Peek() == ApprovalState.Waiting:
+                        approval.State.Value = ApprovalState.Cancelled;
+                        reply.Run?.FindStep(approval.ApprovalId)?.End(now, ChatRunStepStatus.Error, "Cancelled");
+                        cancelled.Add(approval.ApprovalId);
+                        break;
+                }
+            }
+
+            reply.Run?.End(now, error, state != ChatMessageState.Done);
             reply.Status.Value = null;
             reply.Error.Value = error;
             reply.State.Value = state;
             _busy.Value = false;
         });
+
+        foreach (var id in cancelled)
+        {
+            request?.Cancel(id);
+        }
+
         ReplyEnded?.Invoke(reply);
+        if (reply.Run is { } run)
+        {
+            RunEnded?.Invoke(reply, run);
+        }
     }
 }
