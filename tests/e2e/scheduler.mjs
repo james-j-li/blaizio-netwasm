@@ -652,6 +652,34 @@ await step('dark link editor', async () => {
   await page.evaluate(() => document.documentElement.classList.remove('dark'));
 });
 
+await step('range labels', async () => {
+  // A range's name is written on its tint (and a resource's range on its hatching too): 4.5:1 and up,
+  // over the row shading, in light and dark, Nova and Nova Calm.
+  for (const cls of [[], ['dark'], ['preset-calm'], ['preset-calm', 'dark']]) {
+    await page.evaluate((cls) => { document.documentElement.classList.remove('dark', 'preset-calm'); for (const c of cls) document.documentElement.classList.add(c); }, cls);
+    const low = await page.$eval('#scheduler-demo .tl-viewport', (v) => {
+      const ctx = document.createElement('canvas').getContext('2d');
+      const solid = (c) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = '#000'; ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); const d = ctx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+      const lum = ([r, g, b]) => [r, g, b].map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }).reduce((t, x, i) => t + x * [0.2126, 0.7152, 0.0722][i], 0);
+      const over = (fg, bg) => [0, 1, 2].map((i) => fg[i] * fg[3] + bg[i] * (1 - fg[3])).concat(1);
+      const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+      const s = getComputedStyle(v);
+      const shade = over(solid(s.getPropertyValue('--tl-weekend')), over(solid(s.getPropertyValue('--tl-night')), solid(s.getPropertyValue('--tl-surface'))));
+      const out = [];
+      for (const t of ['neutral', 'accent', 'warning', 'danger']) {
+        const tint = over(solid(s.getPropertyValue(`--tl-range-${t}`)), shade);
+        const hatch = over(solid(s.getPropertyValue(`--tl-range-${t}-hatch`)), tint);
+        const text = solid(s.getPropertyValue(`--tl-range-${t}-text`));
+        const worst = Math.min(ratio(text, tint), ratio(text, hatch));
+        if (worst < 4.5) out.push(`${t} ${worst.toFixed(2)}`);
+      }
+      return out;
+    });
+    check(low.length === 0, `range labels (${cls.join(' ') || 'nova'}): low contrast: ${low.join(', ')}`);
+  }
+  await page.evaluate(() => document.documentElement.classList.remove('dark', 'preset-calm'));
+});
+
 await step('nova calm', async () => {
   // Calm's quieter timeline tokens (styles/preset-calm.css), light and dark; Nova's otherwise.
   const tokens = () => page.$eval('#scheduler-demo .tl-viewport', (v) => {
