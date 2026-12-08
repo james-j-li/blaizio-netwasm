@@ -240,7 +240,13 @@ if (await has('Drawer')) await check('drawer', async () => {
   const h2 = await page.$eval('[data-testid=drawer-bottom] [data-slot=drawer-handle]', (e) => e.getBoundingClientRect().toJSON());
   await page.mouse.move(h2.x + h2.width / 2, h2.y + 2);
   await page.mouse.down();
-  await page.mouse.move(h2.x + h2.width / 2, h2.y + 22, { steps: 4 });
+  // Move slowly and hold before letting go: synthetic moves fire back to back, so a quick 20px
+  // drag can read as a fast flick (which rightly dismisses) depending on runner timing.
+  for (let i = 1; i <= 4; i++) {
+    await page.mouse.move(h2.x + h2.width / 2, h2.y + 2 + i * 5);
+    await page.waitForTimeout(30);
+  }
+  await page.waitForTimeout(200);
   await page.mouse.up();
   await page.waitForTimeout(600);
   if (!(await page.$('[data-testid=drawer-bottom][data-state=open]'))) fail('a short drag closed the drawer');
