@@ -416,4 +416,48 @@ public class ChatPartsTests
         Assert.All(seen, m => Assert.Equal(reply.Id, m.Id));
         Assert.Equal("One.Two.", reply.Content);
     }
+
+    [Fact]
+    public void An_approval_card_answers_then_shows_the_outcome()
+    {
+        var part = new ApprovalPart("a1", "Delete 3 files?", "report.pdf, a.txt, b.txt");
+        var answers = new List<bool>();
+        using (var r = Render(new BzApproval { Part = part, OnAnswer = answers.Add }))
+        {
+            Assert.Equal("waiting", r.Find("[data-slot=approval]").GetAttribute("data-state"));
+            Assert.Equal("Delete 3 files?", r.Find("[data-slot=approval-title]").Text);
+            Assert.Equal("report.pdf, a.txt, b.txt", r.Find("[data-slot=approval-detail]").Text);
+            r.Click(r.Find("[data-slot=approval-reject]"));
+            Assert.Equal([false], answers);
+
+            part.State.Value = ApprovalState.Rejected;
+            Assert.Empty(r.FindAll("[data-slot=approval-approve]"));
+            Assert.Equal("rejected", r.Find("[data-slot=approval]").GetAttribute("data-state"));
+            Assert.Contains("Rejected", r.Find("[data-slot=approval]").Text);
+        }
+
+        // Standalone, the buttons set the part's state.
+        var own = new ApprovalPart("a2", "Go on?");
+        using var s = Render(new BzApproval { Part = own });
+        Assert.Empty(s.FindAll("[data-slot=approval-detail]"));
+        s.Click(s.Find("[data-slot=approval-approve]"));
+        Assert.Equal(ApprovalState.Approved, own.State.Peek());
+        Assert.Equal("approved", s.Find("[data-slot=approval]").GetAttribute("data-state"));
+    }
+
+    [Fact]
+    public async Task Approve_in_the_panel_lets_the_responder_go_on()
+    {
+        var (session, _) = Session(Asks);
+        using var r = Render(new BzChat { Session = session });
+        var sending = session.SendAsync("email the team");
+        Assert.Equal("waiting", r.Find("[data-role=assistant] [data-slot=approval]").GetAttribute("data-state"));
+        Assert.True(session.Busy.Value);
+
+        r.Click(r.Find("[data-slot=approval-approve]"));
+        await sending;
+        Assert.Equal("approved", r.Find("[data-role=assistant] [data-slot=approval]").GetAttribute("data-state"));
+        Assert.Equal("Sent.", r.Find("[data-role=assistant] [data-slot=streaming-text]").Text);
+        Assert.Equal("done", r.Find("[data-role=assistant]").GetAttribute("data-state"));
+    }
 }

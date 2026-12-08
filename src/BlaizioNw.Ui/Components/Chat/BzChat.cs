@@ -183,6 +183,11 @@ public sealed class BzChat : Component
                 m.ViewOf(text)))),
             ReasoningPart reasoning => new BzReasoning { Text = new Prop<string>(() => reasoning.Text.Value) }.Render(),
             ToolCallPart tool => new BzToolCall { Part = tool }.Render(),
+            ApprovalPart approval => new BzApproval
+            {
+                Part = approval,
+                OnAnswer = yes => _ = yes ? session.Approve(approval.ApprovalId) : session.Reject(approval.ApprovalId),
+            }.Render(),
             _ => Div(Class("contents")),
         };
 
