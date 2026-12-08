@@ -1,0 +1,371 @@
+// The website's scheduler page with BlaizioNw.Scheduler's chrome (src/BlaizioNw.Scheduler): the toolbar
+// (zoom, Today, Earlier and Later, undo), the context menu (Delete, then Ctrl+Z), the editor (Shift+Enter,
+// Work, Save, Escape), the View popover (dependency lines, density), a phone's width and the editor in
+// dark mode. Usage (from the repo root):
+//   dotnet publish site -c Release -o artifacts/site
+//   node tests/e2e/scheduler.mjs artifacts/site [screenshots-dir]
+import { createServer } from 'node:http';
+import { readFile, stat } from 'node:fs/promises';
+import { extname, join } from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const root = process.argv[2] ?? 'artifacts/site';
+const shots = process.argv[3];
+const types = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain' };
+
+const exists = async (p) => { try { return (await stat(p)).isFile(); } catch { return false; } };
+const server = createServer(async (req, res) => {
+  let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (path.endsWith('/')) path += 'index.html';
+  let file = join(root, path);
+  if (!(await exists(file))) {
+    if (extname(path)) { res.writeHead(404).end(); return; }
+    file = (await exists(join(root, '404.html'))) ? join(root, '404.html') : join(root, 'index.html');
+  }
+  res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' }).end(await readFile(file));
+}).listen(0);
+const base = `http://127.0.0.1:${server.address().port}`;
+
+const browser = await chromium.launch();
+const errors = [];
+const fail = (msg) => { console.error('FAIL', msg); process.exitCode = 1; };
+const check = (ok, msg) => { if (!ok) fail(msg); };
+const watch = (page) => {
+  page.on('console', (m) => {
+    if (m.type() !== 'error') return;
+    const at = m.location();
+    errors.push(`${m.text()}${at?.url ? ` (${at.url}:${at.lineNumber}:${at.columnNumber})` : ''}`);
+  });
+  page.on('pageerror', (e) => errors.push(`${e.message} ${(e.stack ?? '').split('\n')[1]?.trim() ?? ''}`));
+};
+const shot = async (page, name) => { if (shots) await page.screenshot({ path: join(shots, `scheduler-${name}.png`) }); };
+const detail = (e) => (e?.message ?? String(e)).split('\n').slice(1).filter((l) => l.trim()).map((l) => '\n    ' + l).join('');
+const step = async (name, run) => { try { await run(); } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}${detail(e)}`); } };
+
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+watch(page);
+// Motion off: bars land at once, so their boxes can be measured right after an edit.
+await page.emulateMedia({ reducedMotion: 'reduce' });
+
+const open = async (p) => {
+  await p.goto(base + '/scheduler');
+  await p.waitForSelector('#scheduler-demo .bar');
+  await p.waitForSelector('[data-slot=scheduler-toolbar] [data-scheduler=today]');
+};
+// A bar wholly on screen, clear of the edges (the names column, the header, the bottom for a popover).
+const someBar = (p) => p.$eval('#scheduler-demo .tl-viewport', (v) => {
+  const r = v.getBoundingClientRect();
+  const hit = [...v.querySelectorAll('.bar')].map((b) => ({ b, q: b.getBoundingClientRect() }))
+    .find(({ q }) => q.width > 40 && q.left > r.left + 240 && q.right < r.right - 60 && q.top > r.top + 60 && q.bottom < r.bottom - 40);
+  return hit && { id: hit.b.dataset.id, x: hit.q.left + 14, y: hit.q.top + hit.q.height / 2, w: hit.q.width, name: hit.b.getAttribute('aria-label') };
+});
+const barWidth = (p, id) => p.$eval(`#scheduler-demo .bar[data-id="${id}"]`, (b) => b.getBoundingClientRect().width);
+const undoLabel = (p) => p.getAttribute('#scheduler-undo', 'aria-label');
+
+await step('toolbar', async () => {
+  await open(page);
+  check((await page.getAttribute('[data-slot=scheduler-toolbar]', 'role')) === 'toolbar', 'toolbar: no role=toolbar');
+  check(!!(await page.getAttribute('[data-slot=scheduler-toolbar]', 'aria-label')), 'toolbar: no name');
+  // Every control has a name.
+  const unnamed = await page.$$eval('[data-slot=scheduler-toolbar] :is(button, input, [role=radio])', (els) =>
+    els.filter((e) => !(e.getAttribute('aria-label') || e.textContent.trim() || e.getAttribute('aria-labelledby') || e.closest('label')?.textContent.trim())).map((e) => e.outerHTML.slice(0, 80)));
+  check(unnamed.length === 0, 'toolbar: unnamed controls: ' + unnamed.join(' | '));
+  await page.evaluate(() => window.scrollTo(0, 300));
+
+  // Zoom: the segmented control drives the timeline and follows it.
+  await page.click('[data-scheduler=zoom] [role=radio][data-value=Hours]');
+  await page.waitForFunction(() => document.querySelector('#scheduler-demo .tl-body')?.dataset.pxPerHour === '40');
+  check((await page.getAttribute('[data-scheduler=zoom] [data-value=Hours]', 'aria-checked')) === 'true', 'zoom: Hours not checked');
+  await page.click('[data-scheduler=zoom] [role=radio][data-value=Days]');
+  await page.waitForFunction(() => document.querySelector('#scheduler-demo .tl-body')?.dataset.pxPerHour === '6');
+
+  // Later scrolls right by most of a screen, Earlier back, Today says where it went.
+  const left = () => page.$eval('#scheduler-demo .tl-viewport', (v) => v.scrollLeft);
+  const before = await left();
+  await page.click('#scheduler-later');
+  await page.waitForFunction((b) => document.querySelector('#scheduler-demo .tl-viewport').scrollLeft > b + 500, before);
+  await page.click('#scheduler-earlier');
+  await page.waitForFunction((b) => Math.abs(document.querySelector('#scheduler-demo .tl-viewport').scrollLeft - b) < 40, before);
+  await page.click('#scheduler-today');
+  await page.waitForFunction(() => /Today/.test(document.querySelector('#scheduler-status').textContent));
+
+  // Undo and redo: disabled with nothing to do, named after the edit, and they work.
+  check(await page.isDisabled('#scheduler-undo'), 'undo: enabled before any edit');
+  check((await undoLabel(page)) === 'Nothing to undo', 'undo: name before any edit: ' + (await undoLabel(page)));
+  const bar = await someBar(page);
+  check(bar, 'toolbar: no bar on screen');
+  await page.mouse.move(bar.x, bar.y);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(bar.x + i * 12, bar.y);
+  await page.mouse.up();
+  await page.waitForFunction(() => !document.querySelector('#scheduler-undo').disabled);
+  check(/^Undo “Move /.test(await undoLabel(page)), 'undo: does not name the move: ' + (await undoLabel(page)));
+  await page.click('#scheduler-undo');
+  await page.waitForFunction(() => document.querySelector('#scheduler-undo').disabled && !document.querySelector('#scheduler-redo').disabled);
+  await page.click('#scheduler-redo');
+  await page.waitForFunction(() => !document.querySelector('#scheduler-undo').disabled);
+  await page.click('#scheduler-undo');
+  await page.waitForFunction(() => document.querySelector('#scheduler-undo').disabled);
+
+  // Find: Enter goes to a match; no match shows a muted note for a moment.
+  await page.fill('#scheduler-find', 'Job 250 ');
+  await page.press('#scheduler-find', 'Enter');
+  await page.waitForFunction(() => document.querySelector('#scheduler-demo .bar.selected')?.getAttribute('aria-label')?.startsWith('Job 250 '));
+  await page.fill('#scheduler-find', 'nothing like this');
+  await page.press('#scheduler-find', 'Enter');
+  await page.waitForSelector('.bz-scheduler-find[data-state=no-match]');
+  await page.waitForSelector('.bz-scheduler-find[data-state=no-match]', { state: 'detached', timeout: 4000 });
+  await page.fill('#scheduler-find', '');
+  await shot(page, 'toolbar');
+});
+
+await step('menu', async () => {
+  await page.click('#scheduler-today');
+  await page.waitForTimeout(300);
+  const bar = await someBar(page);
+  check(bar, 'menu: no bar on screen');
+  await page.mouse.click(bar.x, bar.y, { button: 'right' });
+  await page.waitForSelector('[data-scheduler=menu][role=menu]');
+  const items = await page.$$eval('[data-scheduler=menu] [role=menuitem]', (els) => els.map((e) => e.dataset.scheduler));
+  check(['edit', 'rename', 'previous', 'next', 'delete'].every((i) => items.includes(i)), 'menu: items ' + items);
+  check((await page.textContent('[data-scheduler=menu]')).includes(bar.name), 'menu: does not name the event');
+  await shot(page, 'menu');
+  await page.click('[data-scheduler=menu] [data-scheduler=delete]');
+  await page.waitForSelector(`#scheduler-demo .bar[data-id="${bar.id}"]`, { state: 'detached' });
+  check(/^Undo “Delete /.test(await undoLabel(page)), 'menu: undo does not name the delete');
+  // The focus went back to the timeline.
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  await page.keyboard.press('Control+z');
+  await page.waitForSelector(`#scheduler-demo .bar[data-id="${bar.id}"]`);
+
+  // Escape closes it and gives the focus back, keeping the selection.
+  await page.mouse.click(bar.x, bar.y, { button: 'right' });
+  await page.waitForSelector('[data-scheduler=menu][role=menu]');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=menu]', { state: 'detached' });
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  check(await page.$(`#scheduler-demo .bar.selected[data-id="${bar.id}"]`), 'menu: Escape lost the selection');
+
+  // Empty space: a new event, four hours, named by typing.
+  const empty = await page.$eval('#scheduler-demo .tl-viewport', (v) => {
+    const r = v.getBoundingClientRect();
+    const bars = [...v.querySelectorAll('.bar')].map((b) => b.getBoundingClientRect());
+    for (let y = r.top + 70; y < r.bottom - 30; y += 8) {
+      for (let x = r.left + 260; x < r.right - 200; x += 20) {
+        if (!bars.some((q) => x > q.left - 120 && x < q.right + 4 && y > q.top - 4 && y < q.bottom + 4)) return { x, y };
+      }
+    }
+    return null;
+  });
+  check(empty, 'menu: no empty space on screen');
+  await page.mouse.click(empty.x, empty.y, { button: 'right' });
+  await page.waitForSelector('[data-scheduler=menu] [data-scheduler=new]');
+  check(await page.$('[data-scheduler=menu] [data-scheduler=today]'), 'menu: no Go to today on empty space');
+  await page.click('[data-scheduler=menu] [data-scheduler=new]');
+  await page.waitForSelector('#scheduler-demo .tl-rename', { timeout: 5000 });
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('From the menu');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#scheduler-demo .bar[aria-label^="From the menu"]');
+  await page.keyboard.press('Control+z'); // the rename
+  await page.keyboard.press('Control+z'); // the new event
+  await page.waitForFunction(() => !document.querySelector('#scheduler-demo .bar[aria-label^="New event"], #scheduler-demo .bar[aria-label^="From the menu"]'));
+});
+
+await step('editor', async () => {
+  const bar = await someBar(page);
+  check(bar, 'editor: no bar on screen');
+  await page.mouse.click(bar.x, bar.y);
+  await page.waitForSelector(`#scheduler-demo .bar.selected[data-id="${bar.id}"]`);
+  await page.keyboard.press('Shift+Enter');
+  await page.waitForSelector('[data-scheduler=editor-surface][role=dialog]');
+  check((await page.textContent('[data-scheduler=editor-surface]')).includes('Edit event'), 'editor: no title');
+  // The name has the focus, all of it selected.
+  await page.waitForFunction(() => document.activeElement?.dataset.scheduler === 'editor-name');
+  check(await page.evaluate(() => { const i = document.activeElement; return i.selectionStart === 0 && i.selectionEnd === i.value.length && i.value.length > 0; }), 'editor: the name is not selected');
+  check(/Scheduled \w{3} \d+ \w{3} \d\d:\d\d – /.test(await page.textContent('[data-scheduler=editor-summary]')), 'editor: no schedule summary');
+  // The popover sits under the bar, 320 px wide.
+  const box = await page.$eval('[data-scheduler=editor-surface]', (e) => e.getBoundingClientRect().toJSON());
+  check(Math.abs(box.width - 320) < 2, 'editor: width ' + box.width);
+  await shot(page, 'editor');
+
+  // An empty name disables Save and says why.
+  await page.fill('[data-scheduler=editor-name]', ' ');
+  await page.waitForSelector('[data-scheduler=editor-save][disabled]');
+  check(await page.$('[data-scheduler=editor-surface] [data-slot=field-error]'), 'editor: no message for an empty name');
+  await page.fill('[data-scheduler=editor-name]', bar.name);
+
+  // More work makes the bar longer: one save.
+  const before = await barWidth(page, bar.id);
+  const work = Number(await page.inputValue('[data-scheduler=editor-work]'));
+  await page.fill('[data-scheduler=editor-work]', String(work + 6));
+  await page.press('[data-scheduler=editor-work]', 'Tab');
+  await page.click('[data-scheduler=editor-save]');
+  await page.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
+  await page.waitForFunction(([id, w]) => document.querySelector(`#scheduler-demo .bar[data-id="${id}"]`)?.getBoundingClientRect().width > w + 20, [bar.id, before]);
+  check(/^Undo “Resize /.test(await undoLabel(page)), 'editor: the save is not undoable: ' + (await undoLabel(page)));
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+
+  // Another resource, from the combobox (its list stacks above the popover): the bar moves there.
+  await page.keyboard.press('Shift+Enter');
+  await page.waitForSelector('[data-scheduler=editor-surface][role=dialog]');
+  await page.click('input[data-scheduler=editor-resource]');
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('Paint 002');
+  await page.click('[data-scheduler=editor-resources] [role=option][data-value="Paint 002"]');
+  check(await page.$('[data-scheduler=editor-surface]'), 'editor: picking a resource closed it');
+  await page.click('[data-scheduler=editor-save]');
+  await page.waitForFunction(() => / on Paint 002: /.test(document.querySelector('#scheduler-status').textContent));
+  check(/^Undo “Move /.test(await undoLabel(page)), 'editor: the resource change is not undoable');
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction(() => !/ on Paint 002: /.test(document.querySelector('#scheduler-status').textContent));
+
+  // Escape closes it, changing nothing.
+  await page.keyboard.press('Shift+Enter');
+  await page.waitForSelector('[data-scheduler=editor-surface][role=dialog]');
+  await page.fill('[data-scheduler=editor-name]', 'Not kept');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
+  check(!(await page.$('#scheduler-demo .bar[aria-label^="Not kept"]')), 'editor: Escape kept the change');
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction(([id, w]) => Math.abs(document.querySelector(`#scheduler-demo .bar[data-id="${id}"]`)?.getBoundingClientRect().width - w) < 2, [bar.id, before]);
+});
+
+await step('view', async () => {
+  await page.click('#scheduler-view');
+  await page.waitForSelector('[data-scheduler=view-panel]');
+  await shot(page, 'view');
+  // Every dependency line: the body leaves focus mode and draws them.
+  await page.click('[data-scheduler=deps] [data-value=All]');
+  await page.waitForFunction(() => !document.querySelector('#scheduler-demo .tl-body').dataset.deps && document.querySelector('#scheduler-demo path.tl-dep:not(.selected)').getAttribute('d')?.length > 0);
+  await page.click('[data-scheduler=deps] [data-value=Off]');
+  await page.waitForFunction(() => !document.querySelector('#scheduler-demo path.tl-dep:not(.selected)').getAttribute('d'));
+  await page.click('[data-scheduler=deps] [data-value=Focus]');
+  await page.waitForFunction(() => document.querySelector('#scheduler-demo .tl-body').dataset.deps === 'focus');
+  // Density: compact rows, then back.
+  const rowHeight = () => page.$eval('#scheduler-demo .tl-viewport', (v) => v.style.getPropertyValue('--tl-row-height'));
+  await page.click('[data-scheduler=density] [data-value=Compact]');
+  await page.waitForFunction(() => document.querySelector('#scheduler-demo .tl-viewport').classList.contains('tl-compact'));
+  check((await rowHeight()) === '28px', 'view: compact row height ' + (await rowHeight()));
+  await page.click('[data-scheduler=density] [data-value=Default]');
+  await page.waitForFunction(() => !document.querySelector('#scheduler-demo .tl-viewport').classList.contains('tl-compact'));
+  await page.click('[data-scheduler=zebra]');
+  await page.waitForFunction(() => document.querySelector('#scheduler-demo .tl-viewport').classList.contains('tl-zebra'));
+  await page.click('[data-scheduler=zebra]');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=view-panel]', { state: 'detached' });
+});
+
+await step('read-only', async () => {
+  // Undo, Redo and Level hide while the timeline is read-only (the page's own switch, in the toolbar's
+  // trailing slot), and the menu leaves out what would edit.
+  check(await page.isVisible('#scheduler-level'), 'read-only: Level hidden while editable');
+  await page.click('#scheduler-readonly');
+  await page.waitForSelector('#scheduler-level', { state: 'hidden' });
+  check(!(await page.isVisible('#scheduler-undo')), 'read-only: Undo still shown');
+  const bar = await someBar(page);
+  await page.mouse.click(bar.x, bar.y, { button: 'right' });
+  await page.waitForSelector('[data-scheduler=menu][role=menu]');
+  const items = await page.$$eval('[data-scheduler=menu] [role=menuitem]', (els) => els.map((e) => e.dataset.scheduler));
+  check(!items.some((i) => ['edit', 'rename', 'delete'].includes(i)), 'read-only: the menu offers edits: ' + items);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=menu]', { state: 'detached' });
+  await page.click('#scheduler-readonly');
+  await page.waitForSelector('#scheduler-level', { state: 'visible' });
+});
+
+await step('dark editor', async () => {
+  await page.evaluate(() => document.documentElement.classList.add('dark'));
+  const bar = await someBar(page);
+  await page.mouse.click(bar.x, bar.y);
+  await page.keyboard.press('Shift+Enter');
+  await page.waitForSelector('[data-scheduler=editor-surface][role=dialog]');
+  await page.waitForTimeout(300);
+  // Every piece of text in the editor against what is behind it: no light-on-light (or dark-on-dark).
+  const low = await page.$eval('[data-scheduler=editor-surface]', (surface) => {
+    const rgb = (c) => { const m = c.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 1]; return { r: m[0], g: m[1], b: m[2], a: m[3] ?? 1 }; };
+    // Resolve any colour syntax (oklch too) to rgb through a canvas.
+    const ctx = document.createElement('canvas').getContext('2d');
+    const solid = (c) => { ctx.fillStyle = '#000'; ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); const d = ctx.getImageData(0, 0, 1, 1).data; ctx.clearRect(0, 0, 1, 1); return { r: d[0], g: d[1], b: d[2] }; };
+    const lum = ({ r, g, b }) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const behind = (el) => { for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (rgb(c).a > 0.5) return solid(c); } return solid(getComputedStyle(document.body).backgroundColor); };
+    const out = [];
+    const walker = document.createTreeWalker(surface, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const el = n.parentElement;
+      if (!n.textContent.trim() || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
+      const fg = solid(getComputedStyle(el).color), bg = behind(el);
+      const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x);
+      const ratio = (a + 0.05) / (b + 0.05);
+      if (ratio < 4.5) out.push(`${n.textContent.trim().slice(0, 30)} ${ratio.toFixed(2)}`);
+    }
+    for (const input of surface.querySelectorAll('input')) {
+      if (!input.value) continue;
+      const fg = solid(getComputedStyle(input).color), bg = behind(input);
+      const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x);
+      if ((a + 0.05) / (b + 0.05) < 4.5) out.push(`input ${input.value.slice(0, 20)} ${((a + 0.05) / (b + 0.05)).toFixed(2)}`);
+    }
+    return out;
+  });
+  check(low.length === 0, 'dark editor: low contrast: ' + low.join('; '));
+  await shot(page, 'editor-dark');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
+  await page.evaluate(() => document.documentElement.classList.remove('dark'));
+});
+
+await step('nova calm', async () => {
+  // Calm's quieter timeline tokens (styles/preset-calm.css), light and dark; Nova's otherwise.
+  const tokens = () => page.$eval('#scheduler-demo .tl-viewport', (v) => {
+    const s = getComputedStyle(v);
+    return ['--tl-shadow', '--tl-grid', '--tl-bar-radius', '--tl-surface'].map((t) => s.getPropertyValue(t).trim()).join(' | ');
+  });
+  const nova = await tokens();
+  await page.evaluate(() => document.documentElement.classList.add('preset-calm'));
+  const calm = await tokens();
+  await page.evaluate(() => document.documentElement.classList.add('dark'));
+  const calmDark = await tokens();
+  await page.evaluate(() => document.documentElement.classList.remove('preset-calm'));
+  const novaDark = await tokens();
+  await page.evaluate(() => document.documentElement.classList.remove('dark'));
+  check(calm !== nova, 'calm: the timeline tokens are Nova\'s: ' + calm);
+  check(calmDark !== calm && calmDark !== novaDark, 'calm dark: tokens ' + calmDark);
+  check(/rgba\(0, 0, 0, 0\.5\)/.test(novaDark), 'nova dark: the timeline\'s own dark shadow is gone: ' + novaDark);
+});
+
+// ---- phone ----------------------------------------------------------------------------------------
+const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+watch(phone);
+await step('phone', async () => {
+  await open(phone);
+  await phone.waitForTimeout(300);
+  const over = await phone.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  check(over <= 0, `phone: the page scrolls ${over} px sideways`);
+  // The toolbar wraps inside the page.
+  const right = await phone.$eval('[data-slot=scheduler-toolbar]', (t) => Math.max(...[...t.querySelectorAll('button, input')].map((e) => e.getBoundingClientRect().right)));
+  check(right <= 390, 'phone: a toolbar control reaches ' + right);
+  await phone.$eval('[data-slot=scheduler-toolbar]', (t) => t.scrollIntoView());
+  await shot(phone, 'phone');
+  // The editor is a dialog on a phone.
+  await phone.focus('#scheduler-demo .tl-viewport');
+  await phone.keyboard.press('ArrowRight'); // selects the first event on screen
+  await phone.waitForSelector('#scheduler-demo .bar.selected');
+  await phone.keyboard.press('Shift+Enter');
+  await phone.waitForSelector('[data-scheduler=editor-surface][role=dialog]');
+  check(await phone.$('[data-scheduler=editor-surface].bz-scheduler-editor-dialog'), 'phone: the editor is not a dialog');
+  const over2 = await phone.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  check(over2 <= 0, `phone: the editor makes the page scroll ${over2} px sideways`);
+  await phone.waitForTimeout(300);
+  await shot(phone, 'phone-editor');
+  await phone.keyboard.press('Escape');
+  await phone.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
+});
+
+if (errors.length) fail('console errors:\n' + [...new Set(errors)].join('\n'));
+await browser.close();
+server.close();
+console.log(process.exitCode ? 'scheduler: failed' : 'scheduler: ok');
