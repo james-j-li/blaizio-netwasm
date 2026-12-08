@@ -98,7 +98,8 @@ The website and its checks are described in [docs/website-and-scheduler.md](docs
 All packages share one version, `<Version>` in `Directory.Build.props`. Add a line under
 `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) for any change a user would notice. A maintainer
 bumps the version (in `Directory.Build.props` and the README's version badge) and moves those
-lines under it when releasing.
+lines under it when releasing. Once that is merged, pushing a matching tag (`v0.1.0`) runs
+`.github/workflows/publish.yml`, which packs every package and pushes it to nuget.org.
 
 ## Review
 
