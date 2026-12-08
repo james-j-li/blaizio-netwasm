@@ -5,6 +5,7 @@ using BlaizioNw.Ui;
 using NetWasm.UI;
 using NetWasm.UI.Reactive;
 using Scheduling;
+using Scheduling.Demos;
 using Scheduling.Timeline;
 using Resource = Scheduling.Resource;
 using static NetWasm.UI.Html;
@@ -229,7 +230,12 @@ public static class SchedulerPage
                     Strong(Class("text-foreground"), "Fit"), ". ", Strong(Class("text-foreground"), "View"),
                     " groups by role instead, packs or overlaps the lanes, shows the minimap, the summary row and every histogram, and dims what the event filter leaves out."),
                 Div(Class("flex flex-wrap gap-2 pt-1"),
-                    LinkButton(Links.SchedulerDemo, "Full demo: 20,000 events", ButtonVariant.Default),
+                    new BzButton
+                    {
+                        Size = ButtonSize.Sm,
+                        RenderAs = new Slot<BzRenderProps>(p => Link(SchedulerDemosPage.Href, Id("scheduler-feature-demos"), Spread(p.Attributes), $"Feature demos ({DemoCatalog.All.Count})")),
+                    }.Render(),
+                    LinkButton(Links.SchedulerDemo, "Full demo: 20,000 events", ButtonVariant.Outline),
                     LinkButton(Links.Scheduler, "Source on GitHub", ButtonVariant.Outline))),
             toolbar,
             // The page's own controls, under the toolbar: the event filter, and read-only (which hides
@@ -249,6 +255,7 @@ public static class SchedulerPage
             P(Id("scheduler-status"), Class("mt-2 min-h-6 text-sm text-muted-foreground"), Attr("aria-live", "polite"),
                 Each(() => new[] { Status(m) }, s => s, s => Span(Class("inline-block animate-in fade-in-0 slide-in-from-bottom-1 duration-300"), s))),
             KeyboardHint(),
+            FeatureDemos(),
             Features(),
             UsageBlock());
     }
@@ -413,6 +420,28 @@ public static class SchedulerPage
             Size = ButtonSize.Sm,
             RenderAs = new Slot<BzRenderProps>(p => A(Href(href), Attr("target", "_blank"), Attr("rel", "noopener"), Spread(p.Attributes), label)),
         }.Render();
+
+    /// <summary>The way into the feature demos (/scheduler/demos): each group, with its demos.</summary>
+    private static Node FeatureDemos() =>
+        Section(Id("scheduler-demos"), Class("mt-14 flex flex-col gap-4"), Attr("aria-labelledby", "scheduler-demos-title"),
+            Div(Class("flex flex-wrap items-end justify-between gap-3"),
+                Div(Class("flex max-w-3xl flex-col gap-2"),
+                    H2(Id("scheduler-demos-title"), Class("m-0 text-2xl font-bold tracking-tight"), "Feature demos"),
+                    P(Class("m-0 text-muted-foreground"),
+                        $"Every feature on a page of its own: {DemoCatalog.All.Count} small schedules, each with a few things to try that tick themselves, its switches and its code.")),
+                new BzButton
+                {
+                    Variant = ButtonVariant.Outline,
+                    Size = ButtonSize.Sm,
+                    RenderAs = new Slot<BzRenderProps>(p => Link(SchedulerDemosPage.Href, Spread(p.Attributes), "All demos")),
+                }.Render()),
+            Div([Class("grid gap-3 sm:grid-cols-2 lg:grid-cols-4"),
+                .. DemoCatalog.Groups.Select(g => (Content)Div(Attr("data-demo-group", SchedulerDemosPage.Slug(g)), Class("flex flex-col gap-2 rounded-xl border border-border p-4"),
+                    H3(Class("m-0 flex items-baseline justify-between gap-2 text-sm font-semibold"), g,
+                        Span(Class("text-xs font-normal text-muted-foreground"), $"{DemoCatalog.InGroup(g).Count}")),
+                    Ul([Class("m-0 flex list-none flex-col gap-0.5 p-0 text-sm"),
+                        .. DemoCatalog.InGroup(g).Select(d => (Content)Li(
+                            Link(SchedulerDemosPage.HrefOf(d), Class("text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"), d.Title)))])))]));
 
     private static Node Features() =>
         Section(Class("mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"), Attr("aria-label", "What it does"),
