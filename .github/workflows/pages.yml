@@ -32,6 +32,8 @@ jobs:
 
       # The stylesheets (blaizio.css, site/wwwroot/site.tw.css) are committed, so no Node step here:
       # after changing a component's or a page's classes, run `npm run build` in styles/ and commit.
+      # The scheduler (a submodule) is compiled with the site: same SDK, NetWasm.Sdk and NetWasm.UI.
+      - run: node tools/scheduler-sync.mjs check
       - run: dotnet publish site -c Release -o publish
 
       # A project site lives at https://<owner>.github.io/<repo>/, so every page's <base href> becomes

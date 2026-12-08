@@ -1,0 +1,60 @@
+name: Scheduler sync
+
+# Keeps the family's scheduler current: moves the submodule in external/netwasm-scheduler to the
+# scheduler's latest commit, checks that the site still builds with it, commits the new pin and
+# redeploys the site. The scheduler's CI asks for this after each push to its default branch (when it
+# has a FAMILY_SYNC_TOKEN secret); the schedule catches anything that did not ask. Its CI has already
+# built this site against the commit before it landed ("family" in its ci.yml).
+
+on:
+  repository_dispatch:
+    types: [scheduler-updated]
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write # the commit that moves the pin
+  actions: write  # starting the Pages deploy (a push made with this token starts no workflow)
+
+concurrency:
+  group: scheduler-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - id: sync
+        run: node tools/scheduler-sync.mjs update
+
+      - if: steps.sync.outputs.changed == 'true'
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # The new pin is committed only if the site builds with it.
+      - if: steps.sync.outputs.changed == 'true'
+        run: dotnet publish site -c Release -o publish
+
+      - if: steps.sync.outputs.changed == 'true'
+        env:
+          SHORT: ${{ steps.sync.outputs.short }}
+          SUBJECT: ${{ steps.sync.outputs.subject }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add external/netwasm-scheduler
+          git commit -m "Sync the scheduler to $SHORT: $SUBJECT"
+          git push
+
+      - if: steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run pages.yml --ref "$GITHUB_REF_NAME"
+          gh workflow run ci.yml --ref "$GITHUB_REF_NAME"

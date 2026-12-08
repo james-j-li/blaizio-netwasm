@@ -147,10 +147,23 @@ node tests/e2e/example.mjs artifacts/site                  # the example app
 published gallery and site as artifacts to run these checks against.
 
 The site also hosts the family's **[scheduler](https://github.com/james-j-li/netwasm-scheduler)**
-at `/scheduler`: its timeline component, live and in this theme. It is a git submodule pinned in
+at `/scheduler`: its timeline component, live and in this theme. It is a git submodule in
 `external/netwasm-scheduler`, so clone with `--recurse-submodules` (or run
-`git submodule update --init` in an existing clone) before building the site or the solution. To
-move it to a newer scheduler, check out that commit inside the submodule and commit the new pin.
+`git submodule update --init` in an existing clone) before building the site or the solution.
+
+**The two are kept in step.** The scheduler's CI builds this site against every scheduler change,
+so a change that would break it fails there first. After a push to the scheduler's default branch,
+`.github/workflows/scheduler-sync.yml` here moves the submodule to it, checks that the site builds,
+commits the new pin and redeploys the site. It runs at once when the scheduler has a
+`FAMILY_SYNC_TOKEN` secret (a fine-grained token for this repository, Contents: read and write),
+and every six hours regardless. Both repositories must use the same .NET SDK, NetWasm.Sdk and
+NetWasm.UI: CI and the Pages build run `node tools/scheduler-sync.mjs check`, which names any that
+differ, so upgrade them in both together. By hand:
+
+```sh
+node tools/scheduler-sync.mjs update        # the scheduler's latest commit (or: update <ref>)
+git add external/netwasm-scheduler && git commit -m "Sync the scheduler"
+```
 
 A new component needs a gallery section (`samples/Gallery/Sections`) and an entry in
 `site/Catalog.cs`. The pages are client-rendered for now; `site/BlaizioNw.Site.csproj` says what

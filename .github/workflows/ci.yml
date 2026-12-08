@@ -43,6 +43,8 @@ jobs:
       # No .NET needed: plot.mjs's unit tests, and the reference the blaizio-components skill reads,
       # regenerated from src/ and the gallery (fails when someone changed a component and did not
       # run `node plugins/blaizio/scripts/gen-reference.mjs`).
+      # The family's scheduler (a submodule) must use this repository's SDK, NetWasm.Sdk and NetWasm.UI.
+      - run: node tools/scheduler-sync.mjs check
       - run: node --test tests/js/*.test.mjs
       - run: node plugins/blaizio/scripts/gen-reference.mjs --check
 
