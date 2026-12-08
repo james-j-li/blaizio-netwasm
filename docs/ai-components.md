@@ -199,7 +199,7 @@ assistants this library's component reference, demo source and guides, so the co
 parameters that exist. It needs the .NET 10 SDK and runs offline:
 
 ```sh
-claude mcp add blaizio -- dnx BlaizioNw.Mcp --prerelease --yes
+claude mcp add blaizio -- dnx BlaizioNw.Mcp --yes
 ```
 
 Or in an `mcp.json` (VS Code: `.vscode/mcp.json`; Cursor: `.cursor/mcp.json`, with `mcpServers` in
@@ -208,7 +208,7 @@ place of `servers`):
 ```json
 {
   "servers": {
-    "blaizio": { "type": "stdio", "command": "dnx", "args": ["BlaizioNw.Mcp", "--prerelease", "--yes"] }
+    "blaizio": { "type": "stdio", "command": "dnx", "args": ["BlaizioNw.Mcp", "--yes"] }
   }
 }
 ```

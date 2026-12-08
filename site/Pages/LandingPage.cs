@@ -41,13 +41,13 @@ public static class LandingPage
         """;
 
     private const string InstallCommands = """
-        dotnet add package BlaizioNw.Ui --prerelease
-        dotnet add package BlaizioNw.Browser --prerelease
+        dotnet add package BlaizioNw.Ui
+        dotnet add package BlaizioNw.Browser
 
         # As you need them: BzPlot, BzDataGrid (and its charts), the scheduler
-        dotnet add package BlaizioNw.Plot.Browser --prerelease
-        dotnet add package BlaizioNw.Grid.Browser --prerelease
-        dotnet add package BlaizioNw.Grid.Charts --prerelease
+        dotnet add package BlaizioNw.Plot.Browser
+        dotnet add package BlaizioNw.Grid.Browser
+        dotnet add package BlaizioNw.Grid.Charts
         dotnet add package NetWasmScheduler.Timeline --prerelease
         """;
 
@@ -132,7 +132,7 @@ public static class LandingPage
     private static Node Install() =>
         Section(Id("install"), Class("mx-auto max-w-7xl px-4 pt-20 sm:px-6"), Attr("aria-labelledby", "install-title"),
             SectionHeading("install-title", "Install from NuGet",
-                "Releases are prereleases for now, so add --prerelease. Your app is a NetWasm.UI app on the .NET SDK 10.0.303 or later."),
+                "Your app is a NetWasm.UI app on the .NET SDK 10.0.303 or later. The scheduler has its own releases, prereleases for now."),
             Div(Class("mx-auto flex max-w-3xl min-w-0 flex-col gap-4"),
                 CodeCard("Terminal", InstallCommands, "bash"),
                 CodeCard("global.json", GlobalJson, "json"),
