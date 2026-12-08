@@ -1,0 +1,134 @@
+using BlaizioNw.Scheduler;
+using NetWasm.UI;
+using Scheduling.Demos;
+using Scheduling.Timeline;
+using static NetWasm.UI.Html;
+
+namespace Site;
+
+/// <summary>How much of BlaizioNw.Scheduler's chrome a demo shows around its timeline.</summary>
+internal enum DemoChromeMode
+{
+    /// <summary>The toolbar over the timeline, and the context menu, the event and link editors and the toasts.</summary>
+    Full,
+
+    /// <summary>No toolbar (it would hide what the demo is about), but the menu, the editors and the toasts.</summary>
+    Overlays,
+
+    /// <summary>The bare timeline: the demo is about its raw hooks, its own popup or its raw tokens.</summary>
+    None,
+}
+
+/// <summary>
+/// What surrounds a scheduler demo's timeline on its page: BlaizioNw.Scheduler's chrome, as much of it
+/// as suits the demo (<see cref="Modes"/>). <see cref="Wrap"/> is the demo's
+/// <see cref="DemoContext.WrapOptions"/>: it runs the demo's options through <see cref="BzSchedulerChrome.Options"/>,
+/// whose hooks open the Blaizio menu and editors (and still run the demo's own).
+/// </summary>
+internal sealed class SchedulerDemoChrome
+{
+    /// <summary>
+    /// Each demo's chrome. Full unless the chrome would cover the feature: the demos about the raw hooks
+    /// and their own popups (the chrome's menu and editors would open over them), raw --tl-* theming
+    /// (the toolbar's own controls are themed by Blaizio tokens, the point is the timeline's own), and
+    /// read-only (the toolbar hides Undo, Redo and Level while read-only, which is the state to see).
+    /// A demo not listed here (a new one in the catalog) gets Full.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, DemoChromeMode> Modes = new Dictionary<string, DemoChromeMode>
+    {
+        // Editing
+        ["create-delete"] = DemoChromeMode.Full,
+        ["rename"] = DemoChromeMode.Full,
+        ["move-resize"] = DemoChromeMode.Full,
+        ["keyboard"] = DemoChromeMode.Full,
+        ["undo-redo"] = DemoChromeMode.Full,
+        ["read-only-veto"] = DemoChromeMode.Overlays, // the refusal shows as the chrome's error toast; no toolbar to hide itself
+        ["hooks"] = DemoChromeMode.None,              // the demo draws its own menu and editor from the hooks
+        // Look
+        ["bar-styles"] = DemoChromeMode.Full,
+        ["density"] = DemoChromeMode.Full,
+        ["dependency-modes"] = DemoChromeMode.Full,
+        ["theming"] = DemoChromeMode.None,            // raw --tl-* tokens and a dark box
+        ["bar-content"] = DemoChromeMode.Full,
+        // Links
+        ["link-drag"] = DemoChromeMode.Full,
+        ["link-select"] = DemoChromeMode.None,        // its own lag editor (OnDependencyRequest and Popup)
+        ["loop-refusal"] = DemoChromeMode.Full,
+        ["critical-path"] = DemoChromeMode.Full,
+        // Rich events
+        ["time-ranges"] = DemoChromeMode.Full,
+        ["progress"] = DemoChromeMode.Full,
+        ["milestones"] = DemoChromeMode.Full,
+        ["multi-select"] = DemoChromeMode.Full,
+        ["clipboard"] = DemoChromeMode.Full,
+        // Engine
+        ["calendars"] = DemoChromeMode.Full,
+        ["levelling"] = DemoChromeMode.Full,
+        ["change-log"] = DemoChromeMode.Full,
+        ["server"] = DemoChromeMode.Full,
+        // Grid
+        ["columns"] = DemoChromeMode.Full,
+        ["filter"] = DemoChromeMode.Full,
+        ["groups"] = DemoChromeMode.Full,
+        ["tree"] = DemoChromeMode.Full,
+        ["layouts"] = DemoChromeMode.Full,
+        // Navigation
+        ["zoom"] = DemoChromeMode.Full,
+        ["minimap"] = DemoChromeMode.Full,
+        ["summary"] = DemoChromeMode.Full,
+        ["histograms"] = DemoChromeMode.Full,
+        ["find"] = DemoChromeMode.Full,
+        ["big-data"] = DemoChromeMode.None,           // no timeline of its own (HasTimeline is false)
+    };
+
+    private readonly BzSchedulerChrome? _chrome;
+
+    private SchedulerDemoChrome(DemoChromeMode mode)
+    {
+        Mode = mode;
+        // Below the site's sticky header (h-14 and its border), as on /scheduler.
+        _chrome = mode == DemoChromeMode.None ? null : new BzSchedulerChrome { TopInset = 57 };
+    }
+
+    public static DemoChromeMode ModeOf(FeatureDemo demo) =>
+        !demo.HasTimeline ? DemoChromeMode.None
+        : Modes.TryGetValue(demo.Id, out var mode) ? mode
+        : DemoChromeMode.Full;
+
+    /// <summary>A new chrome for one run of <paramref name="demo"/> (Reset makes another).</summary>
+    public static SchedulerDemoChrome For(FeatureDemo demo) => new(ModeOf(demo));
+
+    public DemoChromeMode Mode { get; }
+
+    /// <summary>"full", "overlays" or "none": the page's <c>data-chrome</c>.</summary>
+    public string ModeName => Mode switch
+    {
+        DemoChromeMode.Full => "full",
+        DemoChromeMode.Overlays => "overlays",
+        _ => "none",
+    };
+
+    /// <summary>The demo's options through the chrome's (<see cref="DemoContext.WrapOptions"/>).</summary>
+    public TimelineOptions Wrap(TimelineOptions options) => _chrome is { } c ? c.Options(options) : options;
+
+    /// <summary>The toolbar (Full only).</summary>
+    public Content Toolbar(TimelineModel model)
+    {
+        if (_chrome is null || Mode != DemoChromeMode.Full)
+        {
+            return Spread();
+        }
+
+        var toolbar = _chrome.Toolbar(model);
+        toolbar.IdPrefix = "demo-tl";
+        toolbar.Attributes = [Id("demo-toolbar")];
+        return toolbar;
+    }
+
+    /// <summary>The timeline: the chrome's view (with its empty state), or the bare <see cref="TimelineView"/>.</summary>
+    public Node View(TimelineModel model) =>
+        _chrome is { } c ? c.View(model) : new TimelineView(model).Render();
+
+    /// <summary>The menu, the editors and the toasts (none without the chrome).</summary>
+    public Content Overlays(TimelineModel model) => _chrome is { } c ? c.Overlays(model) : Spread();
+}

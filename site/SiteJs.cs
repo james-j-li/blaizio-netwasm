@@ -20,6 +20,12 @@ internal static partial class SiteJs
     [JSImport("query", Module)]
     public static partial string Query(string name);
 
+    [JSImport("focusSoon", Module)]
+    public static partial void FocusSoon(string selector);
+
+    [JSImport("centerInBox", Module)]
+    public static partial void CenterInBox(string boxSelector, string itemSelector);
+
     [JSImport("benchHooks", Module)]
     public static partial JSSubscription BenchHooks(Action<string> filter);
 }

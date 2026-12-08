@@ -21,6 +21,8 @@
     <ProjectReference Include="../src/BlaizioNw.Grid.Charts/BlaizioNw.Grid.Charts.csproj" />
     <!-- The family's scheduler, a submodule pinned in external/ (clone with submodules, or run git submodule update with the init option). -->
     <ProjectReference Include="../external/netwasm-scheduler/src/Scheduling.Timeline/Scheduling.Timeline.csproj" />
+    <!-- Its feature demos (one small schedule per feature, with steps, controls and code), shown at /scheduler/demos. -->
+    <ProjectReference Include="../external/netwasm-scheduler/src/Scheduling.Demos/Scheduling.Demos.csproj" />
     <!-- Its toolbar, context menu and editor, from BlaizioNw components. -->
     <ProjectReference Include="../src/BlaizioNw.Scheduler/BlaizioNw.Scheduler.csproj" />
   </ItemGroup>
