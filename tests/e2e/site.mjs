@@ -207,8 +207,16 @@ await step('scheduler', async () => {
   await page.keyboard.press('Control+z');
   await page.waitForFunction(() => !/Move Job 250 /.test(document.querySelector('#scheduler-undo').title));
 
-  // A card on hover, in both themes.
-  await page.waitForTimeout(600); // the glide back
+  // A card on hover, in both themes. First let the glide back and the smooth scroll after the key
+  // move finish: a scroll closes the card, and moves the bar away from where the mouse goes.
+  await page.waitForTimeout(600);
+  await page.waitForFunction(() => {
+    const v = document.querySelector('#scheduler-demo .tl-viewport');
+    const at = `${v.scrollLeft},${v.scrollTop}`;
+    const still = window.__schedulerScroll === at;
+    window.__schedulerScroll = at;
+    return still && v.getAnimations({ subtree: true }).every((a) => a.playState !== 'running');
+  }, null, { polling: 250, timeout: 10000 });
   const hover = await page.$eval('#scheduler-demo .tl-viewport', (v) => {
     const r = v.getBoundingClientRect();
     const b = [...v.querySelectorAll('.bar')].map((b) => ({ b, r: b.getBoundingClientRect() }))
