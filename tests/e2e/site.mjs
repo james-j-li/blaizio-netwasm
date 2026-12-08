@@ -184,7 +184,7 @@ await step('scheduler', async () => {
   for (let i = 1; i <= 8; i++) await page.mouse.move(x + i * 12, y);
   await page.mouse.up();
   await page.waitForFunction(() => !document.querySelector('#scheduler-undo').disabled);
-  check((await page.getAttribute('#scheduler-undo', 'title'))?.includes('Move'), 'scheduler: undo does not name the move');
+  check((await page.getAttribute('#scheduler-undo', 'aria-label'))?.includes('Move'), 'scheduler: undo does not name the move');
 
   // Level, then undo it.
   await page.click('#scheduler-level');
@@ -203,9 +203,9 @@ await step('scheduler', async () => {
   await page.waitForSelector('#scheduler-demo .bar.tl-pulse', { timeout: 5000 }).catch(() => fail('scheduler: find did not pulse the event'));
   await page.focus('#scheduler-demo .tl-viewport');
   await page.keyboard.press('Shift+ArrowRight');
-  await page.waitForFunction(() => /Move Job 250 /.test(document.querySelector('#scheduler-undo').title));
+  await page.waitForFunction(() => /Move Job 250 /.test(document.querySelector('#scheduler-undo').getAttribute('aria-label')));
   await page.keyboard.press('Control+z');
-  await page.waitForFunction(() => !/Move Job 250 /.test(document.querySelector('#scheduler-undo').title));
+  await page.waitForFunction(() => !/Move Job 250 /.test(document.querySelector('#scheduler-undo').getAttribute('aria-label')));
 
   // A card on hover, in both themes. First let the glide back and the smooth scroll after the key
   // move finish: a scroll closes the card, and moves the bar away from where the mouse goes.
@@ -232,7 +232,7 @@ await step('scheduler', async () => {
   await page.mouse.move(5, 5);
 
   // Weeks zoom is drawn on the canvas.
-  await page.click('[data-zoom=Weeks]');
+  await page.click('[data-scheduler=zoom] [data-value=Weeks]');
   await page.waitForFunction(() => document.querySelector('#scheduler-demo .tl-overview')?.style.display === 'block');
   await page.waitForTimeout(150);
   await both(page, 'scheduler-weeks');
