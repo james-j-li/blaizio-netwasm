@@ -32,13 +32,42 @@
 .bz-scheduler-nav [data-slot="button"]:focus-visible { position: relative; z-index: 1; }
 
 /* Find: the height of the small buttons, wider while typing. */
-.bz-scheduler-find { width: 13rem; max-width: 100%; transition: width 150ms ease; }
-.bz-scheduler-find:focus-within { width: 16rem; }
+.bz-scheduler-find { width: 12rem; max-width: 100%; transition: width 150ms ease; }
+.bz-scheduler-find:focus-within { width: 14rem; }
 .bz-scheduler-find [data-slot="input-group"] { height: 2rem; }
 .bz-scheduler-find[data-state="no-match"] [data-slot="input-group"] { border-color: var(--input); box-shadow: none; }
 .bz-scheduler-find[data-state="no-match"] input { color: var(--muted-foreground); }
 .bz-scheduler-no-match { color: var(--muted-foreground); font-size: 0.75rem; white-space: nowrap; }
 .bz-scheduler-no-match:empty { display: none; }
+
+/* Zoom: −, a 120 px slider, + and the preset menu; below 1024 px the menu alone. */
+.bz-scheduler-zoom { display: inline-flex; align-items: center; gap: 0.25rem; }
+.bz-scheduler-zoom-range { display: inline-flex; align-items: center; gap: 0.125rem; }
+.bz-scheduler-zoom-slider { width: 120px; padding-inline: 0.375rem; display: flex; align-items: center; }
+.bz-scheduler-zoom-menu[data-slot="button"] { min-width: 6.25rem; justify-content: space-between; }
+.bz-scheduler-zoom-name { font-variant-numeric: tabular-nums; }
+@media (max-width: 1023.98px) {
+  .bz-scheduler-zoom-range { display: none; }
+}
+
+/* The row filter, and the count of rows it leaves; in the View popover below 768 px. */
+.bz-scheduler-filter { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.bz-scheduler-filter [data-slot="input-group"] { height: 2rem; width: 10rem; transition: width 150ms ease; }
+.bz-scheduler-filter:focus-within [data-slot="input-group"],
+.bz-scheduler-filter[data-state="filled"] [data-slot="input-group"] { width: 12rem; }
+.bz-scheduler-filter-clear[hidden] { display: none; }
+.bz-scheduler-count { font-size: 0.75rem; color: var(--muted-foreground); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bz-scheduler-count:empty { display: none; }
+.bz-scheduler-filter-wide { display: contents; }
+.bz-scheduler-filter-narrow { display: none; }
+.bz-scheduler-filter-narrow .bz-scheduler-filter { display: flex; flex-wrap: wrap; }
+.bz-scheduler-filter-narrow [data-slot="input-group"],
+.bz-scheduler-filter-narrow .bz-scheduler-filter:focus-within [data-slot="input-group"],
+.bz-scheduler-filter-narrow .bz-scheduler-filter[data-state="filled"] [data-slot="input-group"] { width: 100%; }
+@media (max-width: 767.98px) {
+  .bz-scheduler-filter-wide { display: none; }
+  .bz-scheduler-filter-narrow { display: block; }
+}
 
 /* The shortcut beside a tooltip's words. */
 .bz-scheduler-keys { margin-inline-start: 0.75rem; opacity: 0.7; font-size: 0.75em; }
@@ -46,7 +75,23 @@
 
 /* ---- the View popover ------------------------------------------------------------------------ */
 
-.bz-scheduler-view { width: 18rem; max-width: calc(100vw - 1rem); display: flex; flex-direction: column; gap: 0.875rem; }
+/* Taller than the screen (a phone, a short window): it scrolls inside. */
+.bz-scheduler-view {
+  width: 18rem;
+  max-width: calc(100vw - 1rem);
+  max-height: var(--bz-available-height, calc(100vh - 1rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+.bz-scheduler-view-group { display: flex; flex-direction: column; gap: 0.75rem; }
+.bz-scheduler-view-heading { font-size: 0.8125rem; font-weight: 600; color: var(--foreground); }
+.bz-scheduler-group-by[data-slot] { width: 100%; }
+.bz-scheduler-folds { display: flex; gap: 0.25rem; margin-inline-start: -0.5rem; }
+.bz-scheduler-folds[hidden] { display: none; }
+.bz-scheduler-zoom-list { min-width: 11rem; }
 .bz-scheduler-section { display: flex; flex-direction: column; gap: 0.5rem; }
 .bz-scheduler-section-title { font-size: 0.75rem; font-weight: 500; color: var(--muted-foreground); }
 .bz-scheduler-radios { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
@@ -127,7 +172,7 @@
 /* Over the rows, clear of the names column and the header; the pointer goes through to the timeline. */
 .bz-scheduler-empty {
   position: absolute;
-  inset: 52px 0 0 min(220px, 40%);
+  inset: 52px 0 0 min(var(--bz-scheduler-grid, 220px), 40%);
   display: flex;
   align-items: center;
   justify-content: center;

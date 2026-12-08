@@ -29,11 +29,23 @@ public sealed class BzSchedulerLinkEditor : Component
     /// <summary>Puts the focus back on the timeline (<see cref="BzSchedulerChrome.FocusTimeline"/>).</summary>
     public Action? ReturnFocus { get; set; }
 
+    /// <summary>
+    /// Pixels at the top of the screen that the page's sticky header covers: the popover stays below them
+    /// (and above the screen's bottom), opening above the point instead when there is more room there.
+    /// <see cref="BzSchedulerChrome.TopInset"/> sets it.
+    /// </summary>
+    public double TopInset { get; set; }
+
+    /// <summary>The screen's height in pixels, read when the popover opens (the chrome reads it from the page); null when unknown.</summary>
+    public Func<double?>? ScreenHeight { get; set; }
+
     protected override Node Build()
     {
         var m = Model;
         var args = Args;
         var refocus = ReturnFocus ?? (() => { });
+        var inset = TopInset;
+        var screen = ScreenHeight;
         var shown = new Signal<Shown?>(null);
         _ = new Effect(() =>
         {
@@ -53,7 +65,7 @@ public sealed class BzSchedulerLinkEditor : Component
             Each(
                 () => shown.Value is { } h ? [h] : Array.Empty<Shown>(),
                 h => h,
-                h => Editor(m, h, args, shown, refocus)));
+                h => Editor(m, h, args, shown, refocus, inset, screen?.Invoke() ?? 0)));
     }
 
     /// <summary>One opening (compared by reference: the same link asked for twice opens twice).</summary>
@@ -64,7 +76,7 @@ public sealed class BzSchedulerLinkEditor : Component
         public Action? Close { get; set; }
     }
 
-    private static Node Editor(TimelineModel m, Shown h, Signal<DependencyRequestArgs?> args, Signal<Shown?> shown, Action refocus)
+    private static Node Editor(TimelineModel m, Shown h, Signal<DependencyRequestArgs?> args, Signal<Shown?> shown, Action refocus, double inset, double screen)
     {
         var a = h.Args;
         var s = m.Schedule;
@@ -258,6 +270,9 @@ public sealed class BzSchedulerLinkEditor : Component
                     ChildContent = new Slot(() => "Save"),
                 }));
 
+        // Below a sticky header, and on the side with room (the point is a pixel tall).
+        var pointY = a.ClientX <= 0 && a.ClientY <= 0 ? a.ClientY : Math.Max(a.ClientY, inset);
+        var (below, room) = a.ClientX <= 0 && a.ClientY <= 0 ? (true, double.PositiveInfinity) : SchedulerFormat.PopoverRoom(pointY, pointY + 1, inset, screen, 8);
         return new BzPopover
         {
             Open = open,
@@ -271,13 +286,19 @@ public sealed class BzSchedulerLinkEditor : Component
             ChildContent = new Slot(() => new Content[]
             {
                 // The point the timeline gave (the line's chip, or the double-click), fixed where it was.
-                new BzPopoverAnchor { Attributes = [Attr("aria-hidden", "true"), Style(PointStyle(a.ClientX, a.ClientY))] },
+                new BzPopoverAnchor { Attributes = [Attr("aria-hidden", "true"), Style(PointStyle(a.ClientX, pointY))] },
                 new BzPopoverContent
                 {
-                    Side = Side.Bottom,
+                    Side = below ? Side.Bottom : Side.Top,
                     Align = Align.Center,
                     SideOffset = 8,
-                    Attributes = [Class("bz-scheduler-link-popover"), Attr("data-scheduler", "link-surface"), Attr("aria-label", "Link from " + from.Name + " to " + to.Name)],
+                    Attributes =
+                    [
+                        Class("bz-scheduler-link-popover"),
+                        Attr("data-scheduler", "link-surface"),
+                        Attr("aria-label", "Link from " + from.Name + " to " + to.Name),
+                        double.IsInfinity(room) ? Spread() : Style(string.Create(CultureInfo.InvariantCulture, $"max-height:min(var(--bz-available-height, 100vh), {room:0}px)")),
+                    ],
                     ChildContent = new Slot(() => new Content[]
                     {
                         new BzPopoverHeader
