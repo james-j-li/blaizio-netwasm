@@ -1,0 +1,113 @@
+name: Publish
+
+# Packs every BlaizioNw package (src/*) and, for a version tag, pushes them to nuget.org.
+#
+# Release: bump <Version> in Directory.Build.props (and the README badge and CHANGELOG), merge, then
+# push a tag that matches it, e.g. `git tag v0.1.0 && git push origin v0.1.0`. The tag must match the
+# version (or be v<Version>-preview.N, a prerelease of it) or the run fails before anything is pushed.
+#
+# No API key is stored: nuget.org's Trusted Publishing trusts this workflow file (publish.yml) in this
+# repository, and NuGet/login trades the run's OIDC token for a short-lived key.
+# A pull request that changes the packaging only packs, so a broken package shows up before a release.
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - Directory.Build.props
+      - Directory.Packages.props
+      - global.json
+      - 'src/**/*.csproj'
+      - .github/workflows/publish.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # A tag is v<Version> (a release) or v<Version>-<suffix> (a prerelease of it, such as
+      # v0.1.0-preview.1): the packages get the tag's version, so a prerelease needs no commit.
+      - name: Check the tag matches the version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version=$(dotnet msbuild src/BlaizioNw.Base -getProperty:Version)
+          tagged=${GITHUB_REF_NAME#v}
+          if [ "${tagged%%-*}" != "$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match <Version>$version</Version> in Directory.Build.props"
+            exit 1
+          fi
+          echo "PACK_ARGS=-p:Version=$tagged" >> "$GITHUB_ENV"
+
+      - name: Pack
+        run: |
+          for p in src/*/*.csproj; do
+            dotnet pack "$p" -c Release -o artifacts/packages $PACK_ARGS
+          done
+          ls -l artifacts/packages
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: artifacts/packages
+          retention-days: 7
+
+  publish:
+    needs: pack
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: packages
+          path: artifacts/packages
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: NuGet/login@v1
+        id: login
+        with:
+          user: james.li87
+
+      # The .snupkg symbol packages are pushed next to their .nupkg.
+      - name: Push to nuget.org
+        run: >
+          dotnet nuget push "artifacts/packages/*.nupkg"
+          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate
+
+      # A GitHub release for the tag, with the packages attached; a tag with a suffix
+      # (v0.1.0-preview.1) is marked as a prerelease. If the tag came from a release made on GitHub
+      # (Releases > Draft a new release), that release gets the packages instead.
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pre=""
+          case "$GITHUB_REF_NAME" in *-*) pre="--prerelease" ;; esac
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" artifacts/packages/* --repo "$GITHUB_REPOSITORY" --clobber
+            [ -n "$pre" ] && gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --prerelease
+          else
+            gh release create "$GITHUB_REF_NAME" artifacts/packages/* --repo "$GITHUB_REPOSITORY" \
+              --title "$GITHUB_REF_NAME" --generate-notes $pre
+          fi

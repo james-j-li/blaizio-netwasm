@@ -1,0 +1,42 @@
+# Changelog
+
+All notable changes to BlaizioNw are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+Every package (`BlaizioNw.Base`, `.Browser`, `.Ui`, `.Syntax`, `.Plot`, `.Plot.Browser`, `.Grid`,
+`.Grid.Browser`, `.Grid.Charts`) shares one version, set in `Directory.Build.props`. Until 1.0, a
+minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**) only fixes bugs.
+
+## [Unreleased]
+
+## [0.1.0] - not yet released
+
+The first version: the whole library as it stands. Published on nuget.org as the prerelease
+`0.1.0-preview.1` (2026-12-08).
+
+### Added
+
+- **Components**: all 77 of Blaizio's component families ported to NetWasm.UI, headless
+  (`BlaizioNw.Base`) and styled (`BlaizioNw.Ui`, `blaizio.css`), with dark mode. ColorPicker and
+  BzDataTable are partial; [PORTING.md](PORTING.md) names the gaps.
+- **App layer**: `BzAppShell`, routed navigation, `BzCommandPalette`, account and dashboard parts,
+  and the Nova Calm colour preset.
+- **BzPlot** (`BlaizioNw.Plot`): a WebGL2 chart for millions of points, with line, area, scatter and
+  bar series, zoom and pan, a navigator and live appends.
+- **BzDataGrid** (`BlaizioNw.Grid`): a virtualized grid for a million rows, with sorting, filtering,
+  grouping, editing with undo, selection, CSV export and the ARIA grid keyboard model; a charts
+  add-on (`BlaizioNw.Grid.Charts`).
+- **Syntax highlighting** for CodeBlock (`BlaizioNw.Syntax`), 19 languages.
+- **Website** with a page per component, live demos and their source, the scheduler and an
+  example app.
+- **Benchmarks** for the plot (against uPlot, ECharts, Chart.js, Plotly) and the grid (against six
+  grids), and a Claude Code plugin with skills for the library.
+- Contribution guide, code of conduct, security policy, and issue and pull request templates.
+
+### Requires
+
+- .NET SDK 10.0.303 or later, NetWasm.Sdk 0.16.0, NetWasm.UI (NwUi) 0.20.x.
+
+[Unreleased]: https://github.com/james-j-li/blaizio-netwasm/commits/claude/charming-dirac-nf3ecn
+[0.1.0]: https://github.com/james-j-li/blaizio-netwasm/commits/claude/charming-dirac-nf3ecn
