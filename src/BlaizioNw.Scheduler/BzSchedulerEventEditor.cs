@@ -48,25 +48,59 @@ public sealed class BzSchedulerEventEditor : Component
         string[]? keys = null;
         string[] Keys() => keys ??= SchedulerFormat.UniqueKeys(m.Schedule.Resources.Select(r => r.Name).ToArray());
 
+        // The editor on screen, apart from the request: the request goes back to null as soon as the editor
+        // closes (so the same request again still counts), while the editor plays its exit animation.
+        var shown = new Signal<Shown?>(null);
+        _ = new Effect(() =>
+        {
+            var a = args.Value;
+            if (a is null)
+            {
+                shown.Peek()?.Close?.Invoke();
+            }
+            else if (a.EventId >= 0 && a.EventId < m.Schedule.Events.Count && !m.Schedule.Events[a.EventId].IsRemoved)
+            {
+                shown.Value = new Shown(a);
+            }
+        });
+
         return Div(
             Style("display:contents"),
             Each(
-                () => args.Value is { } a && a.EventId >= 0 && a.EventId < m.Schedule.Events.Count && !m.Schedule.Events[a.EventId].IsRemoved
-                    ? [a]
-                    : Array.Empty<EditRequestArgs>(),
-                a => a,
-                a => Editor(m, a, args, refocus, Keys, cap)));
+                () => shown.Value is { } h ? [h] : Array.Empty<Shown>(),
+                h => h,
+                h => Editor(m, h, args, shown, refocus, Keys, cap)));
     }
 
-    private static Node Editor(TimelineModel m, EditRequestArgs a, Signal<EditRequestArgs?> args, Action refocus, Func<string[]> keysOf, int cap)
+    /// <summary>One opening of the editor (compared by reference: two equal requests are two openings).</summary>
+    private sealed class Shown(EditRequestArgs args)
     {
+        public EditRequestArgs Args { get; } = args;
+
+        /// <summary>Closes it without changes (the request was taken back).</summary>
+        public Action? Close { get; set; }
+    }
+
+    private static Node Editor(TimelineModel m, Shown h, Signal<EditRequestArgs?> args, Signal<Shown?> shown, Action refocus, Func<string[]> keysOf, int cap)
+    {
+        var a = h.Args;
         var s = m.Schedule;
         var id = a.EventId;
         var e = s.Events[id];
         var keys = keysOf();
         var wide = BrowserReadings.MatchMedia?.Invoke(WideQuery) ?? true;
 
-        var open = new Signal<bool>(true);
+        // Opened once it is on the page, not while it is built: the surface's portal then exists before
+        // the ones its own popups (the resource list, the calendar) make, so they stack above it.
+        var open = new Signal<bool>(false);
+        var closed = false;
+        Timers.After(1, () =>
+        {
+            if (ReferenceEquals(shown.Peek(), h) && !closed)
+            {
+                open.Value = true;
+            }
+        });
         var name = new Signal<string>(e.Name);
         var resource = new Signal<string?>(keys[e.ResourceId]);
         var date = new Signal<DateTime?>(e.NotBefore?.Date);
@@ -80,8 +114,7 @@ public sealed class BzSchedulerEventEditor : Component
         string? WorkError() => SchedulerFormat.WorkError(hours.Value);
         bool Valid() => NameError() is null && WorkError() is null;
 
-        // Closing: the surface animates out, then the request is let go.
-        var closed = false;
+        // Closing: the request is let go at once, the surface animates out, then it is removed.
         void Close(bool focus)
         {
             if (closed)
@@ -91,6 +124,11 @@ public sealed class BzSchedulerEventEditor : Component
 
             closed = true;
             open.Value = false;
+            if (ReferenceEquals(args.Peek(), a))
+            {
+                args.Value = null;
+            }
+
             if (focus)
             {
                 BzSchedulerMenu.AfterKey(refocus);
@@ -98,12 +136,14 @@ public sealed class BzSchedulerEventEditor : Component
 
             Timers.After(250, () =>
             {
-                if (ReferenceEquals(args.Peek(), a))
+                if (ReferenceEquals(shown.Peek(), h))
                 {
-                    args.Value = null;
+                    shown.Value = null;
                 }
             });
         }
+
+        h.Close = () => Close(focus: false);
 
         // Asked as the timeline asks before a drag: false refuses, and says so.
         bool Allowed(EditKind kind, int resourceId, DateTime start, TimeSpan work, string newName)

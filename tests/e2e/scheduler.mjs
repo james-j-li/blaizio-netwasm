@@ -208,6 +208,21 @@ await step('editor', async () => {
   check(/^Undo “Resize /.test(await undoLabel(page)), 'editor: the save is not undoable: ' + (await undoLabel(page)));
   await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
 
+  // Another resource, from the combobox (its list stacks above the popover): the bar moves there.
+  await page.keyboard.press('Shift+Enter');
+  await page.waitForSelector('[data-scheduler=editor-surface][role=dialog]');
+  await page.click('input[data-scheduler=editor-resource]');
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('Paint 002');
+  await page.click('[data-scheduler=editor-resources] [role=option][data-value="Paint 002"]');
+  check(await page.$('[data-scheduler=editor-surface]'), 'editor: picking a resource closed it');
+  await page.click('[data-scheduler=editor-save]');
+  await page.waitForFunction(() => / on Paint 002: /.test(document.querySelector('#scheduler-status').textContent));
+  check(/^Undo “Move /.test(await undoLabel(page)), 'editor: the resource change is not undoable');
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction(() => !/ on Paint 002: /.test(document.querySelector('#scheduler-status').textContent));
+
   // Escape closes it, changing nothing.
   await page.keyboard.press('Shift+Enter');
   await page.waitForSelector('[data-scheduler=editor-surface][role=dialog]');
