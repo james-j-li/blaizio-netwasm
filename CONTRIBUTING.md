@@ -96,10 +96,22 @@ The website and its checks are described in [docs/website-and-scheduler.md](docs
 ## Versions and the changelog
 
 All packages share one version, `<Version>` in `Directory.Build.props`. Add a line under
-`## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) for any change a user would notice. A maintainer
-bumps the version (in `Directory.Build.props` and the README's version badge) and moves those
-lines under it when releasing. Once that is merged, pushing a matching tag (`v0.1.0`) runs
-`.github/workflows/publish.yml`, which packs every package and pushes it to nuget.org.
+`## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) for any change a user would notice.
+
+## Releasing
+
+A maintainer releases from GitHub: **Actions > Publish > Run workflow** on the default branch.
+
+- **version**: `X.Y.Z`, or empty to release the version already in `Directory.Build.props`.
+- **prerelease** (ticked by default): publishes `X.Y.Z-preview.N`, numbered on from the last
+  preview of that version. Untick it for the stable `X.Y.Z`, which also moves the `[Unreleased]`
+  notes in CHANGELOG.md under a dated `X.Y.Z` heading.
+
+The run commits the new version (`Directory.Build.props`, the README badge, CHANGELOG.md) when it
+changed, packs every package at that commit, pushes them to nuget.org through Trusted Publishing,
+then creates the tag and a GitHub release (marked as a prerelease for a preview) with the packages
+attached. A version that is already tagged is refused. Pull requests that touch the packaging run
+the same workflow's pack step, so a broken package shows up before a release.
 
 ## Review
 
