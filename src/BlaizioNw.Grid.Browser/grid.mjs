@@ -344,6 +344,22 @@ class Surface {
     vp.addEventListener('dblclick', this.onDbl);
     this.onMenu = (e) => this.context(e);
     vp.addEventListener('contextmenu', this.onMenu);
+
+    // A grid menu, popover or editor that closes drops the focus on <body> (its trigger is a pooled,
+    // tabindex=-1 header button): the grid takes it back, so the keyboard keeps working. Only for the
+    // grid that opened it, and not when the user clicked somewhere else on the page.
+    this.onUiIn = (e) => { if (root.contains(e.target)) gridWithUi = this; };
+    document.addEventListener('focusin', this.onUiIn, true);
+    this.onPageDown = (e) => { if (!e.target.closest?.('[data-grid-ui]') && !root.contains(e.target)) this.clickedAway = performance.now(); };
+    document.addEventListener('pointerdown', this.onPageDown, true);
+    this.onUiOut = (e) => {
+      if (gridWithUi !== this || !e.target.closest?.('[data-grid-ui]') || e.relatedTarget) return;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const a = document.activeElement;
+        if (root.isConnected && (!a || a === document.body) && performance.now() - (this.clickedAway ?? -1e9) > 400) root.focus({ preventScroll: true });
+      }));
+    };
+    document.addEventListener('focusout', this.onUiOut, true);
   }
 
   emit(msg) { this.send?.(msg); }
@@ -665,12 +681,18 @@ class Surface {
     vp.removeEventListener('dblclick', this.onDbl);
     vp.removeEventListener('contextmenu', this.onMenu);
     this.root.removeEventListener('keydown', this.onKey);
+    document.removeEventListener('focusin', this.onUiIn, true);
+    document.removeEventListener('pointerdown', this.onPageDown, true);
+    document.removeEventListener('focusout', this.onUiOut, true);
+    if (gridWithUi === this) gridWithUi = null;
     this.resizeObserver.disconnect();
     this.themeObserver.disconnect();
   }
 }
 
 let measureCtx = null;
+/** The grid whose header, menu or editor had the focus last (menus are portaled outside its root). */
+let gridWithUi = null;
 
 const NAV = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown',
   'Enter', 'F2', 'Delete', 'Backspace', 'Escape', ' ', 'ContextMenu']);

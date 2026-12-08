@@ -90,7 +90,7 @@ internal static class MessageScrollerSection
                 m.Text)),
         }.Render();
 
-        return Div(Style("display:flex;flex-direction:column;gap:.75rem;width:28rem"),
+        return Div(Style("display:flex;flex-direction:column;gap:.75rem;width:28rem;max-width:100%"),
             Div(Style("height:18rem;border:1px solid var(--border);border-radius:.75rem"),
                 new BzMessageScroller
                 {

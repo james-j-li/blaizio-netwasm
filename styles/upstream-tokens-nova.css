@@ -46,12 +46,12 @@
   --destructive: oklch(0.58 0.22 27);
   --destructive-foreground: oklch(0.99 0 0);
   /* Status colors. Like --destructive they double as TEXT on soft tints (bg-success/10), so the
-     light values are kept dark enough to clear AA on white. */
-  --success: oklch(0.54 0.14 155);
+     light values are kept dark enough to clear AA (4.5:1) on white and on their own 10-15% tints. */
+  --success: oklch(0.49 0.14 155);
   --success-foreground: oklch(0.99 0 0);
-  --warning: oklch(0.55 0.13 65);
+  --warning: oklch(0.52 0.13 65);
   --warning-foreground: oklch(0.99 0 0);
-  --info: oklch(0.55 0.17 245);
+  --info: oklch(0.5 0.17 245);
   --info-foreground: oklch(0.99 0 0);
   --border: oklch(0.91 0.014 300);
   --input: oklch(0.88 0.014 300);
@@ -92,8 +92,11 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.215 0.022 301);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.61 0.2 304);
-  --primary-foreground: oklch(0.985 0.005 304);
+  /* Lighter than the light theme's, with a DARK label. No mid purple clears 4.5:1 both under a white
+     label and as text on this background (white needs luminance <= 0.18, the background >= 0.20), and
+     --primary is both: button fills and link text. Like the status colours below, the label goes dark. */
+  --primary: oklch(0.66 0.18 304);
+  --primary-foreground: oklch(0.18 0.03 304);
   --secondary: oklch(0.265 0.028 301);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.245 0.022 301);
@@ -118,7 +121,7 @@
   --info-foreground: oklch(0.2 0.03 245);
   --border: oklch(0.295 0.031 301);
   --input: oklch(0.36 0.034 300);
-  --ring: oklch(0.61 0.2 304);
+  --ring: oklch(0.66 0.18 304);
   /* Clearly below the 0.176 page - the block must read as a recessed well, not a bordered slab
      of the same black. Syntax colors only gain contrast from the deeper ground. */
   --code: oklch(0.145 0.014 301);

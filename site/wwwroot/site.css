@@ -34,6 +34,9 @@
 
 /* The gallery's demos lay themselves out with these two classes (samples/Gallery/wwwroot/gallery.css). */
 .demo-stage .row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+/* A demo never makes the page wider than the phone: a demo's own grid or flex wrapper would otherwise
+   grow to its widest child (a data table, a row of menu triggers) instead of letting that child scroll. */
+.demo-stage > *, .demo-stage > * > * { min-width: 0; max-width: 100%; }
 .demo-stage h2 { font-size: .8125rem; font-weight: 600; margin: 0 0 1rem; }
 
 /* The scheduler's timeline takes its colours from the theme's tokens; its two shades for nights and

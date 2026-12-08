@@ -118,7 +118,7 @@ internal static class NavigationMenuSection
             // The gallery page has no CSS reset: the list and links keep the browser's padding and underline.
             ChildContent = new Slot(() => new BzNavigationMenuList
             {
-                Attributes = [Style("margin:0;padding:0")],
+                Attributes = [Style("margin:0;padding:0;flex-wrap:wrap")],
                 ChildContent = new Slot(() => new Content[]
                 {
                     new BzNavigationMenuItem

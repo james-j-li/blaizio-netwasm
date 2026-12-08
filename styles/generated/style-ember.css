@@ -86,8 +86,8 @@
   .bz-badge-variant-default {
     @apply bg-primary text-primary-foreground
       [a]:hover:bg-[color-mix(in_oklab,var(--primary)_80%,oklab(from_var(--primary-foreground)_calc(1-round(l,1))_0_0))]
-      dark:bg-[color-mix(in_oklab,var(--primary)_85%,black)]
-      dark:[a]:hover:bg-[color-mix(in_oklab,color-mix(in_oklab,var(--primary)_85%,black)_80%,oklab(from_var(--primary-foreground)_calc(1-round(l,1))_0_0))];
+      dark:bg-[var(--primary)]
+      dark:[a]:hover:bg-[color-mix(in_oklab,var(--primary)_80%,oklab(from_var(--primary-foreground)_calc(1-round(l,1))_0_0))];
   }
 
   .bz-badge-variant-secondary {

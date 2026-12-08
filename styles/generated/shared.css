@@ -1,0 +1,2102 @@
+/*
+  Blaizio shared style layer - everything the built-in styles agree on, hoisted out of the
+  style-*.css files so each style carries only its real differences. Per selector this holds the
+  utilities present in EVERY style; the active style's scoped rules (higher specificity) layer its
+  own utilities on top and win where they conflict.
+
+  Unscoped on purpose: with no style-* class on <html> this is the neutral default look.
+  Import once in layer(components), BEFORE the style file (see Blaizio.Docs Styles/app.css).
+  When a new component lands: common classes go here, per-style tweaks in each style-*.css.
+*/
+
+/* MARK: Typography */
+/* The heading-font hook: renders with var(--font-heading) via the @theme font map. Lives here
+   (not theme.css) so the v3 inliner maps it like any other token; v1 keeps the identical
+   theme.css copy. */
+.bz-font-heading {
+  @apply font-heading;
+}
+
+/* MARK: Accordion */
+.bz-accordion-item {
+  @apply not-last:border-b;
+}
+
+.bz-accordion-trigger {
+  @apply **:data-[slot=accordion-trigger-icon]:text-muted-foreground text-start hover:underline
+    **:data-[slot=accordion-trigger-icon]:ms-auto;
+}
+
+.bz-accordion-content {
+  @apply data-open:animate-accordion-down data-closed:animate-accordion-up;
+}
+
+.bz-accordion-content-inner {
+  @apply pt-0;
+}
+
+/* MARK: Alert */
+.bz-alert {
+  @apply grid border text-start has-data-[slot=alert-action]:pe-18 has-[>svg]:grid-cols-[auto_1fr] *:[svg]:row-span-2
+    *:[svg]:text-current;
+}
+
+.bz-alert-variant-default {
+  @apply text-card-foreground;
+}
+
+.bz-alert-variant-accent {
+  @apply text-accent-foreground *:data-[slot=alert-description]:text-accent-foreground/90 *:[svg]:text-current;
+}
+
+/* Status text darkens 20% in light (the AA color-mix formula from the badge fix): the raw tokens
+   sit at ~4.6:1 on background and the description's 90% alpha dragged them to ~4.2 - under AA.
+   Every text-[color:...] keeps its type hint: a project still on TailwindMerge.NET 1.4.0 reads a bare
+   percentage as a font size, so an inlined string loses its real text size or this color, whichever
+   comes first. */
+.bz-alert-variant-destructive {
+  @apply text-[color:color-mix(in_oklab,var(--destructive),black_20%)] dark:text-destructive
+    *:data-[slot=alert-description]:text-[color:color-mix(in_oklab,var(--destructive),black_20%)]/90
+    dark:*:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current;
+}
+
+.bz-alert-variant-success {
+  @apply text-[color:color-mix(in_oklab,var(--success),black_20%)] dark:text-success
+    *:data-[slot=alert-description]:text-[color:color-mix(in_oklab,var(--success),black_20%)]/90
+    dark:*:data-[slot=alert-description]:text-success/90 *:[svg]:text-current;
+}
+
+.bz-alert-variant-warning {
+  @apply text-[color:color-mix(in_oklab,var(--warning),black_20%)] dark:text-warning
+    *:data-[slot=alert-description]:text-[color:color-mix(in_oklab,var(--warning),black_20%)]/90
+    dark:*:data-[slot=alert-description]:text-warning/90 *:[svg]:text-current;
+}
+
+.bz-alert-variant-info {
+  @apply text-[color:color-mix(in_oklab,var(--info),black_20%)] dark:text-info
+    *:data-[slot=alert-description]:text-[color:color-mix(in_oklab,var(--info),black_20%)]/90
+    dark:*:data-[slot=alert-description]:text-info/90 *:[svg]:text-current;
+}
+
+.bz-alert-title {
+  @apply group-has-[>svg]/alert:col-start-2;
+}
+
+.bz-alert-description {
+  @apply text-muted-foreground text-balance md:text-pretty;
+}
+
+.bz-alert-action {
+  @apply absolute;
+}
+
+/* MARK: Alert Dialog */
+.bz-alert-dialog-overlay {
+  @apply data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 duration-100;
+}
+
+.bz-alert-dialog-content {
+  @apply data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0
+    data-closed:zoom-out-95 data-open:zoom-in-95 bg-popover text-popover-foreground ring-1 duration-100;
+}
+
+.bz-alert-dialog-header {
+  @apply grid grid-rows-[auto_1fr] place-items-center text-center
+    has-data-[slot=alert-dialog-media]:grid-rows-[auto_auto_1fr]
+    sm:group-data-[size=default]/alert-dialog-content:place-items-start
+    sm:group-data-[size=default]/alert-dialog-content:text-start
+    sm:group-data-[size=default]/alert-dialog-content:has-data-[slot=alert-dialog-media]:grid-rows-[auto_1fr];
+}
+
+.bz-alert-dialog-media {
+  @apply bg-muted mb-2 inline-flex items-center justify-center
+    sm:group-data-[size=default]/alert-dialog-content:row-span-2;
+}
+
+.bz-alert-dialog-title {
+  @apply
+    sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2;
+}
+
+.bz-alert-dialog-description {
+  @apply text-muted-foreground *:[a]:hover:text-foreground text-balance md:text-pretty *:[a]:underline
+    *:[a]:underline-offset-3;
+}
+
+/* MARK: Attachment */
+.bz-attachment {
+  @apply bg-card text-card-foreground relative flex w-full max-w-xs items-center gap-2.5 rounded-lg border p-2.5
+    text-start shadow-xs transition-colors;
+}
+
+.bz-attachment[data-orientation='vertical'] {
+  @apply w-40 flex-col items-stretch gap-2;
+}
+
+.bz-attachment[data-size='sm'] {
+  @apply gap-2 p-2;
+}
+
+.bz-attachment[data-size='xs'] {
+  @apply gap-1.5 rounded-md p-1.5;
+}
+
+.bz-attachment[data-state='error'] {
+  @apply border-destructive/50;
+}
+
+.bz-attachment[data-state='error'] .bz-attachment-description {
+  @apply text-destructive;
+}
+
+/* In-flight states: mute the card and pulse the media tile. */
+.bz-attachment[data-state='uploading'] .bz-attachment-media,
+.bz-attachment[data-state='processing'] .bz-attachment-media {
+  @apply animate-pulse;
+}
+
+.bz-attachment[data-state='uploading'] .bz-attachment-title,
+.bz-attachment[data-state='processing'] .bz-attachment-title {
+  @apply text-muted-foreground;
+}
+
+.bz-attachment-media {
+  @apply bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center overflow-hidden
+    rounded-md *:[img]:size-full *:[img]:object-cover *:[svg]:size-5 *:[svg]:shrink-0;
+}
+
+.bz-attachment-media[data-variant='image'] {
+  @apply bg-transparent;
+}
+
+/* Vertical (preview) cards: the media becomes the hero - full width, taller. */
+.bz-attachment[data-orientation='vertical'] .bz-attachment-media {
+  @apply h-24 w-full;
+}
+
+.bz-attachment[data-size='sm'] .bz-attachment-media {
+  @apply size-8 *:[svg]:size-4;
+}
+
+.bz-attachment[data-size='xs'] .bz-attachment-media {
+  @apply size-6 rounded-sm *:[svg]:size-3.5;
+}
+
+.bz-attachment-content {
+  @apply flex min-w-0 flex-1 flex-col gap-0.5;
+}
+
+.bz-attachment-title {
+  @apply truncate text-sm font-medium;
+}
+
+.bz-attachment-description {
+  @apply text-muted-foreground truncate text-xs;
+}
+
+.bz-attachment[data-size='xs'] .bz-attachment-title {
+  @apply text-xs;
+}
+
+.bz-attachment[data-size='xs'] .bz-attachment-description {
+  @apply text-[11px];
+}
+
+/* Above the trigger overlay, so actions stay clickable inside a fully-clickable card. */
+.bz-attachment-actions {
+  @apply relative z-10 ms-auto flex shrink-0 items-center gap-0.5;
+}
+
+.bz-attachment[data-orientation='vertical'] .bz-attachment-actions {
+  @apply absolute end-1.5 top-1.5 ms-0;
+}
+
+.bz-attachment-action {
+  @apply text-muted-foreground hover:text-foreground;
+}
+
+.bz-attachment-trigger {
+  @apply focus-visible:ring-ring/50 focus-visible:border-ring absolute inset-0 rounded-lg border border-transparent outline-none focus-visible:ring-2;
+}
+
+.bz-attachment-group {
+  @apply flex items-stretch gap-2 overflow-x-auto pb-1 *:shrink-0;
+}
+
+.bz-attachment-dropzone {
+  @apply border-input text-muted-foreground relative flex min-h-32 cursor-pointer flex-col items-center
+    justify-center gap-1.5 rounded-lg border border-dashed p-6 text-center text-sm transition-colors
+    has-focus-visible:ring-ring/50 has-focus-visible:ring-2 has-focus-visible:border-ring *:[svg]:text-muted-foreground *:[svg]:size-6
+    *:[svg]:shrink-0;
+}
+
+.bz-attachment-dropzone[data-dragging] {
+  @apply border-ring bg-accent/50 text-foreground;
+}
+
+.bz-attachment-dropzone[data-disabled] {
+  @apply cursor-not-allowed opacity-50;
+}
+
+/* MARK: Avatar */
+.bz-avatar {
+  @apply size-8 rounded-full after:rounded-full data-[size=lg]:size-10 data-[size=sm]:size-6;
+}
+
+.bz-avatar-fallback {
+  @apply bg-muted text-muted-foreground rounded-full;
+}
+
+.bz-avatar-image {
+  @apply rounded-full;
+}
+
+/* Deepens its dark fill exactly like bz-button-variant-default - same AA rationale. */
+.bz-avatar-badge {
+  @apply bg-primary text-primary-foreground ring-background
+    dark:bg-[var(--primary)];
+}
+
+.bz-avatar-group-count {
+  @apply bg-muted text-muted-foreground size-8 rounded-full group-has-data-[size=lg]/avatar-group:size-10
+    group-has-data-[size=sm]/avatar-group:size-6 [&>svg]:size-4 group-has-data-[size=lg]/avatar-group:[&>svg]:size-5
+    group-has-data-[size=sm]/avatar-group:[&>svg]:size-3;
+}
+
+/* MARK: Badge */
+/* (fully style-specific - see style-*.css) */
+
+.bz-badge-variant-destructive {
+  @apply focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40;
+}
+
+.bz-badge-variant-success {
+  @apply focus-visible:ring-success/20 dark:focus-visible:ring-success/40;
+}
+
+.bz-badge-variant-warning {
+  @apply focus-visible:ring-warning/20 dark:focus-visible:ring-warning/40;
+}
+
+.bz-badge-variant-info {
+  @apply focus-visible:ring-info/20 dark:focus-visible:ring-info/40;
+}
+
+.bz-badge-variant-link {
+  @apply underline-offset-4 hover:underline;
+}
+
+/* MARK: Breadcrumb */
+.bz-breadcrumb-list {
+  @apply text-muted-foreground flex flex-wrap items-center break-words;
+}
+
+.bz-breadcrumb-item {
+  @apply inline-flex items-center;
+}
+
+.bz-breadcrumb-link {
+  @apply outline-none transition-colors;
+}
+
+.bz-breadcrumb-page {
+  @apply text-foreground;
+}
+
+/* Faithful chevron, drawn from borders so it scales and flips cleanly in RTL. */
+.bz-breadcrumb-separator {
+  @apply inline-flex items-center leading-none;
+}
+
+.bz-breadcrumb-ellipsis {
+  @apply flex items-center justify-center;
+}
+
+/* MARK: Bubble */
+/* The bubble root only carries the tail's color (geometry is structural, in the component, and
+   both tail shapes are the same ::after); each variant's fill repeats here so the tail matches
+   the content surface. */
+.bz-bubble[data-tail][data-variant='default'] {
+  @apply after:bg-primary dark:after:bg-[var(--primary)];
+}
+
+.bz-bubble[data-tail][data-variant='secondary'] {
+  @apply after:bg-secondary;
+}
+
+.bz-bubble[data-tail][data-variant='muted'] {
+  @apply after:bg-muted;
+}
+
+.bz-bubble[data-tail][data-variant='tinted'] {
+  @apply after:bg-[oklch(from_var(--primary)_0.93_calc(c*0.4)_h)]
+    dark:after:bg-[oklch(from_var(--primary)_0.3_calc(c*0.4)_h)];
+}
+
+.bz-bubble[data-tail][data-variant='outline'] {
+  @apply after:bg-border;
+}
+
+.bz-bubble[data-tail][data-variant='ghost'] {
+  @apply after:hidden;
+}
+
+.bz-bubble[data-tail][data-variant='destructive'] {
+  @apply after:bg-destructive/10 dark:after:bg-destructive/20;
+}
+
+/* Hover and the focus ring only engage when the content renders as a button or anchor
+   (RenderAs) - a plain div bubble never reacts. */
+.bz-bubble-content {
+  @apply rounded-xl border-transparent px-3 py-2 text-sm leading-relaxed
+    [button]:cursor-pointer [button]:transition-colors [a]:transition-colors
+    [button]:outline-none [a]:outline-none
+    [button]:focus-visible:border-ring [button]:focus-visible:ring-2 [button]:focus-visible:ring-ring/50
+    [a]:focus-visible:border-ring [a]:focus-visible:ring-2 [a]:focus-visible:ring-ring/50;
+}
+
+/* Default deepens its dark fill and moves its hover fill exactly like bz-button-variant-default - same AA
+   rationale. */
+.bz-bubble[data-variant='default'] .bz-bubble-content {
+  @apply bg-primary text-primary-foreground
+    dark:bg-[var(--primary)]
+    [button]:hover:bg-[color-mix(in_oklab,var(--primary)_80%,oklab(from_var(--primary-foreground)_calc(1-round(l,1))_0_0))]
+    [a]:hover:bg-[color-mix(in_oklab,var(--primary)_80%,oklab(from_var(--primary-foreground)_calc(1-round(l,1))_0_0))]
+    dark:[button]:hover:bg-[color-mix(in_oklab,var(--primary)_80%,oklab(from_var(--primary-foreground)_calc(1-round(l,1))_0_0))]
+    dark:[a]:hover:bg-[color-mix(in_oklab,var(--primary)_80%,oklab(from_var(--primary-foreground)_calc(1-round(l,1))_0_0))];
+}
+
+.bz-bubble[data-variant='secondary'] .bz-bubble-content {
+  @apply bg-secondary text-secondary-foreground
+    [button]:hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]
+    [a]:hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)];
+}
+
+.bz-bubble[data-variant='muted'] .bz-bubble-content {
+  @apply bg-muted
+    [button]:hover:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_5%)]
+    [a]:hover:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_5%)];
+}
+
+/* Tinted derives a pastel of --primary (lightness pinned, chroma damped) so it works on any
+   palette; the dark pair drops lightness instead. Derived, not a new token - the contract
+   stays canonical. */
+.bz-bubble[data-variant='tinted'] .bz-bubble-content {
+  @apply bg-[oklch(from_var(--primary)_0.93_calc(c*0.4)_h)] text-foreground
+    dark:bg-[oklch(from_var(--primary)_0.3_calc(c*0.4)_h)]
+    [button]:hover:bg-[oklch(from_var(--primary)_0.88_calc(c*0.5)_h)]
+    [a]:hover:bg-[oklch(from_var(--primary)_0.88_calc(c*0.5)_h)]
+    dark:[button]:hover:bg-[oklch(from_var(--primary)_0.35_calc(c*0.5)_h)]
+    dark:[a]:hover:bg-[oklch(from_var(--primary)_0.35_calc(c*0.5)_h)];
+}
+
+.bz-bubble[data-variant='outline'] .bz-bubble-content {
+  @apply border-border bg-background
+    [button]:hover:bg-accent [a]:hover:bg-accent
+    [button]:hover:text-accent-foreground [a]:hover:text-accent-foreground
+    dark:[button]:hover:bg-input/30 dark:[a]:hover:bg-input/30;
+}
+
+.bz-bubble[data-variant='ghost'] .bz-bubble-content {
+  @apply rounded-none bg-transparent p-0
+    [button]:hover:bg-accent [a]:hover:bg-accent
+    [button]:hover:text-accent-foreground [a]:hover:text-accent-foreground
+    dark:[button]:hover:bg-accent/50 dark:[a]:hover:bg-accent/50;
+}
+
+/* Floors its dark text like bz-button-variant-destructive - same AA rationale. */
+.bz-bubble[data-variant='destructive'] .bz-bubble-content {
+  @apply bg-destructive/10 text-[color:color-mix(in_oklab,var(--destructive),black_20%)]
+    dark:text-[oklch(from_var(--destructive)_max(l,0.74)_c_h)] dark:bg-destructive/20
+    [button]:hover:bg-destructive/20 [a]:hover:bg-destructive/20
+    dark:[button]:hover:bg-destructive/30 dark:[a]:hover:bg-destructive/30
+    dark:[button]:hover:text-[oklch(from_var(--destructive)_max(l,0.8)_c_h)]
+    dark:[a]:hover:text-[oklch(from_var(--destructive)_max(l,0.8)_c_h)];
+}
+
+.bz-bubble-reactions {
+  @apply bg-muted rounded-full px-1.5 py-0.5 text-sm ring-3 ring-background has-[button]:p-0;
+}
+
+/* MARK: Button */
+.bz-button {
+  /* dark:focus-visible pair: outline variants set dark:border-input, which outranks the plain
+     focus-visible:border-ring in dark mode - without it the focus border goes grey. */
+  @apply focus-visible:border-ring dark:focus-visible:border-ring aria-invalid:border-destructive
+    dark:aria-invalid:border-destructive/50 border border-transparent bg-clip-padding
+    active:not-aria-[haspopup]:translate-y-px;
+}
+
+/* The dark: pair deepens the fill (15% toward black in oklab) so white labels clear WCAG AA
+   while links/accents keep the brighter --primary. Verified >= 4.5:1 against every palette's
+   dark block - including the light-fill ones (eclipse/solstice), whose dark labels keep >= 5:1
+   after the mix. Derived from --primary on purpose: the token contract stays the canonical set.
+   Hover moves the fill away from the label, toward black or white by the label's lightness: a fade
+   toward the surface lands 3.5:1, and on a dark fill starting at 4.87:1 even a 5% fade misses AA. */
+.bz-button-variant-default {
+  @apply bg-primary text-primary-foreground
+    hover:bg-[color-mix(in_oklab,var(--primary)_80%,oklab(from_var(--primary-foreground)_calc(1-round(l,1))_0_0))]
+    dark:bg-[var(--primary)]
+    dark:hover:bg-[color-mix(in_oklab,var(--primary)_80%,oklab(from_var(--primary-foreground)_calc(1-round(l,1))_0_0))];
+}
+
+.bz-button-variant-outline {
+  @apply border-border hover:text-foreground aria-expanded:text-foreground;
+}
+
+.bz-button-variant-secondary {
+  @apply bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]
+    aria-expanded:bg-secondary aria-expanded:text-secondary-foreground;
+}
+
+.bz-button-variant-accent {
+  @apply bg-accent text-accent-foreground hover:bg-[color-mix(in_oklch,var(--accent),var(--foreground)_5%)]
+    aria-expanded:bg-accent aria-expanded:text-accent-foreground;
+}
+
+.bz-button-variant-ghost {
+  @apply hover:bg-accent hover:text-accent-foreground aria-expanded:bg-accent aria-expanded:text-accent-foreground;
+}
+
+/* Soft status buttons: text darkens 20% in light via the badge fix's color-mix formula - the raw
+   tokens land ~4.0:1 on their /10 tint, under AA. In dark a plain token lands as low as 3.25:1 on
+   its own /30 tint over --card, so the text floors in oklch only as far as each state needs: 0.8
+   on the hover fill (0.82 on warning) and 0.74 at rest on destructive and info, the two that miss
+   AA there. Hue and chroma stay the token's. Verified >= 4.7:1 on --background and --card in every
+   theme, at rest and on hover. */
+.bz-button-variant-destructive {
+  @apply bg-destructive/10 hover:bg-destructive/20 focus-visible:ring-destructive/20
+    dark:focus-visible:ring-destructive/40 dark:bg-destructive/20 focus-visible:border-destructive/40
+    text-[color:color-mix(in_oklab,var(--destructive),black_20%)]
+    dark:text-[oklch(from_var(--destructive)_max(l,0.74)_c_h)]
+    dark:hover:bg-destructive/30 dark:hover:text-[oklch(from_var(--destructive)_max(l,0.8)_c_h)];
+}
+
+.bz-button-variant-success {
+  @apply bg-success/10 hover:bg-success/20 focus-visible:ring-success/20
+    dark:focus-visible:ring-success/40 dark:bg-success/20 focus-visible:border-success/40
+    text-[color:color-mix(in_oklab,var(--success),black_20%)] dark:text-success
+    dark:hover:bg-success/30 dark:hover:text-[oklch(from_var(--success)_max(l,0.8)_c_h)];
+}
+
+.bz-button-variant-warning {
+  @apply bg-warning/10 hover:bg-warning/20 focus-visible:ring-warning/20
+    dark:focus-visible:ring-warning/40 dark:bg-warning/20 focus-visible:border-warning/40
+    text-[color:color-mix(in_oklab,var(--warning),black_20%)] dark:text-warning
+    dark:hover:bg-warning/30 dark:hover:text-[oklch(from_var(--warning)_max(l,0.82)_c_h)];
+}
+
+.bz-button-variant-info {
+  @apply bg-info/10 hover:bg-info/20 focus-visible:ring-info/20
+    dark:focus-visible:ring-info/40 dark:bg-info/20 focus-visible:border-info/40
+    text-[color:color-mix(in_oklab,var(--info),black_20%)]
+    dark:text-[oklch(from_var(--info)_max(l,0.74)_c_h)]
+    dark:hover:bg-info/30 dark:hover:text-[oklch(from_var(--info)_max(l,0.8)_c_h)];
+}
+
+/* Capped in light: a theme with a bright --primary fill lands 2.35:1 as text, and only Solstice moves.
+   Floored in dark: the plain token lands 4.23:1 on --card, and the seven themes under 0.65 move. */
+.bz-button-variant-link {
+  @apply text-[oklch(from_var(--primary)_min(l,0.55)_c_h)] dark:text-[oklch(from_var(--primary)_max(l,0.65)_c_h)]
+    underline-offset-4;
+}
+
+.bz-button-size-xs {
+  @apply gap-1;
+}
+
+.bz-button-size-sm {
+  @apply gap-1;
+}
+
+/* MARK: Button Group */
+.bz-button-group-text {
+  @apply bg-muted gap-2 rounded-md px-4 text-sm font-medium shadow-xs;
+}
+
+/* MARK: Card */
+.bz-card {
+  @apply bg-card text-card-foreground gap-(--card-spacing) overflow-hidden py-(--card-spacing) ring-1
+    has-[>img:first-child]:pt-0;
+}
+
+.bz-card-header {
+  @apply px-(--card-spacing) [.border-b]:pb-(--card-spacing);
+}
+
+.bz-card-description {
+  @apply text-muted-foreground;
+}
+
+.bz-card-content {
+  @apply px-(--card-spacing);
+}
+
+/* MARK: Chart (HTML side - the svg parts, entry animation and keyframes are
+   contract-owned in blaizio.css and keep their classes in shipped markup) */
+.bz-chart {
+  @apply text-xs;
+}
+
+.bz-chart-legend-icon {
+  @apply inline-flex items-center [&_svg]:size-3.5;
+}
+
+.bz-chart-swatch {
+  @apply size-2.5 rounded-[2px];
+}
+
+.bz-chart-tooltip {
+  @apply bg-popover text-popover-foreground rounded-lg border px-2.5 py-1.5 text-xs shadow-xl;
+}
+
+/* The anchor glides between categories (it survives index changes, so left/top transition);
+   the panel itself pops in on first show. */
+.bz-chart-tooltip-anchor {
+  @apply [transition:left_0.15s_ease,top_0.15s_ease];
+}
+
+.bz-chart-legend {
+  @apply text-muted-foreground gap-x-4 gap-y-1 pt-3 text-xs;
+}
+
+/* MARK: Checkbox */
+.bz-checkbox {
+  @apply data-checked:text-primary-foreground focus-visible:border-ring flex items-center justify-center border
+    group-has-disabled/field:opacity-50;
+}
+
+.bz-checkbox-indicator {
+  @apply [&>svg]:size-3.5;
+}
+
+/* Status colors (data-color): repaint the checked fill with the matching token. The doubled
+   attribute out-specifies the styles' scoped rules (.style-x .bz-checkbox), which carry the
+   primary fill. */
+.bz-checkbox[data-color='success'][data-color] {
+  @apply data-checked:bg-success data-checked:border-success data-checked:text-success-foreground
+    dark:data-checked:bg-success aria-invalid:aria-checked:border-success;
+}
+
+.bz-checkbox[data-color='warning'][data-color] {
+  @apply data-checked:bg-warning data-checked:border-warning data-checked:text-warning-foreground
+    dark:data-checked:bg-warning aria-invalid:aria-checked:border-warning;
+}
+
+.bz-checkbox[data-color='info'][data-color] {
+  @apply data-checked:bg-info data-checked:border-info data-checked:text-info-foreground dark:data-checked:bg-info
+    aria-invalid:aria-checked:border-info;
+}
+
+.bz-checkbox[data-color='destructive'][data-color] {
+  @apply data-checked:bg-destructive data-checked:border-destructive data-checked:text-destructive-foreground
+    dark:data-checked:bg-destructive aria-invalid:aria-checked:border-destructive;
+}
+
+/* MARK: Code Block */
+/* The root shows the focus ring of its scrolling content: the content is the tab stop, the block is
+   what reads as focused. */
+.bz-code-block {
+  @apply rounded-lg text-sm data-[size=sm]:text-xs has-[>[data-slot=code-block-content]:focus-visible]:ring-2
+    has-[>[data-slot=code-block-content]:focus-visible]:ring-ring/50;
+}
+
+.bz-code-block-variant-default {
+  @apply border border-input text-foreground dark:bg-input/30
+    has-[>[data-slot=code-block-content]:focus-visible]:border-ring;
+}
+
+.bz-code-block-variant-destructive {
+  @apply border border-destructive/30 text-destructive dark:border-destructive/40;
+}
+
+.bz-code-block-header {
+  @apply gap-2 px-4 pt-4 text-muted-foreground group-data-[variant=destructive]/code-block:text-destructive
+    group-data-[size=sm]/code-block:px-3 group-data-[size=sm]/code-block:pt-3;
+}
+
+.bz-code-block-footer {
+  @apply gap-2 px-4 pb-4 text-muted-foreground group-data-[size=sm]/code-block:px-3
+    group-data-[size=sm]/code-block:pb-3;
+}
+
+.bz-code-block-title {
+  @apply font-sans text-sm font-medium text-foreground group-data-[variant=destructive]/code-block:text-destructive
+    *:[svg]:me-1.5 [&_svg:not([class*='size-'])]:size-4 group-data-[size=sm]/code-block:text-xs
+    group-data-[size=sm]/code-block:[&_svg:not([class*='size-'])]:size-3.5;
+}
+
+/* Floating (a direct child of the block): pinned to the top end corner, each button on its own
+   background so it stays legible over the code. */
+.bz-code-block-actions {
+  @apply -my-1 -me-1.5 gap-1 [&:is([data-slot=code-block]>*)]:m-0 [&:is([data-slot=code-block]>*)]:top-3
+    [&:is([data-slot=code-block]>*)]:end-3 group-data-[size=sm]/code-block:[&:is([data-slot=code-block]>*)]:top-2
+    group-data-[size=sm]/code-block:[&:is([data-slot=code-block]>*)]:end-2 [&:is([data-slot=code-block]>*)]:*:[button]:bg-background
+    [&:is([data-slot=code-block]>*)]:*:[button]:ring-1 [&:is([data-slot=code-block]>*)]:*:[button]:ring-foreground/10;
+}
+
+.bz-code-block-wrap-button {
+  @apply aria-pressed:bg-muted aria-pressed:text-foreground;
+}
+
+.bz-code-block-content {
+  @apply px-4 py-4 leading-relaxed group-has-data-[slot=code-block-header]/code-block:pt-2
+    group-has-data-[slot=code-block-footer]/code-block:pb-2 group-data-[size=sm]/code-block:px-3
+    group-data-[size=sm]/code-block:py-3 group-data-[size=sm]/code-block:group-has-data-[slot=code-block-header]/code-block:pt-1.5;
+}
+
+/* Syntax colors, on the content when Language highlights its code: each kind a theme hue mixed 80/20
+   with the foreground - one formula for light and dark that clears AA on every theme's code surface
+   and follows a custom palette. Keywords take the destructive-info mix, strings green, numbers,
+   constants and attributes amber, types and escapes the success-info mix, functions, keys, headings
+   and links blue, tags and variables red; comments and metadata the muted text. Each string piece is
+   a left-to-right bidi isolate: adjacent right-to-left literals never merge across the code between
+   them, and the $" of an interpolated literal stays at its start instead of jumping past the text. */
+.bz-code-block-syntax {
+  @apply [&_[data-token=comment]]:text-muted-foreground [&_[data-token=comment]]:italic
+    [&_[data-token=meta]]:text-muted-foreground
+    [&_[data-token=keyword]]:text-[color:color-mix(in_oklab,color-mix(in_oklch,var(--destructive),var(--info))_80%,var(--foreground))]
+    [&_[data-token=string]]:text-[color:color-mix(in_oklab,var(--success)_80%,var(--foreground))]
+    [&_[data-token=string]]:[unicode-bidi:isolate]
+    [&_[data-token=escape]]:text-[color:color-mix(in_oklab,color-mix(in_oklch,var(--success),var(--info))_80%,var(--foreground))]
+    [&_[data-token=number]]:text-[color:color-mix(in_oklab,var(--warning)_80%,var(--foreground))]
+    [&_[data-token=constant]]:text-[color:color-mix(in_oklab,var(--warning)_80%,var(--foreground))]
+    [&_[data-token=type]]:text-[color:color-mix(in_oklab,color-mix(in_oklch,var(--success),var(--info))_80%,var(--foreground))]
+    [&_[data-token=function]]:text-[color:color-mix(in_oklab,var(--info)_80%,var(--foreground))]
+    [&_[data-token=property]]:text-[color:color-mix(in_oklab,var(--info)_80%,var(--foreground))]
+    [&_[data-token=attribute]]:text-[color:color-mix(in_oklab,var(--warning)_80%,var(--foreground))]
+    [&_[data-token=tag]]:text-[color:color-mix(in_oklab,var(--destructive)_80%,var(--foreground))]
+    [&_[data-token=variable]]:text-[color:color-mix(in_oklab,var(--destructive)_80%,var(--foreground))]
+    [&_[data-token=inserted]]:text-[color:color-mix(in_oklab,var(--success)_80%,var(--foreground))]
+    [&_[data-token=deleted]]:text-[color:color-mix(in_oklab,var(--destructive)_80%,var(--foreground))]
+    [&_[data-token=heading]]:font-semibold
+    [&_[data-token=heading]]:text-[color:color-mix(in_oklab,var(--info)_80%,var(--foreground))]
+    [&_[data-token=emphasis]]:italic [&_[data-token=strong]]:font-semibold
+    [&_[data-token=link]]:text-[color:color-mix(in_oklab,var(--info)_80%,var(--foreground))]
+    [&_[data-token=link]]:underline [&_[data-token=link]]:underline-offset-2;
+}
+
+/* Lines bleed to the block's edges so a tint spans the full width; the gutter (::before) holds the
+   number, ::after the diff marker. */
+.bz-code-block-line {
+  @apply -mx-4 px-4 in-data-numbered:gap-x-3 before:min-w-6 before:text-end before:text-muted-foreground
+    after:start-1 after:text-muted-foreground group-data-[size=sm]/code-block:-mx-3 group-data-[size=sm]/code-block:px-3;
+}
+
+/* Tints over the block's own surface - a muted fill would vanish on a dark bordered block, whose
+   surface is already about that light. Added lines take the success hue, as removed take destructive. */
+.bz-code-block-line-variant-highlighted {
+  @apply bg-foreground/5 dark:bg-foreground/8;
+}
+
+.bz-code-block-line-variant-added {
+  @apply bg-success/10 after:text-[color:color-mix(in_oklab,var(--success),black_20%)] after:content-['+']
+    dark:after:text-success;
+}
+
+.bz-code-block-line-variant-removed {
+  @apply bg-destructive/10 after:text-destructive after:content-['−'];
+}
+
+/* MARK: Collapsible */
+.bz-collapsible-content {
+  @apply data-open:animate-collapsible-down data-closed:animate-collapsible-up;
+}
+
+/* MARK: Color Picker */
+.bz-color-picker {
+  @apply gap-2.5;
+}
+
+/* The standalone card frame. Widths stay on the size tokens, so the padding adds OUTSIDE them:
+   box-sizing keeps the surface at its declared width and the area narrows instead. */
+.bz-color-picker-bordered {
+  @apply bg-popover text-popover-foreground border-border rounded-xl border p-3 shadow-sm;
+}
+
+.bz-color-picker-size-sm {
+  @apply w-56;
+}
+
+.bz-color-picker-size-md {
+  @apply w-64;
+}
+
+.bz-color-picker-size-lg {
+  @apply w-72;
+}
+
+/* No border and no overflow clip: the gradients clip to the radius on their own, and clipping
+   would guillotine the thumb (and its focus ring) at the edges. Hand cursors - the surface IS a
+   draggable handle. The OS grab/grabbing hands by default; BzColorPicker's Cursor /
+   GrabbingCursor parameters publish these custom properties on its root when a consumer wants
+   custom artwork (the fallback lives INSIDE var(), so an unset property is a valid declaration,
+   not an invalid-at-computed-value one). */
+.bz-color-area {
+  @apply aspect-square rounded-lg;
+  cursor: var(--bz-color-cursor-stop, grab);
+}
+
+.bz-color-area:active {
+  cursor: var(--bz-color-cursor-grab, grabbing);
+}
+
+.bz-color-area-thumb {
+  @apply size-4 rounded-full border-2 border-white shadow-md ring-1 ring-black/20;
+}
+
+/* Root height = thumb size, so the overhanging thumb never collapses the row. */
+.bz-color-slider {
+  @apply h-5;
+  --bz-color-slider-thumb-size: 1.25rem;
+  cursor: var(--bz-color-cursor-stop, grab);
+}
+
+.bz-color-slider:active {
+  cursor: var(--bz-color-cursor-grab, grabbing);
+}
+
+.bz-color-slider-track {
+  @apply h-3.5 rounded-full;
+}
+
+.bz-color-slider-thumb {
+  @apply size-5 rounded-full border-[3px] border-white shadow-md ring-1 ring-black/20;
+}
+
+/* One bordered group around the swatch dot, the text field and the opacity field. */
+.bz-color-input-group {
+  @apply border-input h-9 rounded-md border;
+}
+
+.bz-color-input {
+  @apply px-2.5 text-sm;
+}
+
+.bz-color-swatches {
+  @apply gap-1.5;
+}
+
+.bz-color-swatch {
+  @apply size-7 rounded-full border border-black/10;
+}
+
+.bz-color-swatch[data-selected] {
+  @apply ring-ring ring-2;
+}
+
+/* Palette rows: labelled ramps that stretch to the picker's width, so equal-length rows
+   line up column by column. Declared after .bz-color-swatch so the shade shape wins. */
+.bz-color-palette {
+  @apply gap-3;
+}
+
+.bz-color-palette-group {
+  @apply gap-1.5;
+}
+
+.bz-color-palette-label {
+  @apply text-muted-foreground text-xs font-medium;
+}
+
+.bz-color-palette-row {
+  @apply flex items-center gap-1;
+}
+
+.bz-color-palette-swatch {
+  @apply h-7 w-auto min-w-0 flex-1 rounded-sm;
+}
+
+/* The offset keeps the ring readable between neighbouring shades. */
+.bz-color-palette-swatch[data-selected] {
+  @apply ring-offset-background ring-offset-2;
+}
+
+/* Solid / Gradient switch - a segmented control on a muted rail. */
+.bz-color-mode-tabs {
+  @apply bg-muted rounded-md p-0.5;
+}
+
+.bz-color-mode-tab {
+  @apply text-muted-foreground h-7 rounded-sm text-xs font-medium;
+}
+
+.bz-color-mode-tab[data-active] {
+  @apply bg-background text-foreground shadow-xs;
+}
+
+/* Stop bar: same track metrics as the hue/alpha sliders, with narrower square-ish stop handles. */
+.bz-color-gradient-bar {
+  @apply gap-1.5;
+}
+
+.bz-color-gradient-slider {
+  @apply h-5;
+  --bz-color-gradient-thumb-size: 0.875rem;
+  cursor: var(--bz-color-cursor-stop, grab);
+}
+
+.bz-color-gradient-slider:active {
+  cursor: var(--bz-color-cursor-grab, grabbing);
+}
+
+.bz-color-gradient-track {
+  @apply h-3.5 rounded-full;
+}
+
+.bz-color-gradient-thumb {
+  @apply size-3.5 rounded-full border-2 border-white shadow-md ring-1 ring-black/20;
+}
+
+/* The selected stop has to read at a glance against its neighbours: a ring with a background-
+   colored gap around it, lifted over the others so the gap is never clipped by one of them. */
+.bz-color-gradient-thumb[data-active] {
+  @apply ring-ring ring-offset-background z-10 ring-2 ring-offset-2;
+}
+
+.bz-color-gradient-button {
+  @apply text-muted-foreground hover:text-foreground hover:bg-accent size-6 rounded-sm;
+}
+
+/* Image surface: a fixed-ratio frame holding either the empty chooser or the graded preview,
+   over the fit dropdown, the rotate/reset buttons and the tone sliders. */
+.bz-color-image {
+  @apply gap-3;
+}
+
+/* The frame is a dropzone, so it already brings the dashed border and the drag states; this only
+   squares it off and gets the padding out of a loaded picture's way. */
+.bz-color-image-frame {
+  @apply aspect-square;
+}
+
+.bz-color-image-frame[data-filled] {
+  @apply p-0;
+}
+
+.bz-color-image-choose {
+  @apply text-xs font-medium;
+}
+
+.bz-color-image-preview {
+  @apply rounded-lg;
+}
+
+.bz-color-image-fit {
+  @apply text-muted-foreground text-sm font-medium;
+}
+
+.bz-color-image-button {
+  @apply text-muted-foreground hover:text-foreground hover:bg-accent size-7 rounded-md;
+}
+
+.bz-color-image-label {
+  @apply text-muted-foreground;
+}
+
+.bz-color-preview {
+  @apply border-border/50 size-9 rounded-md border;
+}
+
+.bz-color-eyedropper {
+  @apply size-9 rounded-md;
+}
+
+/* MARK: Dialog */
+.bz-dialog-overlay {
+  @apply data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 duration-100;
+}
+
+/* MARK: Input Group */
+.bz-input-group {
+  @apply border has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:flex-col
+    has-[>[data-align=block-end]]:[&>input]:pt-3 has-[>[data-align=block-start]]:[&>input]:pb-3;
+}
+
+.bz-input-group-addon {
+  @apply text-muted-foreground h-auto font-medium group-data-[disabled=true]/input-group:opacity-50;
+}
+
+.bz-input-group-button {
+  @apply gap-2;
+}
+
+.bz-input-group-button-size-xs {
+  @apply gap-1;
+}
+
+.bz-input-group-button-size-icon-xs {
+  @apply size-6 p-0 has-[>svg]:p-0;
+}
+
+.bz-input-group-button-size-icon-sm {
+  @apply p-0 has-[>svg]:p-0;
+}
+
+.bz-input-group-text {
+  @apply text-muted-foreground gap-2;
+}
+
+/* Tripled, not doubled: the focus-visible/aria-invalid strips must OUTRANK a style's
+   `.style-x .bz-input:focus-visible` ring (also 3 class units) - a tie loses on import order
+   (styles load after shared) and the control inside the group grows its own second ring. */
+.bz-input-group-input.bz-input-group-input.bz-input-group-input {
+  @apply border-0 ring-0 focus-visible:ring-0 aria-invalid:ring-0;
+}
+
+.bz-input-group-textarea.bz-input-group-textarea.bz-input-group-textarea {
+  @apply border-0 ring-0 focus-visible:ring-0 aria-invalid:ring-0;
+}
+
+/* MARK: Combobox */
+.bz-combobox-content {
+  @apply bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 *:data-[slot=input-group]:bg-input/30
+    *:data-[slot=input-group]:border-input/30 *:data-[slot=input-group]:m-1 *:data-[slot=input-group]:mb-0
+    *:data-[slot=input-group]:h-8 *:data-[slot=input-group]:shadow-none;
+}
+
+.bz-combobox-list {
+  @apply scrollbar-none max-h-[min(18rem,var(--bz-available-height))] overflow-y-auto overscroll-contain;
+}
+
+.bz-combobox-item {
+  @apply data-highlighted:bg-accent data-highlighted:text-accent-foreground;
+}
+
+.bz-combobox-item-indicator {
+  @apply pointer-events-none absolute end-2 flex size-4 items-center justify-center;
+}
+
+.bz-combobox-label {
+  @apply text-muted-foreground text-xs;
+}
+
+.bz-combobox-separator {
+  @apply h-px;
+}
+
+.bz-combobox-trigger-icon {
+  @apply text-muted-foreground;
+}
+
+.bz-combobox-chips {
+  @apply flex flex-wrap items-center border bg-clip-padding;
+}
+
+.bz-combobox-chip {
+  @apply text-foreground flex w-fit items-center justify-center gap-1 font-medium whitespace-nowrap;
+}
+
+.bz-combobox-chip-remove {
+  @apply opacity-50 hover:opacity-100;
+}
+
+/* MARK: Input Tags */
+.bz-input-tags {
+  @apply flex flex-wrap items-center border bg-clip-padding;
+}
+
+/* MARK: Command */
+.bz-command {
+  @apply bg-popover text-popover-foreground;
+}
+
+/* Shared by PopoverContent + HoverCardContent (same floating card look). */
+.bz-popover-content,
+  .bz-hover-card-content {
+  @apply bg-popover text-popover-foreground w-72 ring-1 outline-none;
+}
+
+/* Shared by DropdownMenuContent + DropdownMenuSubContent. */
+.bz-dropdown-menu-content,
+  .bz-context-menu-content,
+  .bz-menubar-content {
+  @apply bg-popover text-popover-foreground text-sm ring-1 outline-none;
+}
+
+.bz-dialog-content {
+  /* grid-cols minmax(0,1fr): the single implicit column is shrinkable, so an oversized child
+     (a long code line, a wide table) scrolls inside its own overflow box instead of forcing the
+     grid track past the dialog's max-width and spilling out of the rounded window. */
+  @apply bg-popover text-popover-foreground data-open:animate-in data-closed:animate-out data-closed:fade-out-0
+    data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 grid grid-cols-[minmax(0,1fr)] ring-1 duration-100;
+}
+
+.bz-dialog-close {
+  @apply absolute;
+}
+
+.bz-dialog-description {
+  @apply text-muted-foreground *:[a]:hover:text-foreground *:[a]:underline *:[a]:underline-offset-3;
+}
+
+/* MARK: Empty */
+.bz-empty {
+  @apply gap-6 p-6 md:p-12;
+}
+
+.bz-empty-header {
+  @apply gap-2;
+}
+
+.bz-empty-media {
+  @apply mb-2;
+}
+
+.bz-empty-media-variant-icon {
+  @apply bg-muted text-foreground [&_svg:not([class*='size-'])]:size-6;
+}
+
+.bz-empty-title {
+  @apply text-lg font-medium tracking-tight;
+}
+
+.bz-empty-description {
+  @apply text-muted-foreground text-sm/relaxed;
+}
+
+.bz-empty-content {
+  @apply gap-4 text-sm;
+}
+
+/* MARK: Field */
+.bz-field-set {
+  @apply has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-3;
+}
+
+.bz-field-group {
+  @apply data-[slot=checkbox-group]:gap-3;
+}
+
+.bz-field {
+  @apply data-[invalid=true]:text-destructive;
+}
+
+.bz-field-label {
+  @apply gap-2 group-data-[disabled=true]/field:opacity-50 has-[>[data-slot=field]]:border;
+}
+
+.bz-field-title {
+  @apply gap-2 group-data-[disabled=true]/field:opacity-50;
+}
+
+.bz-field-description {
+  @apply text-muted-foreground text-start [[data-variant=legend]+&]:-mt-1.5;
+}
+
+.bz-field-separator {
+  @apply -my-2 h-5 group-data-[variant=outline]/field-group:-mb-2;
+}
+
+.bz-field-separator-content {
+  @apply text-muted-foreground px-2;
+}
+
+.bz-field-error {
+  @apply text-destructive;
+}
+
+/* MARK: Input */
+.bz-input {
+  @apply border file:font-medium;
+}
+
+/* MARK: Item */
+.bz-item {
+  @apply border-transparent text-sm duration-100 focus-visible:border-ring focus-visible:ring-ring/50
+    focus-visible:ring-2 [a]:transition-colors [a]:hover:bg-accent/50;
+}
+
+.bz-item-variant-outline {
+  @apply border-border;
+}
+
+.bz-item-variant-muted {
+  @apply bg-muted/50;
+}
+
+.bz-item-size-default {
+  @apply gap-4 p-4;
+}
+
+.bz-item-size-sm {
+  @apply gap-2.5 px-4 py-3;
+}
+
+.bz-item-media-variant-icon {
+  @apply bg-muted border [&_svg:not([class*='size-'])]:size-4;
+}
+
+.bz-item-media-variant-image {
+  @apply [&_img]:size-full [&_img]:object-cover;
+}
+
+.bz-item-title {
+  @apply text-sm font-medium leading-snug;
+}
+
+.bz-item-description {
+  @apply text-muted-foreground text-sm/normal font-normal;
+}
+
+/* MARK: Kbd */
+.bz-kbd {
+  @apply text-muted-foreground in-data-[slot=tooltip-content]:text-current w-fit gap-1 font-sans text-sm
+    font-medium [&_svg:not([class*='size-'])]:size-3;
+}
+
+.bz-kbd-group {
+  @apply gap-1;
+}
+
+/* MARK: Label */
+.bz-label {
+  @apply gap-2 group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50;
+}
+
+/* MARK: Marker */
+/* The [a]/[button] pairs only engage when the marker renders as a link or button (RenderAs). */
+.bz-marker {
+  @apply text-muted-foreground text-sm [&_svg:not([class*='size-'])]:size-4
+    [a]:underline [a]:underline-offset-3 [a]:transition-colors [a]:hover:text-foreground
+    [a]:rounded-sm [a]:outline-none [a]:focus-visible:ring-2 [a]:focus-visible:ring-ring/50
+    [button]:cursor-pointer [button]:transition-colors [button]:hover:text-foreground
+    [button]:rounded-sm [button]:outline-none [button]:focus-visible:ring-2 [button]:focus-visible:ring-ring/50;
+}
+
+/* Inline links inside the marker's text. */
+.bz-marker a {
+  @apply underline underline-offset-3 transition-colors hover:text-foreground;
+}
+
+.bz-marker-variant-border {
+  @apply border-border border-b pb-2;
+}
+
+.bz-marker-variant-separator {
+  @apply before:bg-border after:bg-border before:me-1 before:h-px before:min-w-0 before:flex-1
+    after:ms-1 after:h-px after:min-w-0 after:flex-1;
+}
+
+/* MARK: Message */
+.bz-message-avatar {
+  @apply bg-muted rounded-full;
+}
+
+.bz-message-header {
+  @apply text-muted-foreground text-xs font-medium;
+}
+
+.bz-message-footer {
+  @apply text-muted-foreground text-xs font-medium;
+}
+
+/* MARK: Pagination */
+.bz-pagination {
+  @apply mx-auto flex w-full justify-center;
+}
+
+.bz-pagination-content {
+  @apply flex flex-row items-center;
+}
+
+.bz-pagination-link {
+  @apply focus-visible:border-ring hover:bg-accent hover:text-accent-foreground inline-flex
+    items-center justify-center gap-1 border border-transparent px-2 outline-none transition-all select-none
+    disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50;
+}
+
+.bz-pagination-link[data-active="true"] {
+  @apply border-input;
+}
+
+.bz-pagination-label {
+  @apply hidden sm:block;
+}
+
+.bz-pagination-ellipsis {
+  @apply flex items-center justify-center;
+}
+
+[dir="rtl"] .bz-pagination-prev svg,
+[dir="rtl"] .bz-pagination-next svg,
+[dir="rtl"] .bz-pagination-first svg,
+[dir="rtl"] .bz-pagination-last svg {
+  transform: scaleX(-1);
+}
+
+/* MARK: Progress */
+.bz-progress {
+  @apply bg-muted;
+}
+
+.bz-progress-track {
+  @apply bg-muted;
+}
+
+.bz-progress-indicator {
+  @apply bg-primary;
+}
+
+/* Status colors (data-color): repaint the fill with the matching token. */
+.bz-progress[data-color='success'] .bz-progress-indicator {
+  @apply bg-success;
+}
+
+.bz-progress[data-color='warning'] .bz-progress-indicator {
+  @apply bg-warning;
+}
+
+.bz-progress[data-color='info'] .bz-progress-indicator {
+  @apply bg-info;
+}
+
+.bz-progress[data-color='destructive'] .bz-progress-indicator {
+  @apply bg-destructive;
+}
+
+.bz-progress-value {
+  @apply text-muted-foreground ms-auto tabular-nums;
+}
+
+/* Circular Progress: the ring shares the bar's color contract, painted as SVG strokes. */
+.bz-circular-progress-track {
+  @apply stroke-muted;
+}
+
+.bz-circular-progress-indicator {
+  @apply stroke-primary;
+}
+
+.bz-circular-progress[data-color='success'] .bz-circular-progress-indicator {
+  @apply stroke-success;
+}
+
+.bz-circular-progress[data-color='warning'] .bz-circular-progress-indicator {
+  @apply stroke-warning;
+}
+
+.bz-circular-progress[data-color='info'] .bz-circular-progress-indicator {
+  @apply stroke-info;
+}
+
+.bz-circular-progress[data-color='destructive'] .bz-circular-progress-indicator {
+  @apply stroke-destructive;
+}
+
+/* MARK: Qr Code */
+/* The quiet zone lives inside the svg viewBox (scales with the symbol), so no padding here. */
+.bz-qr-code {
+  @apply bg-background text-foreground border-border rounded-lg border;
+}
+
+.bz-qr-code-size-sm {
+  @apply size-24;
+}
+
+.bz-qr-code-size-md {
+  @apply size-32;
+}
+
+.bz-qr-code-size-lg {
+  @apply size-44;
+}
+
+.bz-qr-code-size-xl {
+  @apply size-60;
+}
+
+/* MARK: Radio Group */
+.bz-radio-group {
+  @apply grid;
+}
+
+.bz-radio-group-item {
+  @apply focus-visible:border-ring flex;
+}
+
+.bz-radio-group-indicator {
+  @apply flex items-center justify-center;
+}
+
+.bz-radio-group-indicator-icon {
+  @apply absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full;
+}
+
+/* MARK: Scroll Area */
+.bz-scroll-area-scrollbar {
+  @apply flex touch-none select-none p-px transition-opacity data-vertical:w-2.5 data-vertical:border-l
+    data-vertical:border-l-transparent data-horizontal:h-2.5 data-horizontal:flex-col data-horizontal:border-t
+    data-horizontal:border-t-transparent data-[state=hidden]:pointer-events-none data-[state=hidden]:opacity-0;
+}
+
+.bz-scroll-area-thumb {
+  @apply bg-border relative flex-1 rounded-full;
+}
+
+/* MARK: Select */
+.bz-select-trigger {
+  @apply border;
+}
+
+.bz-select-content {
+  @apply bg-popover text-popover-foreground text-sm ring-1 outline-none;
+}
+
+/* MARK: Separator */
+.bz-separator {
+  @apply bg-border shrink-0;
+}
+
+.bz-separator-horizontal {
+  @apply h-px w-full;
+}
+
+.bz-separator-vertical {
+  @apply h-full w-px;
+}
+
+/* MARK: Sheet */
+.bz-sheet-content {
+  @apply bg-background;
+}
+
+.bz-sheet-footer {
+  @apply gap-2;
+}
+
+.bz-sheet-description {
+  @apply text-muted-foreground;
+}
+
+.bz-sheet-close {
+  @apply absolute;
+}
+
+/* MARK: Drawer */
+.bz-drawer-content {
+  @apply bg-background;
+}
+
+.bz-drawer-handle {
+  @apply bg-muted mx-auto mt-4 h-1.5 w-[100px] shrink-0 rounded-full;
+}
+
+.bz-drawer-footer {
+  @apply gap-2;
+}
+
+.bz-drawer-description {
+  @apply text-muted-foreground;
+}
+
+.bz-drawer-close {
+  @apply absolute;
+}
+
+/* MARK: Skeleton */
+.bz-skeleton {
+  @apply bg-muted;
+}
+
+/* MARK: Slider */
+.bz-slider-range {
+  @apply bg-primary;
+}
+
+/* Status colors (data-color): repaint the range + thumb accent with the matching token. */
+.bz-slider[data-color='success'] .bz-slider-range {
+  @apply bg-success;
+}
+
+.bz-slider[data-color='success'] .bz-slider-thumb {
+  @apply border-success;
+}
+
+.bz-slider[data-color='warning'] .bz-slider-range {
+  @apply bg-warning;
+}
+
+.bz-slider[data-color='warning'] .bz-slider-thumb {
+  @apply border-warning;
+}
+
+.bz-slider[data-color='info'] .bz-slider-range {
+  @apply bg-info;
+}
+
+.bz-slider[data-color='info'] .bz-slider-thumb {
+  @apply border-info;
+}
+
+.bz-slider[data-color='destructive'] .bz-slider-range {
+  @apply bg-destructive;
+}
+
+.bz-slider[data-color='destructive'] .bz-slider-thumb {
+  @apply border-destructive;
+}
+
+/* MARK: Spinner */
+.bz-spinner {
+  @apply size-4;
+}
+
+/* MARK: Switch */
+.bz-switch {
+  @apply data-checked:bg-primary focus-visible:border-ring shrink-0;
+}
+
+.bz-switch-thumb {
+  @apply bg-background dark:data-unchecked:bg-foreground dark:data-checked:bg-primary-foreground;
+}
+
+/* State icons - glyph scale follows the track size (color comes inline: primary-foreground on the
+   checked track, muted on the unchecked side). */
+.bz-switch-icon {
+  @apply group-data-[size=sm]/switch:[&_svg:not([class*='size-'])]:size-2
+    group-data-[size=default]/switch:[&_svg:not([class*='size-'])]:size-2.5
+    group-data-[size=lg]/switch:[&_svg:not([class*='size-'])]:size-3;
+}
+
+/* Knob icons - readable against every thumb fill (light: background thumb; dark: foreground thumb
+   unchecked, primary-foreground thumb checked). */
+.bz-switch-thumb-icon {
+  @apply text-foreground/70 dark:in-data-[state=unchecked]:text-background dark:in-data-[state=checked]:text-primary
+    group-data-[size=sm]/switch:[&_svg:not([class*='size-'])]:size-2
+    group-data-[size=default]/switch:[&_svg:not([class*='size-'])]:size-2.5
+    group-data-[size=lg]/switch:[&_svg:not([class*='size-'])]:size-3;
+}
+
+/* Status colors (data-color): repaint the checked track. The
+   doubled attribute out-specifies the styles' scoped rules. */
+.bz-switch[data-color='success'][data-color] {
+  @apply data-checked:bg-success;
+}
+
+
+.bz-switch[data-color='warning'][data-color] {
+  @apply data-checked:bg-warning;
+}
+
+
+.bz-switch[data-color='info'][data-color] {
+  @apply data-checked:bg-info;
+}
+
+
+.bz-switch[data-color='destructive'][data-color] {
+  @apply data-checked:bg-destructive;
+}
+
+
+/* MARK: Tabs */
+.bz-tabs {
+  @apply gap-2;
+}
+
+.bz-tabs-trigger {
+  @apply border;
+}
+
+/* MARK: Textarea */
+.bz-textarea {
+  @apply border;
+}
+
+/* MARK: Toggle */
+.bz-toggle {
+  /* border-transparent gives focus-visible:border-ring a width to paint on the borderless
+     default variant - without it the focus treatment is halo-only. */
+  @apply hover:text-foreground focus-visible:border-ring dark:focus-visible:border-ring border border-transparent
+    aria-invalid:border-destructive;
+}
+
+.bz-toggle-variant-default {
+  @apply bg-transparent;
+}
+
+.bz-toggle-variant-outline {
+  @apply border-input hover:bg-accent hover:text-accent-foreground border bg-transparent;
+}
+
+/* MARK: Toggle Group */
+/* (fully style-specific - see style-*.css) */
+
+/* MARK: Tooltip */
+.bz-tooltip-content {
+  @apply px-3 py-1.5 text-xs text-balance;
+}
+
+/* Tooltip surface variants. Each also sets --bz-tooltip-fill, the color a nested TooltipArrow
+   paints its triangle with, so the tail always matches the bubble. */
+.bz-tooltip-variant-default {
+  @apply bg-foreground text-background [--bz-tooltip-fill:var(--foreground)];
+}
+
+.bz-tooltip-variant-accent {
+  @apply bg-accent text-accent-foreground [--bz-tooltip-fill:var(--accent)];
+}
+
+/* Primary deepens its dark fill exactly like bz-button-variant-default - same AA rationale.
+   The fill var follows so the arrow keeps matching the bubble. */
+.bz-tooltip-variant-primary {
+  @apply bg-primary text-primary-foreground [--bz-tooltip-fill:var(--primary)]
+    dark:bg-[var(--primary)]
+    dark:[--bz-tooltip-fill:var(--primary)];
+}
+
+.bz-tooltip-variant-secondary {
+  @apply bg-secondary text-secondary-foreground [--bz-tooltip-fill:var(--secondary)];
+}
+
+.bz-tooltip-variant-destructive {
+  @apply bg-destructive text-destructive-foreground [--bz-tooltip-fill:var(--destructive)];
+}
+
+.bz-tooltip-variant-success {
+  @apply bg-success text-success-foreground [--bz-tooltip-fill:var(--success)];
+}
+
+.bz-tooltip-variant-warning {
+  @apply bg-warning text-warning-foreground [--bz-tooltip-fill:var(--warning)];
+}
+
+.bz-tooltip-variant-info {
+  @apply bg-info text-info-foreground [--bz-tooltip-fill:var(--info)];
+}
+
+/* MARK: Trace */
+/* The *:has-[>[data-slot=trace-line]] utilities dress the link or dialog trigger that wraps a line. */
+.bz-trace {
+  @apply gap-2 *:has-[>[data-slot=trace-line]]:rounded-md *:has-[>[data-slot=trace-line]]:focus-visible:ring-2
+    *:has-[>[data-slot=trace-line]]:focus-visible:ring-ring/50;
+}
+
+.bz-trace-collapsible-trigger {
+  @apply gap-1 rounded-md focus-visible:ring-2 focus-visible:ring-ring/50;
+}
+
+.bz-trace-line {
+  @apply gap-2 text-sm;
+}
+
+/* An icon after the title (an indicator) tucks in closer than the gap. */
+.bz-trace-icon {
+  @apply size-4 [&_svg:not([class*='size-'])]:size-4 [[data-slot=trace-title]~&]:-ms-1;
+}
+
+/* The rail: a start border centred under the line's leading icon. */
+.bz-trace-collapsible-content-inner {
+  @apply ms-[calc(--spacing(2)-1px)] mt-2 mb-1 border-s pe-1 ps-4 leading-relaxed;
+}
+
+/* MARK: Table */
+.bz-table-container {
+  @apply scrollbar-thin relative w-full overflow-x-auto;
+}
+
+.bz-table-container-virtual {
+  @apply overflow-visible;
+}
+
+.bz-table-container-scroll {
+  @apply overflow-y-auto;
+}
+
+.bz-table {
+  @apply w-full caption-bottom border-collapse;
+}
+
+.bz-table-caption {
+  @apply text-muted-foreground;
+}
+
+.bz-table-row {
+  @apply transition-colors;
+}
+
+.bz-table-head {
+  @apply text-start align-middle whitespace-nowrap;
+}
+
+.bz-table-cell {
+  @apply align-middle whitespace-nowrap;
+}
+
+.bz-table-sticky th {
+  @apply sticky top-0 z-10;
+}
+
+/* min-w-0: in a laid-out header's row (bz-table-head-content) it shrinks, truncating its title. */
+.bz-table-sort-button {
+  @apply inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap outline-none transition-colors;
+}
+
+.bz-table-sort-icon {
+  @apply shrink-0;
+}
+
+.bz-table-select-cell {
+  @apply w-[1%] whitespace-nowrap;
+}
+
+.bz-table-empty {
+  @apply text-muted-foreground text-center align-middle;
+}
+
+.bz-data-table {
+  @apply w-full;
+}
+
+.bz-data-table-toolbar {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+.bz-data-table-toolbar-end {
+  @apply ms-auto flex items-center gap-2;
+}
+
+.bz-data-table-search {
+  @apply w-full max-w-xs;
+}
+
+.bz-data-table-status {
+  @apply text-muted-foreground;
+}
+
+.bz-data-table-columns-trigger {
+  @apply gap-2;
+}
+
+/* Editable data table (keyboard grid). The cursor: ts/dataTable.ts writes data-active on one cell
+   while the keyboard drives the grid (Tab in, or a key in the table; a pointer press clears it) - a
+   thin ring while focus is elsewhere, the full ring while the cell holds it. */
+.bz-table-cell:focus {
+  @apply outline-none;
+}
+
+.bz-table-cell[data-active] {
+  @apply inset-ring-ring/60 inset-ring-1;
+}
+
+.bz-table-cell[data-active]:focus {
+  @apply inset-ring-ring inset-ring-2;
+}
+
+.bz-table-head:focus {
+  @apply outline-none;
+}
+
+.bz-table-head[data-active] {
+  @apply inset-ring-ring/60 inset-ring-1;
+}
+
+.bz-table-head[data-active]:focus {
+  @apply inset-ring-ring inset-ring-2;
+}
+
+/* A cell being edited: the frame its editor is laid over. */
+.bz-table-cell[data-editing] {
+  @apply relative;
+}
+
+.bz-table-cell[data-invalid] {
+  @apply bg-destructive/10 relative;
+}
+
+/* A committed value whose OnEdit (a save) is still running. */
+.bz-table-cell[data-pending] {
+  @apply text-muted-foreground;
+}
+
+/* The idle display under an editor: invisible, but still sizing the cell. */
+.bz-table-cell-ghost {
+  @apply invisible;
+}
+
+/* The editor: a Blaizio control laid over the cell, a hair inside its edges. Absolute, so it adds no
+   width: the column keeps its size whatever the control holds. The control itself is sized to fill
+   it by utility classes (DataTableEditorHost), which win over the styles' form heights. */
+.bz-table-cell-editor {
+  @apply absolute inset-0 z-[1] flex items-center p-0.5;
+}
+
+.bz-table-cell-editor[data-align=center] {
+  @apply justify-center;
+}
+
+.bz-table-cell-editor[data-align=end] {
+  @apply justify-end;
+}
+
+/* A checkbox or switch sits where the idle one did. */
+.bz-table-cell-editor[data-bz-cell-editor=checkbox],
+.bz-table-cell-editor[data-bz-cell-editor=switch] {
+  @apply p-[inherit];
+}
+
+/* Why a value was refused, under its cell. */
+.bz-table-cell-error {
+  @apply border-destructive/40 bg-popover text-destructive absolute start-0 top-full z-20 mt-1 w-max max-w-64 rounded-md border px-2 py-1 text-xs font-normal whitespace-normal shadow-md;
+}
+
+/* A pick list's or a date's cell frames the mark at its end (a pinned cell stays sticky, which
+   frames it too). */
+.bz-table-cell-pick {
+  @apply relative;
+}
+
+/* The chevron or calendar mark: shown while the cell is hovered or holds the cursor; a press on it
+   opens the editor with its list or calendar open. */
+.bz-table-cell-pick-mark {
+  @apply text-muted-foreground absolute inset-y-0 end-1 flex cursor-pointer items-center opacity-0 transition-opacity group-hover/table-cell:opacity-100 group-data-active/table-cell:opacity-100;
+}
+
+/* EdgeToEdge: the cell's content spans it. No padding, and the content sits in a fill that takes
+   the cell's full height (a cell with a height lets a child's 100% resolve; the grid stretches the
+   content's root), so a background on the root covers the whole cell. Tripled: it outranks each
+   style's scoped cell padding (.style-x .bz-table-cell). */
+.bz-table-cell-edge.bz-table-cell-edge.bz-table-cell-edge {
+  @apply h-px p-0;
+}
+
+.bz-table-cell-fill {
+  @apply grid h-full;
+}
+
+/* The cursor's ring on such a cell is an outline too, drawn over content that paints the whole
+   cell (the inset ring underneath covers the same pixels). */
+.bz-table-cell-edge[data-active] {
+  @apply outline-ring/60 outline-1 -outline-offset-1 outline-solid;
+}
+
+.bz-table-cell-edge[data-active]:focus {
+  @apply outline-ring outline-2 -outline-offset-2 outline-solid;
+}
+
+/* The edit actions column: as narrow as its buttons, which add no height to the row. In Row mode
+   both sets (Edit; Save and Cancel) share one grid cell, so the column is as wide as the wider set
+   from the start; the set not in use is invisible (and inert, from the markup). */
+.bz-table-edit-actions-cell {
+  @apply w-[1%] whitespace-nowrap;
+}
+
+.bz-table-edit-actions {
+  @apply -my-1.5 inline-grid align-middle;
+}
+
+.bz-table-edit-actions[data-align=center] {
+  @apply justify-items-center;
+}
+
+.bz-table-edit-actions[data-align=end] {
+  @apply justify-items-end;
+}
+
+.bz-table-edit-actions-set {
+  @apply col-start-1 row-start-1 flex items-center gap-0.5;
+}
+
+.bz-table-edit-actions-set[data-hidden] {
+  @apply invisible;
+}
+
+.bz-data-table-live {
+  @apply sr-only;
+}
+
+/* The dialog editor: its header, the fields, its footer, never taller than the viewport. */
+.bz-data-table-edit-dialog {
+  @apply max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto];
+}
+
+/* The form lays out as its two parts, straight in the dialog's grid (or the drawer's column): the
+   field list and the footer. */
+.bz-data-table-edit-form {
+  @apply contents;
+}
+
+/* The field list scrolls when the fields outgrow the room; a hair of padding keeps their focus
+   rings clear of its edges. */
+.bz-data-table-edit-body {
+  @apply -m-1 min-h-0 overflow-y-auto p-1;
+}
+
+.bz-data-table-edit-message {
+  @apply text-destructive mb-4 text-sm;
+}
+
+/* The drawer editor: a fixed header (title, Previous / Next, close) and footer, the fields
+   scrolling between them. Each style pads the field list like its sheet's header. */
+.bz-data-table-edit-drawer-header {
+  @apply border-b;
+}
+
+.bz-data-table-edit-drawer-heading {
+  @apply flex min-w-0 flex-1 flex-col gap-[inherit];
+}
+
+.bz-data-table-edit-drawer-actions {
+  @apply -my-1 -me-2 flex shrink-0 items-center gap-0.5;
+}
+
+.bz-data-table-edit-drawer-body {
+  @apply min-h-0 flex-1 overflow-y-auto py-5;
+}
+
+.bz-data-table-edit-drawer-footer {
+  @apply border-t;
+}
+
+/* A form with changes was asked to close: the question replaces the footer's buttons. */
+.bz-data-table-edit-confirm {
+  @apply flex w-full flex-col gap-3 sm:flex-row sm:items-center;
+}
+
+.bz-data-table-edit-confirm-text {
+  @apply text-foreground text-sm font-medium sm:me-auto;
+}
+
+.bz-data-table-edit-confirm-actions {
+  @apply flex flex-col-reverse gap-2 sm:flex-row;
+}
+
+/* Columns: sizing, pinning and moving. ts/dataTable.ts lays the widths out (the colgroup), keeps
+   the pinned columns' insets current and runs every drag. */
+
+/* Laid-out widths: content wider than its column is cut off with an ellipsis. */
+.bz-table-head-fixed {
+  @apply overflow-hidden text-ellipsis;
+}
+
+/* A laid-out header's content: one row that may shrink, so a long title truncates and the sort
+   icon stays in view. */
+.bz-table-head-content {
+  @apply flex min-w-0 items-center;
+}
+
+.bz-table-head-content[data-align=center] {
+  @apply justify-center;
+}
+
+.bz-table-head-content[data-align=end] {
+  @apply justify-end;
+}
+
+.bz-table-cell-fixed {
+  @apply overflow-hidden text-ellipsis;
+}
+
+/* An editing cell keeps its message, which hangs below it. */
+.bz-table-cell-fixed[data-editing] {
+  @apply overflow-visible;
+}
+
+/* A header that can be resized or moved frames its drag handle: sticky without an inset stays in
+   place, and a sticky header's cells stay stuck. */
+.bz-table-head[data-resizable],
+.bz-table-head[data-reorderable] {
+  @apply sticky;
+}
+
+/* The drag handle on a resizable header's end edge: a hairline that takes the ring color while
+   its header is hovered or has the keyboard focus (Alt+Shift+arrows resize from there), and
+   firms up to two pixels under the pointer and while dragged. */
+.bz-table-resizer {
+  @apply absolute inset-y-0 end-0 z-[1] w-2 cursor-col-resize touch-none select-none after:absolute after:inset-y-2 after:end-0 after:w-px after:bg-border after:transition-colors group-hover/table-head:after:bg-ring group-focus-visible/table-head:after:bg-ring group-has-focus-visible/table-head:after:bg-ring hover:after:w-0.5 hover:after:bg-ring data-active:after:w-0.5 data-active:after:bg-ring;
+}
+
+/* While a column moves, the dragged header's line stays a hairline: lit, it would read as a
+   landing mark. */
+.bz-data-table[data-bz-moving] .bz-table-resizer {
+  @apply after:bg-border;
+}
+
+/* A header that can move (it has somewhere to go) shows the grab cursor, its sort button too; a
+   click still sorts. The resize handle keeps its own cursor. */
+.bz-table-head[data-movable] {
+  @apply cursor-grab;
+}
+
+.bz-table-head[data-movable] .bz-table-sort-button {
+  @apply cursor-grab;
+}
+
+/* A header being dragged to a new place, and its column. */
+.bz-table-head[data-moving] {
+  @apply cursor-grabbing opacity-60;
+}
+
+.bz-table-head[data-moving] .bz-table-sort-button {
+  @apply cursor-grabbing;
+}
+
+.bz-table-col[data-moving] {
+  @apply bg-muted/50;
+}
+
+.bz-data-table[data-bz-moving],
+.bz-data-table[data-bz-resizing] {
+  @apply select-none;
+}
+
+/* A pinned column stays in place while the rows scroll under it (the inset comes inline, from the
+   widths the script measures). Its cells are opaque: a backdrop in the page's color, with the
+   row's own tint (hover, selection) laid over it - the cell takes the tint from its row. */
+.bz-table-head[data-pinned],
+.bz-table-cell[data-pinned] {
+  @apply sticky;
+}
+
+/* Over the pinned body cells, and over a sticky header's other cells (doubled: it outranks each
+   style's sticky-header rule). */
+.bz-table-head.bz-table-head[data-pinned] {
+  @apply z-[11];
+}
+
+.bz-table-cell[data-pinned] {
+  @apply z-[1] bg-inherit;
+}
+
+.bz-table-cell[data-pinned]::before {
+  content: "";
+  @apply bg-background pointer-events-none absolute inset-0 -z-1;
+}
+
+.bz-table-cell[data-pinned]::after {
+  content: "";
+  @apply pointer-events-none absolute inset-0 -z-1 bg-inherit;
+}
+
+/* An invalid pinned cell shows its tint over the backdrop. An editing or invalid one rises over the
+   rows below it, so its message is not hidden under their pinned cells. */
+.bz-table-cell[data-pinned][data-invalid]::after {
+  @apply bg-destructive/10;
+}
+
+.bz-table-cell[data-pinned][data-editing],
+.bz-table-cell[data-pinned][data-invalid] {
+  @apply sticky z-[3];
+}
+
+/* A pinned header: a sticky header already paints its cells; one that scrolls away gets the
+   backdrop too, with the header's own tint over it (each style sets that tint). */
+.bz-table-head[data-pinned]::after {
+  content: "";
+  @apply pointer-events-none absolute inset-0 -z-1;
+}
+
+.bz-table-head[data-pin-backdrop]::before {
+  content: "";
+  @apply bg-background pointer-events-none absolute inset-0 -z-1;
+}
+
+/* The divider on the inner edge of each pinned group. */
+.bz-table-cell[data-pinned-edge=start]::after,
+.bz-table-head[data-pinned-edge=start]::after {
+  @apply border-border border-e;
+}
+
+.bz-table-cell[data-pinned-edge=end]::after,
+.bz-table-head[data-pinned-edge=end]::after {
+  @apply border-border border-s;
+}
+
+/* MARK: Toast */
+.bz-toast {
+  @apply bg-popover text-popover-foreground flex w-full items-center gap-2.5 p-4 text-[13px] ring-1 outline-none;
+}
+
+.bz-toast:focus-visible {
+  @apply ring-ring/50 ring-2;
+}
+
+.bz-toast-icon {
+  @apply flex size-5 shrink-0 items-center justify-center [&>svg]:size-5;
+}
+
+.bz-toast[data-bz-toast-type="success"] .bz-toast-icon {
+  @apply text-emerald-600 dark:text-emerald-400;
+}
+
+.bz-toast[data-bz-toast-type="info"] .bz-toast-icon {
+  @apply text-blue-600 dark:text-blue-400;
+}
+
+.bz-toast[data-bz-toast-type="warning"] .bz-toast-icon {
+  @apply text-amber-600 dark:text-amber-400;
+}
+
+.bz-toast[data-bz-toast-type="error"] .bz-toast-icon {
+  @apply text-red-600 dark:text-red-400;
+}
+
+.bz-toast[data-bz-toast-type="loading"] .bz-toast-icon {
+  @apply text-muted-foreground;
+}
+
+.bz-toast-content {
+  @apply flex min-w-0 flex-1 flex-col gap-0.5;
+}
+
+.bz-toast-title {
+  @apply text-[13px] leading-tight font-medium;
+}
+
+.bz-toast-description {
+  @apply text-muted-foreground text-[13px] leading-snug;
+}
+
+/* Deepens its dark fill and moves its hover fill exactly like bz-button-variant-default - same AA
+   rationale. */
+.bz-toast-action {
+  @apply bg-primary text-primary-foreground inline-flex h-6 shrink-0 items-center px-2 text-xs
+    font-medium transition-colors dark:bg-[var(--primary)]
+    hover:bg-[color-mix(in_oklab,var(--primary)_80%,oklab(from_var(--primary-foreground)_calc(1-round(l,1))_0_0))]
+    dark:hover:bg-[color-mix(in_oklab,var(--primary)_80%,oklab(from_var(--primary-foreground)_calc(1-round(l,1))_0_0))];
+}
+
+.bz-toast-cancel {
+  @apply bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground inline-flex h-6 shrink-0
+    items-center px-2 text-xs font-medium transition-colors;
+}
+
+/* Sits inline at the end of the row (last child), after the action - not floated over the corner. */
+.bz-toast-close {
+  @apply text-foreground/60 hover:text-foreground hover:bg-muted -me-1 inline-flex size-6 shrink-0
+    items-center justify-center [&>svg]:size-4;
+}
+
+/* Rich colors: fill the toast with the type palette; icon + description inherit it. */
+.bz-toast[data-rich-colors="true"] .bz-toast-icon,
+  .bz-toast[data-rich-colors="true"] .bz-toast-description {
+  @apply text-current;
+}
+
+.bz-toast[data-rich-colors="true"] .bz-toast-close {
+  @apply text-current/70 hover:text-current hover:bg-current/10;
+}
+
+/* Type fills mix the status token into the page background (opaque - toasts float over content)
+   so they retheme with the token set. */
+.bz-toast[data-rich-colors="true"][data-bz-toast-type="success"] {
+  @apply text-success ring-success/25 bg-[color-mix(in_oklab,var(--success)_8%,var(--background))]
+    dark:bg-[color-mix(in_oklab,var(--success)_16%,var(--background))];
+}
+
+.bz-toast[data-rich-colors="true"][data-bz-toast-type="info"] {
+  @apply text-info ring-info/25 bg-[color-mix(in_oklab,var(--info)_8%,var(--background))]
+    dark:bg-[color-mix(in_oklab,var(--info)_16%,var(--background))];
+}
+
+.bz-toast[data-rich-colors="true"][data-bz-toast-type="warning"] {
+  @apply text-warning ring-warning/25 bg-[color-mix(in_oklab,var(--warning)_8%,var(--background))]
+    dark:bg-[color-mix(in_oklab,var(--warning)_16%,var(--background))];
+}
+
+.bz-toast[data-rich-colors="true"][data-bz-toast-type="error"] {
+  @apply text-destructive ring-destructive/25 bg-[color-mix(in_oklab,var(--destructive)_8%,var(--background))]
+    dark:bg-[color-mix(in_oklab,var(--destructive)_16%,var(--background))];
+}
+

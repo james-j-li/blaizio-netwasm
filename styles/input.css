@@ -22,7 +22,7 @@
 @import "./generated/tokens.css";
 /* Opt-in colour presets (a preset-* class on <html>); without one, the Nova tokens above. */
 @import "./preset-calm.css";
-@import "../upstream/styles/shared.css" layer(components);
+@import "./generated/shared.css" layer(components);
 @import "./generated/style-ember.css" layer(components);
 @import "./theme-map.css";
 
