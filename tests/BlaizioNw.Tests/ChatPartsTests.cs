@@ -323,4 +323,97 @@ public class ChatPartsTests
             yield return "ok";
         }
     }
+
+    private static TestRenderer Render(Component c) => TestRenderer.Render(c, new Services().Add<IBzScripts>(new FakeScripts()));
+
+    [Fact]
+    public void A_tool_call_shows_its_name_and_status_and_opens_to_its_arguments_and_result()
+    {
+        var part = new ToolCallPart("c1", "search_docs", "{\"q\":\"signals\"}", T0);
+        using var r = Render(new BzToolCall { Part = part });
+        var root = r.Find("[data-slot=tool-call]");
+        Assert.Equal("running", root.GetAttribute("data-status"));
+        Assert.Equal("search_docs", r.Find("[data-slot=tool-call-name]").Text);
+        Assert.Equal("Running", r.Find("[data-slot=tool-call-status]").Text);
+        Assert.Equal("", r.Find("[data-slot=tool-call-duration]").Text);
+        Assert.Empty(r.FindAll("[data-slot=tool-call-detail]"));
+
+        r.Click(r.Find("[data-slot=tool-call-trigger]"));
+        Assert.Equal("true", r.Find("[data-slot=tool-call-trigger]").GetAttribute("aria-expanded"));
+        Assert.Contains("signals", r.Find("[data-slot=tool-call-arguments] [data-slot=code-block-content]").Text);
+        Assert.Equal("Waiting for the result", r.Find("[data-slot=tool-call-result]").Text.Replace("Result", ""));
+
+        part.Result.Value = "3 pages";
+        part.EndedAt.Value = T0.AddMilliseconds(1250);
+        part.Status.Value = ToolCallStatus.Done;
+        Assert.Equal("done", root.GetAttribute("data-status"));
+        Assert.Equal("Done", r.Find("[data-slot=tool-call-status]").Text);
+        Assert.Equal("1.3 s", r.Find("[data-slot=tool-call-duration]").Text);
+        Assert.Contains("3 pages", r.Find("[data-slot=tool-call-result] [data-slot=code-block-content]").Text);
+
+        part.Status.Value = ToolCallStatus.Error;
+        Assert.Equal("error", root.GetAttribute("data-status"));
+        Assert.Equal("Failed", r.Find("[data-slot=tool-call-status]").Text);
+    }
+
+    [Fact]
+    public async Task The_panel_draws_a_reply_with_tools_part_by_part()
+    {
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            yield return new ChatUpdate(Thinking: "Need data.");
+            yield return "Checking. ";
+            yield return ChatUpdate.ToolStarted("c1", "lookup", "{}");
+            await release.Task;
+            yield return ChatUpdate.ToolEnded("c1", "42");
+            yield return "The answer is 42.";
+        }
+
+        var (session, _) = Session(Respond);
+        using var r = Render(new BzChat { Session = session });
+        var sending = session.SendAsync("question");
+
+        Assert.Single(r.FindAll("[data-role=assistant] [data-slot=reasoning]"));
+        Assert.Equal("Checking. ", r.Find("[data-role=assistant] [data-slot=streaming-text]").Text);
+        Assert.Equal("running", r.Find("[data-role=assistant] [data-slot=tool-call]").GetAttribute("data-status"));
+
+        release.SetResult();
+        await sending;
+        var texts = r.FindAll("[data-role=assistant] [data-slot=streaming-text]");
+        Assert.Equal(["Checking. ", "The answer is 42."], texts.Select(t => t.Text));
+        Assert.Equal("done", r.Find("[data-role=assistant] [data-slot=tool-call]").GetAttribute("data-status"));
+        Assert.Equal("done", r.Find("[data-role=assistant]").GetAttribute("data-state"));
+        Assert.Single(r.FindAll("[data-role=assistant] [aria-label=\"Copy reply\"]"));
+    }
+
+    [Fact]
+    public async Task ReplyContent_gets_each_text_part_on_its_own()
+    {
+        async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            await Task.Yield();
+            yield return "One.";
+            yield return ChatUpdate.ToolStarted("c1", "t");
+            yield return ChatUpdate.ToolEnded("c1", "ok");
+            yield return "Two.";
+        }
+
+        var (session, _) = Session(Respond);
+        var seen = new List<ChatMessage>();
+        using var r = Render(new BzChat
+        {
+            Session = session,
+            ReplyContent = new Slot<ChatMessage>(m =>
+            {
+                seen.Add(m);
+                return Html.Div(Html.Attr("data-test", "md"), Html.Text(() => m.Text.Value));
+            }),
+        });
+        await session.SendAsync("go");
+        Assert.Equal(["One.", "Two."], r.FindAll("[data-test=md]").Select(e => e.Text));
+        var reply = session.Messages.Peek()[1];
+        Assert.All(seen, m => Assert.Equal(reply.Id, m.Id));
+        Assert.Equal("One.Two.", reply.Content);
+    }
 }

@@ -213,7 +213,7 @@ public sealed class BzPromptInput : Component
     }
 }
 
-internal static class ChatFormat
+internal static partial class ChatFormat
 {
     public static string Size(long bytes) => bytes switch
     {
