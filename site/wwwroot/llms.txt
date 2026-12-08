@@ -8,7 +8,9 @@ Packages: `BlaizioNw.Base` (headless behaviour and ARIA), `BlaizioNw.Browser` (t
 
 ## Docs
 
-- [README](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/README.md): packages, setup, theming, the app layer, BzPlot and BzDataGrid
+- [README](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/README.md): quick start, packages and benchmarks
+- [How BzPlot and BzDataGrid are built](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/docs/architecture.md): their APIs, design and tests
+- [Theming and the app layer](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/docs/theming.md): presets, CSS variables and the app-layer components
 - [Component index](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/index.md): every component page by category
 - [Building UI with BlaizioNw](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/SKILL.md): how the code is shaped, and the rules that matter
 - [Theming](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-theming/SKILL.md): CSS variables, dark mode, the Nova Calm preset, Tailwind in app markup

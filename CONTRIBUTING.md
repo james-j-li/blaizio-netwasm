@@ -34,6 +34,26 @@ The scheduler is a submodule (`external/netwasm-scheduler`). In an existing clon
 `git submodule update --init`. Changes to the scheduler itself go to
 [its repository](https://github.com/james-j-li/netwasm-scheduler).
 
+### Building everything
+
+Requires .NET SDK 10.0.303 or later (NetWasm's minimum; pinned in `global.json`).
+
+```sh
+dotnet build && dotnet test
+dotnet publish samples/Gallery -c Debug -o artifacts/gallery
+for t in tests/e2e/*.mjs; do case "${t##*/}" in site.mjs|example.mjs|grid.mjs) ;; *) node $t artifacts/gallery || break ;; esac; done   # needs playwright
+```
+
+Node is a development-only dependency, used in two places:
+- `src/BlaizioNw.Browser/lib`: `pnpm install && pnpm build` rebuilds the behaviour bundle.
+- `styles/`: `pnpm install && pnpm build` regenerates `blaizio.css` after a ported component
+  adds classes, and `site/wwwroot/site.tw.css` (the library sheet plus the site's own classes,
+  built together so utilities keep Tailwind's order).
+
+Both outputs are committed, so a consumer never needs Node.
+
+The website and its checks are described in [docs/website-and-scheduler.md](docs/website-and-scheduler.md).
+
 ## Making a change
 
 1. Fork the repository and branch from the default branch.
