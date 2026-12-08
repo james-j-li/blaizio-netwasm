@@ -62,6 +62,9 @@ public sealed class BzSchedulerChrome
     /// <summary>The link editor's request: set by the timeline's <c>OnDependencyRequest</c>, null while closed.</summary>
     public Signal<DependencyRequestArgs?> Link { get; } = new(null);
 
+    /// <summary>The row menu's request: set by the timeline's <c>OnRowContextMenu</c>, null while closed.</summary>
+    public Signal<RowContextMenuArgs?> RowMenu { get; } = new(null);
+
     /// <summary>The conflict dialog's request: set by the timeline's <c>OnConflict</c>, null while closed.</summary>
     public Signal<ConflictArgs?> Conflict { get; } = new(null);
 
@@ -76,6 +79,7 @@ public sealed class BzSchedulerChrome
     /// <summary>
     /// <paramref name="options"/> (or the defaults) with <c>OnContextMenu</c>, <c>OnEditRequest</c> and
     /// <c>OnDependencyRequest</c> opening this chrome's menu, editor and link editor (each closes the others),
+    /// <c>OnRowContextMenu</c> its row menu,
     /// and (with <see cref="ConflictPrompts"/>) <c>OnConflict</c> opening its conflict dialog. A hook already set
     /// in <paramref name="options"/> still runs, after. Every other option is copied as it is.
     /// </summary>
@@ -86,6 +90,7 @@ public sealed class BzSchedulerChrome
         var hostEdit = o.OnEditRequest;
         var hostLink = o.OnDependencyRequest;
         var hostConflict = o.OnConflict;
+        var hostRow = o.OnRowContextMenu;
         return new TimelineOptions
         {
             ColourOf = o.ColourOf,
@@ -105,11 +110,19 @@ public sealed class BzSchedulerChrome
             Layout = o.Layout,
             Minimap = o.Minimap,
             Summary = o.Summary,
-            OnRowContextMenu = o.OnRowContextMenu,
+            OnRowContextMenu = a =>
+            {
+                Menu.Value = null;
+                Editor.Value = null;
+                Link.Value = null;
+                RowMenu.Value = a;
+                hostRow?.Invoke(a);
+            },
             OnConflict = ConflictPrompts ? Conflicted(hostConflict) : hostConflict,
             // The hooks run inside the timeline's event handler: set signals, nothing more.
             OnContextMenu = a =>
             {
+                RowMenu.Value = null;
                 Editor.Value = null;
                 Link.Value = null;
                 Menu.Value = a;
@@ -189,13 +202,15 @@ public sealed class BzSchedulerChrome
     }
 
     /// <summary>
-    /// The context menu, the event editor, the link editor, the conflict dialog and (with <see cref="Toasts"/>) the toasts.
+    /// The context menu, the row menu, the event editor, the link editor, the conflict dialog and (with
+    /// <see cref="Toasts"/>) the toasts.
     /// Render them once, anywhere on the page.
     /// </summary>
     public Node Overlays(TimelineModel model) => Div(
         Style("display:contents"),
         Remember(model),
         new BzSchedulerMenu { Model = model, Args = Menu, ReturnFocus = FocusTimeline },
+        new BzSchedulerRowMenu { Model = model, Args = RowMenu, ReturnFocus = FocusTimeline, Toasts = Toasts ? ToastService ?? BlaizioNw.ToastService.Shared : null },
         new BzSchedulerEventEditor { Model = model, Args = Editor, ReturnFocus = FocusTimeline, TopInset = TopInset, ScreenHeight = ScreenHeight, Calendars = Calendars },
         new BzSchedulerLinkEditor { Model = model, Args = Link, ReturnFocus = FocusTimeline, TopInset = TopInset, ScreenHeight = ScreenHeight },
         new BzSchedulerConflictDialog

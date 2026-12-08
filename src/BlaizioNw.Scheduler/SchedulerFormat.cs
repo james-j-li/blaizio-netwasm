@@ -84,6 +84,10 @@ public static class SchedulerFormat
     public static TimeSpan DurationOf(TimeSpan work, bool effortDriven, double totalUnits) =>
         !effortDriven || !(totalUnits > 0) ? work : TimeSpan.FromMinutes(Math.Round(work.TotalMinutes / totalUnits));
 
+    /// <summary>A time to the nearest quarter hour (a point on the timeline, for a deadline or a split).</summary>
+    public static DateTime QuarterHour(DateTime t) =>
+        new DateTime((long)Math.Round(t.Ticks / (double)TimeSpan.TicksPerMinute / 15, MidpointRounding.AwayFromZero) * 15 * TimeSpan.TicksPerMinute, t.Kind);
+
     // ---- link types --------------------------------------------------------------------------------------
 
     /// <summary>A link type's name by its number (the order of the scheduler's DependencyType): "Finish to start", ...</summary>

@@ -54,38 +54,10 @@ internal static class SchedulerLevelControl
         {
             optionsOpen.Value = false;
             detailsOpen.Value = false;
-            var result = m.Level(options);
-            if (result is null)
+            if (LevelAndTell(m, options, toasts, duration, refocus, () => detailsOpen.Value = true) is { } result)
             {
-                return;
+                last.Value = (result, result.Moves.Count(x => x.Split));
             }
-
-            var split = result.Moves.Count(x => x.Split);
-            last.Value = (result, split);
-            var count = m.History.UndoCount;
-            var step = m.History.NextUndo;
-            if (toasts is null)
-            {
-                return;
-            }
-
-            var text = SchedulerFormat.LevelToast(result.Moves.Count, split);
-            Timers.After(1, () => toasts.Show(text, new ToastOptions
-            {
-                Duration = duration,
-                Action = result.Moves.Count == 0 ? null : new ToastAction("Undo", () =>
-                {
-                    // That levelling, and nothing else: once another edit came after it, Undo does nothing.
-                    if (m.History.UndoCount == count && m.History.NextUndo == step && !m.ReadOnly.Peek())
-                    {
-                        m.Undo();
-                        detailsOpen.Value = false;
-                    }
-
-                    BzSchedulerMenu.AfterKey(refocus);
-                }),
-                Cancel = result.Moves.Count == 0 ? null : new ToastAction("Details", () => BzSchedulerMenu.AfterKey(() => detailsOpen.Value = true)),
-            }));
         }
 
         LevelOptions Options()
@@ -211,6 +183,41 @@ internal static class SchedulerLevelControl
                 },
             }),
         }.Render();
+    }
+
+    /// <summary>
+    /// Levels with <paramref name="options"/> (one undo step), then, with <paramref name="toasts"/>, says how
+    /// many events moved, with Undo (that levelling, while nothing came after it) and, given
+    /// <paramref name="details"/>, a Details button that calls it.
+    /// </summary>
+    internal static LevelResult? LevelAndTell(TimelineModel m, LevelOptions options, IToastService? toasts, TimeSpan duration, Action refocus, Action? details)
+    {
+        var result = m.Level(options);
+        if (result is null || toasts is null)
+        {
+            return result;
+        }
+
+        var count = m.History.UndoCount;
+        var step = m.History.NextUndo;
+        var moved = result.Moves.Count;
+        var text = SchedulerFormat.LevelToast(moved, result.Moves.Count(x => x.Split));
+        Timers.After(1, () => toasts.Show(text, new ToastOptions
+        {
+            Duration = duration,
+            Action = moved == 0 ? null : new ToastAction("Undo", () =>
+            {
+                // That levelling, and nothing else: once another edit came after it, Undo does nothing.
+                if (m.History.UndoCount == count && m.History.NextUndo == step && !m.ReadOnly.Peek())
+                {
+                    m.Undo();
+                }
+
+                BzSchedulerMenu.AfterKey(refocus);
+            }),
+            Cancel = moved == 0 || details is null ? null : new ToastAction("Details", () => BzSchedulerMenu.AfterKey(details)),
+        }));
+        return result;
     }
 
     private static Node Panel(

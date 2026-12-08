@@ -802,6 +802,123 @@ await step('level: split button, options, toast with details', async () => {
   await page.waitForFunction((l) => document.querySelector('#scheduler-undo').getAttribute('aria-label') === l, before);
 });
 
+await step('row menu, and pin, split and deadline from the bar menu', async () => {
+  await page.click('#scheduler-today');
+  await settled(page);
+  const before = await undoLabel(page);
+  const rowMenu = '[data-scheduler=row-menu][role=menu]';
+  const label = await page.$eval('#scheduler-demo .tl-viewport', (v) => {
+    const top = v.getBoundingClientRect().top + 60;
+    const r = [...v.querySelectorAll('.tl-labels > .tl-row-label')].map((x) => ({ x, q: x.getBoundingClientRect() })).find(({ q }) => q.top > top && q.bottom < innerHeight - 200);
+    return r && { key: r.x.dataset.key, name: r.x.textContent, x: r.q.left + 40, y: r.q.top + Math.min(14, r.q.height / 2), h: r.q.height };
+  });
+  check(label, 'row menu: no row on screen');
+  if (!label) return;
+  const rowHeight = () => page.$eval(`#scheduler-demo .tl-labels > [data-key="${label.key}"]`, (r) => r.getBoundingClientRect().height);
+  // Right-click a row of the grid: its name, its histogram, Level this resource.
+  await page.mouse.click(label.x, label.y, { button: 'right' });
+  await page.waitForSelector(rowMenu);
+  const items = await page.$$eval(`${rowMenu} [role=menuitem]`, (els) => els.map((e) => e.dataset.scheduler));
+  check(items.includes('row-show-histogram') && items.includes('row-level'), 'row menu: items ' + items);
+  check(label.name.includes(await page.textContent(`${rowMenu} .bz-scheduler-menu-title`)), 'row menu: does not name the row');
+  await shot(page, 'row-menu');
+  const h = await rowHeight();
+  await page.click(`${rowMenu} [data-scheduler=row-show-histogram]`);
+  await page.waitForSelector(rowMenu, { state: 'detached' });
+  await page.waitForFunction(([k, h]) => document.querySelector(`#scheduler-demo .tl-labels > [data-key="${k}"]`).getBoundingClientRect().height > h + 4, [label.key, h]);
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  await page.mouse.click(label.x, label.y, { button: 'right' });
+  await page.waitForSelector(`${rowMenu} [data-scheduler=row-hide-histogram]`);
+  await page.click(`${rowMenu} [data-scheduler=row-hide-histogram]`);
+  await page.waitForFunction(([k, h]) => Math.abs(document.querySelector(`#scheduler-demo .tl-labels > [data-key="${k}"]`).getBoundingClientRect().height - h) < 2, [label.key, h]);
+  // Level this resource: one undo step, and a toast.
+  await page.mouse.click(label.x, label.y, { button: 'right' });
+  await page.waitForSelector(rowMenu);
+  await page.click(`${rowMenu} [data-scheduler=row-level]`);
+  const toast = await page.waitForSelector('[data-bz-toast]:has-text("Levelled: "), [data-bz-toast]:has-text("Nothing needed to move")', { timeout: 5000 });
+  if (/Levelled: /.test(await toast.textContent())) {
+    check((await undoLabel(page)) === 'Undo “Level resources”', 'row menu: Level this resource is not one step: ' + (await undoLabel(page)));
+    await page.keyboard.press('Control+z');
+  }
+  await page.waitForFunction((l) => document.querySelector('#scheduler-undo').getAttribute('aria-label') === l, before);
+  // Escape closes it, and the focus goes back to the timeline.
+  await page.mouse.click(label.x, label.y, { button: 'right' });
+  await page.waitForSelector(rowMenu);
+  await page.waitForFunction(() => document.activeElement?.closest('[data-scheduler=row-menu]'));
+  await page.keyboard.press('Escape');
+  await page.waitForSelector(rowMenu, { state: 'detached' });
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+
+  // The bar menu: Pin here, Split here (in the middle of its work) and Add deadline here, each one undo step.
+  const bar = await page.$eval('#scheduler-demo .tl-viewport', (v) => {
+    const r = window.__tlBox(v);
+    const b = [...v.querySelectorAll('.bar:not(.milestone)')].map((b) => ({ id: b.dataset.id, q: b.getBoundingClientRect(), b }))
+      .find(({ q, b }) => q.width > 120 && !b.querySelector('.bar-pin, .bar-deadline') && q.left > r.left + 10 && q.right < r.right - 10 && q.top > r.top + 8 && q.bottom < innerHeight - 380);
+    return b && { id: b.id, x: b.q.left + b.q.width / 2, y: b.q.top + b.q.height / 2 };
+  });
+  check(bar, 'bar menu: no wide bar on screen');
+  if (!bar) return;
+  const menu = '[data-scheduler=menu][role=menu]';
+  const choose = async (part) => {
+    const at = await barPoint(page, bar.id).catch(() => null);
+    const point = at ? { x: (await page.$eval(`#scheduler-demo .bar[data-id="${bar.id}"]`, (b) => { const q = b.getBoundingClientRect(); return q.left + q.width / 2; })), y: at.y } : bar;
+    await page.mouse.click(point.x, point.y, { button: 'right' });
+    await page.waitForSelector(`${menu} [data-scheduler=${part}]`);
+    await page.click(`${menu} [data-scheduler=${part}]`);
+    await page.waitForSelector(menu, { state: 'detached' });
+  };
+  await page.mouse.click(bar.x, bar.y, { button: 'right' });
+  await page.waitForSelector(menu);
+  const barItems = await page.$$eval(`${menu} [role=menuitem]`, (els) => els.map((e) => e.dataset.scheduler));
+  check(['pin', 'split', 'deadline'].every((i) => barItems.includes(i)), 'bar menu: items ' + barItems);
+  await shot(page, 'menu-pin-split');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector(menu, { state: 'detached' });
+  await choose('pin');
+  await page.waitForSelector(`#scheduler-demo .bar[data-id="${bar.id}"] .bar-pin`);
+  check(/^Undo “Pin /.test(await undoLabel(page)), 'bar menu: Pin is not one step: ' + (await undoLabel(page)));
+  await choose('unpin');
+  await page.waitForSelector(`#scheduler-demo .bar[data-id="${bar.id}"] .bar-pin`, { state: 'detached' });
+  await choose('deadline');
+  await page.waitForSelector(`#scheduler-demo .bar[data-id="${bar.id}"] .bar-deadline`);
+  await settled(page);
+  const parts = () => page.$$eval(`#scheduler-demo .bar[data-id="${bar.id}"]`, (b) => b.length);
+  const had = await parts();
+  await choose('split');
+  await page.waitForFunction(([id, n]) => document.querySelectorAll(`#scheduler-demo .bar[data-id="${id}"]`).length > n || /^Undo “Split /.test(document.querySelector('#scheduler-undo').getAttribute('aria-label')), [bar.id, had]);
+  check(/^Undo “Split /.test(await undoLabel(page)), 'bar menu: Split is not one step: ' + (await undoLabel(page)));
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Control+z');
+  await page.waitForFunction((l) => document.querySelector('#scheduler-undo').getAttribute('aria-label') === l, before);
+});
+
+await step('row menu: a group header', async () => {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  watch(p);
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await open(p, '');
+  await p.$eval('#scheduler-demo', (e) => e.scrollIntoView({ block: 'start' }));
+  await p.evaluate(() => window.scrollBy(0, -70));
+  const head = await p.$eval('#scheduler-demo .tl-viewport', (v) => {
+    const top = v.getBoundingClientRect().top + 40;
+    const g = [...v.querySelectorAll('.tl-labels > .tl-group-label')].map((x) => ({ x, q: x.getBoundingClientRect() })).find(({ q }) => q.top > top && q.bottom < innerHeight - 160 && q.width > 0);
+    return g && { x: g.q.left + 60, y: g.q.top + g.q.height / 2 };
+  });
+  check(head, 'row menu: no group header on screen');
+  if (head) {
+    await p.mouse.click(head.x, head.y, { button: 'right' });
+    await p.waitForSelector('[data-scheduler=row-menu] [data-scheduler=row-collapse]');
+    const rows = await p.$$eval('#scheduler-demo .tl-labels > .tl-row-label', (r) => r.length);
+    await p.click('[data-scheduler=row-menu] [data-scheduler=row-collapse]');
+    await p.waitForFunction((n) => document.querySelectorAll('#scheduler-demo .tl-labels > .tl-row-label').length !== n, rows);
+    await p.mouse.click(head.x, head.y, { button: 'right' });
+    await p.waitForSelector('[data-scheduler=row-menu] [data-scheduler=row-expand]');
+    await p.click('[data-scheduler=row-menu] [data-scheduler=row-expand]');
+    await p.waitForFunction((n) => document.querySelectorAll('#scheduler-demo .tl-labels > .tl-row-label').length === n, rows);
+  }
+  await p.close();
+});
+
 // Empty space on screen, clear of every bar (client pixels), or null.
 const emptySpot = (p) => p.$eval('#scheduler-demo .tl-viewport', (v) => {
   const r = window.__tlBox(v);
@@ -1361,9 +1478,9 @@ await step('phone: conflict dialog', async () => {
   let asked = false;
   for (let i = 0; i < 60 && !asked; i++) {
     // Each step changes the bar's times (its tip), or asks.
-    const tip = await p.$eval('#scheduler-demo .bar.selected', (b) => b.dataset.tip);
+    const tip = await p.evaluate(() => document.querySelector('#scheduler-demo .bar.selected')?.dataset.tip ?? '');
     await p.keyboard.press('ArrowRight');
-    await p.waitForFunction((t) => document.querySelector('[data-scheduler=conflict-surface]') || document.querySelector('#scheduler-demo .bar.selected')?.dataset.tip !== t, tip);
+    await p.waitForFunction((t) => document.querySelector('[data-scheduler=conflict-surface]') || (document.querySelector('#scheduler-demo .bar.selected')?.dataset.tip ?? '') !== t, tip);
     asked = !!(await p.$('[data-scheduler=conflict-surface]'));
   }
   check(asked, 'phone conflict: moving a bar along its row never overlapped');
