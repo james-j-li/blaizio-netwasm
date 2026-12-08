@@ -101,3 +101,78 @@
     font-family: var(--font-mono, ui-monospace, monospace);
   }
 }
+
+/* Touch targets. Controls drawn smaller than 24px get a larger invisible press area (WCAG 2.5.8), the
+   way the checkbox, switch and radio already do upstream (after:-inset-*): a transparent ::after that
+   belongs to the control, so a press on it is a press on the control. Nothing moves or changes size,
+   except where marks sit too close for that on a touch screen (carousel dots, the table of contents'
+   marks), which then space out. Text-sized triggers grow only up and down, so neighbours never overlap. */
+@layer components {
+  :where(.bz-breadcrumb-link, [data-slot="collapsible-trigger"], [data-slot="hover-card-trigger"],
+    a.bz-badge, [data-slot="color-saved-add"], .bz-trace-collapsible-trigger,
+    .bz-carousel-dot, .bz-input-tags-chip-remove, .bz-combobox-chip-remove, .bz-tree-checkbox,
+    :is(a, button):has(> .bz-trace-line), [data-slot="toc"][data-variant="marks"] .bz-toc-link) {
+    position: relative;
+  }
+  /* A trace line made a link or a button: lines are 4px apart at most, so 4px each way. */
+  :where(:is(a, button):has(> .bz-trace-line))::after {
+    content: "";
+    position: absolute;
+    inset: -0.25rem 0;
+  }
+  @media (pointer: coarse) {
+    :where([data-slot="toc"][data-variant="marks"] .bz-toc-link)::after {
+      content: "";
+      position: absolute;
+      inset: -0.5625rem 0;
+    }
+  }
+  :where(.bz-breadcrumb-link, [data-slot="collapsible-trigger"], [data-slot="hover-card-trigger"],
+    a.bz-badge, [data-slot="color-saved-add"], .bz-trace-collapsible-trigger)::after {
+    content: "";
+    position: absolute;
+    inset: -0.375rem 0;
+  }
+  /* 8px dots: 16 x 28 each with the desktop's 8px gap, 26 x 28 with the 18px gap a touch screen gets,
+     edge to edge with no overlap. */
+  :where(.bz-carousel-dot)::after {
+    content: "";
+    position: absolute;
+    inset: -0.625rem -0.25rem;
+  }
+  @media (pointer: coarse) {
+    :where(.bz-carousel-dot)::after { inset-inline: -0.5625rem; }
+  }
+  :where(.bz-input-tags-chip-remove, .bz-combobox-chip-remove)::after {
+    content: "";
+    position: absolute;
+    inset: -0.3125rem;
+  }
+  /* Thumbs are already absolutely placed on their track. */
+  :where(.bz-tree-checkbox, .bz-slider-thumb, .bz-color-slider-thumb, .bz-color-area-thumb,
+    [data-bz-color-area-thumb])::after {
+    content: "";
+    position: absolute;
+    inset: -0.375rem;
+  }
+  :where(.bz-color-gradient-thumb)::after {
+    content: "";
+    position: absolute;
+    inset: -0.5rem;
+  }
+}
+
+/* The carousel's dots and the table of contents' 8px marks space out on a touch screen (their gaps
+   are utilities, so they are overridden here).
+   A badge clips its text to an ellipsis (overflow-hidden, a utility, so this has to sit in that layer
+   and outrank it): clip with a margin lets the press area out, and nothing else. */
+@layer utilities {
+  @media (pointer: coarse) {
+    .bz-carousel-dots.bz-carousel-dots { gap: 1.125rem; }
+    .bz-toc[data-slot="toc"][data-variant="marks"] { gap: 1.125rem; }
+  }
+  a.bz-badge {
+    overflow: clip;
+    overflow-clip-margin: 0.375rem;
+  }
+}

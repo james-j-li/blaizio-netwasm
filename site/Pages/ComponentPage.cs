@@ -20,7 +20,7 @@ public static class ComponentPage
                 ComponentNav.Build()),
             Main(Id("main"), Class("min-w-0 flex-1 py-8 lg:py-10"),
                 Nav(Class("mb-4 flex items-center gap-1.5 text-sm text-muted-foreground"), Attr("aria-label", "Breadcrumb"),
-                    Link("/components", Class("hover:text-foreground"), "Components"),
+                    Link("/components", Class("relative hover:text-foreground after:absolute after:inset-x-0 after:-inset-y-1.5"), "Components"),
                     new BzIcon { Icon = BzGlyphs.ChevronRight, Attributes = [Class("size-3.5")] },
                     Span(Class("text-foreground"), Attr("aria-current", "page"), entry.Label)),
                 Div(Class("mb-8 flex flex-col gap-3"),

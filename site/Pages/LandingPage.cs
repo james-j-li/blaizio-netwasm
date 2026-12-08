@@ -390,7 +390,7 @@ public static class LandingPage
                 H3(Class("m-0 text-base font-semibold"), category),
                 Span(Class("text-sm text-muted-foreground"), entries.Length.ToString(System.Globalization.CultureInfo.InvariantCulture))),
             Div([Class("flex flex-wrap gap-x-3 gap-y-1.5 text-sm"),
-                .. entries.Select(e => (Content)Link(e.Href, Class("text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"), e.Label))]));
+                .. entries.Select(e => (Content)Link(e.Href, Class("relative text-muted-foreground underline-offset-4 hover:text-foreground hover:underline after:absolute after:-inset-x-1.5 after:-inset-y-[3px]"), e.Label))]));
     }
 
     // ---- the family -------------------------------------------------------------------------------

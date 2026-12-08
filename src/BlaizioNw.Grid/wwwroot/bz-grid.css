@@ -342,6 +342,11 @@
 
 @media (pointer: coarse) {
   .bz-grid-resize { right: -12px; width: 24px; }
+  /* The 22px header buttons press like 34px ones. The menu button's right side is under the next
+     column, so its area grows to the left instead, unless the filter button sits there. */
+  .bz-grid-hbtn::after { content: ""; position: absolute; inset: -6px; }
+  .bz-grid-hcell:not(.is-filtered) .bz-grid-hmenu::after { left: -12px; }
+  .bz-grid-hcell.a-end:not(.is-filtered) .bz-grid-hmenu::after { left: -6px; right: -12px; }
   .bz-grid-resize::after { left: 11px; }
 }
 
