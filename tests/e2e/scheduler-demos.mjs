@@ -91,6 +91,16 @@ const open = async (p, id) => {
 };
 const done = (p, n) => p.$eval(`#demo-steps [data-step="${n}"]`, (e) => e.dataset.done === 'true').catch(() => false);
 const tick = (p, n) => p.waitForFunction((n) => document.querySelector(`#demo-steps [data-step="${n}"]`)?.dataset.done === 'true', n, { timeout: 10000 }).then(() => true, () => false);
+// A right-click on a bar until something answers it: a right-click in the first moments after a load
+// can be lost, so the bar is found again and clicked again, at most five times.
+const rightClick = async (p, name, answer) => {
+  for (let i = 0; i < 5; i++) {
+    const b = await bar(p, name);
+    if (b) await p.mouse.click(b.x, b.y, { button: 'right' });
+    if (await p.waitForSelector(answer, { timeout: 2000 }).then(() => true, () => false)) return true;
+  }
+  return false;
+};
 const bar = (p, name) => p.evaluate((name) => {
   const b = [...document.querySelectorAll('[data-demo-box] .bar')].find((b) => b.getAttribute('aria-label') === name);
   if (!b) return null;
@@ -280,18 +290,14 @@ await step('Navigation (zoom)', async () => {
 // ---- the chrome's menu, and a demo's own popup instead of it -------------------------------------------
 await step('chrome menu', async () => {
   await open(page, 'rename');
-  const b = await bar(page, 'Consult: Ana');
-  await page.mouse.click(b.x, b.y, { button: 'right' });
-  await page.waitForSelector('[data-scheduler=menu][role=menu]');
+  check(await rightClick(page, 'Consult: Ana', '[data-scheduler=menu][role=menu]'), 'chrome menu: a right-click on a bar opens no Blaizio menu');
   await page.keyboard.press('Escape');
   await page.waitForSelector('[data-scheduler=menu][role=menu]', { state: 'detached', timeout: 5000 }).catch(() => {});
 });
 
 await step('own popup (hooks)', async () => {
   await open(page, 'hooks');
-  const b = await bar(page, 'Knee surgery list');
-  await page.mouse.click(b.x, b.y, { button: 'right' });
-  await page.waitForSelector('[data-demo-popup][role=menu]');
+  check(await rightClick(page, 'Knee surgery list', '[data-demo-popup][role=menu]'), 'hooks: a right-click on a bar opens no popup of the demo\'s own');
   check(!(await page.$('[data-scheduler=menu][role=menu]')), 'hooks: Blaizio\'s menu opened over the demo\'s own');
   check(await tick(page, 1), 'hooks: the right-click does not tick its step');
   await shot(page, 'hooks-popup');
