@@ -113,12 +113,18 @@ public sealed class BzSchedulerMenu : Component
             kept.Add(p);
         }
 
+        var line = m.SelectedDependency.Peek();
         AfterKey(() =>
         {
             close();
             if (kept.Count > 0 && m.Selected.Peek() is null)
             {
                 m.SelectMany(kept);
+            }
+
+            if (line is not null && m.SelectedDependency.Peek() is null && m.Schedule.DependencyOf(line.Value.From, line.Value.To) is not null)
+            {
+                m.SelectedDependency.Value = line;
             }
         });
     }

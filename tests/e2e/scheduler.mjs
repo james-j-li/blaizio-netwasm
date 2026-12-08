@@ -590,7 +590,7 @@ await step('link editor', async () => {
   check(Math.abs(surface.width - 280) < 2, 'link editor: width ' + surface.width);
   check(Math.abs(surface.left + surface.width / 2 - line.x) < 160, 'link editor: not at the line');
   const text = await page.textContent('[data-scheduler=link-surface]');
-  check(/Link/.test(text) && /From/.test(text) && /To/.test(text) && /Working time between the two\./.test(text), 'link editor: text ' + text);
+  check(/Link/.test(text) && /From/.test(text) && /To/.test(text) && /Type/.test(text) && /cannot (start|finish) before .+ (starts|finishes)\./.test(text), 'link editor: text ' + text);
   await page.waitForFunction(() => document.activeElement?.dataset.scheduler === 'link-lag');
   await page.waitForTimeout(200);
   await shot(page, 'link-editor');
@@ -607,6 +607,33 @@ await step('link editor', async () => {
   await page.waitForSelector('[data-scheduler=link-surface][role=dialog]');
   await page.waitForFunction(() => document.activeElement?.dataset.scheduler === 'link-lag');
   check((await page.inputValue('[data-scheduler=link-lag]')) === '2.5', 'link editor: the lag reads ' + (await page.inputValue('[data-scheduler=link-lag]')));
+  // Start to start with a 2 h lead: the line says what it means, and both are one undo step.
+  const typeBefore = (await page.textContent('[data-scheduler=link-type]')).trim();
+  await page.click('[data-scheduler=link-type]');
+  await page.click('[data-scheduler=link-types] [data-value="1"]');
+  await page.waitForFunction(() => /^Start to start: .+ cannot start before .+ starts\.$/.test(document.querySelector('[data-scheduler=link-type-hint]').textContent));
+  await page.fill('[data-scheduler=link-lag]', '-2');
+  await page.press('[data-scheduler=link-lag]', 'Tab');
+  await page.waitForFunction(() => document.querySelector('[data-scheduler=link-lag-word]').textContent === 'h lead');
+  check(/2 h of lead: the two overlap/.test(await page.textContent('[data-scheduler=link-surface]')), 'link editor: a lead is not said in words');
+  await shot(page, 'link-editor-lead');
+  await page.click('[data-scheduler=link-save]');
+  await page.waitForSelector('[data-scheduler=link-surface]', { state: 'detached' });
+  check(/^Undo “Edit the link to /.test(await undoLabel(page)), 'link editor: type and lag are not one step: ' + (await undoLabel(page)));
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('[data-scheduler=link-surface][role=dialog]');
+  check((await page.inputValue('[data-scheduler=link-lag]')) === '-2' && /Start to start/.test(await page.textContent('[data-scheduler=link-type]')),
+    'link editor: type and lead were not kept');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=link-surface]', { state: 'detached' });
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction(() => /^Undo “Lag /.test(document.querySelector('#scheduler-undo').getAttribute('aria-label')));
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('[data-scheduler=link-surface][role=dialog]');
+  check((await page.inputValue('[data-scheduler=link-lag]')) === '2.5' && (await page.textContent('[data-scheduler=link-type]')).trim() === typeBefore,
+    'link editor: one Ctrl+Z did not bring back the type and the lag');
   await page.keyboard.press('Escape');
   await page.waitForSelector('[data-scheduler=link-surface]', { state: 'detached' });
   await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
@@ -619,7 +646,7 @@ await step('link editor', async () => {
   await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
   await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+z');
-  await page.waitForFunction(() => !/^Undo “(Lag|Unlink) /.test(document.querySelector('#scheduler-undo').getAttribute('aria-label')));
+  await page.waitForFunction(() => !/^Undo “(Lag|Unlink|Edit the link) /.test(document.querySelector('#scheduler-undo').getAttribute('aria-label')));
   check(links > 0, 'link editor: no line counted');
 });
 

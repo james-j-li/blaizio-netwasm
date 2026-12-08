@@ -1,7 +1,9 @@
 using System.Globalization;
+using System.Linq;
 using BlaizioNw.Ui;
 using NetWasm.UI;
 using NetWasm.UI.Reactive;
+using Scheduling;
 using Scheduling.Timeline;
 using static NetWasm.UI.Html;
 
@@ -10,11 +12,13 @@ namespace BlaizioNw.Scheduler;
 /// <summary>
 /// The editor for a dependency the timeline asks for (<c>OnDependencyRequest</c>: a double-click on a
 /// line, or Enter while one is selected): a 280 px Blaizio popover at that point, titled "Link", with the
-/// two events (each a button that reveals it), the lag in working hours, and Remove link, Cancel and Save.
+/// two events (each a button that reveals it), the type (with a line on what it means: "Start to start:
+/// B cannot start before A starts."), the lag in working hours (below 0 a lead, said in words), and
+/// Remove link, Cancel and Save.
 /// </summary>
 /// <remarks>
-/// Save calls <see cref="TimelineModel.SetLag"/> and Remove link <see cref="TimelineModel.Unlink"/>: both
-/// one undo step. As the editor does for an event, the timeline's <c>CanEdit</c> hook is asked first, as
+/// Save calls <see cref="TimelineModel.SetDependencyType"/> and <see cref="TimelineModel.SetLag"/> in one
+/// history batch, and Remove link <see cref="TimelineModel.Unlink"/>: each one undo step. As the editor does for an event, the timeline's <c>CanEdit</c> hook is asked first, as
 /// the timeline would ask it (<see cref="EditKind.Link"/> for a new lag, <see cref="EditKind.Unlink"/> for
 /// a removal); a refusal, or a read-only timeline, says why and keeps it open. Escape, Cancel or a press
 /// outside close it without a change, and the focus goes back to the timeline.
@@ -103,6 +107,9 @@ public sealed class BzSchedulerLinkEditor : Component
             }
         });
         var hours = new Signal<double>(Math.Round((s.LagOf(a.From, a.To) ?? TimeSpan.Zero).TotalHours, 2));
+        var typeBefore = (int)(s.DependencyOf(a.From, a.To)?.Type ?? DependencyType.FinishToStart);
+        var type = new Signal<string?>(typeBefore.ToString(CultureInfo.InvariantCulture));
+        int TypeNumber() => int.TryParse(type.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var t) && t is >= 0 and <= 3 ? t : typeBefore;
         var refused = new Signal<string?>(null);
 
         void Close(bool focus)
@@ -157,7 +164,7 @@ public sealed class BzSchedulerLinkEditor : Component
             return true;
         }
 
-        string? LagError() => double.IsNaN(hours.Value) || hours.Value < 0 ? "The lag cannot be negative." : null;
+        string? LagError() => double.IsNaN(hours.Value) || double.IsInfinity(hours.Value) ? "The lag is a number of hours (below 0: a lead)." : null;
 
         void Save()
         {
@@ -167,14 +174,33 @@ public sealed class BzSchedulerLinkEditor : Component
             }
 
             var lag = SchedulerFormat.LagFromHours(hours.Peek());
-            if (s.LagOf(a.From, a.To) is { } before && before != lag)
+            var kind = TypeNumber();
+            var lagChanged = s.LagOf(a.From, a.To) is { } before && before != lag;
+            var typeChanged = kind != typeBefore;
+            if (lagChanged || typeChanged)
             {
                 if (!Allowed(EditKind.Link))
                 {
                     return;
                 }
 
-                m.SetLag(a.From, a.To, lag);
+                if (typeChanged && lagChanged)
+                {
+                    // The type and the lag together: one undo step.
+                    using (m.History.Batch("Edit the link to " + to.Name))
+                    {
+                        m.SetDependencyType(a.From, a.To, (DependencyType)kind);
+                        m.SetLag(a.From, a.To, lag);
+                    }
+                }
+                else if (typeChanged)
+                {
+                    m.SetDependencyType(a.From, a.To, (DependencyType)kind);
+                }
+                else
+                {
+                    m.SetLag(a.From, a.To, lag);
+                }
             }
 
             Close(focus: true);
@@ -192,6 +218,7 @@ public sealed class BzSchedulerLinkEditor : Component
         }
 
         var lagId = UseId("bz-scheduler-lag");
+        var typeId = UseId("bz-scheduler-link-type");
 
         // A read-only row: the event's name, a ghost button that scrolls the timeline to it.
         Node Row(string label, string part, int eventId, string eventName) => Div(
@@ -215,6 +242,37 @@ public sealed class BzSchedulerLinkEditor : Component
                 Class("bz-scheduler-link-rows"),
                 Row("From", "link-from", a.From, from.Name),
                 Row("To", "link-to", a.To, to.Name)),
+            Div(
+                Class("bz-scheduler-field"),
+                new BzLabel { Attributes = [Id(typeId)], ChildContent = new Slot(() => "Type") },
+                new BzSelect
+                {
+                    Value = type,
+                    ChildContent = new Slot(() => new Content[]
+                    {
+                        new BzSelectTrigger
+                        {
+                            Size = SelectTriggerSize.Sm,
+                            Attributes = [Class("bz-scheduler-select"), Attr("aria-labelledby", typeId), Attr("data-scheduler", "link-type")],
+                            ChildContent = new Slot(() => new BzSelectValue()),
+                        },
+                        new BzSelectContent
+                        {
+                            Attributes = [Attr("data-scheduler", "link-types")],
+                            ChildContent = new Slot(() => Enumerable.Range(0, 4).Select(t => (Content)new BzSelectItem
+                            {
+                                Value = t.ToString(CultureInfo.InvariantCulture),
+                                Attributes = [Attr("data-value", t.ToString(CultureInfo.InvariantCulture))],
+                                ChildContent = new Slot(() => SchedulerFormat.LinkTypeName(t)),
+                            }).ToArray()),
+                        },
+                    }),
+                },
+                P(
+                    Class("bz-scheduler-hint"),
+                    Attr("data-scheduler", "link-type-hint"),
+                    Attr("aria-live", "polite"),
+                    Text(() => SchedulerFormat.LinkTypeExplanation(TypeNumber(), from.Name, to.Name)))),
             new BzField
             {
                 Error = new Prop<string?>(LagError),
@@ -223,17 +281,23 @@ public sealed class BzSchedulerLinkEditor : Component
                     new BzFieldLabel { For = lagId, ChildContent = new Slot(() => "Lag (hours)") },
                     new BzFieldControl
                     {
-                        ChildContent = new Slot<BzRenderProps>(p => lagInput = new BzInputNumber<double>
-                        {
-                            Value = hours,
-                            Min = 0,
-                            Step = 0.25,
-                            LargeStep = 1,
-                            AutoSelect = true,
-                            InputAttributes = [Splat(p.Attributes), Id(lagId), Attr("data-scheduler", "link-lag")],
-                        }),
+                        ChildContent = new Slot<BzRenderProps>(p => Div(
+                            Class("bz-scheduler-lag"),
+                            lagInput = new BzInputNumber<double>
+                            {
+                                Value = hours,
+                                Step = 0.25,
+                                LargeStep = 1,
+                                AutoSelect = true,
+                                InputAttributes = [Splat(p.Attributes), Id(lagId), Attr("data-scheduler", "link-lag")],
+                            },
+                            Span(
+                                Class("bz-scheduler-lag-word"),
+                                Attr("data-scheduler", "link-lag-word"),
+                                Attr("aria-hidden", "true"),
+                                Text(() => "h " + SchedulerFormat.LagWord(hours.Value).ToLowerInvariant())))),
                     },
-                    new BzFieldDescription { ChildContent = new Slot(() => "Working time between the two.") },
+                    new BzFieldDescription { ChildContent = new Slot(() => Text(() => SchedulerFormat.LagHint(hours.Value))) },
                     new BzFieldError(),
                 }),
             },

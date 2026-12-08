@@ -121,6 +121,7 @@
 .bz-scheduler-start { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .bz-scheduler-start > * { min-width: 0; }
 .bz-scheduler-hint { margin: 0; font-size: 0.75rem; color: var(--muted-foreground); }
+.bz-scheduler-editor [data-slot=field-description] { font-size: 0.75rem; }
 .bz-scheduler-more { padding: 0.375rem 0.5rem; font-size: 0.75rem; color: var(--muted-foreground); border-top: 1px solid var(--border); }
 .bz-scheduler-more[hidden] { display: none; }
 .bz-scheduler-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; font-size: 0.75rem; color: var(--muted-foreground); }
