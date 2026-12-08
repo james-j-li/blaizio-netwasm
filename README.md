@@ -7,6 +7,7 @@
 Built on [NetWasm.UI](https://github.com/matengo/NetWasm.UI): no Blazor, no Razor, no JavaScript to write.
 
 [![CI](https://github.com/james-j-li/blaizio-netwasm/actions/workflows/ci.yml/badge.svg?branch=claude/charming-dirac-nf3ecn)](https://github.com/james-j-li/blaizio-netwasm/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/badge/version-0.1.0-8b5cf6.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
@@ -21,7 +22,7 @@ Built on [NetWasm.UI](https://github.com/matengo/NetWasm.UI): no Blazor, no Razo
 
 ## Quick start
 
-BlaizioNw is not on NuGet yet, so add it as a submodule and reference the projects.
+BlaizioNw is at version **0.1.0** and not on NuGet yet, so add it as a submodule and reference the projects.
 You need the .NET SDK 10.0.303 or later.
 
 ```sh
@@ -143,6 +144,7 @@ dark mode and two colour presets: [docs/theming.md](docs/theming.md).
 
 ## Documentation
 
+- [Changelog](CHANGELOG.md): what changed in each version (current: 0.1.0, pre-release)
 - [Getting started](docs/getting-started.md): a new app, step by step
 - [Theming and the app layer](docs/theming.md)
 - [How the plot and the grid are built](docs/architecture.md)

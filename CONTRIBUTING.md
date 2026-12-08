@@ -93,6 +93,13 @@ The website and its checks are described in [docs/website-and-scheduler.md](docs
 - Commit messages: a short summary line in the imperative ("Fix menu focus on close"), then a body
   saying why, if it isn't obvious.
 
+## Versions and the changelog
+
+All packages share one version, `<Version>` in `Directory.Build.props`. Add a line under
+`## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) for any change a user would notice. A maintainer
+bumps the version (in `Directory.Build.props` and the README's version badge) and moves those
+lines under it when releasing.
+
 ## Review
 
 A maintainer reviews every pull request. Expect questions; they are about the code, not about you.
