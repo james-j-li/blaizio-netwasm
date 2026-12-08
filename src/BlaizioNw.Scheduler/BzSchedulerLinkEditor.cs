@@ -280,7 +280,8 @@ public sealed class BzSchedulerLinkEditor : Component
             {
                 if (!isOpen)
                 {
-                    Close(focus: true);
+                    // Escape or a press outside: nothing is changed, and the selection stays.
+                    BzSchedulerMenu.Dismissed(m, () => Close(focus: true));
                 }
             },
             ChildContent = new Slot(() => new Content[]

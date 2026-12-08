@@ -47,7 +47,7 @@ const watch = (page) => {
 };
 const shot = async (page, name) => { if (shots) await page.screenshot({ path: join(shots, `scheduler-${name}.png`) }); };
 const detail = (e) => (e?.message ?? String(e)).split('\n').slice(1).filter((l) => l.trim()).map((l) => '\n    ' + l).join('');
-const step = async (name, run) => { try { await run(); } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}${detail(e)}`); } };
+const step = async (name, run) => { try { await run(); } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}${detail(e)} @${(e.stack.match(/scheduler.mjs:(\d+)/g) ?? []).join(',')}`); } };
 
 // Where bars can be seen on the timeline (client pixels): right of the grid, under the header, above
 // the summary row and the minimap. Defined in every page before it loads.
@@ -248,9 +248,11 @@ await step('editor', async () => {
   await page.waitForFunction(() => document.activeElement?.dataset.scheduler === 'editor-name');
   check(await page.evaluate(() => { const i = document.activeElement; return i.selectionStart === 0 && i.selectionEnd === i.value.length && i.value.length > 0; }), 'editor: the name is not selected');
   check(/Scheduled \w{3} \d+ \w{3} \d\d:\d\d – /.test(await page.textContent('[data-scheduler=editor-summary]')), 'editor: no schedule summary');
-  // The popover sits under the bar, 320 px wide.
+  // The popover sits under the bar, 384 px wide, with four tabs.
   const box = await page.$eval('[data-scheduler=editor-surface]', (e) => e.getBoundingClientRect().toJSON());
-  check(Math.abs(box.width - 320) < 2, 'editor: width ' + box.width);
+  check(Math.abs(box.width - 384) < 2, 'editor: width ' + box.width);
+  const tabs = await page.$$eval('[data-scheduler=editor-tabs] [role=tab]', (t) => t.map((x) => x.textContent.trim()));
+  check(tabs.join() === 'General,Schedule,Resources,Links', 'editor: tabs ' + tabs);
   await shot(page, 'editor');
 
   // An empty name disables Save and says why.
@@ -331,32 +333,43 @@ await step('editor: one undo, as soon as possible, progress, milestone', async (
     return b && b.getAttribute('aria-label') === name && Math.abs(b.getBoundingClientRect().width - w) < 2;
   }, [bar.id, bar.name, before]);
 
-  // An empty start saves as "as soon as possible": a date typed and saved, then cleared and saved,
-  // opens empty again (it used to fall back to the project start).
-  const segments = page.locator('[data-scheduler=editor-date] input');
-  const hint = () => page.textContent('[data-scheduler=editor-surface] .bz-scheduler-hint');
+  // A date rule saves on the Schedule tab; "as soon as possible" takes it away again.
+  const start = await undoLabel(page);
+  const segments = page.locator('[data-scheduler=editor-rule-date] input');
+  const ruleText = () => page.textContent('[data-scheduler=editor-rule]');
   await openEditor();
+  await page.click('[data-scheduler=editor-tab-schedule]');
+  await page.click('[data-scheduler=editor-rule]');
+  await page.click('[data-scheduler=editor-rules] [data-value="1"]');
   await segments.nth(0).fill(String(new Date().getFullYear() + 1));
   await segments.nth(1).fill('01');
   await segments.nth(2).fill('05');
-  await page.waitForFunction(() => /It starts then/.test(document.querySelector('[data-scheduler=editor-surface] .bz-scheduler-hint').textContent));
+  await page.waitForFunction(() => /It starts then/.test(document.querySelector('[data-scheduler=editor-panel-schedule]').textContent));
   await page.click('[data-scheduler=editor-save]');
   await closed();
   await focused();
   await openEditor();
-  check(/It starts then/.test(await hint()), 'editor+: the typed start was not kept: ' + (await hint()));
-  for (let i = 0; i < 3; i++) await segments.nth(i).fill('');
-  await page.waitForFunction(() => /as soon as/.test(document.querySelector('[data-scheduler=editor-surface] .bz-scheduler-hint').textContent));
+  await page.click('[data-scheduler=editor-tab-schedule]');
+  check(/Start no earlier than/.test(await ruleText()), 'editor+: the rule was not kept: ' + (await ruleText()));
+  await page.click('[data-scheduler=editor-rule]');
+  await page.click('[data-scheduler=editor-rules] [data-value="0"]');
   await page.click('[data-scheduler=editor-save]');
   await closed();
   await focused();
   await openEditor();
-  check(/as soon as/.test(await hint()), 'editor+: an empty start did not save as as soon as possible: ' + (await hint()));
+  await page.click('[data-scheduler=editor-tab-schedule]');
+  check(/As soon as possible/.test(await ruleText()), 'editor+: as soon as possible did not save: ' + (await ruleText()));
   await page.keyboard.press('Escape');
   await closed();
   await focused();
   await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+z');
+  await page.waitForFunction((l) => document.querySelector('#scheduler-undo').getAttribute('aria-label') === l, start);
+  // The bar glided back: select it again where it landed.
+  await settled(page);
+  const back = await barPoint(page, bar.id);
+  await page.mouse.click(back.x, back.y);
+  await page.waitForSelector(`#scheduler-demo .bar.selected[data-id="${bar.id}"]`);
 
   // Progress: the slider, in steps of 5, shown as a percentage; the bar's done part follows.
   await openEditor();
@@ -389,6 +402,142 @@ await step('editor: one undo, as soon as possible, progress, milestone', async (
   await focused();
   await page.keyboard.press('Control+z');
   await page.waitForSelector(`#scheduler-demo .bar.milestone[data-id="${bar.id}"]`, { state: 'detached' });
+});
+
+await step('editor tabs: each saves as one undo, Cancel changes nothing', async () => {
+  await page.click('#scheduler-today');
+  await settled(page);
+  const bar = await someBar(page);
+  check(bar, 'tabs: no bar on screen');
+  if (!bar) return;
+  await page.mouse.click(bar.x, bar.y);
+  await page.waitForSelector(`#scheduler-demo .bar.selected[data-id="${bar.id}"]`);
+  const openEditor = async (tab) => {
+    await page.keyboard.press('Shift+Enter');
+    await page.waitForSelector('[data-scheduler=editor-surface][role=dialog]');
+    await page.waitForFunction(() => document.activeElement?.dataset.scheduler === 'editor-name');
+    if (tab) {
+      await page.click(`[data-scheduler=editor-tab-${tab}]`);
+      await page.waitForSelector(`[data-scheduler=editor-panel-${tab}]`);
+    }
+  };
+  const save = async () => {
+    await page.click('[data-scheduler=editor-save]');
+    await page.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
+    await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  };
+  const steps = () => page.evaluate(() => document.querySelector('#scheduler-undo').getAttribute('aria-label'));
+  const before = await steps();
+
+  // Cancel changes nothing, whatever was typed on any tab.
+  await openEditor();
+  await page.fill('[data-scheduler=editor-name]', 'Not kept either');
+  await page.click('[data-scheduler=editor-tab-schedule]');
+  await page.fill('[data-scheduler=editor-priority]', '20');
+  await page.click('[data-scheduler=editor-cancel]');
+  await page.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
+  check((await steps()) === before && !(await page.$('#scheduler-demo .bar[aria-label^="Not kept either"]')), 'tabs: Cancel changed something: ' + (await steps()));
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+
+  // A rule without its date: a red dot on Schedule, Save waits, and the message says so in words.
+  await openEditor('schedule');
+  await page.click('[data-scheduler=editor-rule]');
+  await page.click('[data-scheduler=editor-rules] [data-value="5"]');
+  await page.waitForSelector('[data-scheduler=editor-tab-schedule][data-mark=error]');
+  check(await page.isDisabled('[data-scheduler=editor-save]'), 'tabs: Save is enabled with a rule but no date');
+  check(/Pick a date/.test(await page.textContent('[data-scheduler=editor-rule-error]')), 'tabs: no message for the missing date');
+  check(/needs a fix/.test(await page.textContent('[data-scheduler=editor-tab-schedule]')), 'tabs: the dot says nothing to a screen reader');
+  await shot(page, 'editor-schedule-error');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+
+  // Schedule: a deadline, pinned, a priority and buffers in one save; one Ctrl+Z takes them all back.
+  await openEditor('schedule');
+  const year = String(new Date().getFullYear() + 1);
+  const dl = page.locator('[data-scheduler=editor-deadline-date] input');
+  await dl.nth(0).fill(year);
+  await dl.nth(1).fill('02');
+  await dl.nth(2).fill('01');
+  await page.click('[data-scheduler=editor-pinned]');
+  await page.fill('[data-scheduler=editor-priority]', '900');
+  await page.press('[data-scheduler=editor-priority]', 'Tab');
+  await page.fill('[data-scheduler=editor-buffer-before]', '1');
+  await page.press('[data-scheduler=editor-buffer-before]', 'Tab');
+  await shot(page, 'editor-schedule');
+  await save();
+  check(/^Undo “Edit /.test(await steps()), 'tabs: the Schedule save is not one Edit step: ' + (await steps()));
+  await page.waitForSelector(`#scheduler-demo .bar[data-id="${bar.id}"] .bar-pin`);
+  await openEditor('schedule');
+  check((await page.inputValue('[data-scheduler=editor-priority]')) === '900' && (await page.getAttribute('[data-scheduler=editor-pinned]', 'aria-checked')) === 'true',
+    'tabs: the Schedule tab did not keep priority and pinned');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  await page.keyboard.press('Control+z');
+  await page.waitForSelector(`#scheduler-demo .bar[data-id="${bar.id}"] .bar-pin`, { state: 'detached' });
+  check((await steps()) === before, 'tabs: one Ctrl+Z did not take the whole Schedule save back: ' + (await steps()));
+
+  // Resources: a second resource at half time, effort-driven: a bar on its row too; one Ctrl+Z.
+  const bars = () => page.$$eval(`#scheduler-demo .bar[data-id="${bar.id}"]`, (b) => b.length);
+  await openEditor('resources');
+  await page.click('[data-scheduler=editor-add-assignment]');
+  await page.waitForFunction(() => document.querySelectorAll('[data-scheduler=editor-assignment]').length === 2);
+  await page.locator('[data-scheduler=editor-units]').nth(1).fill('50');
+  await page.locator('[data-scheduler=editor-units]').nth(1).press('Tab');
+  await page.click('[data-scheduler=editor-effort]');
+  await page.waitForFunction(() => /shared by 2 resources/.test(document.querySelector('[data-scheduler=editor-duration]').textContent));
+  await shot(page, 'editor-resources');
+  await save();
+  check(/^Undo “Edit /.test(await steps()), 'tabs: the Resources save is not one Edit step');
+  await openEditor('resources');
+  const rows = await page.$$eval('[data-scheduler=editor-assignment]', (r) => r.length);
+  const units = await page.locator('[data-scheduler=editor-units]').nth(1).inputValue();
+  check(rows === 2 && units === '50', `tabs: Resources reopened with ${rows} rows, units ${units}`);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction(() => document.querySelector('#scheduler-undo').disabled || !/^Undo “Edit /.test(document.querySelector('#scheduler-undo').getAttribute('aria-label')));
+  check((await steps()) === before, 'tabs: one Ctrl+Z did not take the Resources save back');
+  await openEditor('resources');
+  check((await page.$$eval('[data-scheduler=editor-assignment]', (r) => r.length)) === 1, 'tabs: the second resource is still on after Ctrl+Z');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+
+  // Links: the first link becomes start to start with a 2 h lead, and a new one is added; one Ctrl+Z.
+  await openEditor('links');
+  const links = () => page.$$eval('[data-scheduler=editor-preds] [data-scheduler=editor-link]', (r) => r.length);
+  const had = await links();
+  if (had > 0) {
+    await page.locator('[data-scheduler=editor-preds] [data-scheduler=editor-link-type]').first().click();
+    await page.click('[role=listbox] [data-value="1"]');
+    await page.waitForFunction(() => /Start to start: .+ cannot start before .+ starts\./.test(document.querySelector('[data-scheduler=editor-preds] [data-scheduler=editor-link]').textContent));
+    await page.locator('[data-scheduler=editor-preds] [data-scheduler=editor-link-lag]').first().fill('-2');
+    await page.locator('[data-scheduler=editor-preds] [data-scheduler=editor-link-lag]').first().press('Tab');
+    check(/lead/.test(await page.locator('[data-scheduler=editor-preds] [data-scheduler=editor-link-lag-word]').first().textContent()), 'tabs: a negative lag is not called a lead');
+  }
+  await page.click('[data-scheduler=editor-add-preds]');
+  await page.keyboard.type('Job 2 · Prepare');
+  await page.click('[data-scheduler=editor-preds-options] [role=option]');
+  await page.waitForFunction((n) => document.querySelectorAll('[data-scheduler=editor-preds] [data-scheduler=editor-link]').length === n + 1, had);
+  await shot(page, 'editor-links');
+  await save();
+  check(/^Undo “Edit /.test(await steps()), 'tabs: the Links save is not one Edit step');
+  await openEditor('links');
+  check((await links()) === had + 1, 'tabs: the new link was not made');
+  if (had > 0) check(/Start to start/.test(await page.locator('[data-scheduler=editor-preds] [data-scheduler=editor-link-type]').first().textContent()), 'tabs: the type change was not kept');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction((b) => (document.querySelector('#scheduler-undo').getAttribute('aria-label')) === b, before);
+  await openEditor('links');
+  check((await links()) === had, 'tabs: one Ctrl+Z did not take the links back');
+  if (had > 0) check(/Finish to start/.test(await page.locator('[data-scheduler=editor-preds] [data-scheduler=editor-link-type]').first().textContent()), 'tabs: the type is not back to finish to start');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
 });
 
 // A point on a dependency line of the selected event, on screen and clear of every bar (client pixels).

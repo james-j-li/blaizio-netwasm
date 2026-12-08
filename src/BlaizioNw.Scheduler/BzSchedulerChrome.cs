@@ -52,6 +52,12 @@ public sealed class BzSchedulerChrome
     /// </summary>
     public double TopInset { get; set; }
 
+    /// <summary>
+    /// Named calendars the event editor's Schedule tab offers for an event of its own (a night shift on a
+    /// day crew's row), after "Its resource's calendar". None (the default): no calendar select.
+    /// </summary>
+    public IReadOnlyList<(string Name, Scheduling.WorkCalendar Calendar)>? Calendars { get; set; }
+
     /// <summary>The link editor's request: set by the timeline's <c>OnDependencyRequest</c>, null while closed.</summary>
     public Signal<DependencyRequestArgs?> Link { get; } = new(null);
 
@@ -157,7 +163,7 @@ public sealed class BzSchedulerChrome
     public Node Overlays(TimelineModel model) => Div(
         Style("display:contents"),
         new BzSchedulerMenu { Model = model, Args = Menu, ReturnFocus = FocusTimeline },
-        new BzSchedulerEventEditor { Model = model, Args = Editor, ReturnFocus = FocusTimeline, TopInset = TopInset, ScreenHeight = ScreenHeight },
+        new BzSchedulerEventEditor { Model = model, Args = Editor, ReturnFocus = FocusTimeline, TopInset = TopInset, ScreenHeight = ScreenHeight, Calendars = Calendars },
         new BzSchedulerLinkEditor { Model = model, Args = Link, ReturnFocus = FocusTimeline, TopInset = TopInset, ScreenHeight = ScreenHeight },
         Toasts ? new BzSchedulerToasts { Model = model, Service = ToastService, ReturnFocus = FocusTimeline } : Spread());
 

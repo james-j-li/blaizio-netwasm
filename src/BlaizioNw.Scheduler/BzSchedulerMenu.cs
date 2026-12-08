@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Linq;
 using BlaizioNw.Ui;
 using NetWasm.UI;
 using NetWasm.UI.Reactive;
@@ -96,6 +97,31 @@ public sealed class BzSchedulerMenu : Component
     /// focusing it while an Escape or Enter is still on its way would hand it that key too.
     /// </summary>
     internal static void AfterKey(Action action) => Timers.After(1, action);
+
+    /// <summary>
+    /// Runs <paramref name="close"/> after an Escape or outside press dismissed a surface, keeping the
+    /// timeline's selection: the surface hands the focus back while the Escape is still on its way to
+    /// the window, where the timeline takes it as "let go of the selection" (it does not look at
+    /// whether the key was already used).
+    /// </summary>
+    internal static void Dismissed(TimelineModel m, Action close)
+    {
+        var primary = m.Selected.Peek();
+        var kept = m.Selection.Value.Where(id => id != primary).ToList();
+        if (primary is int p)
+        {
+            kept.Add(p);
+        }
+
+        AfterKey(() =>
+        {
+            close();
+            if (kept.Count > 0 && m.Selected.Peek() is null)
+            {
+                m.SelectMany(kept);
+            }
+        });
+    }
 
     private static Node Items(TimelineModel m, ContextMenuArgs a, Action<Action> close)
     {
