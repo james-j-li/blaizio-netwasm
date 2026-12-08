@@ -31,6 +31,7 @@ class in `src/BlaizioNw.Ui/Components/Slider/BzSlider.cs`. Styled slider. A sing
 - `string? Name`
 - `string? AriaLabel`: Accessible name of the thumb(s).
 - `IReadOnlyList<string>? AriaLabels`: Per-thumb accessible names by index; a thumb without one falls back to `AriaLabel`.
+- `Func<double, string>? AriaValueText`: The spoken value of a thumb (`aria-valuetext`), from its number: say, a zoom slider that reads "Days" rather than "612". Without it, screen readers read the number.
 - `SliderTooltip TooltipMode` = `SliderTooltip.None`
 - `Func<double, string>? TooltipFormat`: Formats the tooltip text. Defaults to the invariant number.
 - `StatusColor Color` = `StatusColor.Default`

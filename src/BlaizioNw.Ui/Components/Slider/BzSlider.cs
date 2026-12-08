@@ -70,6 +70,12 @@ public sealed class BzSlider : Component
     /// <summary>Per-thumb accessible names by index; a thumb without one falls back to <see cref="AriaLabel"/>.</summary>
     public IReadOnlyList<string>? AriaLabels { get; set; }
 
+    /// <summary>
+    /// The spoken value of a thumb (<c>aria-valuetext</c>), from its number: say, a zoom slider that reads
+    /// "Days" rather than "612". Without it, screen readers read the number.
+    /// </summary>
+    public Func<double, string>? AriaValueText { get; set; }
+
     public SliderTooltip TooltipMode { get; set; } = SliderTooltip.None;
 
     /// <summary>Formats the tooltip text. Defaults to the invariant number.</summary>
@@ -139,9 +145,11 @@ public sealed class BzSlider : Component
             ? "position:absolute;inset-inline-start:0;inset-block-end:calc(var(--bz-slider-range-start) * 100%);height:calc((var(--bz-slider-range-end) - var(--bz-slider-range-start)) * 100%)"
             : "position:absolute;inset-block-start:0;inset-inline-start:calc(var(--bz-slider-range-start) * 100%);width:calc((var(--bz-slider-range-end) - var(--bz-slider-range-start)) * 100%)";
         var (ariaLabel, ariaLabels, tooltip, format) = (AriaLabel, AriaLabels, TooltipMode, TooltipFormat);
+        var valueText = AriaValueText;
 
         Content[] Body()
         {
+            var slider = valueText is null ? null : SliderContext.Current;
             var parts = new List<Content>
             {
                 new BaseSliderTrack
@@ -174,6 +182,7 @@ public sealed class BzSlider : Component
                     [
                         Attr("data-slot", "slider-thumb"),
                         label is null ? Spread() : Attr("aria-label", label),
+                        slider is null || valueText is null ? Spread() : Attr("aria-valuetext", () => slider.Values is { } vs && index < vs.Count ? valueText(vs[index]) : null),
                         Class("bz-slider-thumb group/slider-thumb block shrink-0 focus-visible:outline-hidden data-disabled:pointer-events-none"),
                         Style(thumbStyle),
                     ],

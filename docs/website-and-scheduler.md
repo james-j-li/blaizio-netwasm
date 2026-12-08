@@ -46,37 +46,71 @@ stops NetWasm.UI's prerendering.
 ## Scheduler chrome
 
 `src/BlaizioNw.Scheduler` (namespace `BlaizioNw.Scheduler`) puts BlaizioNw around the family's
-[scheduler](https://github.com/james-j-li/netwasm-scheduler) timeline: a toolbar, a context menu, an
-event editor, a link editor, toasts with Undo, a loading skeleton and an empty state, made of Blaizio
-components and wired through the timeline's hooks. Live at
+[scheduler](https://github.com/james-j-li/netwasm-scheduler) timeline (0.5.0): a toolbar, a context
+menu, an event editor, a link editor, toasts with Undo, ready-made grid columns, a loading skeleton
+and an empty state, made of Blaizio components and wired through the timeline's hooks. Live at
 [`/scheduler`](https://james-j-li.github.io/blaizio-netwasm/scheduler) (`?loading=1` shows the
-skeleton, `?empty=1` the empty state).
+skeleton, `?empty=1` the empty state, `?group=0` starts ungrouped), and as a read-only card on the
+[example dashboard](https://james-j-li.github.io/blaizio-netwasm/examples/dashboard).
 
 ```csharp
-var chrome = new BzSchedulerChrome();
-var model = new TimelineModel(schedule, chrome.Options(new TimelineOptions { ColourOf = e => e.Id % 4 }));
+var chrome = new BzSchedulerChrome { TopInset = 57 };       // the page's sticky header, if any
+var model = new TimelineModel(schedule, chrome.Options(new TimelineOptions
+{
+    ColourOf = e => e.Id % 4,
+    Now = TimelineModel.LocalNow,
+    Columns = [SchedulerColumns.Avatar("Crew", r => ((Crew)r.Tag!).Role), SchedulerColumns.Load()],
+    GroupBy = byDepartment,
+    Minimap = true,
+    Summary = SummaryMode.Events,
+}));
+var toolbar = chrome.Toolbar(model);
+toolbar.GroupOptions = [("Department", byDepartment), ("Role", byRole)];
 
-Div(chrome.Toolbar(model),                                   // BzSchedulerToolbar
+Div(toolbar,                                                 // BzSchedulerToolbar
     Div(Class("flex h-[34rem] flex-col"), chrome.View(model)), // the TimelineView and its empty state
     chrome.Overlays(model),                                   // menu, event editor, link editor, toasts
     new BzToastProvider());                                   // the toasts need one on the page
 ```
 
-- **`BzSchedulerToolbar`**: Earlier / Today / Later, Hours | Days | Weeks, find (Enter for the next
-  match), Undo and Redo named after the edit, Level, and a View popover (dependency lines Off / Focus /
-  All, density, soft or solid bars, zebra rows, critical path, and, when the schedule has time ranges,
-  a Time ranges switch with a checkbox per tone). `ToneLabels` names the tones (say Neutral as "Crews
-  away"). With two or more events selected it shows an "N selected" badge with a clear button
-  (`ShowSelection`). `Show*` hides a part, `Trailing` takes your own controls, `IdPrefix` gives the
-  controls ids. Undo, Redo and Level hide while read-only.
+- **`BzSchedulerToolbar`**: Earlier / Today / Later (a page is 80% of the time on screen, at any
+  scale), the zoom, find (Enter for the next match), **Filter rows**, Undo and Redo named after the
+  edit, Level, and a View popover.
+  - **Zoom**: on a screen 1024 px or wider, −, a 120 px slider and +, then a button naming the preset
+    ("Days", or "Custom" between presets) that opens the presets (Hours, Days, Weeks, Months,
+    Quarters), **Fit project** (Ctrl+0) and **Fit selection**; narrower, that button alone. The slider
+    is logarithmic over `MinScale`..`MaxScale` (`SchedulerFormat.SliderFromScale`, `ScaleFromSlider`),
+    lands on a preset when close to one, follows Ctrl+wheel and pinch, and is spoken as the preset or
+    "between Days and Weeks" (`aria-valuetext`).
+  - **Filter rows** calls `FilterResources` 120 ms after the last key (at once when cleared; Escape
+    clears) and shows the model's `CountText` ("38 of 300 rows") while a filter is on. Below 768 px it
+    moves into the View popover. `ShowFilter = false` hides it.
+  - **View**: Dependencies (Off / Focus / All); Time ranges (a switch, a checkbox per tone,
+    `ToneLabels` names them); Filtered events (Hide / Dim, only while `EventFilter` is set); Rows:
+    Group by (None and `GroupOptions`, with Collapse all and Expand all while grouped), Layout (Stack /
+    Pack / Overlap, with a line on what it does), Density, Zebra rows; Footer: Summary (Off / Events /
+    Hours), Minimap, Histograms (every row); Bars: Style (Soft / Solid), Critical path. It scrolls when
+    taller than the screen.
+  - With two or more events selected an "N selected" badge with a clear button (`ShowSelection`).
+    `Show*` hides a part, `Trailing` takes your own controls, `IdPrefix` gives the controls ids. Undo,
+    Redo and Level hide while read-only.
+- **`SchedulerColumns`**: thin builders of the timeline's `TimelineColumn`: `Name(header, width)`,
+  `Text(id, header, value, width)`, `Number(id, header, value, format, width)` (sorted as numbers),
+  `Badge(id, header, r => (text, tone), width)`, `Avatar(header, detail, width)` and
+  `Load(header, width)`. Keep the functions cheap reads of the resource (its `Tag`). Click a header to
+  sort (ascending, descending, off); drag its edge to resize. On a phone, give the grid one narrow
+  column: it does not shrink itself below the columns' widths.
 - **`BzSchedulerMenu`**: right-click, long-press, the Menu key or Shift+F10. On an event: Edit…,
   Rename, Mark as done / not done, Copy, Cut, previous / next on its resource, Delete; on one of several
   selected events: Copy, Cut and Delete N events; on empty space: Paste here (when something is
-  copied), New event here (four hours, then its name), New milestone here, Go to today. Edits go the
-  keyboard's way, so `CanEdit` is asked (Cut excepted, as on the keyboard).
+  copied), New event here (four hours, then its name), New milestone here, Go to today, Zoom to fit
+  (Ctrl+0), and Zoom to selection while something is selected (an event's menu has it too). Edits go
+  the keyboard's way, so `CanEdit` is asked (Cut excepted, as on the keyboard). The timeline offers no
+  right-click on grid rows or group headers, so the menu has no row items.
 - **`BzSchedulerEventEditor`**: Shift+Enter, Enter twice, or Edit… in the menu. A popover at the bar
-  (a dialog below 640 px): name, resource (a combobox that lists at most 50 matches, for thousands of
-  resources), start no earlier than (empty means as soon as possible), work in hours, Milestone,
+  (a dialog below 640 px), below it or, with more room there, above it, never over the top
+  `chrome.TopInset` pixels (a sticky header) and never taller than the room it has (it scrolls):
+  name, resource (a combobox that lists at most 50 matches, for thousands of resources), start no earlier than (empty means as soon as possible), work in hours, Milestone,
   progress (a slider), what the schedule made of it, and Delete, Cancel, Save. Save asks `CanEdit` for
   each kind of change, then makes one `Edit`: one undo step, animated.
 - **`BzSchedulerLinkEditor`**: double-click a dependency line, or Enter on a selected one. A popover

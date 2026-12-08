@@ -45,6 +45,13 @@ public sealed class BzSchedulerChrome
     /// <summary>Where the toasts go (<see cref="ToastService.Shared"/> when null).</summary>
     public IToastService? ToastService { get; set; }
 
+    /// <summary>
+    /// Pixels at the top of the screen that the page's sticky header covers (0 by default): the event and
+    /// link editors open below it, or above their bar when there is more room there, and are never taller
+    /// than the room they have (they scroll inside).
+    /// </summary>
+    public double TopInset { get; set; }
+
     /// <summary>The link editor's request: set by the timeline's <c>OnDependencyRequest</c>, null while closed.</summary>
     public Signal<DependencyRequestArgs?> Link { get; } = new(null);
 
@@ -72,6 +79,12 @@ public sealed class BzSchedulerChrome
             Zebra = o.Zebra,
             DependencyMode = o.DependencyMode,
             BarContent = o.BarContent,
+            Columns = o.Columns,
+            GroupBy = o.GroupBy,
+            ParentOf = o.ParentOf,
+            Layout = o.Layout,
+            Minimap = o.Minimap,
+            Summary = o.Summary,
             // The hooks run inside the timeline's event handler: set signals, nothing more.
             OnContextMenu = a =>
             {
@@ -118,6 +131,8 @@ public sealed class BzSchedulerChrome
         return Div(
             Class("bz-scheduler-stage"),
             Attr("data-slot", "scheduler-view"),
+            // The grid's width, for the empty state to sit clear of it.
+            Style(() => "--bz-scheduler-grid:" + model.GridWidth.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px"),
             node,
             Div(
                 Class("bz-scheduler-empty"),
@@ -140,12 +155,33 @@ public sealed class BzSchedulerChrome
     public Node Overlays(TimelineModel model) => Div(
         Style("display:contents"),
         new BzSchedulerMenu { Model = model, Args = Menu, ReturnFocus = FocusTimeline },
-        new BzSchedulerEventEditor { Model = model, Args = Editor, ReturnFocus = FocusTimeline },
-        new BzSchedulerLinkEditor { Model = model, Args = Link, ReturnFocus = FocusTimeline },
+        new BzSchedulerEventEditor { Model = model, Args = Editor, ReturnFocus = FocusTimeline, TopInset = TopInset, ScreenHeight = ScreenHeight },
+        new BzSchedulerLinkEditor { Model = model, Args = Link, ReturnFocus = FocusTimeline, TopInset = TopInset, ScreenHeight = ScreenHeight },
         Toasts ? new BzSchedulerToasts { Model = model, Service = ToastService, ReturnFocus = FocusTimeline } : Spread());
 
     /// <summary>Puts the keyboard focus back on the timeline (rendered with <see cref="View"/>).</summary>
     public void FocusTimeline() => _viewport?.Focus();
+
+    /// <summary>The page's visible height (the document element's clientHeight), read now; null before the timeline is on the page.</summary>
+    internal double? ScreenHeight()
+    {
+        if (_viewport is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            using var handle = BrowserDom.GetHandle(_viewport);
+            using var document = handle.GetPropertyAsJSObject("ownerDocument");
+            using var root = document?.GetPropertyAsJSObject("documentElement");
+            return root?.GetPropertyAsDouble("clientHeight");
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>The scroll box's scrollLeft and clientWidth, read now; null before it is on the page.</summary>
     internal static (double Left, double Width)? Measure(Element? viewport)

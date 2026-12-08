@@ -88,6 +88,20 @@ await step('overview loads with the shell', async () => {
   await shot(page, 'overview-light');
 });
 
+await step('overview: the schedule card', async () => {
+  // Built after the first paint (a skeleton first), read-only, navigation and zoom only.
+  await page.waitForSelector('#dashboard-schedule .bar', { timeout: 20000 });
+  await page.$eval('#dashboard-schedule', (e) => e.scrollIntoView({ block: 'center' }));
+  const tools = await page.$$eval('#dashboard-schedule [data-slot=scheduler-toolbar] [data-scheduler]', (els) => [...new Set(els.map((e) => e.dataset.scheduler))]);
+  for (const part of ['today', 'earlier', 'later', 'zoom-menu']) if (!tools.includes(part)) fail('schedule card: no ' + part);
+  for (const part of ['find', 'filter', 'view', 'undo', 'level']) if (tools.includes(part)) fail('schedule card: shows ' + part);
+  if ((await page.$eval('#dashboard-schedule .tl-body', (b) => b.dataset.readonly)) !== 'true') fail('schedule card: not read-only');
+  if (await page.$('#dashboard-schedule .tl-minimap-row:not(.off)')) fail('schedule card: shows a minimap');
+  const href = await page.getAttribute('#dashboard-schedule a[data-dashboard=open-scheduler]', 'href');
+  if (!href?.endsWith('/scheduler')) fail('schedule card: Open scheduler goes to ' + href);
+  await shot(page, 'overview-schedule');
+});
+
 await step('sidebar navigates and the trail follows', async () => {
   await page.click(row('Issues'));
   await page.waitForSelector('#issue-list');

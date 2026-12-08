@@ -16,7 +16,8 @@ The family's scheduler timeline (under `BlaizioNw.Scheduler`) takes both presets
 its `--tl-*` tokens default to these variables. `styles/preset-calm.css` gives it Calm's quieter grid,
 lines and shadows, and `styles/scheduler.css` deepens the time ranges' label colours
 (`--tl-range-<tone>-text`) so that a range's name keeps 4.5:1 over its tint and hatching, light and
-dark. Both only assign tokens on `.tl-viewport`, in plain colours.
+dark, and sets the grid's group rows, badge, load and minimap tokens (`--tl-group`, `--tl-badge-*`,
+`--tl-load-*`, `--tl-minimap-*`) so that badge and avatar columns read like `BzBadge` and `BzAvatar`. Both only assign tokens on `.tl-viewport`, in plain colours.
 
 ## App layer
 

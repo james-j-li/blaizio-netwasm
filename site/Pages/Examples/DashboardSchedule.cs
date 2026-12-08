@@ -1,0 +1,64 @@
+using BlaizioNw;
+using BlaizioNw.Scheduler;
+using BlaizioNw.Ui;
+using NetWasm.UI;
+using NetWasm.UI.Reactive;
+using Scheduling;
+using Scheduling.Timeline;
+using static NetWasm.UI.Html;
+
+namespace Site;
+
+/// <summary>
+/// The dashboard's schedule card: twenty crews and this week's jobs on the family's timeline, read-only,
+/// with the scheduler toolbar's navigation and zoom only. Built after the page's first paint (a skeleton
+/// stands in for it), so the overview opens as fast as before; "Open scheduler" goes to the full page.
+/// </summary>
+internal static class DashboardSchedule
+{
+    public static Node Build()
+    {
+        var ready = new Signal<bool>(false);
+        // After the first paint: the cards above it show first, then the timeline is scheduled and drawn.
+        Timers.After(60, () => ready.Value = true);
+        return Div(Id("dashboard-schedule"), Class("flex min-w-0 flex-col"),
+            Each<string, string>(() => ready.Value ? ["timeline"] : ["skeleton"], k => k, k => k == "timeline"
+                ? Timeline()
+                : Div(Class("flex h-[22rem] flex-col overflow-hidden rounded-lg border border-border/70"),
+                    new BzSchedulerSkeleton { Rows = 8, Label = "Loading the schedule" }.Render())));
+    }
+
+    private static Node Timeline()
+    {
+        var today = TimelineModel.LocalNow().Date;
+        var monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7)).AddHours(8);
+        // Twenty crews and about a hundred jobs' steps over the week.
+        var schedule = DemoProject.Create(20, 5, weeks: 3, seed: 7, start: monday);
+        var chrome = new BzSchedulerChrome();
+        var m = new TimelineModel(schedule, new TimelineOptions
+        {
+            ColourOf = e => e.Id % 4,
+            Now = TimelineModel.LocalNow,
+            ReadOnly = true,
+            Density = TimelineDensity.Compact,
+            Columns = [SchedulerColumns.Name("Crew", 170)],
+        });
+        var toolbar = chrome.Toolbar(m);
+        toolbar.AriaLabel = "Schedule tools";
+        toolbar.ShowFind = false;
+        toolbar.ShowFilter = false;
+        toolbar.ShowSelection = false;
+        toolbar.ShowHistory = false;
+        toolbar.ShowLevel = false;
+        toolbar.ShowView = false;
+        toolbar.Trailing = new Slot(() => new BzButton
+        {
+            Variant = ButtonVariant.Ghost,
+            Size = ButtonSize.Sm,
+            RenderAs = new Slot<BzRenderProps>(p => Link("/scheduler", Spread(p.Attributes), Attr("data-dashboard", "open-scheduler"), "Open scheduler", new BzIcon { Icon = BzGlyphs.ArrowRight })),
+        });
+        return Div(Class("flex min-w-0 flex-col gap-3"),
+            toolbar,
+            Div(Class("flex h-[22rem] flex-col overflow-hidden rounded-lg border border-border/70"), chrome.View(m)));
+    }
+}

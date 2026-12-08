@@ -1,6 +1,8 @@
 using BlaizioNw.Ui;
 using NetWasm.UI;
 using NetWasm.UI.Reactive;
+using Scheduling;
+using Resource = Scheduling.Resource;
 using Scheduling.Timeline;
 using static NetWasm.UI.Html;
 
@@ -8,17 +10,24 @@ namespace BlaizioNw.Scheduler;
 
 /// <summary>
 /// One row of tools over a <see cref="TimelineModel"/>, wrapping on a narrow screen: Earlier / Today /
-/// Later, the zoom, find (with a "5 selected" badge beside it while several events are selected, whose
-/// x clears them), then (at the end) Undo, Redo, Level and a View popover with the dependency lines, the
-/// row density, the bar style, zebra rows, the critical path and the time ranges (all of them, and each
-/// tone that has one). Every part can be hidden;
-/// Undo, Redo and Level hide themselves while the timeline is read-only. Built from BlaizioNw buttons,
-/// a segmented control, an input group, tooltips, a popover, radio groups and switches.
+/// Later, the zoom (on a screen 1024 px or wider: −, a logarithmic slider, + and a menu of the presets
+/// and fits; narrower, the menu alone), find (with a "5 selected" badge beside it while several events
+/// are selected, whose x clears them), a row filter with the count of rows it leaves, then (at the end)
+/// Undo, Redo, Level and a View popover: the dependency lines, the time ranges (all of them, and each
+/// tone that has one), what an event filter does to the events it filters out, the rows (group by,
+/// layout, density, zebra), the footer (summary row, minimap, histograms) and the bars (style, critical
+/// path). Every part can be hidden; Undo, Redo and Level hide themselves while the timeline is
+/// read-only. Below 768 px the row filter moves into the View popover. Built from BlaizioNw buttons, a
+/// slider, a dropdown menu, input groups, tooltips, a popover, a select, radio groups and switches.
 /// </summary>
 public sealed class BzSchedulerToolbar : Component
 {
     private static readonly Icon UndoIcon = new("<path d=\"M9 14l-4 -4l4 -4\" /><path d=\"M5 10h11a4 4 0 1 1 0 8h-1\" />", IconKind.Outline);
     private static readonly Icon RedoIcon = new("<path d=\"M15 14l4 -4l-4 -4\" /><path d=\"M19 10h-11a4 4 0 1 0 0 8h1\" />", IconKind.Outline);
+    private static readonly Icon FilterIcon = new("<path d=\"M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.414 4.414v7l-6 2v-8.5l-4.48 -4.928a2 2 0 0 1 -.52 -1.345v-2.227z\" />", IconKind.Outline);
+
+    /// <summary>How long the row filter waits after a key before it filters (milliseconds).</summary>
+    public const int FilterDelay = 120;
 
     /// <summary>The timeline the tools work on.</summary>
     public TimelineModel Model { get; set; } = null!;
@@ -50,6 +59,17 @@ public sealed class BzSchedulerToolbar : Component
     /// <summary>The "5 selected" badge beside find while several events are selected.</summary>
     public bool ShowSelection { get; set; } = true;
 
+    /// <summary>The "Filter rows" field (<see cref="TimelineModel.FilterResources"/>) and its count; in the View popover below 768 px.</summary>
+    public bool ShowFilter { get; set; } = true;
+
+    /// <summary>
+    /// What the View popover's "Group by" select offers, after its own "None": a label and the group of
+    /// each resource (say, <c>("Department", r =&gt; ((Crew)r.Tag!).Department)</c>). An entry whose
+    /// function is null is left out (None is already there). Null or empty hides the select; the
+    /// timeline's <see cref="TimelineOptions.GroupBy"/> is picked when it is one of these functions.
+    /// </summary>
+    public IReadOnlyList<(string Label, Func<Resource, string>? By)>? GroupOptions { get; set; }
+
     /// <summary>
     /// What the View popover calls each tone of time range (Neutral, Accent, Warning and Danger by
     /// default): say, Warning as "Maintenance". Tones left out keep their own name.
@@ -73,12 +93,19 @@ public sealed class BzSchedulerToolbar : Component
 
         if (ShowZoom)
         {
-            parts.Add(Zoom(m));
+            parts.Add(Zoom(m, IdOf));
         }
 
         if (ShowFind)
         {
             parts.Add(Find(m, IdOf));
+        }
+
+        // One text for both filter fields (the toolbar's, and the View popover's on a narrow screen).
+        var filter = ShowFilter ? FilterText(m) : null;
+        if (filter is not null)
+        {
+            parts.Add(Div(Class("bz-scheduler-filter-wide"), RowFilter(m, filter, IdOf("filter"), "filter")));
         }
 
         if (ShowSelection)
@@ -100,7 +127,7 @@ public sealed class BzSchedulerToolbar : Component
 
         if (ShowView)
         {
-            parts.Add(View(m, IdOf, ToneLabels));
+            parts.Add(View(m, IdOf, ToneLabels, filter, GroupOptions));
         }
 
         if (Trailing is { } trailing)
@@ -123,20 +150,25 @@ public sealed class BzSchedulerToolbar : Component
     {
         void Page(int direction)
         {
-            if (BzSchedulerChrome.Measure(viewport?.Invoke()) is { } v && v.Width > TimelineModel.LabelWidth)
+            var scale = m.Scale.Peek();
+            var grid = m.GridWidth.Peek();
+            if (BzSchedulerChrome.Measure(viewport?.Invoke()) is { } v && v.Width > grid)
             {
-                // GoTo puts a time a third of the way across the body: aim so that the left edge moves by 80%.
-                var body = v.Width - TimelineModel.LabelWidth;
-                var left = Math.Max(0, v.Left + direction * body * 0.8);
-                m.GoTo(m.TimeAt(left + body / 3));
+                // GoTo puts a time a third of the way across the body: aim so that the left edge moves by
+                // 80% of what is on screen, whatever the scale.
+                var body = v.Width - grid;
+                var hours = SchedulerFormat.PageHours(body, scale);
+                var left = m.TimeAt(v.Left).AddHours(direction * hours);
+                m.GoTo(left.AddHours(body / 3 / scale));
                 return;
             }
 
-            // Nothing tells where the screen is: step from the middle of the rendered window.
+            // Nothing tells where the screen is: step from the middle of the rendered window (the screen
+            // and a chunk on each side), by most of a third of it.
             var w = m.Rendered.Peek();
             var middle = m.TimeAt((w.X0 + w.X1) / 2);
-            var step = SchedulerFormat.PageStep(m.ZoomIndex.Peek());
-            m.GoTo(direction < 0 ? middle - step : middle + step);
+            var step = SchedulerFormat.PageHours((w.X1 - w.X0) / 3, scale);
+            m.GoTo(middle.AddHours(direction * step));
         }
 
         return Div(
@@ -171,36 +203,235 @@ public sealed class BzSchedulerToolbar : Component
 
     // ---- zoom ---------------------------------------------------------------------------------------
 
-    private static Node Zoom(TimelineModel m)
+    /// <summary>The timeline's presets as name and scale, for <see cref="SchedulerFormat"/>.</summary>
+    private static readonly (string Name, double PxPerHour)[] PresetScales =
+        TimelineModel.Presets.Select(p => (p.Name, p.PxPerHour)).ToArray();
+
+    /// <summary>How much − and + change the scale.</summary>
+    private const double ZoomStep = 1.5;
+
+    /// <summary>
+    /// −, a slider over the whole range (logarithmic: each step multiplies the scale by the same factor,
+    /// so the presets sit evenly along it), + and the preset menu; below 1024 px the menu alone. The
+    /// slider and the menu follow Ctrl+wheel, pinch and every fit.
+    /// </summary>
+    private static Node Zoom(TimelineModel m, Func<string, Content> idOf)
     {
-        var zooms = TimelineModel.Zooms;
-        var value = new Signal<string>(zooms[m.ZoomIndex.Peek()].Name);
-        // Ctrl+wheel zooms the timeline too: follow it.
+        const double min = TimelineModel.MinScale, max = TimelineModel.MaxScale;
+        var position = new Signal<double>(SchedulerFormat.SliderFromScale(m.Scale.Peek(), min, max));
         _ = new Effect(() =>
         {
-            var name = zooms[m.ZoomIndex.Value].Name;
-            if (value.Peek() != name)
+            var p = SchedulerFormat.SliderFromScale(m.Scale.Value, min, max);
+            if (position.Peek() != p)
             {
-                value.Value = name;
+                position.Value = p;
             }
         });
-        return new BzSegmentedControl
+
+        // A scale close to a preset lands on it, so the menu names it (and its header units are the preset's).
+        void Apply(double scale)
         {
-            Label = "Zoom",
-            Small = true,
-            Value = value,
-            Options = zooms.Select(z => new Segment(z.Name, z.Name)).ToArray(),
-            Attributes = [Attr("data-scheduler", "zoom")],
-            OnValueChange = name =>
+            if (SchedulerFormat.NearPreset(scale, PresetScales) is { } name)
             {
-                var index = Array.FindIndex(zooms, z => z.Name == name);
-                if (index >= 0 && index != m.ZoomIndex.Peek())
+                scale = TimelineModel.Presets.First(z => z.Name == name).PxPerHour;
+            }
+
+            if (Math.Abs(scale - m.Scale.Peek()) > scale * 1e-9)
+            {
+                m.SetScale(scale);
+            }
+        }
+
+        Node Step(string part, string label, Icon icon, double factor) => Tip(new BzButton
+        {
+            Variant = ButtonVariant.Ghost,
+            Size = ButtonSize.IconSm,
+            OnClick = () => Apply(m.Scale.Peek() * factor),
+            Disabled = new Prop<bool>(() => factor > 1 ? m.Scale.Value >= max : m.Scale.Value <= min),
+            Attributes = [idOf(part), Attr("data-scheduler", part), Attr("aria-label", label)],
+            ChildContent = new Slot(() => new BzIcon { Icon = icon }),
+        }, label);
+
+        return Div(
+            Class("bz-scheduler-zoom"),
+            Attr("role", "group"),
+            Attr("aria-label", "Zoom"),
+            Attr("data-scheduler", "zoom"),
+            // Hidden through a wrapper below 1024 px (the stylesheet): the menu stays.
+            Div(
+                Class("bz-scheduler-zoom-range"),
+                Step("zoom-out", "Zoom out", BzGlyphs.Minus, 1 / ZoomStep),
+                Div(
+                    Class("bz-scheduler-zoom-slider"),
+                    new BzSlider
+                    {
+                        Value = position,
+                        Min = 0,
+                        Max = SchedulerFormat.ZoomSteps,
+                        Step = 1,
+                        AriaLabel = "Zoom",
+                        // The scale itself, not the rounded slider step: a preset reads as its name.
+                        AriaValueText = _ => SchedulerFormat.ZoomValueText(m.Scale.Value, PresetScales),
+                        OnValueChange = p => Apply(SchedulerFormat.ScaleFromSlider(p, min, max)),
+                        Attributes = [idOf("zoom-slider"), Attr("data-scheduler", "zoom-slider")],
+                    }),
+                Step("zoom-in", "Zoom in", BzGlyphs.Plus, ZoomStep)),
+            ZoomMenu(m, idOf));
+    }
+
+    /// <summary>A small button naming the preset (or "Custom") that opens the presets, Fit project and Fit selection.</summary>
+    private static Node ZoomMenu(TimelineModel m, Func<string, Content> idOf)
+    {
+        var preset = Mirror(m.Preset, p => p?.Name ?? "");
+        // After the click or key that chose: the timeline listens for keys on the window.
+        void Later(Action action) => BzSchedulerMenu.AfterKey(action);
+
+        return new BzDropdownMenu
+        {
+            ChildContent = new Slot(() => new Content[]
+            {
+                new BzDropdownMenuTrigger
                 {
-                    m.ZoomTo(index);
-                }
-            },
+                    RenderAs = new Slot<BzRenderProps>(p => new BzButton
+                    {
+                        Variant = ButtonVariant.Outline,
+                        Size = ButtonSize.Sm,
+                        Attributes =
+                        [
+                            idOf("zoom-menu"),
+                            Attr("data-scheduler", "zoom-menu"),
+                            Class("bz-scheduler-zoom-menu"),
+                            Attr("aria-label", () => "Zoom: " + SchedulerFormat.PresetLabel(m.Preset.Value?.Name)),
+                            Splat(p.Attributes),
+                        ],
+                        ChildContent = new Slot(() => new Content[]
+                        {
+                            Span(Class("bz-scheduler-zoom-name"), Text(() => SchedulerFormat.PresetLabel(m.Preset.Value?.Name))),
+                            new BzIcon { Icon = BzGlyphs.ChevronDown },
+                        }),
+                    }),
+                },
+                new BzDropdownMenuContent
+                {
+                    Align = Align.End,
+                    Attributes = [Class("bz-scheduler-zoom-list"), Attr("data-scheduler", "zoom-list")],
+                    ChildContent = new Slot(() => new Content[]
+                    {
+                        new BzDropdownMenuRadioGroup
+                        {
+                            Value = preset,
+                            OnValueChange = name =>
+                            {
+                                if (name is { Length: > 0 } n)
+                                {
+                                    Later(() => m.ZoomToPreset(n));
+                                }
+                            },
+                            ChildContent = new Slot(() => TimelineModel.Presets.Select(z => (Content)new BzDropdownMenuRadioItem
+                            {
+                                Value = z.Name,
+                                Attributes = [Attr("data-scheduler", "preset-" + z.Name.ToLowerInvariant())],
+                                ChildContent = new Slot(() => z.Name),
+                            }).ToArray()),
+                        },
+                        new BzDropdownMenuSeparator(),
+                        new BzDropdownMenuItem
+                        {
+                            Attributes = [Attr("data-scheduler", "fit"), Attr("aria-keyshortcuts", "Control+0")],
+                            OnSelect = _ => Later(() => m.ZoomToFit()),
+                            ChildContent = new Slot(() => new Content[]
+                            {
+                                "Fit project",
+                                new BzDropdownMenuShortcut { ChildContent = new Slot(() => "Ctrl+0") },
+                            }),
+                        },
+                        new BzDropdownMenuItem
+                        {
+                            Disabled = new Prop<bool>(() => m.Selection.Value.Count == 0),
+                            Attributes = [Attr("data-scheduler", "fit-selection")],
+                            OnSelect = _ => Later(() => m.ZoomToSelection()),
+                            ChildContent = new Slot(() => "Fit selection"),
+                        },
+                    }),
+                },
+            }),
         }.Render();
     }
+
+    // ---- the row filter -----------------------------------------------------------------------------
+
+    /// <summary>The filter's text: the timeline filters its rows a moment after the last change (at once when cleared).</summary>
+    private static Signal<string> FilterText(TimelineModel m)
+    {
+        var text = new Signal<string>(m.FilterText ?? "");
+        IDisposable? pending = null;
+        _ = new Effect(() =>
+        {
+            var t = text.Value;
+            pending?.Dispose();
+            if (t.Trim().Length == 0)
+            {
+                pending = null;
+                m.FilterResources(null);
+                return;
+            }
+
+            pending = Timers.After(FilterDelay, () => m.FilterResources(t));
+        });
+        return text;
+    }
+
+    /// <summary>"Filter rows", a clear button while it has text, and (while a filter is on) "120 of 1,000 rows".</summary>
+    private static Node RowFilter(TimelineModel m, Signal<string> text, Content id, string part) => Div(
+        Class("bz-scheduler-filter"),
+        Attr("data-state", () => text.Value.Length > 0 ? "filled" : null),
+        new BzInputGroup
+        {
+            ChildContent = new Slot(() => new Content[]
+            {
+                new BzInputGroupAddon { ChildContent = new Slot(() => new BzIcon { Icon = FilterIcon }) },
+                new BzInputGroupInput
+                {
+                    Value = text,
+                    Placeholder = "Filter rows",
+                    Attributes =
+                    [
+                        id,
+                        Attr("data-scheduler", part),
+                        Attr("aria-label", "Filter rows by name"),
+                        Attr("autocomplete", "off"),
+                    ],
+                    OnKeyDown = e =>
+                    {
+                        if (e.Key == "Escape" && text.Peek().Length > 0)
+                        {
+                            text.Value = "";
+                        }
+                    },
+                },
+                new BzInputGroupAddon
+                {
+                    Align = InputGroupAddonAlign.InlineEnd,
+                    Attributes = [Class("bz-scheduler-filter-clear"), Attr("hidden", () => text.Value.Length > 0 ? null : "")],
+                    ChildContent = new Slot(() => new BzInputGroupButton
+                    {
+                        Size = InputGroupButtonSize.IconXs,
+                        OnClick = () => text.Value = "",
+                        Attributes = [Attr("data-scheduler", part + "-clear"), Attr("aria-label", "Clear the row filter")],
+                        ChildContent = new Slot(() => new BzIcon { Icon = BzGlyphs.X }),
+                    }),
+                },
+            }),
+        },
+        Span(
+            Class("bz-scheduler-count"),
+            Attr("data-scheduler", part + "-count"),
+            Attr("aria-live", "polite"),
+            Text(() =>
+            {
+                _ = m.RowList.Value;
+                return m.FilterText is not null || m.ResourceFilter.Value is not null ? m.CountText : "";
+            })));
 
     // ---- find ---------------------------------------------------------------------------------------
 
@@ -333,11 +564,19 @@ public sealed class BzSchedulerToolbar : Component
 
     // ---- the View popover -----------------------------------------------------------------------------
 
-    private static Node View(TimelineModel m, Func<string, Content> idOf, IReadOnlyDictionary<RangeTone, string>? toneLabels)
+    private static Node View(
+        TimelineModel m,
+        Func<string, Content> idOf,
+        IReadOnlyDictionary<RangeTone, string>? toneLabels,
+        Signal<string>? filter,
+        IReadOnlyList<(string Label, Func<Resource, string>? By)>? groupOptions)
     {
         var deps = Mirror(m.DependencyMode, d => d.ToString());
         var density = Mirror(m.Density, d => d.ToString());
         var bars = Mirror(m.BarStyle, b => b.ToString());
+        var layout = Mirror(m.EventLayout, l => l.ToString());
+        var filterMode = Mirror(m.FilterMode, f => f.ToString());
+        var summary = Mirror(m.SummaryMode, s => s.ToString());
         var critical = new Signal<bool>(m.ShowCritical.Peek());
         _ = new Effect(() =>
         {
@@ -345,6 +584,23 @@ public sealed class BzSchedulerToolbar : Component
             if (critical.Peek() != on)
             {
                 critical.Value = on;
+            }
+        });
+
+        // Every row's histogram, or none: on while each resource shows one.
+        bool AllHistograms()
+        {
+            _ = m.Histograms.Value;
+            return m.Schedule.Resources.Count > 0 && m.HistogramCount >= m.Schedule.Resources.Count;
+        }
+
+        var histograms = new Signal<bool>(AllHistograms());
+        _ = new Effect(() =>
+        {
+            var on = AllHistograms();
+            if (histograms.Peek() != on)
+            {
+                histograms.Value = on;
             }
         });
 
@@ -369,17 +625,51 @@ public sealed class BzSchedulerToolbar : Component
                         {
                             ChildContent = new Slot(() => new BzPopoverTitle { ChildContent = new Slot(() => "View") }),
                         },
+                        // On a narrow screen the row filter lives here (the stylesheet hides one of the two).
+                        filter is null
+                            ? Spread()
+                            : Div(Class("bz-scheduler-filter-narrow"), RowFilter(m, filter, idOf("filter-view"), "filter-view")),
                         Choice("Dependencies", "deps", deps,
                             [("Off", "Off"), ("Focus", "Focus"), ("All", "All")],
                             v => m.DependencyMode.Value = Enum.Parse<DependencyMode>(v)),
+                        Ranges(m, toneLabels),
+                        // Only while the host has set an event filter.
+                        Div(
+                            Class("bz-scheduler-section"),
+                            Attr("data-scheduler", "filter-mode-section"),
+                            Attr("hidden", () => m.EventFilter.Value is null ? "" : null),
+                            new BzSeparator(),
+                            Choice("Filtered events", "filter-mode", filterMode,
+                                [("Hide", "Hide"), ("Dim", "Dim")],
+                                v => m.FilterMode.Value = Enum.Parse<FilterMode>(v))),
+                        Group("Rows"),
+                        GroupBy(m, groupOptions),
+                        Div(
+                            Class("bz-scheduler-section"),
+                            Choice("Layout", "layout", layout,
+                                [("Stack", "Stack"), ("Pack", "Pack"), ("Overlap", "Overlap")],
+                                v => m.SetLayout(Enum.Parse<EventLayout>(v))),
+                            P(Class("bz-scheduler-hint"), Attr("data-scheduler", "layout-hint"), Text(() => SchedulerFormat.LayoutHint(layout.Value ?? "")))),
                         Choice("Density", "density", density,
                             [("Compact", "Compact"), ("Default", "Default"), ("Comfortable", "Comfortable")],
                             v => m.SetDensity(Enum.Parse<TimelineDensity>(v))),
-                        Choice("Bars", "bars", bars,
+                        Toggle("Zebra rows", "zebra", m.Zebra, null),
+                        Group("Footer"),
+                        Choice("Summary", "summary", summary,
+                            [("Off", "Off"), ("Events", "Events"), ("Hours", "Hours")],
+                            v => m.SetSummary(Enum.Parse<SummaryMode>(v))),
+                        Toggle("Minimap", "minimap", m.ShowMinimap, null),
+                        Toggle("Histograms", "histograms", histograms, on =>
+                        {
+                            if (on != AllHistograms())
+                            {
+                                m.ShowAllHistograms(on);
+                            }
+                        }),
+                        Group("Bars"),
+                        Choice("Style", "bars", bars,
                             [("Soft", "Soft"), ("Solid", "Solid")],
                             v => m.BarStyle.Value = Enum.Parse<BarStyle>(v)),
-                        new BzSeparator(),
-                        Toggle("Zebra rows", "zebra", m.Zebra, null),
                         Toggle("Critical path", "critical", critical, on =>
                         {
                             if (on != m.ShowCritical.Peek())
@@ -387,11 +677,98 @@ public sealed class BzSchedulerToolbar : Component
                                 m.ToggleCritical();
                             }
                         }),
-                        Ranges(m, toneLabels),
                     }),
                 },
             }),
         }.Render();
+    }
+
+    /// <summary>A separator and a heading over a group of the View popover's settings.</summary>
+    private static Node Group(string title) => Div(
+        Class("bz-scheduler-view-group"),
+        new BzSeparator(),
+        Div(Class("bz-scheduler-view-heading"), Attr("role", "heading"), Attr("aria-level", "3"), title));
+
+    /// <summary>
+    /// "Group by": a select of None and the host's <paramref name="options"/>, and while grouped, Collapse
+    /// all and Expand all. Hidden without options.
+    /// </summary>
+    private static Node GroupBy(TimelineModel m, IReadOnlyList<(string Label, Func<Resource, string>? By)>? options)
+    {
+        var list = (options ?? []).Where(o => o.By is not null && !string.IsNullOrWhiteSpace(o.Label)).ToArray();
+        if (list.Length == 0)
+        {
+            return Div(Attr("hidden", ""));
+        }
+
+        const string none = "None";
+        string Current(Func<Resource, string>? by) =>
+            by is null ? none : list.FirstOrDefault(o => ReferenceEquals(o.By, by)).Label ?? none;
+        var value = new Signal<string?>(Current(m.GroupBy.Peek()));
+        _ = new Effect(() =>
+        {
+            var v = Current(m.GroupBy.Value);
+            if (value.Peek() != v)
+            {
+                value.Value = v;
+            }
+        });
+        var titleId = UseId("bz-scheduler-group-by");
+        return Div(
+            Class("bz-scheduler-section"),
+            Attr("data-scheduler", "group-by-section"),
+            Div(Id(titleId), Class("bz-scheduler-section-title"), "Group by"),
+            new BzSelect
+            {
+                Value = value,
+                OnValueChange = v =>
+                {
+                    var by = list.FirstOrDefault(o => o.Label == v).By;
+                    if (!ReferenceEquals(by, m.GroupBy.Peek()))
+                    {
+                        m.SetGroupBy(by);
+                    }
+                },
+                ChildContent = new Slot(() => new Content[]
+                {
+                    new BzSelectTrigger
+                    {
+                        Size = SelectTriggerSize.Sm,
+                        AriaLabelledBy = titleId,
+                        Attributes = [Class("bz-scheduler-group-by"), Attr("data-scheduler", "group-by")],
+                        ChildContent = new Slot(() => new BzSelectValue()),
+                    },
+                    new BzSelectContent
+                    {
+                        Attributes = [Attr("data-scheduler", "group-by-list")],
+                        ChildContent = new Slot(() => new[] { none }.Concat(list.Select(o => o.Label)).Select(label => (Content)new BzSelectItem
+                        {
+                            Value = label,
+                            Attributes = [Attr("data-value", label)],
+                            ChildContent = new Slot(() => label),
+                        }).ToArray()),
+                    },
+                }),
+            },
+            Div(
+                Class("bz-scheduler-folds"),
+                Attr("hidden", () => m.GroupBy.Value is null && m.ParentOf.Value is null ? "" : null),
+                new BzButton
+                {
+                    Variant = ButtonVariant.Ghost,
+                    Size = ButtonSize.Xs,
+                    OnClick = m.CollapseAll,
+                    Attributes = [Attr("data-scheduler", "collapse-all")],
+                    ChildContent = new Slot(() => "Collapse all"),
+                },
+                new BzButton
+                {
+                    Variant = ButtonVariant.Ghost,
+                    Size = ButtonSize.Xs,
+                    OnClick = m.ExpandAll,
+                    Attributes = [Attr("data-scheduler", "expand-all")],
+                    ChildContent = new Slot(() => "Expand all"),
+                }));
     }
 
     /// <summary>

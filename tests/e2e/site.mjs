@@ -174,7 +174,11 @@ await step('scheduler', async () => {
 
   // Drag a bar one day to the right: the edit lands, and Undo names it.
   check(await page.isDisabled('#scheduler-undo'), 'scheduler: undo enabled before any edit');
-  const vp = await page.$eval('#scheduler-demo .tl-viewport', (v) => { const r = v.getBoundingClientRect(); return { l: r.left + 230, r: r.right - 160, t: r.top + 60, b: r.bottom - 20 }; });
+  // Right of the resource grid, under the header, above the summary row and the minimap.
+  const vp = await page.$eval('#scheduler-demo .tl-viewport', (v) => {
+    const r = v.getBoundingClientRect(), grid = v.querySelector('.tl-labels').getBoundingClientRect(), foot = v.querySelector('.tl-foot').getBoundingClientRect();
+    return { l: grid.right + 10, r: r.right - 160, t: r.top + 60, b: (foot.height > 0 ? foot.top : r.bottom) - 20 };
+  });
   const boxes = await page.$$eval('#scheduler-demo .bar', (bars) => bars.map((b) => { const r = b.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }));
   const bar = boxes.find((b) => b.x > vp.l && b.x + b.w < vp.r && b.y > vp.t && b.y + b.h < vp.b && b.w > 30);
   check(bar, 'scheduler: no bar fully on screen to drag');
@@ -218,9 +222,10 @@ await step('scheduler', async () => {
     return still && v.getAnimations({ subtree: true }).every((a) => a.playState !== 'running');
   }, null, { polling: 250, timeout: 10000 });
   const hover = await page.$eval('#scheduler-demo .tl-viewport', (v) => {
-    const r = v.getBoundingClientRect();
+    const r = v.getBoundingClientRect(), grid = v.querySelector('.tl-labels').getBoundingClientRect(), foot = v.querySelector('.tl-foot').getBoundingClientRect();
+    const bottom = foot.height > 0 ? foot.top : r.bottom;
     const b = [...v.querySelectorAll('.bar')].map((b) => ({ b, r: b.getBoundingClientRect() }))
-      .find(({ r: q }) => q.width > 40 && q.left > r.left + 240 && q.right < r.right - 40 && q.top > r.top + 60 && q.bottom < r.bottom - 120);
+      .find(({ r: q }) => q.width > 40 && q.left > grid.right + 20 && q.right < r.right - 40 && q.top > r.top + 60 && q.bottom < bottom - 100);
     return b && { x: b.r.left + 16, y: b.r.top + 12, name: b.b.getAttribute('aria-label') };
   });
   check(hover, 'scheduler: no bar to hover');
@@ -231,8 +236,9 @@ await step('scheduler', async () => {
   await both(page, 'scheduler-card');
   await page.mouse.move(5, 5);
 
-  // Weeks zoom is drawn on the canvas.
-  await page.click('[data-scheduler=zoom] [data-value=Weeks]');
+  // Weeks zoom (from the zoom menu) is drawn on the canvas.
+  await page.click('[data-scheduler=zoom-menu]');
+  await page.click('[data-scheduler=zoom-list] [data-scheduler=preset-weeks]');
   await page.waitForFunction(() => document.querySelector('#scheduler-demo .tl-overview')?.style.display === 'block');
   await page.waitForTimeout(150);
   await both(page, 'scheduler-weeks');
