@@ -80,6 +80,17 @@ const someBar = (p) => p.$eval('#scheduler-demo .tl-viewport', (v) => {
 });
 const barWidth = (p, id) => p.$eval(`#scheduler-demo .bar[data-id="${id}"]`, (b) => b.getBoundingClientRect().width);
 const undoLabel = (p) => p.getAttribute('#scheduler-undo', 'aria-label');
+// The timeline at rest: its scroll has stopped (Today scrolls smoothly, for over a second on a slow
+// machine) and no bar is gliding, so a position read now is still right when the pointer gets there.
+const settled = (p) => p.waitForFunction(() => {
+  const v = document.querySelector('#scheduler-demo .tl-viewport');
+  const at = v.scrollLeft + ':' + v.scrollTop, was = window.__tlAt;
+  window.__tlAt = at;
+  window.__tlStill = at === was ? (window.__tlStill ?? 0) + 1 : 0;
+  return window.__tlStill >= 3 && !v.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect?.target?.classList?.contains('bar'));
+}, null, { polling: 100 });
+// Where a bar is now (it may have moved since it was first found).
+const barPoint = (p, id) => p.$eval(`#scheduler-demo .bar[data-id="${id}"]`, (b) => { const q = b.getBoundingClientRect(); return { x: q.left + 14, y: q.top + q.height / 2 }; });
 
 await step('toolbar', async () => {
   await open(page);
@@ -164,7 +175,7 @@ await step('toolbar', async () => {
 
 await step('menu', async () => {
   await page.click('#scheduler-today');
-  await page.waitForTimeout(300);
+  await settled(page);
   const bar = await someBar(page);
   check(bar, 'menu: no bar on screen');
   await page.mouse.click(bar.x, bar.y, { button: 'right' });
@@ -188,8 +199,11 @@ await step('menu', async () => {
   check(!/^Undo “Delete /.test(await undoLabel(page)), 'toast: Undo did not undo the delete');
   await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
 
-  // Escape closes it and gives the focus back, keeping the selection.
-  await page.mouse.click(bar.x, bar.y, { button: 'right' });
+  // Escape closes it and gives the focus back, keeping the selection. The bar glided back in after
+  // the undo: wait for it to land, and aim at where it is now.
+  await settled(page);
+  const again = await barPoint(page, bar.id);
+  await page.mouse.click(again.x, again.y, { button: 'right' });
   await page.waitForSelector('[data-scheduler=menu][role=menu]');
   await page.keyboard.press('Escape');
   await page.waitForSelector('[data-scheduler=menu]', { state: 'detached' });
@@ -285,7 +299,7 @@ await step('editor', async () => {
 
 await step('editor: one undo, as soon as possible, progress, milestone', async () => {
   await page.click('#scheduler-today');
-  await page.waitForTimeout(300);
+  await settled(page);
   const bar = await someBar(page);
   check(bar, 'editor+: no bar on screen');
   await page.mouse.click(bar.x, bar.y);
@@ -781,7 +795,7 @@ await step('zoom: fit', async () => {
   await page.click('[data-scheduler=zoom-list] [data-scheduler=preset-days]');
   await page.waitForFunction(() => document.querySelector('#scheduler-demo .tl-body')?.dataset.pxPerHour === '6');
   await page.click('#scheduler-today');
-  await page.waitForTimeout(300);
+  await settled(page);
   // Empty space: Zoom to fit in the menu.
   const spot = await emptySpot(page);
   if (spot) {
@@ -938,7 +952,7 @@ await step('editor below the header', async () => {
   // A short window and a bar low on it: the editor opens above the bar but not over the sticky header.
   await page.setViewportSize({ width: 1440, height: 640 });
   await page.click('#scheduler-today');
-  await page.waitForTimeout(300);
+  await settled(page);
   const header = await page.$eval('header', (h) => h.getBoundingClientRect().bottom);
   const target = await page.$eval('#scheduler-demo .tl-viewport', (v) => {
     const box = window.__tlBox(v);
