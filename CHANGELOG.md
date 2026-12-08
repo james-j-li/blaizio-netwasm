@@ -10,7 +10,7 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ## [Unreleased]
 
-## [0.1.0] - not yet released
+## [0.1.0] - 2026-12-08
 
 The first stable release on NuGet. `0.1.0-preview.1` came before it; everything under "Since
 0.1.0-preview.1" is new since then.
@@ -91,5 +91,5 @@ The first stable release on NuGet. `0.1.0-preview.1` came before it; everything 
 
 - .NET SDK 10.0.303 or later, NetWasm.Sdk 0.16.0, NetWasm.UI (NwUi) 0.20.x.
 
-[Unreleased]: https://github.com/james-j-li/blaizio-netwasm/commits/claude/charming-dirac-nf3ecn
-[0.1.0]: https://github.com/james-j-li/blaizio-netwasm/commits/claude/charming-dirac-nf3ecn
+[Unreleased]: https://github.com/james-j-li/blaizio-netwasm/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/james-j-li/blaizio-netwasm/releases/tag/v0.1.0
