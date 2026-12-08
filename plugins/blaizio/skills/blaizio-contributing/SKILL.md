@@ -22,6 +22,7 @@ and the steps after porting. This skill is the checklist around it.
 | `site/` | The website; `site/Catalog.cs` lists every component page. |
 | `tests/BlaizioNw.Tests/`, `tests/e2e/` | Unit tests (NwUi.Testing) and Playwright checks. |
 | `external/netwasm-scheduler` | The scheduler, a submodule (`git submodule update --init`). |
+| `src/BlaizioNw.Scheduler` | The scheduler's toolbar, context menu and editor, from Blaizio components. |
 | `plugins/blaizio/` | This plugin. `references/` is generated. |
 
 ## Adding or changing a component: the checklist
@@ -73,5 +74,10 @@ these runs are the only check: report which ones you ran in the PR.
 ## Scheduler changes
 
 The scheduler has its own repository. Change it there, then move the pin here: check out the new
-commit inside `external/netwasm-scheduler` and commit the submodule. The site's `/scheduler` page
-(`site/Pages/SchedulerPage.cs`) is the only place this repository uses it.
+commit inside `external/netwasm-scheduler` and commit the submodule. This repository uses it in two
+places: `src/BlaizioNw.Scheduler` (the toolbar, menu and editor, from Blaizio components) and the
+site's `/scheduler` page (`site/Pages/SchedulerPage.cs`), checked by `tests/e2e/scheduler.mjs` and the
+scheduler step of `tests/e2e/site.mjs`. `BlaizioNw.Scheduler` is `net10.0-netwasm`, so only its
+scheduler-free `SchedulerFormat.cs` is unit tested (compiled into the test project); its own classes
+are plain CSS in `wwwroot/bz-scheduler.css`, so it needs no Tailwind build. The timeline's Nova Calm
+tokens are in `styles/preset-calm.css` (then `pnpm build` in `styles/`).

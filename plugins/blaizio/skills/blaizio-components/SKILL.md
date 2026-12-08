@@ -198,6 +198,33 @@ are init-only. Sparklines and header histograms come from `BlaizioNw.Grid.Charts
 sits under a header, and `BzGridChartPanel<T>` in `SidePanel` with `GridCharts.ChartButton(panel)` in
 `ToolbarExtra` charts the selection (it needs `AddBlaizioPlot()` as well).
 
+**The scheduler chrome** (`BlaizioNw.Scheduler`, a project in this repository, not on NuGet yet; it
+targets `net10.0-netwasm` and references the scheduler's `Scheduling.Timeline`): Blaizio controls
+around the family's scheduler timeline. Not in the component reference; its API is
+`src/BlaizioNw.Scheduler` and its demo `site/Pages/SchedulerPage.cs` (`/scheduler` on the website).
+`BzSchedulerChrome` makes the timeline's hooks, which only set its two signals (`Menu`, `Editor`), and
+renders the rest:
+
+```csharp
+var chrome = new BzSchedulerChrome();
+var model = new TimelineModel(schedule, chrome.Options(new TimelineOptions { ColourOf = e => e.Id % 4 }));
+var toolbar = chrome.Toolbar(model);   // a BzSchedulerToolbar: set ShowFind = false, Trailing = ..., IdPrefix = ...
+Div(toolbar,
+    Div(Class("flex h-[34rem] flex-col"), chrome.View(model)),   // the TimelineView, kept for focus and paging
+    chrome.Overlays(model));                                     // BzSchedulerMenu + BzSchedulerEventEditor
+```
+
+- `BzSchedulerToolbar`: Earlier / Today / Later, Hours | Days | Weeks (`BzSegmentedControl` bound to
+  `ZoomIndex`), find, Undo / Redo (named after the edit; hidden with Level while read-only), Level, and
+  View (dependency lines, density, bar style, zebra rows, critical path). Every part has a `Show*` bool.
+- `BzSchedulerMenu` (`Model`, `Args`, `ReturnFocus`): a `BzContextMenu` opened at the request's point.
+- `BzSchedulerEventEditor` (`Model`, `Args`, `ReturnFocus`, `MaxResourceOptions` = 50): a popover at the
+  bar, a dialog below 640 px. Save calls `Move`, `SetWork` and `Rename` (one undo step for each that
+  changed) after asking `CanEdit`; a refusal shows inline and keeps it open.
+- `chrome.Options(...)` copies every option and still calls a hook you set yourself, after its own.
+- In code whose namespace is under `BlaizioNw`, `Scheduler` now means this namespace: write
+  `NetWasm.UI.Reactive.Scheduler.Batch(...)` there.
+
 **Nova Calm** is an opt-in colour preset; Nova stays the default. `ThemePresets.Set("calm")` or a
 `BzPresetSwitcher` switches it at runtime (see `references/components/theme-presets.md`); the
 `blaizio-theming` skill covers the rest.
