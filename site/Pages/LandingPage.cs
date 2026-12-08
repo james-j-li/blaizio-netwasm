@@ -435,7 +435,7 @@ public static class LandingPage
         Section(Class("mx-auto max-w-7xl px-4 py-20 sm:px-6"), Attr("aria-labelledby", "categories-title"),
             SectionHeading("categories-title", "Everything an application needs",
                 "From buttons to data tables, date pickers to command palettes."),
-            Div([Class("grid gap-4 sm:grid-cols-2 lg:grid-cols-4"), .. Catalog.Categories.Select(c => (Content)CategoryCard(c))]));
+            Div([Class("grid gap-4 sm:grid-cols-2 lg:grid-cols-3"), .. Catalog.Categories.Select(c => (Content)CategoryCard(c))]));
 
     private static Node CategoryCard(string category)
     {

@@ -45,7 +45,8 @@ and the steps after porting. This skill is the checklist around it.
 8. **PORTING.md**: update the family's row (`done` / `partial` with the gap named).
 9. **Plugin reference**: `node plugins/blaizio/scripts/gen-reference.mjs`, and commit the changed
    files under `plugins/blaizio/skills/blaizio-components/references/` and `site/wwwroot/llms.txt`.
-   CI runs it with `--check` and fails when they are stale.
+   CI runs it with `--check` and fails when they are stale. The MCP server (`src/BlaizioNw.Mcp`)
+   embeds the same files, so it serves the change once rebuilt.
 
 ## Build and verify
 

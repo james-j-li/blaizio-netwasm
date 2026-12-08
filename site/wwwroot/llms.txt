@@ -11,6 +11,7 @@ Packages: `BlaizioNw.Base` (headless behaviour and ARIA), `BlaizioNw.Browser` (t
 - [README](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/README.md): quick start, packages and benchmarks
 - [How BzPlot and BzDataGrid are built](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/docs/architecture.md): their APIs, design and tests
 - [Theming and the app layer](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/docs/theming.md): presets, CSS variables and the app-layer components
+- [AI components and the MCP server](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/docs/ai-components.md): a chat panel for any model, its parts, and `dnx BlaizioNw.Mcp`, an MCP server with this reference for coding assistants
 - [Component index](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/index.md): every component page by category
 - [Building UI with BlaizioNw](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/SKILL.md): how the code is shaped, and the rules that matter
 - [Theming](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-theming/SKILL.md): CSS variables, dark mode, the Nova Calm preset, Tailwind in app markup
@@ -52,7 +53,6 @@ Packages: `BlaizioNw.Base` (headless behaviour and ARIA), `BlaizioNw.Browser` (t
 - [Status](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/status.md): A quiet coloured dot and label. Live: https://james-j-li.github.io/blaizio-netwasm/components/status
 - [Table](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/table.md): Tables, and a sortable, virtualized data table. Live: https://james-j-li.github.io/blaizio-netwasm/components/table
 - [Timeline](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/timeline.md): An activity feed of events. Live: https://james-j-li.github.io/blaizio-netwasm/components/timeline
-- [Trace](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/trace.md): The steps an agent takes, as rows that expand. Live: https://james-j-li.github.io/blaizio-netwasm/components/trace
 - [Tree](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/tree.md): A hierarchical tree view with drag and drop. Live: https://james-j-li.github.io/blaizio-netwasm/components/tree
 - [Virtualizer](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/virtualizer.md): Render only the items in view. Live: https://james-j-li.github.io/blaizio-netwasm/components/virtualizer
 
@@ -134,6 +134,13 @@ Packages: `BlaizioNw.Base` (headless behaviour and ARIA), `BlaizioNw.Browser` (t
 - [Button Group](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/button-group.md): Related buttons with merged edges. Live: https://james-j-li.github.io/blaizio-netwasm/components/button-group
 - [Command](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/command.md): A command palette for fast actions. Live: https://james-j-li.github.io/blaizio-netwasm/components/command
 - [Copy Button](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/copy-button.md): Copy text to the clipboard, with feedback. Live: https://james-j-li.github.io/blaizio-netwasm/components/copy-button
+
+## AI
+
+- [Chat](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/chat.md): A chat panel for any model: streaming replies, Stop, Retry and files. Live: https://james-j-li.github.io/blaizio-netwasm/components/chat
+- [Prompt Input](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/prompt-input.md): A growing prompt box with attachments, Send and Stop. Live: https://james-j-li.github.io/blaizio-netwasm/components/prompt-input
+- [Thinking](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/thinking.md): A thinking indicator, folded reasoning and streaming text. Live: https://james-j-li.github.io/blaizio-netwasm/components/thinking
+- [Trace](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/components/trace.md): The steps an agent takes, as rows that expand. Live: https://james-j-li.github.io/blaizio-netwasm/components/trace
 
 ## Utilities
 

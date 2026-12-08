@@ -1,0 +1,64 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    An MCP server (Model Context Protocol, over stdio) that gives coding assistants (Claude Code,
+    Cursor, VS Code Copilot, Windsurf ...) BlaizioNw's component reference, live-demo source and
+    guides, so the code they write uses parameters that exist. The content is the generated reference
+    the blaizio plugin and llms.txt use (plugins/blaizio/scripts/gen-reference.mjs), embedded at build
+    time: the server needs no network, and each version serves the docs of the same release.
+    Packed as a .NET tool (and NuGet's McpServer package type), so `dnx BlaizioNw.Mcp` runs it.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>BlaizioNw.Mcp</RootNamespace>
+    <PackageId>BlaizioNw.Mcp</PackageId>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>blaizio-mcp</ToolCommandName>
+    <PackageType>McpServer;DotnetTool</PackageType>
+    <RollForward>Major</RollForward>
+    <Description>MCP server for coding assistants: BlaizioNw's component API, live-demo source and guides, offline. Run with `dnx BlaizioNw.Mcp`.</Description>
+    <PackageTags>mcp;mcp-server;model-context-protocol;ai;netwasm;components;blaizio</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <InternalsVisibleTo Include="BlaizioNw.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The docs, as resources named by their path under the repository root. -->
+    <EmbeddedResource Include="../../plugins/blaizio/skills/blaizio-components/references/**/*.md" LogicalName="components/%(RecursiveDir)%(Filename)%(Extension)" Visible="false" />
+    <EmbeddedResource Include="../../plugins/blaizio/skills/*/SKILL.md" LogicalName="skills/%(RecursiveDir)%(Filename)%(Extension)" Visible="false" />
+    <EmbeddedResource Include="../../docs/*.md" LogicalName="docs/%(Filename)%(Extension)" Visible="false" />
+    <EmbeddedResource Include="../../site/wwwroot/llms.txt" LogicalName="llms.txt" Visible="false" />
+  </ItemGroup>
+
+  <!-- NuGet's MCP server metadata (.mcp/server.json, https://aka.ms/nuget/mcp/guide), written with the
+       version being packed so the "dnx" command NuGet shows runs this release. -->
+  <Target Name="WriteMcpServerJson" BeforeTargets="GenerateNuspec;_GetPackageFiles">
+    <PropertyGroup>
+      <_McpServerJson>
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "name": "io.github.james-j-li/blaizio-netwasm",
+  "description": "BlaizioNw's component API, live-demo source and guides for coding assistants, offline.",
+  "version": "$(Version)",
+  "repository": { "url": "https://github.com/james-j-li/blaizio-netwasm", "source": "github" },
+  "packages": [
+    {
+      "registryType": "nuget",
+      "registryBaseUrl": "https://api.nuget.org",
+      "identifier": "BlaizioNw.Mcp",
+      "version": "$(Version)",
+      "transport": { "type": "stdio" }
+    }
+  ]
+}
+      </_McpServerJson>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)mcp/server.json" Lines="$(_McpServerJson.Trim())" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <None Include="$(IntermediateOutputPath)mcp/server.json" Pack="true" PackagePath="/.mcp/" Visible="false" />
+    </ItemGroup>
+  </Target>
+</Project>

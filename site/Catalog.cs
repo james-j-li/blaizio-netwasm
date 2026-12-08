@@ -19,7 +19,7 @@ public sealed record Entry(string Slug, string Label, string Blurb, string Categ
 public static class Catalog
 {
     /// <summary>The category chips on the index, in this order.</summary>
-    public static readonly string[] Categories = ["Actions", "Forms", "Display", "Feedback", "Layout", "Navigation", "Overlays", "Utilities"];
+    public static readonly string[] Categories = ["Actions", "Forms", "Display", "AI", "Feedback", "Layout", "Navigation", "Overlays", "Utilities"];
 
     private static Demo D(Func<Node> build, string section) => new(build, $"source/{section}Section.cs.txt");
 
@@ -42,6 +42,7 @@ public static class Catalog
         new("card", "Card", "A bordered surface that groups content.", "Display", [D(CardSection.Build, "Card")]),
         new("carousel", "Carousel", "A scroll-snap slideshow of items.", "Display", [D(CarouselSection.Build, "Carousel")]),
         new("chart", "Chart", "Pure-SVG bar, line, area, scatter, pie, radar, and radial charts.", "Display", [D(ChartSection.Build, "Chart")]),
+        new("chat", "Chat", "A chat panel for any model: streaming replies, Stop, Retry and files.", "AI", [D(ChatSection.Build, "Chat")]),
         new("checkbox", "Checkbox", "A toggle for a single option.", "Forms", [D(CheckboxSection.Build, "Checkbox")]),
         new("code-block", "Code Block", "Code, terminal output and diffs, with a copy button.", "Display", [D(CodeBlockSection.Build, "CodeBlock")]),
         new("collapsible", "Collapsible", "Show and hide a section of content.", "Display", [D(CollapsibleSection.Build, "Collapsible")]),
@@ -85,6 +86,7 @@ public static class Catalog
         new("panel", "Panel", "An in-flow side panel that pushes content.", "Layout", [D(PanelSection.Build, "Panel")]),
         new("popover", "Popover", "Floating content anchored to a trigger.", "Overlays", [D(PopoverSection.Build, "Popover")]),
         new("progress", "Progress", "Shows the completion of a task.", "Feedback", [D(ProgressSection.Build, "Progress")]),
+        new("prompt-input", "Prompt Input", "A growing prompt box with attachments, Send and Stop.", "AI", [D(PromptInputSection.Build, "PromptInput")]),
         new("qr-code", "QR Code", "Themeable SVG QR codes.", "Display", [D(QrCodeSection.Build, "QrCode")]),
         new("radio-group", "Radio Group", "Pick one option from a set.", "Forms", [D(RadioGroupSection.Build, "RadioGroup")]),
         new("resizable", "Resizable", "Drag-to-resize panel groups.", "Layout", [D(ResizableSection.Build, "Resizable")]),
@@ -104,6 +106,7 @@ public static class Catalog
         new("switch", "Switch", "Toggle between on and off.", "Forms", [D(SwitchSection.Build, "Switch")]),
         new("table", "Table", "Tables, and a sortable, virtualized data table.", "Display", [D(TableSection.Build, "Table"), D(DataTableSection.Build, "DataTable")]),
         new("theme-presets", "Theme Presets", "Switch between Nova and the calmer Nova Calm.", "Utilities", [D(PresetSwitcherSection.Build, "PresetSwitcher")]),
+        new("thinking", "Thinking", "A thinking indicator, folded reasoning and streaming text.", "AI", [D(ThinkingSection.Build, "Thinking")]),
         new("timeline", "Timeline", "An activity feed of events.", "Display", [D(TimelineSection.Build, "Timeline")]),
         new("toc", "Table of Contents", "An on-this-page navigation rail.", "Navigation", [D(TableOfContentsSection.Build, "TableOfContents")]),
         new("tabs", "Tabs", "Layered sections shown one at a time.", "Navigation", [D(TabsSection.Build, "Tabs")]),
@@ -113,7 +116,7 @@ public static class Catalog
         new("toggle-group", "Toggle Group", "A set of toggle buttons.", "Forms", [D(ToggleGroupSection.Build, "ToggleGroup")]),
         new("toolbar", "Toolbar", "Grouped controls in one tab stop.", "Forms", [D(ToolbarSection.Build, "Toolbar")]),
         new("tooltip", "Tooltip", "A popup label on hover or focus.", "Overlays", [D(TooltipSection.Build, "Tooltip")]),
-        new("trace", "Trace", "The steps an agent takes, as rows that expand.", "Display", [D(TraceSection.Build, "Trace")]),
+        new("trace", "Trace", "The steps an agent takes, as rows that expand.", "AI", [D(TraceSection.Build, "Trace")]),
         new("tree", "Tree", "A hierarchical tree view with drag and drop.", "Display", [D(TreeSection.Build, "Tree")]),
         new("virtualizer", "Virtualizer", "Render only the items in view.", "Display", [D(VirtualizerSection.Build, "Virtualizer")]),
     ];

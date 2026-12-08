@@ -146,13 +146,14 @@ How they get there: [docs/architecture.md](docs/architecture.md).
 
 | Package | What it holds |
 |---|---|
-| `BlaizioNw.Ui` | 77 styled components: buttons, forms, dialogs, menus, tables, calendar, charts, and an app layer (app shell, command palette, stat cards). |
+| `BlaizioNw.Ui` | 77 styled components: buttons, forms, dialogs, menus, tables, calendar, charts, an app layer (app shell, command palette, stat cards), and AI building blocks (chat panel, prompt box, thinking indicator, streaming text). |
 | `BlaizioNw.Base` | The same components headless: behaviour, ARIA and focus handling, no styles. |
 | `BlaizioNw.Plot` | `BzPlot`: line, area, scatter and bar charts for millions of points, drawn with WebGL2. |
 | `BlaizioNw.Grid` | `BzDataGrid`: sort, filter, group, edit, select and export a million rows. |
 | `BlaizioNw.Grid.Charts` | Sparklines, header histograms and a chart panel for the grid. |
 | `BlaizioNw.Scheduler` | The scheduler timeline's toolbar (zoom, row filter, grouping, layout, footer), context menu, event and link editors, toasts with Undo, grid columns and loading skeleton, from Blaizio components. Not packed yet: the scheduler is not on NuGet. See [the scheduler chrome](docs/website-and-scheduler.md#scheduler-chrome). |
 | `BlaizioNw.Syntax` | Syntax highlighting for `CodeBlock`, 19 languages. |
+| `BlaizioNw.Mcp` | An MCP server for coding assistants: the component reference, demo source and guides, offline (`dnx BlaizioNw.Mcp`). |
 | [netwasm-scheduler](https://github.com/james-j-li/netwasm-scheduler) | A resource timeline and scheduling engine, in the same theme. |
 
 Each `*.Browser` package is the browser half of the one above it. Theming is plain CSS variables, with
@@ -165,11 +166,14 @@ dark mode and two colour presets: [docs/theming.md](docs/theming.md).
 - [Theming and the app layer](docs/theming.md)
 - [How the plot and the grid are built](docs/architecture.md)
 - [The website and the scheduler](docs/website-and-scheduler.md)
+- [AI components and the MCP server](docs/ai-components.md): a chat for any model, and docs for coding assistants
 - [Porting status](PORTING.md): every Blaizio family and its gaps
 
-**Build with AI.** A [Claude Code](https://claude.com/claude-code) plugin teaches an assistant the real
-APIs: `/plugin marketplace add james-j-li/blaizio-netwasm`, then
-`/plugin install blaizio@blaizio-netwasm`.
+**Build with AI.** An MCP server gives Claude Code, Cursor, VS Code and other coding assistants the
+real APIs and working demo source, offline: `claude mcp add blaizio -- dnx BlaizioNw.Mcp --prerelease --yes`
+(other assistants: [docs/ai-components.md](docs/ai-components.md#coding-assistants-the-mcp-server)).
+A [Claude Code](https://claude.com/claude-code) plugin does the same with skills:
+`/plugin marketplace add james-j-li/blaizio-netwasm`, then `/plugin install blaizio@blaizio-netwasm`.
 
 ## Contributing
 
