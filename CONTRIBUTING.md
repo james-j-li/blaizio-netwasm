@@ -41,7 +41,7 @@ Requires .NET SDK 10.0.303 or later (NetWasm's minimum; pinned in `global.json`)
 ```sh
 dotnet build && dotnet test
 dotnet publish samples/Gallery -c Debug -o artifacts/gallery
-for t in tests/e2e/*.mjs; do case "${t##*/}" in site.mjs|example.mjs|grid.mjs|scheduler.mjs) ;; *) node $t artifacts/gallery || break ;; esac; done   # needs playwright
+for t in tests/e2e/*.mjs; do case "${t##*/}" in site.mjs|example.mjs|grid.mjs|scheduler.mjs|scheduler-demos.mjs) ;; *) node $t artifacts/gallery || break ;; esac; done   # needs playwright
 ```
 
 Node is a development-only dependency, used in two places:

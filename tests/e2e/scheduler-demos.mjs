@@ -1,0 +1,371 @@
+// The website's scheduler feature demos (/scheduler/demos): the index (a card for each of the catalog's
+// demos, in src/Scheduling.Demos of the scheduler submodule), every demo's own page (no console or page
+// errors, its box, its bars, its controls, its code, its rail entry, no step done at the start, the
+// chrome its table gives it), one step played in each of the seven groups and its tick, Blaizio's menu
+// on a demo with the chrome and the demo's own popup on one without, Reset, Previous and Next, an unknown
+// id, dark mode, and a phone's width (the rail becomes a select, no sideways scrolling).
+// Usage (from the repo root):
+//   dotnet publish site -c Release -o artifacts/site
+//   node tests/e2e/scheduler-demos.mjs artifacts/site [screenshots-dir]
+import { createServer } from 'node:http';
+import { readFile, readdir, stat } from 'node:fs/promises';
+import { extname, join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const root = process.argv[2] ?? 'artifacts/site';
+const shots = process.argv[3];
+const types = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain' };
+
+const exists = async (p) => { try { return (await stat(p)).isFile(); } catch { return false; } };
+const server = createServer(async (req, res) => {
+  let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (path.endsWith('/')) path += 'index.html';
+  let file = join(root, path);
+  if (!(await exists(file))) {
+    if (extname(path)) { res.writeHead(404).end(); return; }
+    file = (await exists(join(root, '404.html'))) ? join(root, '404.html') : join(root, 'index.html');
+  }
+  res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' }).end(await readFile(file));
+}).listen(0);
+const base = `http://127.0.0.1:${server.address().port}`;
+
+// ---- the catalog, from its source: every `new("id", DemoCatalog.Group, "Title", ...)` ---------------
+const demosDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'external', 'netwasm-scheduler', 'src', 'Scheduling.Demos', 'Demos');
+const catalog = [];
+const noTimeline = new Set();
+for (const file of (await readdir(demosDir)).filter((f) => f.endsWith('.cs')).sort()) {
+  const text = await readFile(join(demosDir, file), 'utf8');
+  for (const m of text.matchAll(/new\("([a-z0-9-]+)", DemoCatalog\.(\w+), "([^"]*)"/g)) catalog.push({ id: m[1], group: m[2], title: m[3] });
+  for (const m of text.matchAll(/HasTimeline = false/g)) {
+    const before = [...text.slice(0, m.index).matchAll(/new\("([a-z0-9-]+)", DemoCatalog\./g)].pop();
+    if (before) noTimeline.add(before[1]);
+  }
+}
+// In the catalog's order: by group (DemoCatalog.Groups), then as each file lists them.
+const groupOrder = ['Editing', 'Look', 'Links', 'RichEvents', 'Engine', 'Grid', 'Navigation'];
+catalog.sort((a, b) => groupOrder.indexOf(a.group) - groupOrder.indexOf(b.group));
+// The chrome each demo should have (site/Pages/SchedulerDemoChrome.cs); every other demo has the full chrome.
+const chromeOf = { 'read-only-veto': 'overlays', hooks: 'none', theming: 'none', 'link-select': 'none', 'big-data': 'none' };
+
+const browser = await chromium.launch();
+const errors = [];
+const fail = (msg) => { console.error('FAIL', msg); process.exitCode = 1; };
+const check = (ok, msg) => { if (!ok) fail(msg); };
+const watch = (page) => {
+  page.on('console', (m) => {
+    if (m.type() !== 'error') return;
+    const at = m.location();
+    errors.push(`${m.text()}${at?.url ? ` (${at.url}:${at.lineNumber}:${at.columnNumber})` : ''}`);
+  });
+  page.on('pageerror', (e) => errors.push(`${e.message} ${(e.stack ?? '').split('\n')[1]?.trim() ?? ''}`));
+};
+const shot = async (page, name, fullPage = false) => { if (shots) await page.screenshot({ path: join(shots, `scheduler-demos-${name}.png`), fullPage }); };
+const detail = (e) => (e?.message ?? String(e)).split('\n').slice(1).filter((l) => l.trim()).map((l) => '\n    ' + l).join('');
+const step = async (name, run) => { try { await run(); } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}${detail(e)}`); } };
+// Errors raised since the mark, for a check to name.
+const since = (mark) => errors.slice(mark);
+
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+watch(page);
+// Motion off: bars land at once, so their boxes can be measured right after an edit.
+await page.emulateMedia({ reducedMotion: 'reduce' });
+
+// The timeline at rest: its scroll has stopped and no bar is gliding, so a position read now is still
+// right when the pointer gets there (as tests/e2e/scheduler.mjs).
+const settled = (p) => p.waitForFunction(() => {
+  const v = document.querySelector('[data-demo-box] .tl-viewport');
+  if (!v) return true;
+  const at = v.scrollLeft + ':' + v.scrollTop, was = window.__tlAt;
+  window.__tlAt = at;
+  window.__tlStill = at === was ? (window.__tlStill ?? 0) + 1 : 0;
+  return window.__tlStill >= 3 && !v.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect?.target?.classList?.contains('bar'));
+}, null, { polling: 100 });
+const open = async (p, id) => {
+  await p.goto(`${base}/scheduler/demos/${id}`);
+  await p.waitForSelector(`[data-demo-page="${id}"] [data-demo-box][data-demo-id="${id}"]`);
+  if (!noTimeline.has(id)) await p.waitForSelector('[data-demo-box] .bar');
+  await settled(p);
+};
+const done = (p, n) => p.$eval(`#demo-steps [data-step="${n}"]`, (e) => e.dataset.done === 'true').catch(() => false);
+const tick = (p, n) => p.waitForFunction((n) => document.querySelector(`#demo-steps [data-step="${n}"]`)?.dataset.done === 'true', n, { timeout: 10000 }).then(() => true, () => false);
+const bar = (p, name) => p.evaluate((name) => {
+  const b = [...document.querySelectorAll('[data-demo-box] .bar')].find((b) => b.getAttribute('aria-label') === name);
+  if (!b) return null;
+  const r = b.getBoundingClientRect();
+  return { id: b.dataset.id, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}, name);
+
+await step('index', async () => {
+  const mark = errors.length;
+  check(catalog.length === 36 && new Set(catalog.map((d) => d.id)).size === catalog.length, `the catalog source lists ${catalog.length} demos (36 expected), each id once`);
+  await page.goto(base + '/scheduler/demos');
+  await page.waitForSelector('[data-demo-card]');
+  const index = await page.evaluate(() => ({
+    cards: [...document.querySelectorAll('a[data-demo-card]')].map((a) => a.dataset.demoCard),
+    groups: document.querySelectorAll('section[data-demo-group]').length,
+    h1: document.querySelector('h1')?.textContent,
+    title: document.title,
+  }));
+  check(index.cards.length === 36, `index: ${index.cards.length} cards, 36 expected`);
+  const missing = catalog.filter((d) => !index.cards.includes(d.id)).map((d) => d.id);
+  check(missing.length === 0, 'index: no card for ' + missing.join(', '));
+  check(index.cards.join() === catalog.map((d) => d.id).join(), 'index: the cards are not in the catalog\'s order');
+  check(index.groups === 7, `index: ${index.groups} group sections, 7 expected`);
+  check(index.h1 === 'Scheduler demos' && /Scheduler demos/.test(index.title), `index: heading “${index.h1}”, title “${index.title}”`);
+  check(since(mark).length === 0, 'index: errors: ' + since(mark).join(' | '));
+  await shot(page, 'index', true);
+
+  // A card opens its demo, in the app.
+  await page.evaluate(() => { window.__sameDocument = true; });
+  await page.click('a[data-demo-card="link-drag"]');
+  await page.waitForSelector('[data-demo-page="link-drag"] [data-demo-box] .bar');
+  check(await page.evaluate(() => window.__sameDocument === true), 'index: a card reloads the page instead of routing');
+
+  // The way in from /scheduler.
+  await page.goto(base + '/scheduler?group=0');
+  await page.waitForSelector('#scheduler-feature-demos');
+  const links = await page.$$eval('#scheduler-demos a[href*="/scheduler/demos/"]', (a) => a.length);
+  check(links === 36, `scheduler page: ${links} demo links in its Feature demos section, 36 expected`);
+  await page.click('#scheduler-feature-demos');
+  await page.waitForSelector('[data-demos-index] [data-demo-card]');
+});
+
+await step('unknown id', async () => {
+  await page.goto(base + '/scheduler/demos/no-such-demo');
+  await page.waitForSelector('main h1');
+  const h1 = await page.textContent('main h1');
+  check(/does not exist/.test(h1) && !(await page.$('[data-demo-box]')), `unknown id: “${h1}” instead of the not-found page`);
+});
+
+for (const demo of catalog) {
+  await step(demo.id, async () => {
+    const mark = errors.length;
+    await open(page, demo.id);
+    const p = await page.evaluate(() => {
+      const live = document.querySelector('[data-controls]');
+      return {
+        title: document.title,
+        h1: document.querySelector('main h1')?.textContent ?? '',
+        boxes: document.querySelectorAll('[data-demo-box]').length,
+        bars: document.querySelectorAll('[data-demo-box] .bar').length,
+        controls: document.querySelectorAll('#demo-controls [data-control]').length,
+        expected: Number(live?.getAttribute('data-controls') ?? -1),
+        chrome: live?.getAttribute('data-chrome'),
+        toolbar: !!document.querySelector('#demo-toolbar[role=toolbar]'),
+        code: document.querySelector('#demo-code')?.textContent?.trim().length ?? 0,
+        copy: !!document.querySelector('#demo-code [data-slot=code-block-copy-button], #demo-code button'),
+        steps: document.querySelectorAll('#demo-steps [data-step]').length,
+        doneAtStart: document.querySelectorAll('#demo-steps [data-step][data-done="true"]').length,
+        current: document.querySelector('[data-demo-rail] [aria-current=page]')?.dataset.demo,
+      };
+    });
+    const what = [];
+    if (since(mark).length) what.push('errors: ' + since(mark).join(' | '));
+    if (p.boxes !== 1) what.push(`${p.boxes} boxes`);
+    if (!noTimeline.has(demo.id) && p.bars === 0) what.push('no bars');
+    if (noTimeline.has(demo.id) && p.bars > 0) what.push('bars in a demo without a timeline');
+    if (p.expected < 0 || p.controls < p.expected) what.push(`${p.controls} of ${p.expected} controls`);
+    if (p.code === 0 || !p.copy) what.push(`code: ${p.code} chars, copy button ${p.copy}`);
+    if (p.h1 !== demo.title || !p.title.startsWith(demo.title)) what.push(`heading “${p.h1}”, title “${p.title}”`);
+    if (p.doneAtStart > 0) what.push(`${p.doneAtStart} step(s) done before anything was tried`);
+    if (p.current !== demo.id) what.push(`the rail marks ${p.current}`);
+    const chrome = chromeOf[demo.id] ?? 'full';
+    if (p.chrome !== chrome) what.push(`chrome ${p.chrome}, ${chrome} expected`);
+    if (p.toolbar !== (chrome === 'full')) what.push(p.toolbar ? 'a toolbar it should not have' : 'no toolbar');
+    check(what.length === 0, `${demo.id}: ${what.join('; ')}`);
+  });
+}
+
+// ---- one step per group, played ----------------------------------------------------------------------
+await step('Editing (create-delete)', async () => {
+  const mark = errors.length;
+  await open(page, 'create-delete');
+  const empty = await page.evaluate(() => {
+    for (const row of document.querySelectorAll('[data-demo-box] .tl-row')) {
+      const r = row.getBoundingClientRect();
+      const y = r.top + r.height / 2;
+      for (let x = r.left + 20; x < r.right - 120; x += 20) {
+        let clear = true;
+        for (let dx = -10; dx <= 110 && clear; dx += 6) {
+          const el = document.elementFromPoint(x + dx, y);
+          clear = el?.closest('.tl-row') === row && !el.closest('.bar');
+        }
+        if (clear) return { x, y };
+      }
+    }
+    return null;
+  });
+  check(!!empty, 'create-delete: no empty space on a row to drag across');
+  await page.mouse.move(empty.x, empty.y);
+  await page.mouse.down();
+  await page.mouse.move(empty.x + 80, empty.y, { steps: 8 });
+  await page.mouse.up();
+  check(await tick(page, 1), 'create-delete: a drag on empty space does not tick step 1');
+  await page.keyboard.press('Escape');
+  await settled(page);
+  const cut = await bar(page, 'Cut panels');
+  await page.mouse.click(cut.x, cut.y);
+  await page.keyboard.press('Delete');
+  check(await tick(page, 2), 'create-delete: Delete does not tick step 2');
+  // The chrome's toast says what was deleted.
+  await page.waitForSelector('#demo-toasts [data-slot=toast], #demo-toasts li', { timeout: 5000 }).catch(() => fail('create-delete: no toast after Delete'));
+  await page.keyboard.press('Control+z');
+  check(await tick(page, 3), 'create-delete: Ctrl+Z does not tick step 3');
+  check(!!(await bar(page, 'Cut panels')), 'create-delete: Cut panels did not come back');
+  check((await page.textContent('#demo-done')).trim() === '3 of 3 done', 'create-delete: the count does not say 3 of 3 done');
+  await shot(page, 'create-delete-done');
+
+  // Reset: the demo built again, nothing done.
+  await page.click('#demo-reset');
+  await page.waitForFunction(() => document.querySelectorAll('#demo-steps [data-done="true"]').length === 0);
+  await page.waitForSelector('[data-demo-box] .bar');
+  check(!(await done(page, 1)) && !!(await bar(page, 'Cut panels')), 'Reset: the demo is not built again with no step done');
+  check(since(mark).length === 0, 'create-delete: errors: ' + since(mark).join(' | '));
+});
+
+await step('Look (bar-styles)', async () => {
+  await open(page, 'bar-styles');
+  await page.click('[data-control="bars"] [data-value="Solid"]');
+  check(await tick(page, 1), 'bar-styles: the Solid option does not tick its step');
+  check((await page.getAttribute('[data-control="bars"] [data-value="Solid"]', 'aria-checked')) === 'true', 'bar-styles: Solid is not shown as picked');
+});
+
+await step('Links (link-drag)', async () => {
+  await open(page, 'link-drag');
+  const design = await bar(page, 'Design');
+  await page.mouse.move(design.x, design.y, { steps: 2 });
+  await page.waitForFunction((id) => document.querySelector('.tl-link-handle.open')?.dataset.id === id, design.id, { timeout: 5000 });
+  const handle = await page.evaluate(() => { const h = document.querySelector('.tl-link-handle.open').getBoundingClientRect(); return { x: h.left + h.width / 2, y: h.top + h.height / 2 }; });
+  const build = await bar(page, 'Build');
+  await page.mouse.move(handle.x, handle.y);
+  await page.mouse.down();
+  await page.mouse.move(build.x, build.y, { steps: 10 });
+  await page.mouse.up();
+  check(await tick(page, 1), 'link-drag: dragging the dot of Design onto Build does not tick its step');
+});
+
+await step('Rich events (time-ranges)', async () => {
+  await open(page, 'time-ranges');
+  await page.click('[data-control="warning"]');
+  check(await tick(page, 1), 'time-ranges: the Warning switch does not tick its step');
+  check((await page.getAttribute('[data-control="warning"]', 'aria-checked')) === 'false', 'time-ranges: the Warning switch still shows on');
+});
+
+await step('Engine (levelling)', async () => {
+  await open(page, 'levelling');
+  await page.click('#demo-controls [data-control="level"]');
+  check(await tick(page, 1), 'levelling: Level does not tick its step');
+});
+
+await step('Grid (columns)', async () => {
+  await open(page, 'columns');
+  await page.click('[data-demo-box] .tl-col-head[data-col="role"] .tl-sort');
+  const sorted = await tick(page, 1);
+  await page.click('[data-demo-box] .tl-col-head[data-col="role"] .tl-sort');
+  check(sorted && await tick(page, 2), 'columns: clicking the Role header twice does not tick sort and descending');
+});
+
+await step('Navigation (zoom)', async () => {
+  await open(page, 'zoom');
+  await page.click('[data-control="preset"] [data-value="Months"]');
+  check(await tick(page, 2), 'zoom: the Months preset does not tick its step');
+  // The chrome's toolbar follows the same timeline.
+  await page.waitForFunction(() => document.querySelector('[data-scheduler=zoom-menu]')?.textContent.trim() === 'Months', null, { timeout: 5000 })
+    .catch(() => fail('zoom: the toolbar does not name the Months preset'));
+});
+
+// ---- the chrome's menu, and a demo's own popup instead of it -------------------------------------------
+await step('chrome menu', async () => {
+  await open(page, 'rename');
+  const b = await bar(page, 'Consult: Ana');
+  await page.mouse.click(b.x, b.y, { button: 'right' });
+  await page.waitForSelector('[data-scheduler=menu][role=menu]');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=menu][role=menu]', { state: 'detached', timeout: 5000 }).catch(() => {});
+});
+
+await step('own popup (hooks)', async () => {
+  await open(page, 'hooks');
+  const b = await bar(page, 'Knee surgery list');
+  await page.mouse.click(b.x, b.y, { button: 'right' });
+  await page.waitForSelector('[data-demo-popup][role=menu]');
+  check(!(await page.$('[data-scheduler=menu][role=menu]')), 'hooks: Blaizio\'s menu opened over the demo\'s own');
+  check(await tick(page, 1), 'hooks: the right-click does not tick its step');
+  await shot(page, 'hooks-popup');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-demo-popup]', { state: 'detached' });
+});
+
+// ---- Previous and Next -----------------------------------------------------------------------------------
+await step('previous and next', async () => {
+  const mark = errors.length;
+  await open(page, 'create-delete');
+  check(!(await page.$('#demo-prev')), 'the first demo has a Previous link');
+  await page.evaluate(() => { window.__sameDocument = true; });
+  await page.click('#demo-next');
+  await page.waitForSelector('[data-demo-page="rename"] [data-demo-box] .bar');
+  check(new URL(page.url()).pathname === '/scheduler/demos/rename', 'Next: the address is ' + page.url());
+  await page.click('#demo-prev');
+  await page.waitForSelector('[data-demo-page="create-delete"] [data-demo-box] .bar');
+  check(await page.evaluate(() => window.__sameDocument === true), 'Previous and Next reload the page instead of routing');
+  await open(page, catalog.at(-1).id);
+  check(!(await page.$('#demo-next')), 'the last demo has a Next link');
+  check(since(mark).length === 0, 'previous and next: errors: ' + since(mark).join(' | '));
+});
+
+// ---- dark mode -------------------------------------------------------------------------------------------
+await step('dark', async () => {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
+  watch(p);
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await open(p, 'dependency-modes');
+  const look = await p.evaluate(() => {
+    // Any CSS colour (the theme's are oklch) to a relative luminance, through a canvas.
+    const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d');
+    const lum = (c) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data; return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
+    const v = document.querySelector('[data-demo-box] .tl-viewport');
+    return {
+      dark: document.documentElement.classList.contains('dark'),
+      box: lum(getComputedStyle(document.querySelector('[data-demo-box]')).backgroundColor),
+      text: lum(getComputedStyle(document.querySelector('main h1')).color),
+    };
+  });
+  check(look.dark && look.box < 0.2 && look.text > 0.7, `dark: the page or the box is not dark (${JSON.stringify(look)})`);
+  await shot(p, 'dark');
+  await p.close();
+});
+
+// ---- a phone ---------------------------------------------------------------------------------------------
+await step('phone', async () => {
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  watch(p);
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  for (const id of ['create-delete', 'filter']) {
+    await open(p, id);
+    const m = await p.evaluate(() => ({
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+      picker: !!document.querySelector('#demo-picker')?.offsetParent,
+      rail: !!document.querySelector('[data-demo-rail]')?.offsetParent,
+    }));
+    check(m.overflow <= 0, `phone (${id}): the page scrolls sideways by ${m.overflow}px`);
+    check(m.picker && !m.rail, `phone (${id}): the rail is not a select (picker shown ${m.picker}, rail shown ${m.rail})`);
+    if (id === 'create-delete') await shot(p, 'phone', true);
+  }
+  // The select goes to another demo.
+  await p.click('#demo-picker');
+  await p.click('[role=option][data-value="zoom"], [role=option]:has-text("Continuous zoom")');
+  await p.waitForSelector('[data-demo-page="zoom"] [data-demo-box] .bar');
+  await p.goto(base + '/scheduler/demos');
+  await p.waitForSelector('[data-demo-card]');
+  const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check(overflow <= 0, `phone (index): the page scrolls sideways by ${overflow}px`);
+  await p.close();
+});
+
+if (errors.length) fail('console errors:\n' + [...new Set(errors)].join('\n'));
+await browser.close();
+server.close();
+console.log(process.exitCode ? 'scheduler-demos: failed' : `scheduler-demos: ok (${catalog.length} demos)`);
