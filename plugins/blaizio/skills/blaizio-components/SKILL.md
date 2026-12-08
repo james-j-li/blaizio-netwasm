@@ -198,6 +198,45 @@ are init-only. Sparklines and header histograms come from `BlaizioNw.Grid.Charts
 sits under a header, and `BzGridChartPanel<T>` in `SidePanel` with `GridCharts.ChartButton(panel)` in
 `ToolbarExtra` charts the selection (it needs `AddBlaizioPlot()` as well).
 
+**The scheduler chrome** (`BlaizioNw.Scheduler`, a project in this repository, not on NuGet yet; it
+targets `net10.0-netwasm` and references the scheduler's `Scheduling.Timeline`): Blaizio controls
+around the family's scheduler timeline. Not in the component reference; its API is
+`src/BlaizioNw.Scheduler` and its demo `site/Pages/SchedulerPage.cs` (`/scheduler` on the website).
+`BzSchedulerChrome` makes the timeline's hooks, which only set its three signals (`Menu`, `Editor`, `Link`), and
+renders the rest:
+
+```csharp
+var chrome = new BzSchedulerChrome();
+var model = new TimelineModel(schedule, chrome.Options(new TimelineOptions { ColourOf = e => e.Id % 4 }));
+var toolbar = chrome.Toolbar(model);   // a BzSchedulerToolbar: set ShowFind = false, Trailing = ..., IdPrefix = ...
+Div(toolbar,
+    Div(Class("flex h-[34rem] flex-col"), chrome.View(model)),   // the TimelineView and its empty state
+    chrome.Overlays(model),                                      // menu, event editor, link editor, toasts
+    new BzToastProvider());                                      // the toasts need one on the page
+```
+
+- `BzSchedulerToolbar`: Earlier / Today / Later, Hours | Days | Weeks (`BzSegmentedControl` bound to
+  `ZoomIndex`), find, Undo / Redo (named after the edit; hidden with Level while read-only), Level, and
+  View (dependency lines, density, bar style, zebra rows, critical path, time ranges with a checkbox
+  per tone named by `ToneLabels`), and an "N selected" badge with a clear button for two or more
+  selected events. Every part has a `Show*` bool.
+- `BzSchedulerMenu` (`Model`, `Args`, `ReturnFocus`): a `BzContextMenu` opened at the request's point.
+  Event: Edit, Rename, Mark as done, Copy, Cut, previous / next, Delete (Delete N events for a
+  selection); empty space: Paste here, New event here, New milestone here, Go to today.
+- `BzSchedulerEventEditor` (`Model`, `Args`, `ReturnFocus`, `MaxResourceOptions` = 50): a popover at the
+  bar, a dialog below 640 px, with Milestone and a progress slider. Save asks `CanEdit` for each kind of
+  change, then calls `Edit` once (one undo step; an empty start means as soon as possible); a refusal
+  shows inline and keeps it open.
+- `BzSchedulerLinkEditor` (`Model`, `Args`, `ReturnFocus`): a popover for a dependency (double-click a
+  line, or Enter on a selected one): its two events, the lag in working hours, Remove, Cancel, Save.
+- `BzSchedulerToasts` (`Model`, `Service`, `Duration` = 6 s): a toast with Undo after a delete, Level,
+  paste or unlink, and an error toast for a refused edit. `chrome.Toasts = false` turns them off;
+  `chrome.ToastService` picks the provider.
+- `BzSchedulerSkeleton` (`Rows` = 10, `Label`): grey rows while the schedule loads.
+- `chrome.Options(...)` copies every option and still calls a hook you set yourself, after its own.
+- In code whose namespace is under `BlaizioNw`, `Scheduler` now means this namespace: write
+  `NetWasm.UI.Reactive.Scheduler.Batch(...)` there.
+
 **Nova Calm** is an opt-in colour preset; Nova stays the default. `ThemePresets.Set("calm")` or a
 `BzPresetSwitcher` switches it at runtime (see `references/components/theme-presets.md`); the
 `blaizio-theming` skill covers the rest.

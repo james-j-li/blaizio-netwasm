@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/james-j-li/blaizio-netwasm/security/advisories/new
+    about: Report security problems privately, not as a public issue.
+  - name: Scheduler issues
+    url: https://github.com/james-j-li/netwasm-scheduler/issues
+    about: Problems in the scheduler's engine or timeline belong in its own repository.

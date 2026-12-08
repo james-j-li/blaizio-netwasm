@@ -9,11 +9,33 @@
     <RepositoryUrl>https://github.com/james-j-li/blaizio-netwasm</RepositoryUrl>
     <PackageProjectUrl>https://james-j-li.github.io/blaizio-netwasm/</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <!-- One version for every package, as upstream Blaizio does. -->
+    <PackageIcon>icon.png</PackageIcon>
+    <!-- One version for every package, as upstream Blaizio does. publish.yml checks that the tag
+         (v0.1.0) matches it. -->
     <Version>0.1.0</Version>
+    <PackageReleaseNotes>https://github.com/james-j-li/blaizio-netwasm/blob/v$(Version)/CHANGELOG.md</PackageReleaseNotes>
+    <!-- Symbols go to nuget.org next to each package (.snupkg); Source Link points them at GitHub. -->
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
-  <!-- Every package carries the repository's README (PackageReadmeFile above). -->
+  <!-- Every package carries the repository's README (PackageReadmeFile above) and the icon. -->
   <ItemGroup Condition="'$(IsPackable)' != 'false'">
-    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)docs/images/package-icon.png" Pack="true" PackagePath="/icon.png" Visible="false" />
   </ItemGroup>
+
+  <!-- The README as nuget.org shows it: nuget.org does not resolve relative links, so they are made
+       absolute, pinned to this version's tag (pictures from raw.githubusercontent.com, which
+       nuget.org allows). -->
+  <Target Name="WriteNuGetReadme" BeforeTargets="GenerateNuspec;_GetPackageFiles" Condition="'$(IsPackable)' != 'false'">
+    <PropertyGroup>
+      <_NuGetReadme>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)README.md'))</_NuGetReadme>
+      <_NuGetReadme>$([System.Text.RegularExpressions.Regex]::Replace($(_NuGetReadme), '(!\[[^\]]*\]\(|&lt;img src=&quot;)(?!https?:|#)', '$1https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/v$(Version)/'))</_NuGetReadme>
+      <_NuGetReadme>$([System.Text.RegularExpressions.Regex]::Replace($(_NuGetReadme), '(\]\(|href=&quot;)(?!https?:|#|mailto:)', '$1https://github.com/james-j-li/blaizio-netwasm/blob/v$(Version)/'))</_NuGetReadme>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)nuget/README.md" Lines="$([MSBuild]::Escape($(_NuGetReadme)))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <None Include="$(IntermediateOutputPath)nuget/README.md" Pack="true" PackagePath="/" Visible="false" />
+    </ItemGroup>
+  </Target>
 </Project>

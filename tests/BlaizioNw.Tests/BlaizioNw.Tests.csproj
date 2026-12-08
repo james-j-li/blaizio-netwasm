@@ -5,6 +5,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- SchedulerFormat.cs, below, under a namespace of its own here. -->
+    <DefineConstants>$(DefineConstants);BLAIZIONW_SCHEDULER_FORMAT_TESTS</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="NwUi.Testing" />
@@ -18,5 +20,11 @@
     <ProjectReference Include="../../src/BlaizioNw.Grid/BlaizioNw.Grid.csproj" />
     <ProjectReference Include="../../src/BlaizioNw.Grid.Charts/BlaizioNw.Grid.Charts.csproj" />
     <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- BlaizioNw.Scheduler targets net10.0-netwasm (as the scheduler's timeline does), so it cannot be
+         referenced here: its scheduler-free text and list helpers are compiled in on their own.
+         tests/e2e/scheduler.mjs checks the components in a browser. -->
+    <Compile Include="../../src/BlaizioNw.Scheduler/SchedulerFormat.cs" Link="Scheduler/SchedulerFormat.cs" />
   </ItemGroup>
 </Project>

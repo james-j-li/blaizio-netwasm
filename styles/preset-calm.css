@@ -77,3 +77,40 @@
   --sidebar-border: oklch(1 0 0 / 0.07);
   --sidebar-ring: oklch(0.63 0.2 304);
 }
+
+/*
+  The scheduler's timeline (Scheduling.Timeline, used by BlaizioNw.Scheduler) under Nova Calm: its own
+  --tl-* tokens, flatter and quieter. Bars get a tighter radius, grid lines become hairlines, the
+  dependency lines and row shading go neutral and lighter, and the bar shadows (dragging, hover, the
+  hover card) fade to a faint one: --tl-shadow is the shadows' colour, shared with the hover card, which
+  still needs a little lift off the rows. The bar colours stay: Calm keeps Nova's chart palette, so the
+  timeline's own soft tints (--tl-step-N-soft) still match it, labels included.
+
+  Plain colours only (no color-mix): the timeline reads these per row and per bar while dragging.
+  Every token set here is set again for dark mode. The light rule would otherwise win over the
+  timeline's own dark values (same specificity, and this sheet can load after the timeline's).
+*/
+.preset-calm .tl-viewport {
+  --tl-bar-radius: calc(var(--radius, 0.625rem) * 0.35);
+  --tl-grid: oklch(0.945 0.003 300);
+  --tl-line: oklch(0.86 0.006 290);
+  --tl-night: rgba(24, 24, 32, 0.02);
+  --tl-weekend: rgba(24, 24, 32, 0.035);
+  --tl-hover: rgba(24, 24, 32, 0.035);
+  --tl-zebra: rgba(24, 24, 32, 0.022);
+  --tl-today: rgba(124, 58, 237, 0.045);
+  --tl-shadow: rgba(24, 24, 32, 0.1);
+}
+
+.dark.preset-calm .tl-viewport,
+[data-theme="dark"].preset-calm .tl-viewport {
+  --tl-bar-radius: calc(var(--radius, 0.625rem) * 0.35);
+  --tl-grid: oklch(1 0 0 / 0.055);
+  --tl-line: oklch(0.4 0.008 290);
+  --tl-night: rgba(255, 255, 255, 0.01);
+  --tl-weekend: rgba(255, 255, 255, 0.02);
+  --tl-hover: rgba(255, 255, 255, 0.035);
+  --tl-zebra: rgba(255, 255, 255, 0.018);
+  --tl-today: rgba(167, 139, 250, 0.06);
+  --tl-shadow: rgba(0, 0, 0, 0.35);
+}

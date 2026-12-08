@@ -134,13 +134,36 @@ interpolated class (`$"bg-{color}-500"`) will not be generated.
 
 ## Scheduler colours
 
-The timeline's `--tl-*` tokens default to the theme's (`--background`, `--border`, `--primary`,
-`--chart-*`), so it follows a Blaizio theme. In dark mode set its two shading tokens, as the site does:
+The scheduler's timeline (`Scheduling.Timeline`, `scheduler-timeline.css`) is coloured by `--tl-*`
+tokens on `.tl-viewport`. They default to the theme's own (`--background`, `--foreground`,
+`--border`, `--primary`, `--ring`, `--destructive`, `--popover`, `--radius`, `--chart-1` ... `--chart-5`),
+so it follows a Blaizio theme with nothing to set. **Dark mode is in the timeline's own stylesheet**
+(under `.dark` or `[data-theme="dark"]` on any ancestor): do not add dark shades of your own.
 
-```css
-.dark .tl-viewport {
-  --tl-night: rgba(255, 255, 255, 0.025);
-  --tl-weekend: rgba(255, 255, 255, 0.05);
-}
-```
-Write plain colours there, not `color-mix()`: per-row `color-mix()` made dragging slow in Chromium.
+| Token | What |
+|---|---|
+| `--tl-surface` `--tl-text` `--tl-muted` `--tl-border` `--tl-grid` | page, text, row borders and grid lines |
+| `--tl-accent` `--tl-ring` `--tl-line` `--tl-line-focus` | the selection, dependency lines idle and focused |
+| `--tl-step-0` ... `--tl-step-7` | bar colours (the first five from `--chart-*`) |
+| `--tl-step-0-soft` ... `--tl-step-7-soft` | soft bars' tints, plain colours for light and dark |
+| `--tl-night` `--tl-weekend` `--tl-hover` `--tl-zebra` `--tl-today` | row and column shading |
+| `--tl-conflict` `--tl-critical` `--tl-now` `--tl-bar-text` `--tl-card` | overlaps, the critical path, the now line, solid bars' labels, the hover card |
+| `--tl-shadow` | the colour of the shadows (dragged bar, hover, hover card) |
+| `--tl-bar-radius` | bar corners |
+
+`--tl-row-height` and `--tl-bar-height` come from the model's density: never set them.
+
+**Nova Calm** maps the timeline in `styles/preset-calm.css`: a tighter `--tl-bar-radius`, a hairline
+`--tl-grid`, lighter neutral `--tl-line` and row shading, and a faint `--tl-shadow`, in
+`.preset-calm .tl-viewport` and again in `.dark.preset-calm .tl-viewport` (set every token in both:
+otherwise the light value outranks the timeline's own dark one). Calm keeps Nova's chart palette, so
+the soft tints stay. A theme whose `--chart-*` differ should set `--tl-step-N-soft` to matching tints,
+light and dark, with bar labels at 4.5:1 or more.
+
+Write plain colours in these tokens, not `color-mix()` or relative colours: the timeline reads them
+per row and per bar while dragging, and `color-mix()` there made dragging slow in Chromium.
+
+The scheduler chrome (`BlaizioNw.Scheduler`: toolbar, menu, editors, toasts, skeleton) is Blaizio
+components and `bz-scheduler.css`, layout on the theme's variables, so it needs no theming of its own.
+`styles/scheduler.css` darkens the timeline's `--tl-neutral`, `--tl-accent` and `--tl-danger` on Nova
+and Nova Calm (light and dark) so time-range labels keep 4.5:1 over their tints and hatching.

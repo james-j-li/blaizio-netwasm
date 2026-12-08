@@ -8,7 +8,9 @@ Packages: `BlaizioNw.Base` (headless behaviour and ARIA), `BlaizioNw.Browser` (t
 
 ## Docs
 
-- [README](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/README.md): packages, setup, theming, the app layer, BzPlot and BzDataGrid
+- [README](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/README.md): quick start, packages and benchmarks
+- [How BzPlot and BzDataGrid are built](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/docs/architecture.md): their APIs, design and tests
+- [Theming and the app layer](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/docs/theming.md): presets, CSS variables and the app-layer components
 - [Component index](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/references/index.md): every component page by category
 - [Building UI with BlaizioNw](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-components/SKILL.md): how the code is shaped, and the rules that matter
 - [Theming](https://raw.githubusercontent.com/james-j-li/blaizio-netwasm/claude/charming-dirac-nf3ecn/plugins/blaizio/skills/blaizio-theming/SKILL.md): CSS variables, dark mode, the Nova Calm preset, Tailwind in app markup
@@ -21,7 +23,7 @@ Packages: `BlaizioNw.Base` (headless behaviour and ARIA), `BlaizioNw.Browser` (t
 - [Components](https://james-j-li.github.io/blaizio-netwasm/components): every component with live demos and their source
 - [Plot](https://james-j-li.github.io/blaizio-netwasm/plot): BzPlot with 10 million points, a million scatter points, a live stream and bars
 - [Data Grid](https://james-j-li.github.io/blaizio-netwasm/grid): BzDataGrid with 100,000 to a million rows, editing with undo, 200 columns, sparklines, a chart panel and a benchmark against other grids
-- [Scheduler](https://james-j-li.github.io/blaizio-netwasm/scheduler): the NetWasm.UI resource scheduler (Gantt timeline), from netwasm-scheduler
+- [Scheduler](https://james-j-li.github.io/blaizio-netwasm/scheduler): the NetWasm.UI resource scheduler (Gantt timeline), from netwasm-scheduler, with BlaizioNw.Scheduler's toolbar, context menu, event and link editors, and toasts with Undo
 - [Example app](https://james-j-li.github.io/blaizio-netwasm/examples/dashboard): a routed dashboard built from the app layer, on a desktop and a phone
 - [Source](https://github.com/james-j-li/blaizio-netwasm): the repository
 
