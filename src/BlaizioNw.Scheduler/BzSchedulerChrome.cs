@@ -1,3 +1,4 @@
+using BlaizioNw.Ui;
 using NetWasm.UI;
 using NetWasm.UI.Browser;
 using NetWasm.UI.Reactive;
@@ -29,6 +30,16 @@ public sealed class BzSchedulerChrome
 
     /// <summary>The editor's request: set by the timeline's <c>OnEditRequest</c>, null while closed.</summary>
     public Signal<EditRequestArgs?> Editor { get; } = new(null);
+
+    /// <summary>
+    /// Whether <see cref="Overlays"/> includes <see cref="BzSchedulerToasts"/>: a toast with Undo after a
+    /// delete, Level, a paste or a removed link, and one for a refused edit. On by default; the page needs
+    /// a <see cref="BzToastProvider"/>.
+    /// </summary>
+    public bool Toasts { get; set; } = true;
+
+    /// <summary>Where the toasts go (<see cref="ToastService.Shared"/> when null).</summary>
+    public IToastService? ToastService { get; set; }
 
     /// <summary>The link editor's request: set by the timeline's <c>OnDependencyRequest</c>, null while closed.</summary>
     public Signal<DependencyRequestArgs?> Link { get; } = new(null);
@@ -101,12 +112,16 @@ public sealed class BzSchedulerChrome
         return node;
     }
 
-    /// <summary>The context menu, the event editor and the link editor. Render them once, anywhere on the page.</summary>
+    /// <summary>
+    /// The context menu, the event editor, the link editor and (with <see cref="Toasts"/>) the toasts.
+    /// Render them once, anywhere on the page.
+    /// </summary>
     public Node Overlays(TimelineModel model) => Div(
         Style("display:contents"),
         new BzSchedulerMenu { Model = model, Args = Menu, ReturnFocus = FocusTimeline },
         new BzSchedulerEventEditor { Model = model, Args = Editor, ReturnFocus = FocusTimeline },
-        new BzSchedulerLinkEditor { Model = model, Args = Link, ReturnFocus = FocusTimeline });
+        new BzSchedulerLinkEditor { Model = model, Args = Link, ReturnFocus = FocusTimeline },
+        Toasts ? new BzSchedulerToasts { Model = model, Service = ToastService, ReturnFocus = FocusTimeline } : Spread());
 
     /// <summary>Puts the keyboard focus back on the timeline (rendered with <see cref="View"/>).</summary>
     public void FocusTimeline() => _viewport?.Focus();

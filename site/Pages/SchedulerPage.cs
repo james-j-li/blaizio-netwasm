@@ -119,6 +119,9 @@ public static class SchedulerPage
             Div(Id("scheduler-demo"), Class("flex h-[34rem] flex-col overflow-hidden rounded-xl border border-border"),
                 chrome.View(m)),
             chrome.Overlays(m),
+            // The chrome's toasts (Deleted, Levelled, Pasted, Removed link, each with Undo) need a host:
+            // the site has none of its own, so this page brings one.
+            new BzToastProvider { Attributes = [Id("scheduler-toasts")] },
             // A new span per message, so each one slides in.
             P(Id("scheduler-status"), Class("mt-2 min-h-6 text-sm text-muted-foreground"), Attr("aria-live", "polite"),
                 Each(() => new[] { Status(m) }, s => s, s => Span(Class("inline-block animate-in fade-in-0 slide-in-from-bottom-1 duration-300"), s))),

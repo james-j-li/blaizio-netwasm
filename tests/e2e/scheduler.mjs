@@ -137,8 +137,15 @@ await step('menu', async () => {
   check(/^Undo “Delete /.test(await undoLabel(page)), 'menu: undo does not name the delete');
   // The focus went back to the timeline.
   await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
-  await page.keyboard.press('Control+z');
+  // A toast names what was deleted; its Undo brings it back.
+  const toast = await page.waitForSelector('[data-bz-toast]:has([data-action])', { timeout: 5000 });
+  const toastText = await toast.textContent();
+  check(/Deleted “.+”/.test(toastText) && toastText.includes('Undo'), 'toast: does not name the delete: ' + toastText);
+  await shot(page, 'toast');
+  await toast.$eval('[data-action]', (b) => b.click());
   await page.waitForSelector(`#scheduler-demo .bar[data-id="${bar.id}"]`);
+  check(!/^Undo “Delete /.test(await undoLabel(page)), 'toast: Undo did not undo the delete');
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
 
   // Escape closes it and gives the focus back, keeping the selection.
   await page.mouse.click(bar.x, bar.y, { button: 'right' });

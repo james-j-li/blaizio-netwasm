@@ -49,40 +49,37 @@ public static class SchedulerFormat
 
     /// <summary>
     /// The toast for an edit, from the undo step it left (<paramref name="undoLabel"/>, the history's
-    /// <c>NextUndo</c>), the timeline's message about it (<paramref name="lastAction"/>) and how many events
-    /// it removed and changed. Null for an edit that gets no toast (a move, a resize, a rename, progress,
-    /// an undo or a redo).
+    /// <c>NextUndo</c>), the timeline's message about it (<paramref name="lastAction"/>, which must agree)
+    /// and how many events it removed and changed: "Deleted “Job 42 · Build”", "Deleted 5 events", "Cut 2
+    /// events", "Levelled: 1,204 events delayed", "Pasted 3 events", "Removed link". Null for an edit that
+    /// gets no toast (a move, a resize, a rename, progress, a lag, an undo or a redo).
     /// </summary>
     public static string? EditToast(string? undoLabel, string? lastAction, int removed, int updated)
     {
-        if (undoLabel is null)
+        if (undoLabel is null || lastAction is null)
         {
             return null;
         }
 
-        var action = lastAction ?? "";
-        if (action.StartsWith("Undid ", StringComparison.Ordinal) || action.StartsWith("Redid ", StringComparison.Ordinal))
-        {
-            return null;
-        }
+        bool Says(string prefix) => lastAction.StartsWith(prefix, StringComparison.Ordinal);
 
-        if (undoLabel.StartsWith("Delete ", StringComparison.Ordinal) && removed > 0)
+        if (undoLabel.StartsWith("Delete ", StringComparison.Ordinal) && removed > 0 && (Says("Deleted ") || Says("Cut ")))
         {
-            var verb = action.StartsWith("Cut ", StringComparison.Ordinal) ? "Cut" : "Deleted";
+            var verb = Says("Cut ") ? "Cut" : "Deleted";
             return removed > 1 ? verb + " " + Events(removed) : verb + " “" + undoLabel.Substring(7) + "”";
         }
 
-        if (undoLabel == "Level resources")
+        if (undoLabel == "Level resources" && Says("Levelled "))
         {
             return "Levelled: " + Events(updated) + " delayed";
         }
 
-        if (undoLabel.StartsWith("Paste ", StringComparison.Ordinal))
+        if (undoLabel.StartsWith("Paste ", StringComparison.Ordinal) && Says("Pasted "))
         {
             return "Pasted " + undoLabel.Substring(6);
         }
 
-        if (undoLabel.StartsWith("Unlink ", StringComparison.Ordinal))
+        if (undoLabel.StartsWith("Unlink ", StringComparison.Ordinal) && Says("Unlinked"))
         {
             return "Removed link";
         }
