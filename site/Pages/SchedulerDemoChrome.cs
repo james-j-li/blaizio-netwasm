@@ -103,8 +103,9 @@ internal sealed class SchedulerDemoChrome
     private SchedulerDemoChrome(DemoChromeMode mode)
     {
         Mode = mode;
-        // Below the site's sticky header (h-14 and its border), as on /scheduler.
-        _chrome = mode == DemoChromeMode.None ? null : new BzSchedulerChrome { TopInset = 57 };
+        // Below the site's sticky header (h-14 and its border), as on /scheduler. No conflict dialog: a
+        // demo's edits behave as the demo describes them (a loop refused, a broken rule shown).
+        _chrome = mode == DemoChromeMode.None ? null : new BzSchedulerChrome { TopInset = 57, ConflictPrompts = false };
     }
 
     public static DemoChromeMode ModeOf(FeatureDemo demo) =>

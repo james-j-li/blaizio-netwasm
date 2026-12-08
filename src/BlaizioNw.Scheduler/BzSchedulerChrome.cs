@@ -28,6 +28,7 @@ public sealed class BzSchedulerChrome
         IconKind.Outline);
 
     private Element? _viewport;
+    private TimelineModel? _model;
 
     /// <summary>The context menu's request: set by the timeline's <c>OnContextMenu</c>, null while closed.</summary>
     public Signal<ContextMenuArgs?> Menu { get; } = new(null);
@@ -61,10 +62,22 @@ public sealed class BzSchedulerChrome
     /// <summary>The link editor's request: set by the timeline's <c>OnDependencyRequest</c>, null while closed.</summary>
     public Signal<DependencyRequestArgs?> Link { get; } = new(null);
 
+    /// <summary>The conflict dialog's request: set by the timeline's <c>OnConflict</c>, null while closed.</summary>
+    public Signal<ConflictArgs?> Conflict { get; } = new(null);
+
+    /// <summary>
+    /// Whether an edit that runs into a rule (a date rule it can no longer meet, a pinned event's broken
+    /// link, a link that would close a loop, an overlap) asks what to do, in <see cref="BzSchedulerConflictDialog"/>.
+    /// On by default; off, such edits behave as without the chrome (a loop is refused, the rest is shown).
+    /// Read by <see cref="Options"/>: set it before.
+    /// </summary>
+    public bool ConflictPrompts { get; set; } = true;
+
     /// <summary>
     /// <paramref name="options"/> (or the defaults) with <c>OnContextMenu</c>, <c>OnEditRequest</c> and
-    /// <c>OnDependencyRequest</c> opening this chrome's menu, editor and link editor (each closes the others). A hook already set in <paramref name="options"/> still runs,
-    /// after. Every other option is copied as it is.
+    /// <c>OnDependencyRequest</c> opening this chrome's menu, editor and link editor (each closes the others),
+    /// and (with <see cref="ConflictPrompts"/>) <c>OnConflict</c> opening its conflict dialog. A hook already set
+    /// in <paramref name="options"/> still runs, after. Every other option is copied as it is.
     /// </summary>
     public TimelineOptions Options(TimelineOptions? options = null)
     {
@@ -72,6 +85,7 @@ public sealed class BzSchedulerChrome
         var hostMenu = o.OnContextMenu;
         var hostEdit = o.OnEditRequest;
         var hostLink = o.OnDependencyRequest;
+        var hostConflict = o.OnConflict;
         return new TimelineOptions
         {
             ColourOf = o.ColourOf,
@@ -92,7 +106,7 @@ public sealed class BzSchedulerChrome
             Minimap = o.Minimap,
             Summary = o.Summary,
             OnRowContextMenu = o.OnRowContextMenu,
-            OnConflict = o.OnConflict,
+            OnConflict = ConflictPrompts ? Conflicted(hostConflict) : hostConflict,
             // The hooks run inside the timeline's event handler: set signals, nothing more.
             OnContextMenu = a =>
             {
@@ -118,10 +132,26 @@ public sealed class BzSchedulerChrome
         };
     }
 
+    // A conflict raised inside a history batch (the event editor's Save) is not asked about: its fixes
+    // would do nothing until the batch ends, and the editor has shown what its rules say already.
+    private Action<ConflictArgs> Conflicted(Action<ConflictArgs>? host) => a =>
+    {
+        if (_model?.History.IsBatching == true)
+        {
+            return;
+        }
+
+        Menu.Value = null;
+        Editor.Value = null;
+        Link.Value = null;
+        Conflict.Value = a;
+        host?.Invoke(a);
+    };
+
     /// <summary>The toolbar over <paramref name="model"/>. Set its <c>Show*</c> properties before rendering it to hide parts.</summary>
     public BzSchedulerToolbar Toolbar(TimelineModel model) => new()
     {
-        Model = model,
+        Model = _model = model,
         Viewport = () => _viewport,
     };
 
@@ -134,6 +164,7 @@ public sealed class BzSchedulerChrome
     /// </summary>
     public Node View(TimelineModel model)
     {
+        _model = model;
         var node = new TimelineView(model).Render();
         _viewport = node as Element;
         return Div(
@@ -157,15 +188,31 @@ public sealed class BzSchedulerChrome
     }
 
     /// <summary>
-    /// The context menu, the event editor, the link editor and (with <see cref="Toasts"/>) the toasts.
+    /// The context menu, the event editor, the link editor, the conflict dialog and (with <see cref="Toasts"/>) the toasts.
     /// Render them once, anywhere on the page.
     /// </summary>
     public Node Overlays(TimelineModel model) => Div(
         Style("display:contents"),
+        Remember(model),
         new BzSchedulerMenu { Model = model, Args = Menu, ReturnFocus = FocusTimeline },
         new BzSchedulerEventEditor { Model = model, Args = Editor, ReturnFocus = FocusTimeline, TopInset = TopInset, ScreenHeight = ScreenHeight, Calendars = Calendars },
         new BzSchedulerLinkEditor { Model = model, Args = Link, ReturnFocus = FocusTimeline, TopInset = TopInset, ScreenHeight = ScreenHeight },
+        new BzSchedulerConflictDialog
+        {
+            Model = model,
+            Args = Conflict,
+            ReturnFocus = FocusTimeline,
+            Toasts = Toasts ? ToastService ?? BlaizioNw.ToastService.Shared : null,
+            TopInset = TopInset,
+            ScreenHeight = ScreenHeight,
+        },
         Toasts ? new BzSchedulerToasts { Model = model, Service = ToastService, ReturnFocus = FocusTimeline } : Spread());
+
+    private Content Remember(TimelineModel model)
+    {
+        _model = model;
+        return Spread();
+    }
 
     /// <summary>Puts the keyboard focus back on the timeline (rendered with <see cref="View"/>).</summary>
     public void FocusTimeline() => _viewport?.Focus();

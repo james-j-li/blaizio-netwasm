@@ -650,6 +650,92 @@ await step('link editor', async () => {
   check(links > 0, 'link editor: no line counted');
 });
 
+// Two bars on one row, the first ending before the second starts, both well on screen: dragging the
+// first onto the second makes an overlap, which asks what to do.
+const overlapPair = (p, room = 280, side = 360) => p.$eval('#scheduler-demo .tl-viewport', (v, [room, side]) => {
+  const r = window.__tlBox(v);
+  const bars = [...v.querySelectorAll('.bar:not(.milestone)')].map((b) => ({ id: b.dataset.id, ok: !b.classList.contains('conflict'), row: (b.dataset.tip ?? '').split('\n')[1], q: b.getBoundingClientRect() }))
+    .filter(({ q }) => q.width > 12 && q.left > r.left + 4 && q.right < r.right - 4 && q.top > r.top + 4 && q.bottom < r.bottom - 4);
+  for (const a of bars) {
+    if (!a.ok || a.q.width < 24 || a.q.top < 60 || a.q.bottom > innerHeight - room || a.q.left > r.right - side) continue;
+    for (const b of bars) {
+      if (b !== a && b.row && b.row === a.row && b.q.left > a.q.right + 4 && b.q.left - a.q.left < 400) {
+        return { a: { id: a.id, x: a.q.left + 8, y: a.q.top + a.q.height / 2, left: a.q.left }, b: { id: b.id, x: b.q.left + 8 } };
+      }
+    }
+  }
+  return null;
+}, [room, side]);
+const dragOnto = async (p, pair) => {
+  await p.mouse.move(pair.a.x, pair.a.y);
+  await p.mouse.down();
+  const dx = pair.b.x - pair.a.x + 6;
+  for (let i = 1; i <= 10; i++) await p.mouse.move(pair.a.x + (dx * i) / 10, pair.a.y);
+  await p.mouse.up();
+};
+const barLeft = (p, id) => p.$eval(`#scheduler-demo .bar[data-id="${id}"]`, (b) => b.getBoundingClientRect().left);
+
+await step('conflict dialog', async () => {
+  await page.click('#scheduler-today');
+  await settled(page);
+  const pair = await overlapPair(page);
+  check(pair, 'conflict: no two bars on one row to overlap');
+  if (!pair) return;
+  const before = await undoLabel(page);
+  const surface = '[data-scheduler=conflict-surface]';
+
+  // Dropped on its neighbour: the dialog says so, just under the bar, with a way out ticked and Apply.
+  await dragOnto(page, pair);
+  await page.waitForSelector(`${surface}[role=alertdialog]`);
+  const title = await page.textContent('[data-scheduler=conflict-title]');
+  check(/now overlaps .+ on .+\./.test(title), 'conflict: title ' + title);
+  const fixes = await page.$$eval('[data-scheduler=conflict-fix]', (f) => f.map((x) => x.dataset.kind));
+  check(fixes.join() === 'LevelResource', 'conflict: fixes ' + fixes);
+  check((await page.getAttribute('[data-scheduler=conflict-radio]', 'aria-checked')) === 'true', 'conflict: no way out is ticked');
+  check(/delayed until nothing does/.test(await page.textContent(surface)), 'conflict: a fix does not say what it does');
+  const box = await page.$eval(surface, (e) => e.getBoundingClientRect().toJSON());
+  const bar = await page.$eval(`#scheduler-demo .bar[data-id="${pair.a.id}"]`, (b) => b.getBoundingClientRect().toJSON());
+  check(box.top > bar.bottom - 2 && box.top < bar.bottom + 40 && Math.abs(box.left - bar.left) < 60, `conflict: not under the bar (${Math.round(box.left)},${Math.round(box.top)} vs ${Math.round(bar.left)},${Math.round(bar.bottom)})`);
+  await page.waitForFunction(() => document.activeElement?.dataset.scheduler === 'conflict-radio');
+  await shot(page, 'conflict');
+
+  // Apply: the overlap is levelled; a toast names it, and its Undo takes the move and the fix back together.
+  await page.click('[data-scheduler=conflict-apply]');
+  await page.waitForSelector(surface, { state: 'detached' });
+  check(/^Undo “Move .+ \(level .+\)”/.test(await undoLabel(page)), 'conflict: the fix is not one step with the move: ' + (await undoLabel(page)));
+  const toast = await page.waitForSelector('[data-bz-toast]:has-text("Levelled ")', { timeout: 5000 });
+  check(/With “Move /.test(await toast.textContent()), 'conflict: the toast does not name the edit: ' + (await toast.textContent()));
+  await shot(page, 'conflict-toast');
+  await toast.$eval('[data-action]', (b) => b.click());
+  await page.waitForFunction((l) => document.querySelector('#scheduler-undo').getAttribute('aria-label') === l, before);
+  await settled(page);
+  check(Math.abs((await barLeft(page, pair.a.id)) - pair.a.left) < 2, 'conflict: Undo did not put the bar back');
+
+  // Take the change back: the move is undone, and there is nothing to redo.
+  await dragOnto(page, pair);
+  await page.waitForSelector(`${surface}[role=alertdialog]`);
+  await page.click('[data-scheduler=conflict-cancel]');
+  await page.waitForSelector(surface, { state: 'detached' });
+  await page.waitForFunction((l) => document.querySelector('#scheduler-undo').getAttribute('aria-label') === l, before);
+  check(await page.isDisabled('#scheduler-redo'), 'conflict: taking it back left something to redo');
+  await settled(page);
+  check(Math.abs((await barLeft(page, pair.a.id)) - pair.a.left) < 2, 'conflict: taking it back did not put the bar back');
+
+  // Escape keeps the move as it is, and the selection as it was.
+  await dragOnto(page, pair);
+  await page.waitForSelector(`${surface}[role=alertdialog]`);
+  await page.waitForFunction(() => document.activeElement?.dataset.scheduler === 'conflict-radio');
+  const selected = await page.$$eval('#scheduler-demo .bar.selected', (b) => b.map((x) => x.dataset.id).join());
+  await page.keyboard.press('Escape');
+  await page.waitForSelector(surface, { state: 'detached' });
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  check(/^Undo “Move /.test(await undoLabel(page)), 'conflict: Escape did not keep the move');
+  const after = await page.$$eval('#scheduler-demo .bar.selected', (b) => b.map((x) => x.dataset.id).join());
+  check(after === selected, `conflict: Escape changed the selection (${selected} to ${after})`);
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction((l) => document.querySelector('#scheduler-undo').getAttribute('aria-label') === l, before);
+});
+
 // Empty space on screen, clear of every bar (client pixels), or null.
 const emptySpot = (p) => p.$eval('#scheduler-demo .tl-viewport', (v) => {
   const r = window.__tlBox(v);
@@ -1187,6 +1273,45 @@ await step('phone', async () => {
   await shot(phone, 'phone-editor');
   await phone.keyboard.press('Escape');
   await phone.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
+});
+
+await step('phone: conflict dialog', async () => {
+  // A phone: the keyboard moves a bar later, step by step, until it overlaps its neighbour; the
+  // question comes as a dialog in the middle of the screen, its buttons stacked.
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  watch(p);
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await open(p);
+  await p.$eval('#scheduler-demo', (e) => e.scrollIntoView({ block: 'start' }));
+  await p.focus('#scheduler-demo .tl-viewport');
+  await p.keyboard.press('ArrowRight'); // selects the first event on screen
+  await p.waitForSelector('#scheduler-demo .bar.selected');
+  // One that overlaps nothing yet: ] goes to the next on its row.
+  for (let k = 0; k < 12 && (await p.$('#scheduler-demo .bar.selected.conflict')); k++) {
+    const was = await p.$eval('#scheduler-demo .bar.selected', (b) => b.dataset.id);
+    await p.keyboard.press(']');
+    await p.waitForFunction((w) => document.querySelector('#scheduler-demo .bar.selected')?.dataset.id !== w, was);
+  }
+  let asked = false;
+  for (let i = 0; i < 60 && !asked; i++) {
+    // Each step changes the bar's times (its tip), or asks.
+    const tip = await p.$eval('#scheduler-demo .bar.selected', (b) => b.dataset.tip);
+    await p.keyboard.press('ArrowRight');
+    await p.waitForFunction((t) => document.querySelector('[data-scheduler=conflict-surface]') || document.querySelector('#scheduler-demo .bar.selected')?.dataset.tip !== t, tip);
+    asked = !!(await p.$('[data-scheduler=conflict-surface]'));
+  }
+  check(asked, 'phone conflict: moving a bar along its row never overlapped');
+  if (asked) {
+    await p.waitForSelector('[data-scheduler=conflict-surface].bz-scheduler-conflict-dialog[role=dialog]');
+    const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    check(over <= 0, `phone conflict: the dialog makes the page scroll ${over} px sideways`);
+    const right = await p.$eval('[data-scheduler=conflict-surface]', (d) => Math.max(...[...d.querySelectorAll('button')].map((b) => b.getBoundingClientRect().right)));
+    check(right <= 390, 'phone conflict: a button reaches ' + right);
+    await shot(p, 'phone-conflict');
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('[data-scheduler=conflict-surface]', { state: 'detached' });
+  }
+  await p.close();
 });
 
 
