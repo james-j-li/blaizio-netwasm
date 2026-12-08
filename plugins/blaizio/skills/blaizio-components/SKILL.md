@@ -10,7 +10,7 @@ WebAssembly, with no Blazor and no Razor. You write C#, not `.razor` markup.
 
 ## Before writing code
 
-1. Find the component in [references/index.md](references/index.md) (77 pages, by category).
+1. Find the component in [references/index.md](references/index.md) (every page, by category).
 2. Read `references/components/<slug>.md`. It has the component's public API (generated from
    `src/BlaizioNw.Ui`) and the live demo's full source, which compiles and is checked in a browser.
    Copy from the demo: it is the most reliable example of the composition the component expects.

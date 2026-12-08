@@ -12,5 +12,8 @@ Skills that teach an AI assistant to build with BlaizioNw. Install:
   from `src/BlaizioNw.Ui`, `src/BlaizioNw.Base`, `site/Catalog.cs` and `samples/Gallery/Sections`.
 - `skills/blaizio-theming`, `skills/blaizio-testing`, `skills/blaizio-contributing`.
 
+The same reference is served to any MCP-capable assistant by `src/BlaizioNw.Mcp` (the
+`BlaizioNw.Mcp` tool), which embeds it at build time.
+
 The plugin has no `version`, so every commit is a new version and `/plugin update` picks up
 changes. Edit the skills like code: when an API or recipe changes, change the skill in the same PR.

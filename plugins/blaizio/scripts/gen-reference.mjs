@@ -181,6 +181,7 @@ const llms = [
   `- [README](${raw}/README.md): quick start, packages and benchmarks`,
   `- [How BzPlot and BzDataGrid are built](${raw}/docs/architecture.md): their APIs, design and tests`,
   `- [Theming and the app layer](${raw}/docs/theming.md): presets, CSS variables and the app-layer components`,
+  `- [AI components and the MCP server](${raw}/docs/ai-components.md): a chat panel for any model, its parts, and \`dnx BlaizioNw.Mcp\`, an MCP server with this reference for coding assistants`,
   `- [Component index](${raw}/plugins/blaizio/skills/blaizio-components/references/index.md): every component page by category`,
   `- [Building UI with BlaizioNw](${raw}/plugins/blaizio/skills/blaizio-components/SKILL.md): how the code is shaped, and the rules that matter`,
   `- [Theming](${raw}/plugins/blaizio/skills/blaizio-theming/SKILL.md): CSS variables, dark mode, the Nova Calm preset, Tailwind in app markup`,

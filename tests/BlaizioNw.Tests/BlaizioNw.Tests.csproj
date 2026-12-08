@@ -19,6 +19,8 @@
     <ProjectReference Include="../../src/BlaizioNw.Plot/BlaizioNw.Plot.csproj" />
     <ProjectReference Include="../../src/BlaizioNw.Grid/BlaizioNw.Grid.csproj" />
     <ProjectReference Include="../../src/BlaizioNw.Grid.Charts/BlaizioNw.Grid.Charts.csproj" />
+    <!-- The MCP server: its docs store, and the server itself over stdio (McpServerTests). -->
+    <ProjectReference Include="../../src/BlaizioNw.Mcp/BlaizioNw.Mcp.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>

@@ -185,6 +185,13 @@ https://github.com/james-j-li/netwasm-scheduler). Its stylesheet and script
 are linked automatically, and its colours follow the Blaizio theme. See the `netwasm-scheduler`
 plugin for the API.
 
+## Your coding assistant
+
+`dnx BlaizioNw.Mcp --prerelease --yes` runs an MCP server with this library's component reference,
+demo source and guides, so Claude Code, Cursor or VS Code write code against the real APIs. Add it
+once (Claude Code: `claude mcp add blaizio -- dnx BlaizioNw.Mcp --prerelease --yes`); the other
+assistants' settings are in [ai-components.md](ai-components.md#coding-assistants-the-mcp-server).
+
 ## Troubleshooting
 
 - `NETSDK...` or "SDK NetWasm.Sdk not found": `global.json` is missing the `msbuild-sdks` entry, or

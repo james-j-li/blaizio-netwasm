@@ -5,13 +5,19 @@ All notable changes to BlaizioNw are recorded here. The format follows
 [Semantic Versioning](https://semver.org/).
 
 Every package (`BlaizioNw.Base`, `.Browser`, `.Ui`, `.Syntax`, `.Plot`, `.Plot.Browser`, `.Grid`,
-`.Grid.Browser`, `.Grid.Charts`) shares one version, set in `Directory.Build.props`. Until 1.0, a
+`.Grid.Browser`, `.Grid.Charts`, `.Mcp`) shares one version, set in `Directory.Build.props`. Until 1.0, a
 minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**) only fixes bugs.
 
 ## [Unreleased]
 
 ### Added
 
+- **AI building blocks**: `BzChat`, a chat panel for any model (streaming replies, Stop, Retry, Copy,
+  attachments, suggested prompts), over `ChatSession` and a `ChatResponder` you wire to your own
+  server; and its parts `BzPromptInput`, `BzThinking`, `BzReasoning` and `BzStreamingText`. A new AI
+  category on the site holds them and Trace. See [docs/ai-components.md](docs/ai-components.md).
+- **`BlaizioNw.Mcp`**: an MCP server (a .NET tool, `dnx BlaizioNw.Mcp`) that gives coding assistants
+  the component reference, demo source and guides, offline.
 - Install from NuGet: the README, Getting started, the app-setup skill and the website (a new
   section on the home page, and the Plot, Grid and Scheduler pages) use the packages instead of a
   submodule.

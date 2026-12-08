@@ -174,3 +174,11 @@ columns, header histograms and a chart panel. The ported `BzDataTable` stays as 
 partial). Its checks: `GridTests`, `GridPipelineTests` and `GridChartsTests` (unit), `tests/js/grid.test.mjs`,
 `tests/e2e/grid.mjs` on the website's `/grid` page, and `bench/grid.mjs` against other data grids. It
 has a gallery section and a catalog entry (`data-grid`), so the component reference lists it.
+
+The AI building blocks (`BzChat`, `ChatSession`, `BzPromptInput`, `BzThinking`, `BzReasoning`,
+`BzStreamingText`; [docs/ai-components.md](docs/ai-components.md)) are BlaizioNw's own as well, built
+from the ported conversation parts (MessageScroller, Message, Bubble, Attachment). They hold no model
+SDK: an app passes a `ChatResponder` that streams the reply. Their checks: `ChatTests` (unit) and
+`tests/e2e/ai.mjs` on the gallery. `src/BlaizioNw.Mcp` is not a component but an MCP server for coding
+assistants; it embeds the skills' generated reference, so regenerate it before a release
+(`McpServerTests` checks every page is there and runs the server over stdio).
