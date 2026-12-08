@@ -18,9 +18,9 @@ if (args.Contains("--help") || args.Contains("-h"))
         blaizio-mcp {{version}}: an MCP server (stdio) with BlaizioNw's component reference and guides.
 
         Add it to your coding assistant, for example Claude Code:
-          claude mcp add blaizio -- dnx BlaizioNw.Mcp --prerelease --yes
+          claude mcp add blaizio -- dnx BlaizioNw.Mcp --yes
         or an mcp.json / .vscode/mcp.json:
-          { "servers": { "blaizio": { "type": "stdio", "command": "dnx", "args": ["BlaizioNw.Mcp", "--prerelease", "--yes"] } } }
+          { "servers": { "blaizio": { "type": "stdio", "command": "dnx", "args": ["BlaizioNw.Mcp", "--yes"] } } }
 
         Tools: get_overview, list_components, get_component, search_docs, get_guide.
         """);

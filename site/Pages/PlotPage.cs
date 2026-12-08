@@ -308,7 +308,7 @@ public static class PlotPage
         Section(Class("mt-14 flex max-w-3xl flex-col gap-4"), Attr("aria-labelledby", "plot-use"),
             H2(Id("plot-use"), Class("m-0 text-2xl font-bold tracking-tight"), "Use it"),
             P(Class("m-0 text-muted-foreground"),
-                "Add the NuGet package ", Code("BlaizioNw.Plot.Browser"), " to the browser app (", Code("dotnet add package BlaizioNw.Plot.Browser --prerelease"),
+                "Add the NuGet package ", Code("BlaizioNw.Plot.Browser"), " to the browser app (", Code("dotnet add package BlaizioNw.Plot.Browser"),
                 "; it brings ", Code("BlaizioNw.Plot"), "). Its stylesheet and script come with it; inside BlaizioNw it takes the theme with nothing to configure."),
             new BzCodeBlock
             {
