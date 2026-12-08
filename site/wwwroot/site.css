@@ -38,10 +38,3 @@
    grow to its widest child (a data table, a row of menu triggers) instead of letting that child scroll. */
 .demo-stage > *, .demo-stage > * > * { min-width: 0; max-width: 100%; }
 .demo-stage h2 { font-size: .8125rem; font-weight: 600; margin: 0 0 1rem; }
-
-/* The scheduler's timeline takes its colours from the theme's tokens; its two shades for nights and
-   days off are plain values (color-mix behind every row is slow to drag over), so dark mode sets them. */
-.dark .tl-viewport {
-  --tl-night: rgba(255, 255, 255, 0.025);
-  --tl-weekend: rgba(255, 255, 255, 0.05);
-}

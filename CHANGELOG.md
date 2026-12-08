@@ -15,11 +15,20 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 - Install from NuGet: the README, Getting started, the app-setup skill and the website (a new
   section on the home page, and the Plot, Grid and Scheduler pages) use the packages instead of a
   submodule.
+- **Scheduler chrome** (`BlaizioNw.Scheduler`, for netwasm-scheduler 0.4.0): `BzSchedulerLinkEditor`
+  (lag and Remove for a dependency), `BzSchedulerToasts` (Undo after deletes, Level, paste and unlink),
+  `BzSchedulerSkeleton`, an empty state in `chrome.View`, Milestone and progress in the event editor
+  (now one undo step per Save), Copy, Cut, Paste, Mark as done and New milestone in the menu, and time
+  ranges and a selection badge in the toolbar (`ToneLabels`, `ShowSelection`).
+
+### Changed
+
+- The scheduler's range-label colours on Nova and Nova Calm keep 4.5:1 over their tints
+  (`styles/scheduler.css`).
 
 ## [0.1.0] - not yet released
 
-The first version: the whole library as it stands. Published on nuget.org as the prerelease
-`0.1.0-preview.1` (2026-12-08).
+The first version: the whole library as it stands, before its first NuGet release.
 
 ### Added
 

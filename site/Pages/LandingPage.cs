@@ -132,7 +132,7 @@ public static class LandingPage
     private static Node Install() =>
         Section(Id("install"), Class("mx-auto max-w-7xl px-4 pt-20 sm:px-6"), Attr("aria-labelledby", "install-title"),
             SectionHeading("install-title", "Install from NuGet",
-                "The packages are a prerelease (0.1.0-preview.1), so add --prerelease. Your app is a NetWasm.UI app on the .NET SDK 10.0.303 or later."),
+                "Releases are prereleases for now, so add --prerelease. Your app is a NetWasm.UI app on the .NET SDK 10.0.303 or later."),
             Div(Class("mx-auto flex max-w-3xl min-w-0 flex-col gap-4"),
                 CodeCard("Terminal", InstallCommands, "bash"),
                 CodeCard("global.json", GlobalJson, "json"),

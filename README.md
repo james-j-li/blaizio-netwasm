@@ -23,7 +23,7 @@ Built on [NetWasm.UI](https://github.com/matengo/NetWasm.UI): no Blazor, no Razo
 
 ## Quick start
 
-BlaizioNw is on NuGet as a prerelease (**0.1.0-preview.1**), so add `--prerelease`. You need the
+BlaizioNw is on NuGet. Its releases are prereleases for now, so add `--prerelease`. You need the
 .NET SDK 10.0.303 or later, and `NetWasm.Sdk` in your `global.json`.
 
 ```sh
@@ -53,8 +53,9 @@ dotnet add package NetWasmScheduler.Timeline --prerelease
     <OutputType>JsModule</OutputType>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="BlaizioNw.Browser" Version="0.1.0-preview.1" />
-    <PackageReference Include="BlaizioNw.Ui" Version="0.1.0-preview.1" />
+    <!-- "*-*" is the newest version, prereleases included; pin one once your app depends on it. -->
+    <PackageReference Include="BlaizioNw.Browser" Version="*-*" />
+    <PackageReference Include="BlaizioNw.Ui" Version="*-*" />
   </ItemGroup>
 </Project>
 ```
@@ -150,6 +151,7 @@ How they get there: [docs/architecture.md](docs/architecture.md).
 | `BlaizioNw.Plot` | `BzPlot`: line, area, scatter and bar charts for millions of points, drawn with WebGL2. |
 | `BlaizioNw.Grid` | `BzDataGrid`: sort, filter, group, edit, select and export a million rows. |
 | `BlaizioNw.Grid.Charts` | Sparklines, header histograms and a chart panel for the grid. |
+| `BlaizioNw.Scheduler` | The scheduler timeline's toolbar, context menu, event and link editors, toasts with Undo and loading skeleton, from Blaizio components. Not packed yet: the scheduler is not on NuGet. See [the scheduler chrome](docs/website-and-scheduler.md#scheduler-chrome). |
 | `BlaizioNw.Syntax` | Syntax highlighting for `CodeBlock`, 19 languages. |
 | [netwasm-scheduler](https://github.com/james-j-li/netwasm-scheduler) | A resource timeline and scheduling engine, in the same theme. |
 

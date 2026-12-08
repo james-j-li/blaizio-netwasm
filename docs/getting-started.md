@@ -19,8 +19,8 @@ Check what the repository pins today before copying versions: `global.json` and
 
 ## Getting the library
 
-The packages are on [nuget.org](https://www.nuget.org/packages?q=BlaizioNw) as a prerelease
-(`0.1.0-preview.1`), so add `--prerelease`, or give the version in the `PackageReference`:
+The packages are on [nuget.org](https://www.nuget.org/packages?q=BlaizioNw). Releases are
+prereleases for now, so add `--prerelease`, or give the version in the `PackageReference`:
 
 ```sh
 dotnet add package BlaizioNw.Ui --prerelease
@@ -68,8 +68,9 @@ instead: add the repository as a submodule
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="BlaizioNw.Browser" Version="0.1.0-preview.1" />
-    <PackageReference Include="BlaizioNw.Ui" Version="0.1.0-preview.1" />
+    <!-- "*-*" is the newest version, prereleases included; pin one once your app depends on it. -->
+    <PackageReference Include="BlaizioNw.Browser" Version="*-*" />
+    <PackageReference Include="BlaizioNw.Ui" Version="*-*" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="wwwroot/**" CopyToPublishDirectory="PreserveNewest" Link="%(RecursiveDir)%(Filename)%(Extension)" />
