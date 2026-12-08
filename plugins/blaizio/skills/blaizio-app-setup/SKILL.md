@@ -174,9 +174,10 @@ the theme bridge reads the DOM while the app starts, which the Node prerenderer 
 Reference `external/blaizio-netwasm/external/netwasm-scheduler/src/Scheduling.Timeline/Scheduling.Timeline.csproj`
 (or your own submodule of https://github.com/james-j-li/netwasm-scheduler). Its stylesheet and script
 are linked automatically, and its colours follow the Blaizio theme. See the `netwasm-scheduler`
-plugin for the API. For a Blaizio toolbar, context menu and editor around it, also reference
+plugin for the API. For a Blaizio toolbar, context menu, editors and toasts around it, also reference
 `external/blaizio-netwasm/src/BlaizioNw.Scheduler/BlaizioNw.Scheduler.csproj` (not on NuGet yet) and
-see "The scheduler chrome" in the `blaizio-components` skill.
+see "The scheduler chrome" in the `blaizio-components` skill (its toasts need a `BzToastProvider` on
+the page).
 
 ## Troubleshooting
 

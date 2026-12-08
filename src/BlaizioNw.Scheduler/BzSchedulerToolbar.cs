@@ -8,8 +8,10 @@ namespace BlaizioNw.Scheduler;
 
 /// <summary>
 /// One row of tools over a <see cref="TimelineModel"/>, wrapping on a narrow screen: Earlier / Today /
-/// Later, the zoom, find, then (at the end) Undo, Redo, Level and a View popover with the dependency
-/// lines, the row density, the bar style, zebra rows and the critical path. Every part can be hidden;
+/// Later, the zoom, find (with a "5 selected" badge beside it while several events are selected, whose
+/// x clears them), then (at the end) Undo, Redo, Level and a View popover with the dependency lines, the
+/// row density, the bar style, zebra rows, the critical path and the time ranges (all of them, and each
+/// tone that has one). Every part can be hidden;
 /// Undo, Redo and Level hide themselves while the timeline is read-only. Built from BlaizioNw buttons,
 /// a segmented control, an input group, tooltips, a popover, radio groups and switches.
 /// </summary>
@@ -45,6 +47,15 @@ public sealed class BzSchedulerToolbar : Component
 
     public bool ShowView { get; set; } = true;
 
+    /// <summary>The "5 selected" badge beside find while several events are selected.</summary>
+    public bool ShowSelection { get; set; } = true;
+
+    /// <summary>
+    /// What the View popover calls each tone of time range (Neutral, Accent, Warning and Danger by
+    /// default): say, Warning as "Maintenance". Tones left out keep their own name.
+    /// </summary>
+    public IReadOnlyDictionary<RangeTone, string>? ToneLabels { get; set; }
+
     /// <summary>The host's own controls, at the end of the row.</summary>
     public Slot? Trailing { get; set; }
 
@@ -70,6 +81,11 @@ public sealed class BzSchedulerToolbar : Component
             parts.Add(Find(m, IdOf));
         }
 
+        if (ShowSelection)
+        {
+            parts.Add(SelectionBadge(m, IdOf));
+        }
+
         parts.Add(Div(Class("bz-scheduler-spacer")));
         if (ShowHistory || ShowLevel)
         {
@@ -84,7 +100,7 @@ public sealed class BzSchedulerToolbar : Component
 
         if (ShowView)
         {
-            parts.Add(View(m, IdOf));
+            parts.Add(View(m, IdOf, ToneLabels));
         }
 
         if (Trailing is { } trailing)
@@ -317,7 +333,7 @@ public sealed class BzSchedulerToolbar : Component
 
     // ---- the View popover -----------------------------------------------------------------------------
 
-    private static Node View(TimelineModel m, Func<string, Content> idOf)
+    private static Node View(TimelineModel m, Func<string, Content> idOf, IReadOnlyDictionary<RangeTone, string>? toneLabels)
     {
         var deps = Mirror(m.DependencyMode, d => d.ToString());
         var density = Mirror(m.Density, d => d.ToString());
@@ -371,11 +387,81 @@ public sealed class BzSchedulerToolbar : Component
                                 m.ToggleCritical();
                             }
                         }),
+                        Ranges(m, toneLabels),
                     }),
                 },
             }),
         }.Render();
     }
+
+    /// <summary>
+    /// The time ranges: a switch for all of them and, under it, a checkbox per tone that has a range,
+    /// each with a swatch of its colour. Hidden while the timeline has no ranges.
+    /// </summary>
+    private static Node Ranges(TimelineModel m, IReadOnlyDictionary<RangeTone, string>? toneLabels)
+    {
+        var titleId = UseId("bz-scheduler-ranges");
+        return Div(
+            Class("bz-scheduler-section"),
+            Attr("data-scheduler", "ranges"),
+            Attr("hidden", () => m.Ranges.Value.Count == 0 ? "" : null),
+            new BzSeparator(),
+            Div(
+                Class("bz-scheduler-switch"),
+                Span(Id(titleId), Class("bz-scheduler-section-title"), "Time ranges"),
+                new BzSwitch
+                {
+                    Checked = m.ShowRanges,
+                    Size = SwitchSize.Sm,
+                    AriaLabelledBy = titleId,
+                    Attributes = [Attr("data-scheduler", "ranges-all")],
+                }),
+            Div(
+                Class("bz-scheduler-tones"),
+                Attr("role", "group"),
+                Attr("aria-labelledby", titleId),
+                Each(() => SchedulerTones.Present(m.Ranges.Value), t => t, tone => Tone(m, tone, SchedulerTones.Label(tone, toneLabels)))));
+    }
+
+    private static Node Tone(TimelineModel m, RangeTone tone, string label)
+    {
+        var name = SchedulerTones.Name(tone);
+        var on = new Signal<CheckedState>(m.IsToneVisible(tone) ? CheckedState.Checked : CheckedState.Unchecked);
+        return Label(
+            Class("bz-scheduler-tone"),
+            Attr("data-tone", name),
+            new BzCheckbox
+            {
+                Checked = on,
+                Disabled = new Prop<bool>(() => !m.ShowRanges.Value),
+                OnCheckedChange = state => m.SetToneVisible(tone, state == CheckedState.Checked),
+                Attributes = [Attr("data-scheduler", "tone-" + name)],
+            },
+            Span(Class("bz-scheduler-swatch"), Attr("data-tone", name), Attr("aria-hidden", "true")),
+            Span(label));
+    }
+
+    // ---- the selection ------------------------------------------------------------------------------
+
+    /// <summary>"5 selected" and an x that lets go of them, while more than one event is selected.</summary>
+    private static Node SelectionBadge(TimelineModel m, Func<string, Content> idOf) => Div(
+        Class("bz-scheduler-selection"),
+        Attr("data-scheduler", "selection"),
+        Attr("hidden", () => m.Selection.Value.Count > 1 ? null : ""),
+        new BzBadge
+        {
+            Variant = BadgeVariant.Secondary,
+            Attributes = [Class("bz-scheduler-selection-badge"), Attr("aria-live", "polite")],
+            ChildContent = new Slot(() => Text(() => SchedulerFormat.Selected(m.Selection.Value.Count))),
+        },
+        new BzButton
+        {
+            Variant = ButtonVariant.Ghost,
+            Size = ButtonSize.IconXs,
+            OnClick = m.ClearSelection,
+            Attributes = [idOf("clear-selection"), Attr("data-scheduler", "clear-selection"), Attr("aria-label", "Clear the selection"), Attr("title", "Clear the selection")],
+            ChildContent = new Slot(() => new BzIcon { Icon = BzGlyphs.X }),
+        });
 
     /// <summary>A labelled radio group of the model's choices; picking one applies it at once.</summary>
     private static Node Choice(string title, string part, Signal<string?> value, (string Value, string Label)[] options, Action<string> apply)
@@ -455,4 +541,35 @@ public sealed class BzSchedulerToolbar : Component
             }),
         }.Render();
     }
+}
+
+/// <summary>The time ranges' tones as the View popover lists them.</summary>
+internal static class SchedulerTones
+{
+    /// <summary>The tones that have at least one range, in the enum's order.</summary>
+    public static IReadOnlyList<RangeTone> Present(IReadOnlyList<TimeRange> ranges)
+    {
+        var seen = 0;
+        foreach (var r in ranges)
+        {
+            seen |= 1 << (int)r.Tone;
+        }
+
+        var tones = new List<RangeTone>(4);
+        foreach (var tone in Enum.GetValues<RangeTone>())
+        {
+            if ((seen & (1 << (int)tone)) != 0)
+            {
+                tones.Add(tone);
+            }
+        }
+
+        return tones;
+    }
+
+    /// <summary>"neutral", "accent", "warning", "danger": the token's and the swatch's name.</summary>
+    public static string Name(RangeTone tone) => SchedulerFormat.ToneName((int)tone);
+
+    public static string Label(RangeTone tone, IReadOnlyDictionary<RangeTone, string>? labels) =>
+        labels is not null && labels.TryGetValue(tone, out var label) && !string.IsNullOrWhiteSpace(label) ? label : SchedulerFormat.ToneLabel((int)tone);
 }

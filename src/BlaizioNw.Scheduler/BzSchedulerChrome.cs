@@ -1,3 +1,4 @@
+using BlaizioNw.Ui;
 using NetWasm.UI;
 using NetWasm.UI.Browser;
 using NetWasm.UI.Reactive;
@@ -22,6 +23,10 @@ namespace BlaizioNw.Scheduler;
 /// </example>
 public sealed class BzSchedulerChrome
 {
+    private static readonly Icon EmptyIcon = new(
+        "<path d=\"M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z\" /><path d=\"M16 3v4\" /><path d=\"M8 3v4\" /><path d=\"M4 11h16\" /><path d=\"M12 14v4\" /><path d=\"M10 16h4\" />",
+        IconKind.Outline);
+
     private Element? _viewport;
 
     /// <summary>The context menu's request: set by the timeline's <c>OnContextMenu</c>, null while closed.</summary>
@@ -31,8 +36,21 @@ public sealed class BzSchedulerChrome
     public Signal<EditRequestArgs?> Editor { get; } = new(null);
 
     /// <summary>
-    /// <paramref name="options"/> (or the defaults) with <c>OnContextMenu</c> and <c>OnEditRequest</c>
-    /// opening this chrome's menu and editor. A hook already set in <paramref name="options"/> still runs,
+    /// Whether <see cref="Overlays"/> includes <see cref="BzSchedulerToasts"/>: a toast with Undo after a
+    /// delete, Level, a paste or a removed link, and one for a refused edit. On by default; the page needs
+    /// a <see cref="BzToastProvider"/>.
+    /// </summary>
+    public bool Toasts { get; set; } = true;
+
+    /// <summary>Where the toasts go (<see cref="ToastService.Shared"/> when null).</summary>
+    public IToastService? ToastService { get; set; }
+
+    /// <summary>The link editor's request: set by the timeline's <c>OnDependencyRequest</c>, null while closed.</summary>
+    public Signal<DependencyRequestArgs?> Link { get; } = new(null);
+
+    /// <summary>
+    /// <paramref name="options"/> (or the defaults) with <c>OnContextMenu</c>, <c>OnEditRequest</c> and
+    /// <c>OnDependencyRequest</c> opening this chrome's menu, editor and link editor (each closes the others). A hook already set in <paramref name="options"/> still runs,
     /// after. Every other option is copied as it is.
     /// </summary>
     public TimelineOptions Options(TimelineOptions? options = null)
@@ -40,6 +58,7 @@ public sealed class BzSchedulerChrome
         var o = options ?? new TimelineOptions();
         var hostMenu = o.OnContextMenu;
         var hostEdit = o.OnEditRequest;
+        var hostLink = o.OnDependencyRequest;
         return new TimelineOptions
         {
             ColourOf = o.ColourOf,
@@ -52,18 +71,28 @@ public sealed class BzSchedulerChrome
             BarStyle = o.BarStyle,
             Zebra = o.Zebra,
             DependencyMode = o.DependencyMode,
+            BarContent = o.BarContent,
             // The hooks run inside the timeline's event handler: set signals, nothing more.
             OnContextMenu = a =>
             {
                 Editor.Value = null;
+                Link.Value = null;
                 Menu.Value = a;
                 hostMenu?.Invoke(a);
             },
             OnEditRequest = a =>
             {
                 Menu.Value = null;
+                Link.Value = null;
                 Editor.Value = a;
                 hostEdit?.Invoke(a);
+            },
+            OnDependencyRequest = a =>
+            {
+                Menu.Value = null;
+                Editor.Value = null;
+                Link.Value = a;
+                hostLink?.Invoke(a);
             },
         };
     }
@@ -77,21 +106,43 @@ public sealed class BzSchedulerChrome
 
     /// <summary>
     /// The timeline itself (<c>new TimelineView(model)</c>), remembered so that the toolbar can page by
-    /// what is on screen and the menu and editor can give the focus back to it. It fills its parent:
+    /// what is on screen and the menu and editor can give the focus back to it, in a wrapper that also
+    /// holds the empty state: while the schedule has no events, "Drag on a row to add the first event."
+    /// over the rows (it lets the drag through, and is gone once there is one). It fills its parent:
     /// give the parent a height and make it a flex column.
     /// </summary>
     public Node View(TimelineModel model)
     {
         var node = new TimelineView(model).Render();
         _viewport = node as Element;
-        return node;
+        return Div(
+            Class("bz-scheduler-stage"),
+            Attr("data-slot", "scheduler-view"),
+            node,
+            Div(
+                Class("bz-scheduler-empty"),
+                Attr("data-scheduler", "empty"),
+                Attr("hidden", () =>
+                {
+                    _ = model.Revision.Value;
+                    return model.Schedule.EventCount == 0 ? null : "";
+                }),
+                Div(
+                    Class("bz-scheduler-empty-card"),
+                    new BzIcon { Icon = EmptyIcon, Attributes = [Class("bz-scheduler-empty-icon")] },
+                    P(Class("bz-scheduler-empty-text"), "Drag on a row to add the first event."))));
     }
 
-    /// <summary>The context menu and the event editor. Render them once, anywhere on the page.</summary>
+    /// <summary>
+    /// The context menu, the event editor, the link editor and (with <see cref="Toasts"/>) the toasts.
+    /// Render them once, anywhere on the page.
+    /// </summary>
     public Node Overlays(TimelineModel model) => Div(
         Style("display:contents"),
         new BzSchedulerMenu { Model = model, Args = Menu, ReturnFocus = FocusTimeline },
-        new BzSchedulerEventEditor { Model = model, Args = Editor, ReturnFocus = FocusTimeline });
+        new BzSchedulerEventEditor { Model = model, Args = Editor, ReturnFocus = FocusTimeline },
+        new BzSchedulerLinkEditor { Model = model, Args = Link, ReturnFocus = FocusTimeline },
+        Toasts ? new BzSchedulerToasts { Model = model, Service = ToastService, ReturnFocus = FocusTimeline } : Spread());
 
     /// <summary>Puts the keyboard focus back on the timeline (rendered with <see cref="View"/>).</summary>
     public void FocusTimeline() => _viewport?.Focus();

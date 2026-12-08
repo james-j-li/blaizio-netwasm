@@ -1,0 +1,29 @@
+/*
+  The scheduler's timeline (Scheduling.Timeline, used by BlaizioNw.Scheduler) under Blaizio's themes,
+  Nova and Nova Calm alike: the time ranges' label colours.
+
+  The timeline takes a range's label colour from the theme (--muted-foreground, --primary,
+  --destructive). A resource's range writes its name small and bold straight onto its tint and hatching,
+  where those come out under 4.5:1 in light mode (--primary over the accent tint is 4.4:1), and the
+  dark ones dip under it on the hatching. These are the same hues, a step deeper in light mode and a
+  step lighter in dark mode: 4.5:1 and up over the tint, the hatching and the row shading under them.
+  Plain colours only (no color-mix): the timeline reads these per row while scrolling.
+
+  :root raises the light rule over the timeline's own .tl-viewport (this sheet may load before or after
+  it); the dark rule likewise beats the timeline's .dark .tl-viewport. Nova Calm sets no range tokens,
+  so these apply to it too.
+*/
+:root .tl-viewport {
+  --tl-range-neutral-text: #45435a;
+  --tl-range-accent-text: #5b21b6;
+  --tl-range-danger-text: #991b1b;
+}
+
+:root.dark .tl-viewport,
+:root[data-theme="dark"] .tl-viewport,
+:root .dark .tl-viewport,
+:root [data-theme="dark"] .tl-viewport {
+  --tl-range-neutral-text: #cfcde0;
+  --tl-range-accent-text: #c4b5fd;
+  --tl-range-danger-text: #fca5a5;
+}

@@ -68,6 +68,9 @@
 /* ---- the editor ------------------------------------------------------------------------------ */
 
 .bz-scheduler-editor-popover { width: 20rem; max-width: calc(100vw - 1rem); }
+/* Taller than the room under a bar low on the screen: it scrolls inside instead of running off it. */
+.bz-scheduler-editor-popover,
+.bz-scheduler-link-popover { max-height: var(--bz-available-height, calc(100vh - 1rem)); overflow-y: auto; }
 .bz-scheduler-editor { display: flex; flex-direction: column; gap: 0.875rem; margin-top: 0.75rem; }
 .bz-scheduler-field { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
 .bz-scheduler-start { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -82,3 +85,79 @@
 .bz-scheduler-editor-footer { display: flex; align-items: center; gap: 0.5rem; padding-top: 0.25rem; }
 .bz-scheduler-delete[data-slot="button"] { color: var(--destructive); }
 .bz-scheduler-delete[data-slot="button"]:hover { color: var(--destructive); }
+.bz-scheduler-work { display: flex; align-items: flex-start; gap: 0.75rem; }
+.bz-scheduler-work > :first-child { flex: 1 1 auto; min-width: 0; }
+.bz-scheduler-milestone { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; padding-top: 0.0625rem; }
+.bz-scheduler-milestone-label { font-size: 0.875rem; font-weight: 500; line-height: 1; }
+.bz-scheduler-progress-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.75rem; }
+.bz-scheduler-progress { display: flex; align-items: center; gap: 0.75rem; min-height: 1.25rem; }
+.bz-scheduler-progress > [data-slot="slider"] { flex: 1 1 auto; min-width: 0; }
+.bz-scheduler-progress-value { width: 2.75rem; text-align: end; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+
+/* ---- the link editor ------------------------------------------------------------------------- */
+
+.bz-scheduler-link-popover { width: 17.5rem; max-width: calc(100vw - 1rem); }
+.bz-scheduler-link-rows { display: flex; flex-direction: column; gap: 0.25rem; }
+.bz-scheduler-link-row { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); align-items: center; gap: 0.5rem; }
+.bz-scheduler-link-label { font-size: 0.75rem; font-weight: 500; color: var(--muted-foreground); }
+.bz-scheduler-link-event[data-slot="button"] { justify-content: flex-start; min-width: 0; max-width: 100%; padding-inline: 0.5rem; }
+.bz-scheduler-link-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+/* ---- time ranges in the View popover, the selection badge ------------------------------------ */
+
+.bz-scheduler-section[hidden] { display: none; }
+.bz-scheduler-tones { display: flex; flex-direction: column; gap: 0.5rem; }
+.bz-scheduler-tone { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 0; font-size: 0.875rem; cursor: pointer; }
+.bz-scheduler-tone > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The tone's colour. Its token lives on the timeline (.tl-viewport) and this popover does not, so the
+   swatch reads the token where a theme sets it higher up, and the theme's own colour of that meaning
+   otherwise. */
+.bz-scheduler-swatch { flex: none; width: 0.75rem; height: 0.75rem; border-radius: 0.1875rem; box-shadow: inset 0 0 0 1px var(--border); }
+.bz-scheduler-swatch[data-tone="neutral"] { background: var(--tl-range-neutral-text, var(--muted-foreground)); }
+.bz-scheduler-swatch[data-tone="accent"] { background: var(--tl-range-accent-text, var(--primary)); }
+.bz-scheduler-swatch[data-tone="warning"] { background: var(--tl-range-warning-text, var(--warning, #b45309)); }
+.bz-scheduler-swatch[data-tone="danger"] { background: var(--tl-range-danger-text, var(--destructive)); }
+.bz-scheduler-selection { display: inline-flex; align-items: center; gap: 0.125rem; }
+.bz-scheduler-selection-badge { font-variant-numeric: tabular-nums; }
+
+/* ---- the view, its empty state and the loading skeleton --------------------------------------- */
+
+/* chrome.View: the timeline and what lies over it. Fills its parent (a flex column) as the timeline does. */
+.bz-scheduler-stage { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; min-width: 0; }
+/* Over the rows, clear of the names column and the header; the pointer goes through to the timeline. */
+.bz-scheduler-empty {
+  position: absolute;
+  inset: 52px 0 0 min(220px, 40%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  pointer-events: none;
+  text-align: center;
+  color: var(--muted-foreground);
+}
+.bz-scheduler-empty[hidden] { display: none; }
+/* On the page's background, so that a range's name under it does not run through the words. */
+.bz-scheduler-empty-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  padding: 0.875rem 1.25rem;
+  border-radius: var(--radius, 0.625rem);
+  background: var(--background);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.bz-scheduler-empty-icon { width: 2rem; height: 2rem; opacity: 0.7; }
+.bz-scheduler-empty-text { margin: 0; font-size: 0.875rem; }
+
+.bz-scheduler-skeleton { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; background: var(--background); }
+.bz-scheduler-skeleton-head { display: flex; align-items: center; height: 52px; flex: none; border-bottom: 1px solid var(--border); }
+.bz-scheduler-skeleton-head .bz-scheduler-skeleton-label { align-self: stretch; display: flex; align-items: center; }
+.bz-scheduler-skeleton-ticks { display: flex; align-items: center; gap: 2.5rem; padding-inline: 1rem; flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.bz-scheduler-skeleton-rows { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.bz-scheduler-skeleton-row { display: flex; height: 36px; flex: none; border-bottom: 1px solid var(--border); }
+.bz-scheduler-skeleton-label { width: min(220px, 40%); flex: none; display: flex; align-items: center; padding-inline: 0.75rem; border-inline-end: 1px solid var(--border); box-sizing: border-box; }
+.bz-scheduler-skeleton-lane { position: relative; flex: 1 1 auto; min-width: 0; }
+.bz-scheduler-skeleton-bar { position: absolute; top: 50%; height: 1.25rem; transform: translateY(-50%); }

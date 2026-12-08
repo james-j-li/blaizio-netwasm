@@ -11,16 +11,15 @@ namespace BlaizioNw.Scheduler;
 /// <summary>
 /// The editor the timeline asks for (Enter twice on a bar, Shift+Enter, a double-click with
 /// <c>EditOnDoubleClick</c>, or <see cref="TimelineModel.RequestEdit"/>): a Blaizio popover beside the bar
-/// (a dialog on a screen narrower than 640 px) with the event's name, resource, earliest start and work,
-/// what the schedule makes of them, and Delete, Cancel and Save.
+/// (a dialog on a screen narrower than 640 px) with the event's name, resource, earliest start, work,
+/// progress and whether it is a milestone, what the schedule makes of them, and Delete, Cancel and Save.
 /// </summary>
 /// <remarks>
-/// Save applies the change through the model's edit methods, so it animates and undoes like a drag:
-/// <see cref="TimelineModel.Move"/> for the resource and earliest start, <see cref="TimelineModel.SetWork"/>
-/// for the work and <see cref="TimelineModel.Rename"/> for the name, one undo step for each that changed
-/// (the model has no public edit that changes several at once). The timeline's <c>CanEdit</c> hook is
-/// asked first, for each, as a drag would ask it; a refusal (or a read-only timeline) shows why in the
-/// editor and keeps it open.
+/// Save applies everything at once through <see cref="TimelineModel.Edit"/>: it animates like a drag and
+/// is ONE undo step. An empty "start no earlier than" saves as "as soon as possible" (the event's own
+/// constraint is taken away). A milestone has no work and no progress. The timeline's <c>CanEdit</c> hook
+/// is asked first about each kind of change (move, resize, rename, progress), as a drag would ask it: if
+/// any is refused, nothing changes, and the editor says why and stays open (as it does while read-only).
 /// </remarks>
 public sealed class BzSchedulerEventEditor : Component
 {
@@ -105,13 +104,17 @@ public sealed class BzSchedulerEventEditor : Component
         var resource = new Signal<string?>(keys[e.ResourceId]);
         var date = new Signal<DateTime?>(e.NotBefore?.Date);
         var time = new Signal<TimeSpan?>(e.NotBefore?.TimeOfDay);
-        var hours = new Signal<double>(Math.Round(e.Work.TotalHours, 2));
+        // A milestone opens with an hour ready for when the switch is turned off.
+        var hours = new Signal<double>(e.IsMilestone ? 1 : Math.Round(e.Work.TotalHours, 2));
+        var milestone = new Signal<bool>(e.IsMilestone);
+        var progress = new Signal<double>(SchedulerFormat.PercentStep(e.PercentDone));
+        var zero = new Signal<double>(0);
         var refused = new Signal<string?>(null);
         var found = new Signal<IReadOnlyList<string>>(SchedulerFormat.Matches(keys, null, cap, keys[e.ResourceId]));
         var shownOf = new Signal<int>(keys.Length);
 
         string? NameError() => SchedulerFormat.NameError(name.Value);
-        string? WorkError() => SchedulerFormat.WorkError(hours.Value);
+        string? WorkError() => milestone.Value ? null : SchedulerFormat.WorkError(hours.Value);
         bool Valid() => NameError() is null && WorkError() is null;
 
         // Closing: the request is let go at once, the surface animates out, then it is removed.
@@ -146,15 +149,16 @@ public sealed class BzSchedulerEventEditor : Component
         h.Close = () => Close(focus: false);
 
         // Asked as the timeline asks before a drag: false refuses, and says so.
-        bool Allowed(EditKind kind, int resourceId, DateTime start, TimeSpan work, string newName)
+        bool Allowed(EditKind kind, int resourceId, DateTime start, TimeSpan work, string newName, double? done = null)
         {
-            if (m.Options.CanEdit is { } canEdit && !canEdit(new EditRequest(kind, id, resourceId, start, work, newName)))
+            if (m.Options.CanEdit is { } canEdit && !canEdit(new EditRequest(kind, id, resourceId, start, work, newName) { PercentDone = done }))
             {
                 m.LastAction.Value = kind switch
                 {
                     EditKind.Delete => $"Not allowed: delete “{e.Name}”.",
                     EditKind.Rename => $"Not allowed: rename “{e.Name}”.",
                     EditKind.Resize => $"Not allowed: change the work of “{e.Name}”.",
+                    EditKind.Progress => $"Not allowed: change how much of “{e.Name}” is done.",
                     _ => $"Not allowed: move “{e.Name}” to {s.Resources[resourceId].Name}.",
                 };
                 return false;
@@ -187,36 +191,26 @@ public sealed class BzSchedulerEventEditor : Component
             var resourceId = Array.IndexOf(keys, resource.Peek() ?? "");
             resourceId = resourceId < 0 ? e.ResourceId : resourceId;
             DateTime? notBefore = date.Peek() is { } d ? d.Date + (time.Peek() ?? TimeSpan.Zero) : null;
-            var work = SchedulerFormat.WorkFromHours(hours.Peek());
+            var isMilestone = milestone.Peek();
+            var work = isMilestone ? TimeSpan.Zero : SchedulerFormat.WorkFromHours(hours.Peek());
+            double? done = isMilestone ? null : progress.Peek() / 100;
             var moves = resourceId != e.ResourceId || notBefore != e.NotBefore;
             var resizes = work != e.Work;
             var renames = newName != e.Name;
+            var progresses = done is double p && Math.Abs(p - e.PercentDone) > 1e-9;
 
             // Every change is asked about before any is made: all of it, or none.
             if ((moves && !Allowed(EditKind.Move, resourceId, notBefore ?? e.Start, e.Work, e.Name))
                 || (resizes && !Allowed(EditKind.Resize, resourceId, e.Start, work, e.Name))
-                || (renames && !Allowed(EditKind.Rename, e.ResourceId, e.Start, e.Work, newName)))
+                || (renames && !Allowed(EditKind.Rename, e.ResourceId, e.Start, e.Work, newName))
+                || (progresses && !Allowed(EditKind.Progress, e.ResourceId, e.Start, e.Work, e.Name, done)))
             {
                 refused.Value = m.LastAction.Peek();
                 return;
             }
 
-            if (moves)
-            {
-                // No "not before" means as soon as its predecessors allow: the project start is that.
-                m.Move(id, notBefore ?? s.ProjectStart, resourceId);
-            }
-
-            if (resizes)
-            {
-                m.SetWork(id, work);
-            }
-
-            if (renames)
-            {
-                m.Rename(id, newName);
-            }
-
+            // One edit, one undo step. No "not before" means as soon as what it waits for allows.
+            m.Edit(id, name: newName, notBefore: notBefore, resourceId: resourceId, work: work, percentDone: done, asSoonAsPossible: notBefore is null);
             Close(focus: true);
         }
 
@@ -241,6 +235,8 @@ public sealed class BzSchedulerEventEditor : Component
         var resourceLabelId = UseId("bz-scheduler-resource");
         var startLabelId = UseId("bz-scheduler-start");
         var workId = UseId("bz-scheduler-work");
+        var milestoneId = UseId("bz-scheduler-milestone");
+        var progressId = UseId("bz-scheduler-progress");
 
         Node Body() => Form(
             Class("bz-scheduler-editor"),
@@ -322,26 +318,61 @@ public sealed class BzSchedulerEventEditor : Component
                 P(Class("bz-scheduler-hint"), Text(() => date.Value is null
                     ? "Empty: as soon as what it waits for allows."
                     : "It starts then, or later if what it waits for ends later."))),
-            new BzField
-            {
-                Error = new Prop<string?>(WorkError),
-                ChildContent = new Slot(() => new Content[]
+            // The work, and beside it whether the event is a milestone (no work: a diamond on the timeline).
+            Div(
+                Class("bz-scheduler-work"),
+                new BzField
                 {
-                    new BzFieldLabel { For = workId, ChildContent = new Slot(() => "Work (hours)") },
-                    new BzFieldControl
+                    Error = new Prop<string?>(WorkError),
+                    ChildContent = new Slot(() => new Content[]
                     {
-                        ChildContent = new Slot<BzRenderProps>(p => new BzInputNumber<double>
+                        new BzFieldLabel { For = workId, ChildContent = new Slot(() => "Work (hours)") },
+                        new BzFieldControl
                         {
-                            Value = hours,
-                            Min = 0.25,
-                            Step = 0.25,
-                            LargeStep = 1,
-                            InputAttributes = [Splat(p.Attributes), Id(workId), Attr("data-scheduler", "editor-work")],
-                        }),
+                            // A milestone shows 0, disabled; the hours typed before come back with the switch off.
+                            ChildContent = new Slot<BzRenderProps>(p => Div(
+                                Style("display:contents"),
+                                Each(() => new[] { milestone.Value }, on => on, on => new BzInputNumber<double>
+                                {
+                                    Value = on ? zero : hours,
+                                    Min = on ? 0 : 0.25,
+                                    Step = 0.25,
+                                    LargeStep = 1,
+                                    Disabled = on,
+                                    InputAttributes = [Splat(p.Attributes), Id(workId), Attr("data-scheduler", "editor-work")],
+                                }.Render()))),
+                        },
+                        new BzFieldError(),
+                    }),
+                },
+                Div(
+                    Class("bz-scheduler-milestone"),
+                    Span(Id(milestoneId), Class("bz-scheduler-milestone-label"), "Milestone"),
+                    new BzSwitch
+                    {
+                        Checked = milestone,
+                        AriaLabelledBy = milestoneId,
+                        Attributes = [Attr("data-scheduler", "editor-milestone")],
+                    })),
+            Div(
+                Class("bz-scheduler-progress-row"),
+                new BzLabel { Attributes = [Id(progressId)], ChildContent = new Slot(() => "Progress") },
+                Div(
+                    Class("bz-scheduler-progress"),
+                    new BzSlider
+                    {
+                        Value = progress,
+                        Min = 0,
+                        Max = 100,
+                        Step = 5,
+                        AriaLabel = "Progress",
+                        Disabled = new Prop<bool>(() => milestone.Value),
+                        Attributes = [Attr("data-scheduler", "editor-progress")],
                     },
-                    new BzFieldError(),
-                }),
-            },
+                    Span(
+                        Class("bz-scheduler-progress-value"),
+                        Attr("data-scheduler", "editor-progress-value"),
+                        Text(() => milestone.Value ? "–" : SchedulerFormat.Percent(progress.Value / 100))))),
             Summary(m, id),
             P(
                 Class("bz-scheduler-refused"),
@@ -448,7 +479,7 @@ public sealed class BzSchedulerEventEditor : Component
             {
                 _ = m.Revision.Value;
                 var e = s.Events[id];
-                return e.IsRemoved ? "Deleted" : "Scheduled " + SchedulerFormat.Span(e.Start, e.End);
+                return e.IsRemoved ? "Deleted" : SchedulerFormat.When(e.Start, e.End, e.IsMilestone);
             })),
             Each(() => Badges(m, id), b => b, b => new BzBadge
             {

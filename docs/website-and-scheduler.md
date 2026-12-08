@@ -46,33 +46,50 @@ stops NetWasm.UI's prerendering.
 ## Scheduler chrome
 
 `src/BlaizioNw.Scheduler` (namespace `BlaizioNw.Scheduler`) puts BlaizioNw around the family's
-[scheduler](https://github.com/james-j-li/netwasm-scheduler) timeline: a toolbar, a context menu and an
-event editor, made of Blaizio components and wired through the timeline's hooks. Live at
-[`/scheduler`](https://james-j-li.github.io/blaizio-netwasm/scheduler).
+[scheduler](https://github.com/james-j-li/netwasm-scheduler) timeline: a toolbar, a context menu, an
+event editor, a link editor, toasts with Undo, a loading skeleton and an empty state, made of Blaizio
+components and wired through the timeline's hooks. Live at
+[`/scheduler`](https://james-j-li.github.io/blaizio-netwasm/scheduler) (`?loading=1` shows the
+skeleton, `?empty=1` the empty state).
 
 ```csharp
 var chrome = new BzSchedulerChrome();
 var model = new TimelineModel(schedule, chrome.Options(new TimelineOptions { ColourOf = e => e.Id % 4 }));
 
 Div(chrome.Toolbar(model),                                   // BzSchedulerToolbar
-    Div(Class("flex h-[34rem] flex-col"), chrome.View(model)), // the TimelineView; give it a height
-    chrome.Overlays(model));                                  // BzSchedulerMenu + BzSchedulerEventEditor
+    Div(Class("flex h-[34rem] flex-col"), chrome.View(model)), // the TimelineView and its empty state
+    chrome.Overlays(model),                                   // menu, event editor, link editor, toasts
+    new BzToastProvider());                                   // the toasts need one on the page
 ```
 
 - **`BzSchedulerToolbar`**: Earlier / Today / Later, Hours | Days | Weeks, find (Enter for the next
   match), Undo and Redo named after the edit, Level, and a View popover (dependency lines Off / Focus /
-  All, density, soft or solid bars, zebra rows, critical path). `Show*` hides a part, `Trailing` takes
-  your own controls, `IdPrefix` gives the controls ids. Undo, Redo and Level hide while read-only.
+  All, density, soft or solid bars, zebra rows, critical path, and, when the schedule has time ranges,
+  a Time ranges switch with a checkbox per tone). `ToneLabels` names the tones (say Neutral as "Crews
+  away"). With two or more events selected it shows an "N selected" badge with a clear button
+  (`ShowSelection`). `Show*` hides a part, `Trailing` takes your own controls, `IdPrefix` gives the
+  controls ids. Undo, Redo and Level hide while read-only.
 - **`BzSchedulerMenu`**: right-click, long-press, the Menu key or Shift+F10. On an event: Edit…,
-  Rename, previous / next on its resource, Delete; on empty space: New event here (four hours, then its
-  name), Go to today. Edits go the keyboard's way, so `CanEdit` is asked.
+  Rename, Mark as done / not done, Copy, Cut, previous / next on its resource, Delete; on one of several
+  selected events: Copy, Cut and Delete N events; on empty space: Paste here (when something is
+  copied), New event here (four hours, then its name), New milestone here, Go to today. Edits go the
+  keyboard's way, so `CanEdit` is asked (Cut excepted, as on the keyboard).
 - **`BzSchedulerEventEditor`**: Shift+Enter, Enter twice, or Edit… in the menu. A popover at the bar
   (a dialog below 640 px): name, resource (a combobox that lists at most 50 matches, for thousands of
-  resources), start no earlier than, work in hours, what the schedule made of it, and Delete, Cancel,
-  Save. Save goes through the model's edit methods, so it animates and undoes; it takes one undo step
-  per kind of change (place, work, name), since the model has no edit that changes several at once.
+  resources), start no earlier than (empty means as soon as possible), work in hours, Milestone,
+  progress (a slider), what the schedule made of it, and Delete, Cancel, Save. Save asks `CanEdit` for
+  each kind of change, then makes one `Edit`: one undo step, animated.
+- **`BzSchedulerLinkEditor`**: double-click a dependency line, or Enter on a selected one. A popover
+  with the two events (each brings its bar into view), the lag in working hours, and Remove, Cancel,
+  Save. `chrome.Link` holds the request.
+- **`BzSchedulerToasts`**: a toast after a delete, Level, paste or unlink, with Undo for that edit
+  (only while it is still the next undo), and an error toast when an edit is refused. Set
+  `chrome.Toasts = false` to turn them off, or `chrome.ToastService` for your own provider.
+- **`BzSchedulerSkeleton`** (`Rows`, `Label`): grey rows to show while the schedule loads, without
+  shimmer under reduced motion. `chrome.View` shows "Drag on a row to add the first event." over a
+  schedule with no events.
 
-The chrome's hooks only set two signals (`chrome.Menu`, `chrome.Editor`); the components can be used
+The chrome's hooks only set three signals (`chrome.Menu`, `chrome.Editor`, `chrome.Link`); the components can be used
 on their own with your own signals. It is not on NuGet yet (`IsPackable=false`), because the scheduler
 is not: reference the project, with the scheduler as a submodule. It targets `net10.0-netwasm`, as the
 timeline does. One snag: in code whose namespace is under `BlaizioNw` (say `BlaizioNw.MyApp`), the
