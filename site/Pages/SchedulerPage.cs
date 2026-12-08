@@ -218,8 +218,8 @@ public static class SchedulerPage
         Section(Class("mt-14 flex max-w-3xl flex-col gap-4"), Attr("aria-labelledby", "scheduler-use"),
             H2(Id("scheduler-use"), Class("m-0 text-2xl font-bold tracking-tight"), "Use it"),
             P(Class("m-0 text-muted-foreground"),
-                "Reference ", Code("src/Scheduling.Timeline"), " from the repository (it brings ", Code("Scheduling.Engine"),
-                "). Its stylesheet and script come with it; inside BlaizioNw it takes the theme with nothing to configure."),
+                "Add the NuGet package ", Code("NetWasmScheduler.Timeline"), " (", Code("dotnet add package NetWasmScheduler.Timeline --prerelease"),
+                "; it brings ", Code("NetWasmScheduler.Engine"), ", which a server can use on its own). Its stylesheet and script come with it; inside BlaizioNw it takes the theme with nothing to configure."),
             new BzCodeBlock
             {
                 ChildContent = new Slot(() => new Content[]

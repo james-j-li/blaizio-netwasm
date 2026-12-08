@@ -10,6 +10,12 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ## [Unreleased]
 
+### Added
+
+- Install from NuGet: the README, Getting started, the app-setup skill and the website (a new
+  section on the home page, and the Plot, Grid and Scheduler pages) use the packages instead of a
+  submodule.
+
 ## [0.1.0] - not yet released
 
 The first version: the whole library as it stands. Published on nuget.org as the prerelease
