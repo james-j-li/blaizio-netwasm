@@ -123,11 +123,11 @@ public sealed class BzCalendar : Component
         "data-[selected-single]:bg-primary data-[selected-single]:text-primary-foreground data-[selected-single]:hover:bg-primary " +
         "data-[range-start]:bg-primary data-[range-start]:text-primary-foreground data-[range-start]:rounded-l-(--cell-radius) " +
         "data-[range-end]:bg-primary data-[range-end]:text-primary-foreground data-[range-end]:rounded-r-(--cell-radius) " +
-        // Dark: the button's 85% primary fill, for AA contrast at 14px.
-        "dark:data-[selected-single]:bg-[color-mix(in_oklab,var(--primary)_85%,black)] " +
-        "dark:data-[selected-single]:hover:bg-[color-mix(in_oklab,var(--primary)_85%,black)] " +
-        "dark:data-[range-start]:bg-[color-mix(in_oklab,var(--primary)_85%,black)] " +
-        "dark:data-[range-end]:bg-[color-mix(in_oklab,var(--primary)_85%,black)] " +
+        // Dark: the plain primary fill (its dark label clears AA); hover keeps it on a selected day.
+        "dark:data-[selected-single]:bg-primary " +
+        "dark:data-[selected-single]:hover:bg-primary " +
+        "dark:data-[range-start]:bg-primary " +
+        "dark:data-[range-end]:bg-primary " +
         "data-[today]:data-[selected-single]:text-primary-foreground " +
         "data-[today]:data-[range-start]:text-primary-foreground data-[today]:data-[range-end]:text-primary-foreground " +
         "data-[today]:data-[range-middle]:text-accent-foreground " +

@@ -233,11 +233,11 @@ public sealed class BzSliderThumbTooltip : Component
             Attr("data-slot", "slider-tooltip"),
             Class(vertical
                 ? (Always
-                    ? "bz-slider-tooltip pointer-events-none absolute z-20 w-max rounded-md bg-primary dark:bg-[color-mix(in_oklab,var(--primary)_85%,black)] px-2 py-1 text-xs font-medium text-primary-foreground tabular-nums shadow-md transition-opacity start-full top-1/2 ms-2 -translate-y-1/2 opacity-100"
-                    : "bz-slider-tooltip pointer-events-none absolute z-20 w-max rounded-md bg-primary dark:bg-[color-mix(in_oklab,var(--primary)_85%,black)] px-2 py-1 text-xs font-medium text-primary-foreground tabular-nums shadow-md transition-opacity start-full top-1/2 ms-2 -translate-y-1/2 opacity-0 group-hover/slider-thumb:opacity-100 group-focus/slider-thumb:opacity-100")
+                    ? "bz-slider-tooltip pointer-events-none absolute z-20 w-max rounded-md bg-primary px-2 py-1 text-xs font-medium text-primary-foreground tabular-nums shadow-md transition-opacity start-full top-1/2 ms-2 -translate-y-1/2 opacity-100"
+                    : "bz-slider-tooltip pointer-events-none absolute z-20 w-max rounded-md bg-primary px-2 py-1 text-xs font-medium text-primary-foreground tabular-nums shadow-md transition-opacity start-full top-1/2 ms-2 -translate-y-1/2 opacity-0 group-hover/slider-thumb:opacity-100 group-focus/slider-thumb:opacity-100")
                 : (Always
-                    ? "bz-slider-tooltip pointer-events-none absolute z-20 w-max rounded-md bg-primary dark:bg-[color-mix(in_oklab,var(--primary)_85%,black)] px-2 py-1 text-xs font-medium text-primary-foreground tabular-nums shadow-md transition-opacity bottom-full left-1/2 mb-2 -translate-x-1/2 opacity-100"
-                    : "bz-slider-tooltip pointer-events-none absolute z-20 w-max rounded-md bg-primary dark:bg-[color-mix(in_oklab,var(--primary)_85%,black)] px-2 py-1 text-xs font-medium text-primary-foreground tabular-nums shadow-md transition-opacity bottom-full left-1/2 mb-2 -translate-x-1/2 opacity-0 group-hover/slider-thumb:opacity-100 group-focus/slider-thumb:opacity-100")),
+                    ? "bz-slider-tooltip pointer-events-none absolute z-20 w-max rounded-md bg-primary px-2 py-1 text-xs font-medium text-primary-foreground tabular-nums shadow-md transition-opacity bottom-full left-1/2 mb-2 -translate-x-1/2 opacity-100"
+                    : "bz-slider-tooltip pointer-events-none absolute z-20 w-max rounded-md bg-primary px-2 py-1 text-xs font-medium text-primary-foreground tabular-nums shadow-md transition-opacity bottom-full left-1/2 mb-2 -translate-x-1/2 opacity-0 group-hover/slider-thumb:opacity-100 group-focus/slider-thumb:opacity-100")),
             Text(() =>
             {
                 var value = slider.ValueAt(index);
@@ -246,7 +246,7 @@ public sealed class BzSliderThumbTooltip : Component
             Span(
                 Attr("data-slot", "slider-tooltip-arrow"),
                 Class(vertical
-                    ? "bz-slider-tooltip-arrow absolute size-2 rotate-45 rounded-[2px] bg-primary dark:bg-[color-mix(in_oklab,var(--primary)_85%,black)] -start-1 top-1/2 -translate-y-1/2"
-                    : "bz-slider-tooltip-arrow absolute size-2 rotate-45 rounded-[2px] bg-primary dark:bg-[color-mix(in_oklab,var(--primary)_85%,black)] -bottom-1 left-1/2 -translate-x-1/2")));
+                    ? "bz-slider-tooltip-arrow absolute size-2 rotate-45 rounded-[2px] bg-primary -start-1 top-1/2 -translate-y-1/2"
+                    : "bz-slider-tooltip-arrow absolute size-2 rotate-45 rounded-[2px] bg-primary -bottom-1 left-1/2 -translate-x-1/2")));
     }
 }

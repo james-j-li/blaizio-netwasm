@@ -410,7 +410,7 @@
 
 .bz-grid-cell[data-tone="positive"] .bz-grid-v { color: var(--bz-grid-pos); }
 .bz-grid-cell[data-tone="negative"] .bz-grid-v { color: var(--bz-grid-neg); }
-.bz-grid-cell[data-tone="warning"] .bz-grid-v { color: var(--warning-foreground, inherit); }
+.bz-grid-cell[data-tone="warning"] .bz-grid-v { color: var(--warning, inherit); }
 .bz-grid-cell[data-tone="off"] .bz-grid-v { color: var(--muted-foreground); }
 
 .bz-grid-cell.k-status .bz-grid-v {
