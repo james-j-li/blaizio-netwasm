@@ -202,6 +202,10 @@ sits under a header, and `BzGridChartPanel<T>` in `SidePanel` with `GridCharts.C
 targets `net10.0-netwasm` and references the scheduler's `Scheduling.Timeline`): Blaizio controls
 around the family's scheduler timeline. Not in the component reference; its API is
 `src/BlaizioNw.Scheduler` and its demo `site/Pages/SchedulerPage.cs` (`/scheduler` on the website).
+Each scheduler feature also has its own page at `/scheduler/demos/<id>` (`site/Pages/SchedulerDemoPage.cs`),
+built from the scheduler's `Scheduling.Demos` catalog with this chrome around it (`SchedulerDemoChrome.Modes`
+says how much: `Full`, `Overlays` or `None`). Every scheduler feature has its own demo page; a new chrome
+feature needs its demo wired on the site and a line in `tests/e2e/scheduler-demos.mjs`.
 `BzSchedulerChrome` makes the timeline's hooks, which only set its three signals (`Menu`, `Editor`, `Link`), and
 renders the rest:
 

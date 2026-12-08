@@ -15,6 +15,7 @@ cp artifacts/site/index.html artifacts/site/404.html     # deep links, as the wo
 node tests/e2e/site.mjs artifacts/site                     # SITE_BASE=/blaizio-netwasm tests it under a path
 node tests/e2e/example.mjs artifacts/site                  # the example app
 node tests/e2e/scheduler.mjs artifacts/site                # the scheduler page and its chrome
+node tests/e2e/scheduler-demos.mjs artifacts/site          # the scheduler's feature demos
 ```
 
 `.github/workflows/ci.yml` builds and tests every pull request and `claude/*` branch, and keeps the
@@ -24,6 +25,20 @@ The site also hosts the family's **[scheduler](https://github.com/james-j-li/net
 at `/scheduler`: its timeline component, live and in this theme. It is a git submodule in
 `external/netwasm-scheduler`, so clone with `--recurse-submodules` (or run
 `git submodule update --init` in an existing clone) before building the site or the solution.
+
+**Feature demos.** [`/scheduler/demos`](https://james-j-li.github.io/blaizio-netwasm/scheduler/demos)
+lists every demo of the scheduler's `Scheduling.Demos` catalog (36, in seven groups: Editing, Look,
+Links, Rich events, Engine, Grid, Navigation), and `/scheduler/demos/<id>` shows one: a small
+schedule where the feature is in plain sight, the things to try (they tick themselves, from
+`DemoInstance.IsDone`), the demo's controls as Blaizio components, its notes and log, the C# that
+sets it up, and Reset, Previous and Next. The pages are `site/Pages/SchedulerDemosPage.cs` and
+`SchedulerDemoPage.cs`; the controls are mapped in `SchedulerDemoControls.cs`. Each demo is started
+with `new DemoContext(today, wrap)`, where `wrap` runs its options through `BzSchedulerChrome.Options`,
+so it shows the toolbar, the menu, the editors and the toasts in the site's theme. How much chrome a
+demo gets is one table, `SchedulerDemoChrome.Modes`: `Full` for most; `Overlays` (no toolbar) for
+read-only and vetoes; `None` for the demos about the raw hooks, their own popup (`link-select`), raw
+`--tl-*` theming and the card without a timeline. A new demo in the catalog gets `Full` until it is
+listed. Every scheduler feature has its own demo page; a new chrome feature needs its demo wired on the site and a line in `tests/e2e/scheduler-demos.mjs`.
 
 **The two are kept in step.** The scheduler's CI builds this site against every scheduler change,
 so a change that would break it fails there first. After a push to the scheduler's default branch,

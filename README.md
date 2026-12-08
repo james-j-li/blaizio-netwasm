@@ -17,6 +17,7 @@ Built on [NetWasm.UI](https://github.com/matengo/NetWasm.UI): no Blazor, no Razo
 [Plot](https://james-j-li.github.io/blaizio-netwasm/plot) ·
 [Data grid](https://james-j-li.github.io/blaizio-netwasm/grid) ·
 [Scheduler](https://james-j-li.github.io/blaizio-netwasm/scheduler) ·
+[Scheduler demos](https://james-j-li.github.io/blaizio-netwasm/scheduler/demos) ·
 [Example app](https://james-j-li.github.io/blaizio-netwasm/examples/dashboard)
 
 </div>
@@ -151,7 +152,7 @@ How they get there: [docs/architecture.md](docs/architecture.md).
 | `BlaizioNw.Plot` | `BzPlot`: line, area, scatter and bar charts for millions of points, drawn with WebGL2. |
 | `BlaizioNw.Grid` | `BzDataGrid`: sort, filter, group, edit, select and export a million rows. |
 | `BlaizioNw.Grid.Charts` | Sparklines, header histograms and a chart panel for the grid. |
-| `BlaizioNw.Scheduler` | The scheduler timeline's toolbar (zoom, row filter, grouping, layout, footer), context menu, event and link editors, toasts with Undo, grid columns and loading skeleton, from Blaizio components. Not packed yet: the scheduler is not on NuGet. See [the scheduler chrome](docs/website-and-scheduler.md#scheduler-chrome). |
+| `BlaizioNw.Scheduler` | The scheduler timeline's toolbar (zoom, row filter, grouping, layout, footer), context menu, event and link editors, toasts with Undo, grid columns and loading skeleton, from Blaizio components. Not packed yet: the scheduler is not on NuGet. See [the scheduler chrome](docs/website-and-scheduler.md#scheduler-chrome); every scheduler feature has its own [demo page](https://james-j-li.github.io/blaizio-netwasm/scheduler/demos) with the chrome around it. |
 | `BlaizioNw.Syntax` | Syntax highlighting for `CodeBlock`, 19 languages. |
 | `BlaizioNw.Mcp` | An MCP server for coding assistants: the component reference, demo source and guides, offline (`dnx BlaizioNw.Mcp`). |
 | [netwasm-scheduler](https://github.com/james-j-li/netwasm-scheduler) | A resource timeline and scheduling engine, in the same theme. |

@@ -79,6 +79,14 @@ commit inside `external/netwasm-scheduler` and commit the submodule. This reposi
 places: `src/BlaizioNw.Scheduler` (the toolbar, menu, editors, toasts and skeleton, from Blaizio components) and the
 site's `/scheduler` page (`site/Pages/SchedulerPage.cs`), checked by `tests/e2e/scheduler.mjs` and the
 scheduler step of `tests/e2e/site.mjs` (the dashboard's schedule card by `tests/e2e/example.mjs`).
+The scheduler's feature demos (its `Scheduling.Demos` catalog, referenced by the site) have a page each:
+`/scheduler/demos` (`site/Pages/SchedulerDemosPage.cs`) and `/scheduler/demos/<id>`
+(`SchedulerDemoPage.cs`, controls mapped to Blaizio components in `SchedulerDemoControls.cs`), checked by
+`tests/e2e/scheduler-demos.mjs`, which reads the catalog from the submodule's source. How much chrome each
+demo gets is the table in `site/Pages/SchedulerDemoChrome.cs` (a demo not listed gets `Full`).
+**Every scheduler feature has its own demo page; a new chrome feature needs its demo wired on the site
+and a line in `scheduler-demos.mjs`.** When a pin brings new demos, add them to that table (and to the
+e2e's `chromeOf` if not `Full`) and keep the e2e's count of 36 in step.
 The e2e opens `/scheduler?group=0` (ungrouped) so bars sit on resource rows. `BlaizioNw.Scheduler` is `net10.0-netwasm`, so only its
 scheduler-free `SchedulerFormat.cs` is unit tested (compiled into the test project); its own classes
 are plain CSS in `wwwroot/bz-scheduler.css`, so it needs no Tailwind build. The timeline's Nova Calm

@@ -12,6 +12,12 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ### Added
 
+- **Scheduler feature demos on the website**: [`/scheduler/demos`](https://james-j-li.github.io/blaizio-netwasm/scheduler/demos)
+  lists the scheduler's 36 feature demos (its `Scheduling.Demos` catalog) by group, and
+  `/scheduler/demos/<id>` shows each one with `BlaizioNw.Scheduler`'s chrome around the live timeline
+  (toolbar, menu, editors, toasts; bare where the demo is about the raw hooks or theming), its things to
+  try ticking themselves, its controls as Blaizio components, its code, and Reset, Previous and Next.
+  The `/scheduler` page links to them. Checked by `tests/e2e/scheduler-demos.mjs`.
 - **AI building blocks**: `BzChat`, a chat panel for any model (streaming replies, Stop, Retry, Copy,
   attachments, suggested prompts), over `ChatSession` and a `ChatResponder` you wire to your own
   server; and its parts `BzPromptInput`, `BzThinking`, `BzReasoning` and `BzStreamingText`. A new AI
