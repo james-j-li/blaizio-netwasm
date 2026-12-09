@@ -41,7 +41,7 @@
 /* A demo never makes the page wider than the phone: a demo's own grid or flex wrapper would otherwise
    grow to its widest child (a data table, a row of menu triggers) instead of letting that child scroll. */
 .demo-stage > *, .demo-stage > * > * { min-width: 0; max-width: 100%; }
-.demo-stage h2:not([data-slot]) { font-size: .8125rem; font-weight: 600; margin: 0 0 1rem; }
+.demo-stage h2:not([data-slot], [contenteditable] *) { font-size: .8125rem; font-weight: 600; margin: 0 0 1rem; }
 
 /* Scheduler feature demos (SchedulerDemoPage). A step has words for a mouse and, where those name a key,
    a hover or a right-click, words for a finger (DemoStep.Touch): a touch screen shows the second. */

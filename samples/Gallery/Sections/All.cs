@@ -86,6 +86,7 @@ internal static class All
         (InputNumberSection.Title, InputNumberSection.Build),
         (InputOtpSection.Title, InputOtpSection.Build),
         (InputTagsSection.Title, InputTagsSection.Build),
+        (RichTextEditorSection.Title, RichTextEditorSection.Build),
         (CalendarSection.Title, CalendarSection.Build),
         (InputDateSection.Title, InputDateSection.Build),
         (InputTimeSection.Title, InputTimeSection.Build),

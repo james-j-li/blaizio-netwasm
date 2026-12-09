@@ -23,6 +23,14 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   re-renders only its last block. `ChatMessage.TextStreaming` says whether a reply's text part is still
   being written, for a `ReplyContent` slot's caret. The gallery's chat demos now render replies as
   Markdown.
+- **`BzRichTextEditor`**: write formatted text, keep Markdown. Markdown input rules (`# `, `- `,
+  `**bold**`...), shortcuts, a toolbar that scrolls on phones and keeps the keyboard up, a link
+  popover, HTML and Markdown paste, task boxes, and the browser's own undo and IME. `Source` and
+  `Split` views edit the Markdown itself. `AppendText` streams an AI draft in, `InsertMarkdown` and
+  `Exec` drive it from code, and `State` tracks the caret for a custom toolbar. The surface is a
+  small script (`richText.js`, about 7 KB gzipped); the Markdown is C#'s, so the editor saves
+  canonical Markdown. New gallery section and Rich Text Editor page; `tests/e2e/editor.mjs` checks it
+  on desktop and on phones.
 - **Scheduler chrome for Timeline 0.6.0** (`BlaizioNw.Scheduler`): the event editor has four tabs
   (General; Schedule: date rule, deadline, pinned, calendar, priority, buffers; Resources: several
   resources with units, effort-driven; Links: waits for / followed by with type and lag); the link

@@ -109,6 +109,7 @@ public static class Catalog
         new("prompt-input", "Prompt Input", "A growing prompt box with attachments, Send and Stop.", "AI", [D(PromptInputSection.Build, "PromptInput")]),
         new("qr-code", "QR Code", "Themeable SVG QR codes.", "Display", [D(QrCodeSection.Build, "QrCode")]),
         new("radio-group", "Radio Group", "Pick one option from a set.", "Forms", [D(RadioGroupSection.Build, "RadioGroup")]),
+        new("rich-text-editor", "Rich Text Editor", "Write formatted text that saves as Markdown, with a source and split view.", "Forms", [D(RichTextEditorSection.Build, "RichTextEditor")]),
         new("resizable", "Resizable", "Drag-to-resize panel groups.", "Layout", [D(ResizableSection.Build, "Resizable")]),
         new("scroll-area", "Scroll Area", "A styled, cross-browser scroll container.", "Display", [D(ScrollAreaSection.Build, "ScrollArea")]),
         new("segmented-control", "Segmented Control", "Pick one of a few views from joined segments.", "Forms", [D(SegmentedControlSection.Build, "SegmentedControl")]),

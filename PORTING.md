@@ -182,6 +182,8 @@ SDK: an app passes a `ChatResponder` that streams the reply. Their checks: `Chat
 `tests/e2e/ai.mjs` on the gallery. Markdown (`src/BlaizioNw.Base/Text/Markdown`: a parser, a writer and
 `MdJson`; `BzMarkdown` in the Ui package; [docs/markdown-and-editor.md](docs/markdown-and-editor.md))
 is new too: hand-written, no JavaScript. Its checks: `MarkdownParserTests`, `MarkdownWriterTests`,
-`MarkdownTests` (unit) and the Markdown steps of `tests/e2e/display.mjs`. `src/BlaizioNw.Mcp` is not a component but an MCP server for coding
+`MarkdownTests` (unit) and the Markdown steps of `tests/e2e/display.mjs`. `BzRichTextEditor`
+(`Components/RichText`, script `ts/richText.ts`) edits Markdown on that core; its checks are
+`RichTextEditorTests` and `tests/e2e/editor.mjs`. `src/BlaizioNw.Mcp` is not a component but an MCP server for coding
 assistants; it embeds the skills' generated reference, so regenerate it before a release
 (`McpServerTests` checks every page is there and runs the server over stdio).

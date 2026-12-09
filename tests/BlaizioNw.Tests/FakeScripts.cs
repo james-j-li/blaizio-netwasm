@@ -93,11 +93,18 @@ public sealed class FakeScripts : IBzScripts, IBzScriptResults
 
         public List<string> Invoked { get; } = new();
 
+        /// <summary>Each <c>Invoke</c> with its arguments as JSON (<c>["..."]</c>), in order.</summary>
+        public List<(string Method, string Args)> InvokedWith { get; } = new();
+
         /// <summary>Plays the script calling back: <c>ref.invokeMethodAsync(method, ...)</c>.</summary>
         public string? Callback(string method, string argsJson = "[]") =>
             Args.CallbackObjects.Single().OnScriptCall(method, BzJsonValue.Parse(argsJson));
 
-        public void Invoke(string method, BzArgs? args = null) => Invoked.Add(method);
+        public void Invoke(string method, BzArgs? args = null)
+        {
+            Invoked.Add(method);
+            InvokedWith.Add((method, args?.ToJson() ?? "[]"));
+        }
 
         /// <summary>What <c>InvokeAsync(method)</c> on this object resolves with.</summary>
         public void Answer(string method, string json) => _answers[method] = _ => json;
