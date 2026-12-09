@@ -24,6 +24,20 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   timeline's new tokens (broken links, rules, deadlines, pins, holidays, buffers) are themed for Nova
   and Nova Calm, light and dark. The `/scheduler` page's first week shows one of each rule, with a
   legend.
+- **Scheduler chrome on phones, for Timeline 0.7.0** (`BlaizioNw.Scheduler`): below 640 px (and on a
+  short touch screen in landscape) the editors, Level options, View, the conflict question and both
+  menus are bottom sheets (`BzSchedulerSheet`) with a pinned footer, a close button that takes the
+  focus, swipe / backdrop / Escape / Back to close, and room for the on-screen keyboard; the toolbar
+  is one row that scrolls, with a More sheet; 44 px controls under a coarse pointer and 16 px inputs.
+  After a long press the menu offers the timeline's `TouchActions` (Select several, Pin here, Move all
+  parts, Make milestone, Paste, Copy, Cut, Delete ...) once each. A selection bar (N selected, Delete,
+  Copy, Done) shows in selection mode. `chrome.EditRules` adds Locks (`SetEditFlags`) and Only between
+  (`SetConstrainTo`) to the editor and a Locked badge; `chrome.SelectMode = SelectMode.Report` opens a
+  quick New event form (`BzSchedulerQuickCreate`) over a dragged range; the toolbar's
+  `ShowHideWeekends` and `ShowWorkingHours` add Hide weekends and Working hours only to View. The
+  chrome copies the long press, overlap, valid range, hidden days and visible hours options it used
+  to drop. Demo pages show touch wording on touch screens, have 44 px controls and no sideways scroll
+  at 360 px. `/scheduler` gains a locked event in its legend and `?select=report`.
 
 ## [0.1.0] - 2026-12-08
 

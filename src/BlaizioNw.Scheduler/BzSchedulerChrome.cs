@@ -77,11 +77,29 @@ public sealed class BzSchedulerChrome
     public bool ConflictPrompts { get; set; } = true;
 
     /// <summary>
+    /// 0.7.0: the event editor's Schedule tab shows Locks (can move, can resize, can change row, may overlap:
+    /// <see cref="TimelineModel.SetEditFlags"/>) and "Only between" dates (<see cref="TimelineModel.SetConstrainTo"/>).
+    /// Off by default.
+    /// </summary>
+    public bool EditRules { get; set; }
+
+    /// <summary>
+    /// 0.7.0: what a drag on empty space does (<see cref="TimelineOptions.SelectMode"/>). <see cref="Scheduling.Timeline.SelectMode.Create"/>
+    /// (the default) keeps the options' own; <see cref="Scheduling.Timeline.SelectMode.Report"/> draws the range and
+    /// <see cref="Overlays"/> asks for a name and a resource in a short "New event" form. Read by <see cref="Options"/>: set it before.
+    /// </summary>
+    public SelectMode SelectMode { get; set; } = SelectMode.Create;
+
+    /// <summary>The range drawn in <see cref="Scheduling.Timeline.SelectMode.Report"/>: set by <c>OnSelect</c>, null once cleared.</summary>
+    public Signal<SelectArgs?> Range { get; } = new(null);
+
+    /// <summary>
     /// <paramref name="options"/> (or the defaults) with <c>OnContextMenu</c>, <c>OnEditRequest</c> and
     /// <c>OnDependencyRequest</c> opening this chrome's menu, editor and link editor (each closes the others),
     /// <c>OnRowContextMenu</c> its row menu,
     /// and (with <see cref="ConflictPrompts"/>) <c>OnConflict</c> opening its conflict dialog. A hook already set
-    /// in <paramref name="options"/> still runs, after. Every other option is copied as it is.
+    /// in <paramref name="options"/> still runs, after. Every other option is copied as it is, the 0.6.1 touch
+    /// settings and the 0.7.0 callbacks, edit rules and time axis included (a callback left null stays null).
     /// </summary>
     public TimelineOptions Options(TimelineOptions? options = null)
     {
@@ -91,6 +109,10 @@ public sealed class BzSchedulerChrome
         var hostLink = o.OnDependencyRequest;
         var hostConflict = o.OnConflict;
         var hostRow = o.OnRowContextMenu;
+        // The quick form: only when asked for (the callbacks stay null otherwise, so the timeline builds none of their code).
+        var report = SelectMode == SelectMode.Report || o.SelectMode == SelectMode.Report;
+        var hostSelect = o.OnSelect;
+        var hostUnselect = o.OnUnselect;
         return new TimelineOptions
         {
             ColourOf = o.ColourOf,
@@ -110,6 +132,57 @@ public sealed class BzSchedulerChrome
             Layout = o.Layout,
             Minimap = o.Minimap,
             Summary = o.Summary,
+            // 0.6.1: touch.
+            LongPressDelay = o.LongPressDelay,
+            EventLongPressDelay = o.EventLongPressDelay,
+            SelectLongPressDelay = o.SelectLongPressDelay,
+            CompactBelow = o.CompactBelow,
+            // 0.7.0: edit rules and the time axis (each setter only builds its part when it is not the default).
+            Editable = o.Editable,
+            StartEditable = o.StartEditable,
+            DurationEditable = o.DurationEditable,
+            ResourceEditable = o.ResourceEditable,
+            AllowOverlap = o.AllowOverlap,
+            ValidRange = o.ValidRange,
+            HiddenDays = o.HiddenDays,
+            VisibleHours = o.VisibleHours,
+            // 0.7.0: the callbacks, as the host set them (a null one stays null, so the timeline builds none of
+            // their code).
+            OnEventClick = o.OnEventClick,
+            OnEventDoubleClick = o.OnEventDoubleClick,
+            OnEventHover = o.OnEventHover,
+            OnDateClick = o.OnDateClick,
+            SelectMode = SelectMode == SelectMode.Create ? o.SelectMode : SelectMode,
+            CanSelect = o.CanSelect,
+            // The chrome's own first, then the host's.
+            OnSelect = report
+                ? a =>
+                {
+                    Menu.Value = null;
+                    Editor.Value = null;
+                    Link.Value = null;
+                    Range.Value = a;
+                    hostSelect?.Invoke(a);
+                }
+                : hostSelect,
+            OnUnselect = report
+                ? a =>
+                {
+                    Range.Value = null;
+                    hostUnselect?.Invoke(a);
+                }
+                : hostUnselect,
+            OnDragStart = o.OnDragStart,
+            OnDragMove = o.OnDragMove,
+            OnDragEnd = o.OnDragEnd,
+            OnResizeStart = o.OnResizeStart,
+            OnResizeMove = o.OnResizeMove,
+            OnResizeEnd = o.OnResizeEnd,
+            OnSelectionChanged = o.OnSelectionChanged,
+            OnVisibleRangeChanged = o.OnVisibleRangeChanged,
+            OnResourceAdded = o.OnResourceAdded,
+            OnResourceChanged = o.OnResourceChanged,
+            OnResourceRemoved = o.OnResourceRemoved,
             OnRowContextMenu = a =>
             {
                 Menu.Value = null;
@@ -145,11 +218,12 @@ public sealed class BzSchedulerChrome
         };
     }
 
-    // A conflict raised inside a history batch (the event editor's Save) is not asked about: its fixes
+    // A conflict raised by a history batch (the event editor's Save) is not asked about: its fixes
     // would do nothing until the batch ends, and the editor has shown what its rules say already.
     private Action<ConflictArgs> Conflicted(Action<ConflictArgs>? host) => a =>
     {
-        if (_model?.History.IsBatching == true)
+        // (0.7.0 checks a batch's edits once it ends, still inside the editor's Save: SchedulerEditorSave says so.)
+        if (_model?.History.IsBatching == true || SchedulerEditorSave.Running)
         {
             return;
         }
@@ -211,7 +285,7 @@ public sealed class BzSchedulerChrome
         Remember(model),
         new BzSchedulerMenu { Model = model, Args = Menu, ReturnFocus = FocusTimeline },
         new BzSchedulerRowMenu { Model = model, Args = RowMenu, ReturnFocus = FocusTimeline, Toasts = Toasts ? ToastService ?? BlaizioNw.ToastService.Shared : null },
-        new BzSchedulerEventEditor { Model = model, Args = Editor, ReturnFocus = FocusTimeline, TopInset = TopInset, ScreenHeight = ScreenHeight, Calendars = Calendars },
+        new BzSchedulerEventEditor { Model = model, Args = Editor, ReturnFocus = FocusTimeline, TopInset = TopInset, ScreenHeight = ScreenHeight, Calendars = Calendars, EditRules = EditRules },
         new BzSchedulerLinkEditor { Model = model, Args = Link, ReturnFocus = FocusTimeline, TopInset = TopInset, ScreenHeight = ScreenHeight },
         new BzSchedulerConflictDialog
         {
@@ -222,6 +296,9 @@ public sealed class BzSchedulerChrome
             TopInset = TopInset,
             ScreenHeight = ScreenHeight,
         },
+        SelectMode == SelectMode.Report || model.Options.SelectMode == SelectMode.Report
+            ? new BzSchedulerQuickCreate { Model = model, Args = Range, ReturnFocus = FocusTimeline }
+            : Spread(),
         Toasts ? new BzSchedulerToasts { Model = model, Service = ToastService, ReturnFocus = FocusTimeline } : Spread());
 
     private Content Remember(TimelineModel model)

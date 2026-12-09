@@ -18,14 +18,18 @@ internal sealed class SchedulerEventDraft
     private readonly IReadOnlyList<(string Name, WorkCalendar Calendar)> _calendars;
     private int _nextKey;
 
+    // The four lock switches as the editor opened (what Save compares with).
+    private readonly (bool Move, bool Resize, bool Row, bool Overlap) _locks;
+
     /// <summary>The calendar select's value for "its resource's calendar".</summary>
     public const string ResourceCalendar = "resource";
 
     /// <summary>The calendar select's value for a calendar of its own that is not one of the host's.</summary>
     public const string OwnCalendar = "own";
 
-    public SchedulerEventDraft(TimelineModel m, int id, string[] resourceKeys, IReadOnlyList<(string Name, WorkCalendar Calendar)>? calendars)
+    public SchedulerEventDraft(TimelineModel m, int id, string[] resourceKeys, IReadOnlyList<(string Name, WorkCalendar Calendar)>? calendars, bool rules = false)
     {
+        Rules = rules;
         _m = m;
         _id = id;
         _keys = resourceKeys;
@@ -47,6 +51,15 @@ internal sealed class SchedulerEventDraft
         Priority = new(e.Priority);
         BufferBefore = new(Math.Round(e.BufferBefore.TotalHours, 2));
         BufferAfter = new(Math.Round(e.BufferAfter.TotalHours, 2));
+        var o = m.Options;
+        var editable = e.Editable ?? o.Editable;
+        CanMove = new(editable && (e.StartEditable ?? o.StartEditable));
+        CanResize = new(editable && (e.DurationEditable ?? o.DurationEditable));
+        CanChangeRow = new(editable && (e.ResourceEditable ?? o.ResourceEditable));
+        MayOverlap = new(e.AllowOverlap ?? o.AllowOverlap);
+        _locks = (CanMove.Peek(), CanResize.Peek(), CanChangeRow.Peek(), MayOverlap.Peek());
+        OnlyFrom = new(e.ConstrainTo?.From?.Date);
+        OnlyUntil = new(SchedulerFormat.UntilDay(e.ConstrainTo?.To));
 
         // The first row is the event's own resource (General's Resource): one signal for both.
         Resource = new(keys(e.ResourceId));
@@ -122,6 +135,29 @@ internal sealed class SchedulerEventDraft
     public Signal<double> BufferBefore { get; }
 
     public Signal<double> BufferAfter { get; }
+
+    // ---- Schedule, 0.7.0 (with BzSchedulerChrome.EditRules) ----------------------------------------------
+
+    /// <summary>Whether the Schedule tab shows the Locks and "Only between" (<see cref="BzSchedulerChrome.EditRules"/>).</summary>
+    public bool Rules { get; }
+
+    /// <summary>May its start move (a drag, the arrow keys): StartEditable, with Editable.</summary>
+    public Signal<bool> CanMove { get; }
+
+    /// <summary>May its work change (the end edge): DurationEditable, with Editable.</summary>
+    public Signal<bool> CanResize { get; }
+
+    /// <summary>May it move to another row: ResourceEditable, with Editable.</summary>
+    public Signal<bool> CanChangeRow { get; }
+
+    /// <summary>May it be dropped over another event on its row: AllowOverlap.</summary>
+    public Signal<bool> MayOverlap { get; }
+
+    /// <summary>"Only between": the first day it may start on (null: no limit).</summary>
+    public Signal<DateTime?> OnlyFrom { get; }
+
+    /// <summary>"Only between": the last day it may end on, the whole day counting (null: no limit).</summary>
+    public Signal<DateTime?> OnlyUntil { get; }
 
     // ---- Resources --------------------------------------------------------------------------------------
 
@@ -251,7 +287,9 @@ internal sealed class SchedulerEventDraft
 
     public string? GeneralError() => NameError() ?? WorkError();
 
-    public string? ScheduleError() => RuleError() ?? PriorityError() ?? BufferBeforeError() ?? BufferAfterError();
+    public string? OnlyBetweenError() => Rules ? SchedulerFormat.OnlyBetweenError(OnlyFrom.Value, OnlyUntil.Value) : null;
+
+    public string? ScheduleError() => RuleError() ?? PriorityError() ?? BufferBeforeError() ?? BufferAfterError() ?? OnlyBetweenError();
 
     public string? ResourcesError()
     {
@@ -438,6 +476,7 @@ internal sealed class SchedulerEventDraft
         }
 
         var primary = wanted.Count > 0 ? wanted[0].Resource : e.ResourceId;
+        using var saving = SchedulerEditorSave.Begin();
         using (m.History.Batch("Edit " + e.Name))
         {
             // Resources that go, before the event's own moves (it may move onto one of them).
@@ -532,6 +571,11 @@ internal sealed class SchedulerEventDraft
                 Save(r, _id, r.Other);
             }
 
+            if (Rules)
+            {
+                SaveRules(e);
+            }
+
             // Last: a pin holds the event where everything above put it.
             if (Pinned.Peek() && !e.IsPinned)
             {
@@ -544,6 +588,40 @@ internal sealed class SchedulerEventDraft
         }
 
         return m.History.UndoCount != before;
+
+        void SaveRules(ScheduledEvent e)
+        {
+            var o = m.Options;
+            var (mv, rs, rw, ov) = (CanMove.Peek(), CanResize.Peek(), CanChangeRow.Peek(), MayOverlap.Peek());
+            var (mv0, rs0, rw0, ov0) = _locks;
+            if (mv != mv0 || rs != rs0 || rw != rw0 || ov != ov0)
+            {
+                var three = mv != mv0 || rs != rs0 || rw != rw0;
+                // A whole-event lock goes once any of the three is turned on; otherwise it stays as it was.
+                var wasLocked = !(e.Editable ?? o.Editable);
+                bool? editable = three && wasLocked && (mv || rs || rw) ? (o.Editable ? null : true) : e.Editable;
+                m.SetEditFlags(_id, new EventEditFlags
+                {
+                    Editable = editable,
+                    // Null where the switch says what the timeline's default says.
+                    StartEditable = three ? (mv == o.StartEditable ? null : mv) : e.StartEditable,
+                    DurationEditable = three ? (rs == o.DurationEditable ? null : rs) : e.DurationEditable,
+                    ResourceEditable = three ? (rw == o.ResourceEditable ? null : rw) : e.ResourceEditable,
+                    AllowOverlap = ov == ov0 ? e.AllowOverlap : (ov == o.AllowOverlap ? null : ov),
+                });
+            }
+
+            var area = e.ConstrainTo;
+            var from = OnlyFrom.Peek()?.Date;
+            var to = SchedulerFormat.AreaEnd(OnlyUntil.Peek());
+            if (from != area?.From || to != area?.To)
+            {
+                // Its resources and calendar, when it has them, stay as they were.
+                m.SetConstrainTo(_id, from is null && to is null && area?.ResourceIds is null && area?.Calendar is null
+                    ? null
+                    : new EventArea { From = from, To = to, ResourceIds = area?.ResourceIds, Calendar = area?.Calendar });
+            }
+        }
 
         void Save(LinkRow r, int from, int to)
         {
@@ -614,4 +692,26 @@ internal sealed class LinkRow
     public Signal<double> Hours { get; }
 
     public int TypeNumber => int.TryParse(Type.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var t) ? t : 0;
+}
+
+/// <summary>
+/// Whether the event editor's Save is running: the timeline checks a batch's edits for conflicts when the batch ends (0.7.0),
+/// still inside Save, and the chrome does not ask about those (the editor has shown what its rules say already).
+/// </summary>
+internal static class SchedulerEditorSave
+{
+    private static int _depth;
+
+    public static bool Running => _depth > 0;
+
+    public static Scope Begin()
+    {
+        _depth++;
+        return new Scope();
+    }
+
+    public readonly struct Scope : IDisposable
+    {
+        public void Dispose() => _depth--;
+    }
 }

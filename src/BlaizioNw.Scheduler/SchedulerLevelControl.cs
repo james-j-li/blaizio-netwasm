@@ -22,7 +22,10 @@ internal static class SchedulerLevelControl
     /// <summary>The most moves the details list; the rest are counted.</summary>
     internal const int MaxDetails = 200;
 
-    public static Node Build(TimelineModel m, Func<string, Content> idOf, IToastService? toasts, TimeSpan duration, Action refocus)
+    /// <summary>The split button (desktop), and the sheets a phone gets instead of its popovers (the options from the toolbar's More).</summary>
+    internal sealed record Parts(Node Button, Node Sheets, Signal<bool> SheetOpen);
+
+    public static Parts Build(TimelineModel m, Func<string, Content> idOf, IToastService? toasts, TimeSpan duration, Action refocus)
     {
         var s = m.Schedule;
         // The options, kept from one opening to the next.
@@ -35,6 +38,9 @@ internal static class SchedulerLevelControl
         var maxDelay = new Signal<double?>(null);
         var optionsOpen = new Signal<bool>(false);
         var detailsOpen = new Signal<bool>(false);
+        // A phone: the same options and details as bottom sheets.
+        var sheetOpen = new Signal<bool>(false);
+        var detailsSheetOpen = new Signal<bool>(false);
         var last = new Signal<(LevelResult Result, int Split)?>(null);
         string[]? keys = null;
         string[] Keys() => keys ??= SchedulerFormat.UniqueKeys(s.Resources.Select(r => r.Name).ToArray());
@@ -54,7 +60,21 @@ internal static class SchedulerLevelControl
         {
             optionsOpen.Value = false;
             detailsOpen.Value = false;
-            if (LevelAndTell(m, options, toasts, duration, refocus, () => detailsOpen.Value = true) is { } result)
+            sheetOpen.Value = false;
+            detailsSheetOpen.Value = false;
+            void ShowDetails()
+            {
+                if (SchedulerSurface.UseSheet())
+                {
+                    detailsSheetOpen.Value = true;
+                }
+                else
+                {
+                    detailsOpen.Value = true;
+                }
+            }
+
+            if (LevelAndTell(m, options, toasts, duration, refocus, ShowDetails) is { } result)
             {
                 last.Value = (result, result.Moves.Count(x => x.Split));
             }
@@ -120,38 +140,64 @@ internal static class SchedulerLevelControl
                             }),
                         },
                         Panel(m, Keys, from, to, onlySelected, Selected, resources, priority, splits, maxDelay, RangeError, DelayError),
-                        Div(
-                            Class("bz-scheduler-editor-footer"),
-                            Div(Class("bz-scheduler-spacer")),
-                            new BzButton
-                            {
-                                Variant = ButtonVariant.Outline,
-                                Size = ButtonSize.Sm,
-                                OnClick = () => optionsOpen.Value = false,
-                                Attributes = [Attr("data-scheduler", "level-cancel")],
-                                ChildContent = new Slot(() => "Cancel"),
-                            },
-                            new BzButton
-                            {
-                                Size = ButtonSize.Sm,
-                                Disabled = new Prop<bool>(() => !Valid()),
-                                OnClick = () =>
-                                {
-                                    if (Valid())
-                                    {
-                                        Run(Options());
-                                    }
-                                },
-                                Attributes = [Attr("data-scheduler", "level-run")],
-                                ChildContent = new Slot(() => "Level"),
-                            }),
+                        Footer(optionsOpen),
                     }),
                 },
             }),
         };
 
+        // Cancel and Level, at the foot of the options (always in view: the footer sticks).
+        Node Footer(Signal<bool> open) => Div(
+            Class("bz-scheduler-editor-footer"),
+            Div(Class("bz-scheduler-spacer")),
+            new BzButton
+            {
+                Variant = ButtonVariant.Outline,
+                Size = ButtonSize.Sm,
+                OnClick = () => open.Value = false,
+                Attributes = [Attr("data-scheduler", "level-cancel")],
+                ChildContent = new Slot(() => "Cancel"),
+            },
+            new BzButton
+            {
+                Size = ButtonSize.Sm,
+                Disabled = new Prop<bool>(() => !Valid()),
+                OnClick = () =>
+                {
+                    if (Valid())
+                    {
+                        Run(Options());
+                    }
+                },
+                Attributes = [Attr("data-scheduler", "level-run")],
+                ChildContent = new Slot(() => "Level"),
+            });
+
+        var sheets = Div(
+            Style("display:contents"),
+            new BzSchedulerSheet
+            {
+                Open = sheetOpen,
+                Part = "level-panel",
+                Attributes = [Class("bz-scheduler-level-sheet")],
+                Title = new Slot(() => "Level"),
+                Description = "Only what these let move is delayed; the rest stays and is worked around.",
+                ChildContent = new Slot(() => Div(
+                    Class("bz-scheduler-editor"),
+                    Panel(m, Keys, from, to, onlySelected, Selected, resources, priority, splits, maxDelay, RangeError, DelayError),
+                    Footer(sheetOpen))),
+            },
+            new BzSchedulerSheet
+            {
+                Open = detailsSheetOpen,
+                Part = "level-details",
+                Attributes = [Class("bz-scheduler-level-details-sheet")],
+                Title = new Slot(() => Text(() => last.Value is { } l ? SchedulerFormat.LevelToast(l.Result.Moves.Count, l.Split) : "Levelled")),
+                ChildContent = new Slot(() => Details(m, last)),
+            });
+
         // The details hang from the whole split button.
-        return new BzPopover
+        var button = new BzPopover
         {
             Open = detailsOpen,
             ChildContent = new Slot(() => new Content[]
@@ -183,6 +229,7 @@ internal static class SchedulerLevelControl
                 },
             }),
         }.Render();
+        return new Parts(button, sheets, sheetOpen);
     }
 
     /// <summary>

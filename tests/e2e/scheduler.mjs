@@ -5,7 +5,10 @@
 // Undo, Mark as done, Copy and Paste, New milestone, Delete N events), the editor (Shift+Enter, one undo
 // per Save, as soon as possible, progress, Milestone, Escape), the link editor (lag, Remove), the View
 // popover (dependency lines, density, time ranges), range-label contrast in Nova and Nova Calm, light
-// and dark, the skeleton (?loading=1), the empty state (?empty=1), a phone's width and dark mode.
+// and dark, the skeleton (?loading=1), the empty state (?empty=1), a phone's width and dark mode; the quick
+// "New event" form (?select=report), the selection bar in the toolbar, and on an iPhone and a Pixel by real
+// touch (lib/scheduler-phone.mjs): the editor, menu, link, conflict, level and View sheets, the selection bar,
+// the toolbar's one scrolling row, and landscape.
 // Usage (from the repo root):
 //   dotnet publish site -c Release -o artifacts/site
 //   node tests/e2e/scheduler.mjs artifacts/site [screenshots-dir]
@@ -13,6 +16,9 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { createRequire } from 'node:module';
+import { pinClock } from './lib/fixed-clock.mjs';
+import { touchOn, PHONES } from './lib/phone.mjs';
+import { phoneChecks } from './lib/scheduler-phone.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -33,7 +39,7 @@ const server = createServer(async (req, res) => {
 }).listen(0);
 const base = `http://127.0.0.1:${server.address().port}`;
 
-const browser = await chromium.launch();
+const browser = pinClock(await chromium.launch());
 const errors = [];
 const fail = (msg) => { console.error('FAIL', msg); process.exitCode = 1; };
 const check = (ok, msg) => { if (!ok) fail(msg); };
@@ -76,10 +82,11 @@ const open = async (p, query = '?group=0') => {
   await p.waitForSelector('#scheduler-demo .bar');
   await p.waitForSelector('[data-slot=scheduler-toolbar] [data-scheduler=today]');
 };
-// A bar wholly on screen, clear of the edges (the names column, the header, the bottom for a popover).
+// A bar wholly on screen, clear of the edges (the names column, the header, the bottom for a popover). Not the
+// legend's locked one: nothing can be done to it from the timeline.
 const someBar = (p) => p.$eval('#scheduler-demo .tl-viewport', (v) => {
   const r = window.__tlBox(v);
-  const hit = [...v.querySelectorAll('.bar')].map((b) => ({ b, q: b.getBoundingClientRect() }))
+  const hit = [...v.querySelectorAll('.bar:not(.locked)')].map((b) => ({ b, q: b.getBoundingClientRect() }))
     .find(({ q }) => q.width > 40 && q.left > r.left + 20 && q.right < r.right - 60 && q.top > r.top + 8 && q.bottom < r.bottom - 40);
   return hit && { id: hit.b.dataset.id, x: hit.q.left + 14, y: hit.q.top + hit.q.height / 2, w: hit.q.width, name: hit.b.getAttribute('aria-label') };
 });
@@ -661,7 +668,7 @@ await step('link editor', async () => {
 // first onto the second makes an overlap, which asks what to do.
 const overlapPair = (p, room = 280, side = 360) => p.$eval('#scheduler-demo .tl-viewport', (v, [room, side]) => {
   const r = window.__tlBox(v);
-  const bars = [...v.querySelectorAll('.bar:not(.milestone)')].map((b) => ({ id: b.dataset.id, ok: !b.classList.contains('conflict'), row: (b.dataset.tip ?? '').split('\n')[1], q: b.getBoundingClientRect() }))
+  const bars = [...v.querySelectorAll('.bar:not(.milestone)')].map((b) => ({ id: b.dataset.id, ok: !b.classList.contains('conflict') && !b.classList.contains('locked'), row: (b.dataset.tip ?? '').split('\n')[1], q: b.getBoundingClientRect() }))
     .filter(({ q }) => q.width > 12 && q.left > r.left + 4 && q.right < r.right - 4 && q.top > r.top + 4 && q.bottom < r.bottom - 4);
   for (const a of bars) {
     if (!a.ok || a.q.width < 24 || a.q.top < 60 || a.q.bottom > innerHeight - room || a.q.left > r.right - side) continue;
@@ -943,10 +950,12 @@ await step('this week: one of each rule, named under the timeline', async () => 
   check(await p.$('#scheduler-demo .tl-header :text("Holiday"), #scheduler-demo :text-is("Holiday")'), 'legend: the holiday is not marked on the timeline');
   await shot(p, 'page');
   const marks = { deadline: '.bar-deadline', pinned: '.bar-pin' };
+  check(parts.includes('locked'), 'legend: no locked event: ' + parts);
   for (const part of parts.filter((x) => x !== 'holiday')) {
     await p.click(`#scheduler-legend [data-showcase=${part}]`);
     const id = await p.waitForFunction(() => document.querySelector('#scheduler-demo .bar.selected')?.dataset.id).then((h) => h.jsonValue());
     if (marks[part]) check(await p.$(`#scheduler-demo .bar[data-id="${id}"] ${marks[part]}`), `legend: ${part} has no mark`);
+    if (part === 'locked') check(await p.$(`#scheduler-demo .bar.locked[data-id="${id}"]`), 'legend: the locked event has no lock');
     if (part === 'shared') {
       await p.waitForFunction((i) => document.querySelectorAll(`#scheduler-demo .bar[data-id="${i}"]`).length >= 2, id).catch(() => fail('legend: the event on two crews has one bar'));
     }
@@ -1474,17 +1483,19 @@ await step('phone', async () => {
   const over = await phone.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   check(over <= 0, `phone: the page scrolls ${over} px sideways`);
   // The toolbar wraps inside the page.
-  const right = await phone.$eval('[data-slot=scheduler-toolbar]', (t) => Math.max(...[...t.querySelectorAll('button, input')].map((e) => e.getBoundingClientRect().right)));
-  check(right <= 390, 'phone: a toolbar control reaches ' + right);
+  // The toolbar fits; its row of controls scrolls inside it (lib/scheduler-phone.mjs plays that by touch).
+  const right = await phone.$eval('[data-slot=scheduler-toolbar]', (t) => Math.max(t.getBoundingClientRect().right,
+    ...[...t.querySelectorAll('button, input')].filter((e) => e.offsetParent && !e.closest('[data-scheduler=toolbar-row]')).map((e) => e.getBoundingClientRect().right)));
+  check(right <= 390, 'phone: the toolbar or a control outside its scrolling row reaches ' + right);
   await phone.$eval('[data-slot=scheduler-toolbar]', (t) => t.scrollIntoView());
   await shot(phone, 'phone');
-  // The editor is a dialog on a phone.
+  // The editor is a bottom sheet on a phone.
   await phone.focus('#scheduler-demo .tl-viewport');
   await phone.keyboard.press('ArrowRight'); // selects the first event on screen
   await phone.waitForSelector('#scheduler-demo .bar.selected');
   await phone.keyboard.press('Shift+Enter');
   await phone.waitForSelector('[data-scheduler=editor-surface][role=dialog]');
-  check(await phone.$('[data-scheduler=editor-surface].bz-scheduler-editor-dialog'), 'phone: the editor is not a dialog');
+  check(await phone.$('[data-scheduler=editor-surface].bz-scheduler-editor-sheet'), 'phone: the editor is not a bottom sheet');
   const over2 = await phone.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   check(over2 <= 0, `phone: the editor makes the page scroll ${over2} px sideways`);
   await phone.waitForTimeout(300);
@@ -1495,7 +1506,7 @@ await step('phone', async () => {
 
 await step('phone: conflict dialog', async () => {
   // A phone: the keyboard moves a bar later, step by step, until it overlaps its neighbour; the
-  // question comes as a dialog in the middle of the screen, its buttons stacked.
+  // question comes as a bottom sheet, its buttons in a footer that stays on screen.
   const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
   watch(p);
   await p.emulateMedia({ reducedMotion: 'reduce' });
@@ -1520,7 +1531,7 @@ await step('phone: conflict dialog', async () => {
   }
   check(asked, 'phone conflict: moving a bar along its row never overlapped');
   if (asked) {
-    await p.waitForSelector('[data-scheduler=conflict-surface].bz-scheduler-conflict-dialog[role=dialog]');
+    await p.waitForSelector('[data-scheduler=conflict-surface].bz-scheduler-conflict-sheet[role=alertdialog]');
     // Measured once the dialog has stopped opening; a failure names what reaches past the edge.
     await p.waitForFunction(() => !document.querySelector('[data-scheduler=conflict-surface]').getAnimations({ subtree: true }).some((a) => a.playState === 'running'));
     const { over, who } = await p.evaluate(() => {
@@ -1541,6 +1552,72 @@ await step('phone: conflict dialog', async () => {
   await p.close();
 });
 
+
+// ---- phones, by touch ------------------------------------------------------------------------------
+for (const device of PHONES) {
+  await phoneChecks(device, { browser, base, step, check, fail, watch, shot: (p, name) => shot(p, name) });
+}
+
+// ---- 0.7.0 on a wide screen: the quick New event form, the selection bar in the toolbar ----------------
+await step('quick New event (?select=report)', async () => {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await p.addInitScript(boxScript);
+  watch(p);
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await open(p, '?group=0&select=report');
+  await settled(p);
+  const spot = await emptySpot(p);
+  check(spot, 'quick: no empty space to drag across');
+  if (!spot) { await p.close(); return; }
+  const before = await p.$$eval('#scheduler-demo .bar', (b) => b.length);
+  await p.mouse.move(spot.x, spot.y);
+  await p.mouse.down();
+  for (let i = 1; i <= 10; i++) await p.mouse.move(spot.x + i * 12, spot.y);
+  await p.mouse.up();
+  await p.waitForSelector('[data-scheduler=quick-surface]');
+  check((await p.$$eval('#scheduler-demo .bar', (b) => b.length)) === before, 'quick: a drag made an event before the form was saved');
+  check((await p.inputValue('[data-scheduler=quick-name]')) === 'New event', 'quick: the name does not start as New event');
+  await p.fill('[data-scheduler=quick-name]', 'Site visit');
+  await shot(p, 'quick');
+  await p.click('[data-scheduler=quick-save]');
+  await p.waitForSelector('[data-scheduler=quick-surface]', { state: 'detached' });
+  await p.waitForSelector('#scheduler-demo .bar[aria-label="Site visit"]');
+  // Cancel clears the range and makes nothing.
+  await p.mouse.move(spot.x, spot.y + 2);
+  await p.mouse.down();
+  for (let i = 1; i <= 10; i++) await p.mouse.move(spot.x + 200 + i * 6, spot.y + 2);
+  await p.mouse.up();
+  await p.waitForSelector('[data-scheduler=quick-surface]');
+  await p.click('[data-scheduler=quick-cancel]');
+  await p.waitForSelector('[data-scheduler=quick-surface]', { state: 'detached' });
+  check((await p.$$eval('#scheduler-demo .bar[aria-label="New event"]', (b) => b.length)) === 0, 'quick: Cancel made an event');
+  await p.close();
+});
+
+await step('selection bar in the toolbar (a wide touch screen)', async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, hasTouch: true, reducedMotion: 'reduce' });
+  const p = await context.newPage();
+  await p.addInitScript(boxScript);
+  watch(p);
+  const t = await touchOn(context, p);
+  await open(p);
+  await p.$eval('#scheduler-demo .tl-viewport', (v) => v.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await settled(p);
+  const b = await someBar(p);
+  await t.press({ x: Math.round(b.x + 10), y: Math.round(b.y) });
+  await p.waitForSelector('[data-scheduler=menu] [data-scheduler=select-several]');
+  check(!(await p.$('[data-scheduler-sheet][data-scheduler=menu]')), 'selection bar: on a wide screen the menu is a sheet');
+  await p.click('[data-scheduler=menu] [data-scheduler=select-several]');
+  await p.waitForSelector('[data-scheduler=selection-bar]:not([hidden])');
+  const where = await p.$eval('[data-scheduler=selection-bar]', (e) => ({ inToolbar: !!e.closest('[data-slot=scheduler-toolbar]'), position: getComputedStyle(e).position }));
+  check(where.inToolbar && where.position !== 'fixed', 'selection bar: not in the toolbar on a wide screen: ' + JSON.stringify(where));
+  check(/^1 selected/.test(await p.textContent('[data-scheduler=selection-count]')), 'selection bar: the count');
+  await p.$eval('#scheduler-toolbar', (e) => e.scrollIntoView({ block: 'start' }));
+  await shot(p, 'selection-bar-desktop');
+  await p.click('[data-scheduler=selection-done]');
+  await p.waitForSelector('[data-scheduler=selection-bar][hidden]', { state: 'attached' });
+  await context.close();
+});
 
 // ---- loading and empty ----------------------------------------------------------------------------
 await step('skeleton', async () => {

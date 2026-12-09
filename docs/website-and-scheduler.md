@@ -27,8 +27,8 @@ at `/scheduler`: its timeline component, live and in this theme. It is a git sub
 `git submodule update --init` in an existing clone) before building the site or the solution.
 
 **Feature demos.** [`/scheduler/demos`](https://james-j-li.github.io/blaizio-netwasm/scheduler/demos)
-lists every demo of the scheduler's `Scheduling.Demos` catalog (55, in ten groups: Editing, Look,
-Links, Rules, Rich events, Work, Engine, Grid, Navigation, Touch), and `/scheduler/demos/<id>` shows one: a small
+lists every demo of the scheduler's `Scheduling.Demos` catalog (67, in twelve groups: Editing, Look,
+Links, Rules, Rich events, Work, Engine, Grid, Navigation, Touch, Callbacks, Limits), and `/scheduler/demos/<id>` shows one: a small
 schedule where the feature is in plain sight, the things to try (they tick themselves, from
 `DemoInstance.IsDone`), the demo's controls as Blaizio components, its notes and log, the C# that
 sets it up, and Reset, Previous and Next. The pages are `site/Pages/SchedulerDemosPage.cs` and
@@ -63,14 +63,16 @@ stops NetWasm.UI's prerendering.
 ## Scheduler chrome
 
 `src/BlaizioNw.Scheduler` (namespace `BlaizioNw.Scheduler`) puts BlaizioNw around the family's
-[scheduler](https://github.com/james-j-li/netwasm-scheduler) timeline (0.6.0): a toolbar, a context
+[scheduler](https://github.com/james-j-li/netwasm-scheduler) timeline (0.7.0): a toolbar, a context
 menu, a row menu, an event editor, a link editor, a conflict dialog, toasts with Undo, ready-made grid columns, a loading skeleton
 and an empty state, made of Blaizio components and wired through the timeline's hooks. Live at
 [`/scheduler`](https://james-j-li.github.io/blaizio-netwasm/scheduler) (`?loading=1` shows the
-skeleton, `?empty=1` the empty state, `?group=0` starts ungrouped), and as a read-only card on the
+skeleton, `?empty=1` the empty state, `?group=0` starts ungrouped, `?select=report` asks for a name
+and a resource after a drag on empty space), and as a read-only card on the
 [example dashboard](https://james-j-li.github.io/blaizio-netwasm/examples/dashboard). The opening week
 of `/scheduler` holds one of each rule (a deadline, a pinned event, a start-to-start pair, an event on
-two resources, a split event and a holiday), with a legend above the timeline that jumps to each.
+two resources, a split event, a locked event and a holiday), with a legend under the timeline that
+jumps to each.
 
 ```csharp
 var chrome = new BzSchedulerChrome { TopInset = 57 };       // the page's sticky header, if any
@@ -116,7 +118,13 @@ Div(toolbar,                                                 // BzSchedulerToolb
     priority, Allow splits, and Longest delay in hours; Cancel and Level. It calls
     `Level(LevelOptions)` and says what moved in a toast with Undo and Details; Details lists the
     moves (up to 200), and each brings its bar into view.
+  - **Time** (0.7.0, each off until asked for): `ShowHideWeekends` adds View's "Hide weekends"
+    (`SetHiddenDays`: Saturday and Sunday, keeping any other day the host hid) and `ShowWorkingHours`
+    its "Working hours only" with From and To (`SetVisibleHours`, 08:00 to 18:00 at first). `/scheduler`
+    turns both on; each starts off.
   - With two or more events selected an "N selected" badge with a clear button (`ShowSelection`).
+    In selection mode (a long press, or Select several) a **selection bar** takes its place: "N
+    selected", Delete, Copy and Done.
     `Show*` hides a part, `Trailing` takes your own controls, `IdPrefix` gives the controls ids. Undo,
     Redo and Level hide while read-only.
 - **`SchedulerColumns`**: thin builders of the timeline's `TimelineColumn`: `Name(header, width)`,
@@ -132,12 +140,16 @@ Div(toolbar,                                                 // BzSchedulerToolb
   (Ctrl+0), and Zoom to selection while something is selected (an event's menu has it too). An event's
   menu also has Pin here / Unpin, Split here (where the pointer is, a two-hour pause, while that is
   inside the event) and Add deadline here (while it has none). Edits go the keyboard's way, so
-  `CanEdit` is asked (Cut excepted, as on the keyboard; Pin and Split as a move).
+  `CanEdit` is asked (Cut excepted, as on the keyboard; Pin and Split as a move). After a long press
+  (`ContextMenuArgs.Touch`) the items that would need a key or a modifier come from the timeline's
+  `ContextMenuArgs.Actions`, each once, through `RunTouchAction`: Edit, Rename, Select several, Pin
+  here (pins where the next drag drops it) or Unpin, Move all parts (a split event's next drag), Copy,
+  Cut, Delete, and on empty space Paste and Make milestone. A mouse keeps the items above.
 - **`BzSchedulerRowMenu`**: right-click, long-press or the Menu key on a grid row or a group header
   (`OnRowContextMenu`, `chrome.RowMenu`): Show / Hide histogram, Collapse / Expand (a group or a tree
   parent), and Level this row.
 - **`BzSchedulerEventEditor`**: Shift+Enter, Enter twice, or Edit… in the menu. A popover at the bar
-  (a dialog below 640 px), below it or, with more room there, above it, never over the top
+  (a bottom sheet on a phone, below), below it or, with more room there, above it, never over the top
   `chrome.TopInset` pixels (a sticky header) and never taller than the room it has (it scrolls).
   What the schedule made of it (dates and badges: Critical, Overlaps, Rule not met, Misses its
   deadline, Pinned, Waits for) stays above four tabs (`SchedulerEditorTabs`, values kept in a
@@ -146,14 +158,20 @@ Div(toolbar,                                                 // BzSchedulerToolb
     resources), work in hours, Milestone, progress (a slider).
   - **Schedule**: Date rule (as soon or as late as possible, start or finish no earlier / no later
     than, must start or finish on) and its date and time, Deadline (with Clear), Pinned, Calendar
-    (its resource's or one of `chrome.Calendars`), Priority, Buffer before and after.
+    (its resource's or one of `chrome.Calendars`), Priority, Buffer before and after. With
+    `chrome.EditRules` (0.7.0, off by default) also **Locks** (Can move, Can resize, Can change row,
+    May overlap: `SetEditFlags`, a switch left as the timeline's default saves null) and **Only
+    between** two days (`SetConstrainTo`; Until counts the whole day; an event's resources and
+    calendar in its area are kept).
   - **Resources**: every resource on the event with its units (percent of full time), Add a
     resource, Take it off, and Effort-driven.
   - **Links**: Waits for and Followed by, each link with its type, its lag (below 0: a lead), a Broken
     badge and Remove; add one by finding an event.
 
-  Delete, Cancel, Save. Save asks `CanEdit` for each kind of change, then makes one undo step,
-  animated, named after the event.
+  Delete, Cancel, Save; the footer stays in view while the tab scrolls. Save asks `CanEdit` for each
+  kind of change, then makes one undo step, animated, named after the event; a conflict the timeline
+  finds when that step ends is not asked about (the editor has shown its rules already). The title
+  says "Locked" or "Partly locked" for an event that cannot be changed in some way from the timeline.
 - **`BzSchedulerLinkEditor`**: double-click a dependency line, or Enter on a selected one. A popover
   with the two events (each brings its bar into view), the type (finish to start, start to start,
   finish to finish, start to finish, with a line on what it means), the lag in working hours (below 0
@@ -168,9 +186,44 @@ Div(toolbar,                                                 // BzSchedulerToolb
 - **`BzSchedulerToasts`**: a toast after a delete, Level, paste or unlink, with Undo for that edit
   (only while it is still the next undo), and an error toast when an edit is refused. Set
   `chrome.Toasts = false` to turn them off, or `chrome.ToastService` for your own provider.
+- **`BzSchedulerQuickCreate`** (0.7.0): with `chrome.SelectMode = SelectMode.Report` a drag on empty
+  space draws a range and nothing is made; a short "New event" form (name and resource) opens by it.
+  Save makes the event over the range; Cancel, Escape or a press outside clears the range
+  (`ClearSelectionRange`). `chrome.Range` holds the range. The chrome's `OnSelect` and `OnUnselect`
+  run first, then the host's; with `SelectMode.Create` (the default) neither is set.
 - **`BzSchedulerSkeleton`** (`Rows`, `Label`): grey rows to show while the schedule loads, without
   shimmer under reduced motion. `chrome.View` shows "Drag on a row to add the first event." over a
   schedule with no events.
+
+### Phones
+
+Below 640 px, and on a short touch screen in landscape (`(pointer: coarse) and (max-height: 520px)`,
+`SchedulerSurface.SheetQuery`), every surface is a bottom sheet (`BzSchedulerSheet`): the event and
+link editors, Level options and its Details, View, the conflict question, the event menu and the row
+menu. A sheet has a drag handle, a title, a close button that takes the focus (no field does, so the
+keyboard does not come up over half of it), a body that scrolls and a footer that stays in view above
+the safe area. It closes by a swipe down, a tap on the backdrop, Escape or Back (one history entry
+for any number of sheets opened one after another), and follows the on-screen keyboard through
+`visualViewport` (`bz-scheduler.mjs`). Inputs are 16 px there (iOS zooms the page under that), and the
+editor's tabs scroll sideways. On a wide screen the editor's, link editor's, conflict popover's and
+Level's footers stick to the bottom of a popover that scrolls.
+
+- **Toolbar**: one row that scrolls sideways with a fade at its end; Undo, Redo and Level first, and
+  **More** after it, a sheet with find, Filter rows, Level options and View.
+- **Under a finger** (`(pointer: coarse)`): 44 px toolbar controls, menu rows and sheet fields; small
+  switches, radios and checkboxes keep their look and get a 44 px hit area.
+- **Selection bar**: fixed at the bottom, above the safe area, while selection mode is on.
+- **Toasts**: one at a time, above the safe area and the selection bar; at the top while a sheet is
+  open, so they never cover its footer.
+- **Page**: `viewport-fit=cover` with the body padded by the safe areas; no sideways scroll at 360 px.
+- **Demo pages**: a step with touch words (`DemoStep.Touch`) shows them under `(hover: none) and
+  (pointer: coarse)`; the rail is a select below lg; controls and Reset / Previous / Next are 44 px and
+  wrap; the code scrolls inside its box.
+
+A chrome feature is not done until it passes on a phone by touch: `tests/e2e/lib/scheduler-phone.mjs`
+(run by `scheduler.mjs`) and the phone pass of `scheduler-demos.mjs` play it on an iPhone 13 and a
+Pixel 7 through CDP touch events. [scheduler-phone-audit.md](scheduler-phone-audit.md) has the audit
+this came from, before and after.
 
 The chrome's hooks only set five signals (`chrome.Menu`, `chrome.RowMenu`, `chrome.Editor`, `chrome.Link`,
 `chrome.Conflict`); the components can be used

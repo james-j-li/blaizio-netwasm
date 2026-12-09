@@ -37,51 +37,109 @@ public sealed class BzSchedulerRowMenu : Component
         var toasts = Toasts;
         var open = new Signal<bool>(false);
         var shown = new Signal<RowContextMenuArgs?>(null);
-
-        return new BzContextMenu
+        // On a phone: a sheet, one per request.
+        var sheet = new Signal<(RowContextMenuArgs Args, Signal<bool> Open)?>(null);
+        _ = new Effect(() =>
         {
-            Open = open,
-            OnOpenChange = isOpen =>
+            var a = args.Value;
+            if (a is null)
             {
-                if (!isOpen && args.Peek() is not null)
+                if (sheet.Peek() is { } h)
                 {
-                    args.Value = null;
+                    h.Open.Value = false;
+                    Timers.After(300, () =>
+                    {
+                        if (sheet.Peek() is { } now && ReferenceEquals(now.Args, h.Args))
+                        {
+                            sheet.Value = null;
+                        }
+                    });
                 }
-            },
-            ChildContent = new Slot(() => new Content[]
+            }
+            else if (SchedulerSurface.UseSheet())
             {
-                new Opener { Args = args, Shown = shown, Open = open },
-                new BzContextMenuContent
+                sheet.Value = (a, new Signal<bool>(false));
+            }
+        });
+
+        void Choose(Action run)
+        {
+            open.Value = false;
+            args.Value = null;
+            BzSchedulerMenu.AfterKey(() =>
+            {
+                refocus();
+                run();
+            });
+        }
+
+        return Div(
+            Style("display:contents"),
+            new BzContextMenu
+            {
+                Open = open,
+                OnOpenChange = isOpen =>
                 {
-                    Attributes =
-                    [
-                        Class("bz-scheduler-menu"),
-                        Attr("data-scheduler", "row-menu"),
-                        Attr("aria-label", () => shown.Value is { } a ? Title(m, a) : "Row"),
-                        OnKeyDown(e =>
-                        {
-                            if (e.Key == "Escape")
-                            {
-                                BzSchedulerMenu.AfterKey(refocus);
-                            }
-                        }),
-                    ],
-                    ChildContent = new Slot(() => Each(
-                        () => shown.Value is { } a ? [a] : Array.Empty<RowContextMenuArgs>(),
-                        a => a,
-                        a => Items(m, a, toasts, refocus, run =>
-                        {
-                            open.Value = false;
-                            args.Value = null;
-                            BzSchedulerMenu.AfterKey(() =>
-                            {
-                                refocus();
-                                run();
-                            });
-                        }))),
+                    if (!isOpen && args.Peek() is not null && sheet.Peek() is null)
+                    {
+                        args.Value = null;
+                    }
                 },
-            }),
-        }.Render();
+                ChildContent = new Slot(() => new Content[]
+                {
+                    new Opener { Args = args, Shown = shown, Open = open },
+                    new BzContextMenuContent
+                    {
+                        Attributes =
+                        [
+                            Class("bz-scheduler-menu"),
+                            Attr("data-scheduler", "row-menu"),
+                            Attr("aria-label", () => shown.Value is { } a ? Title(m, a) : "Row"),
+                            OnKeyDown(e =>
+                            {
+                                if (e.Key == "Escape")
+                                {
+                                    BzSchedulerMenu.AfterKey(refocus);
+                                }
+                            }),
+                        ],
+                        ChildContent = new Slot(() => Each(
+                            () => shown.Value is { } a ? [a] : Array.Empty<RowContextMenuArgs>(),
+                            a => a,
+                            a => SchedulerMenuSheet.Items(Entries(m, a, toasts, refocus), Choose))),
+                    },
+                }),
+            },
+            Each(
+                () => sheet.Value is { } h ? [h] : Array.Empty<(RowContextMenuArgs Args, Signal<bool> Open)>(),
+                h => h.Args,
+                h =>
+                {
+                    var a = h.Args;
+                    Timers.After(1, () => h.Open.Value = ReferenceEquals(args.Peek(), a));
+                    var title = Title(m, a);
+                    return new BzSchedulerSheet
+                    {
+                        Open = h.Open,
+                        OnOpenChange = isOpen =>
+                        {
+                            if (!isOpen)
+                            {
+                                BzSchedulerMenu.Dismissed(m, () =>
+                                {
+                                    if (ReferenceEquals(args.Peek(), a))
+                                    {
+                                        args.Value = null;
+                                    }
+                                });
+                            }
+                        },
+                        Part = "row-menu",
+                        Attributes = [Class("bz-scheduler-menu-sheet"), Attr("aria-label", title)],
+                        Title = new Slot(() => Span(Class("bz-scheduler-sheet-title-text"), title)),
+                        ChildContent = new Slot(() => SchedulerMenuSheet.Rows(Entries(m, a, toasts, refocus), title, "row-menu-items", Choose)),
+                    }.Render();
+                }));
     }
 
     private static string Title(TimelineModel m, RowContextMenuArgs a) =>
@@ -106,28 +164,15 @@ public sealed class BzSchedulerRowMenu : Component
         return false;
     }
 
-    private static Node Items(TimelineModel m, RowContextMenuArgs a, IToastService? toasts, Action refocus, Action<Action> close)
+    internal static IReadOnlyList<SchedulerMenuEntry> Entries(TimelineModel m, RowContextMenuArgs a, IToastService? toasts, Action refocus)
     {
         var readOnly = m.ReadOnly.Peek();
-        var items = new List<Content>();
+        var items = new List<SchedulerMenuEntry>();
 
-        Content Item(string part, string label, Action run) => new BzContextMenuItem
-        {
-            Attributes = [Attr("data-scheduler", part)],
-            OnSelect = e =>
-            {
-                e.PreventDefault();
-                close(run);
-            },
-            ChildContent = new Slot(() => label),
-        };
+        static SchedulerMenuEntry Item(string part, string label, Action run) => new(part, label, run);
 
         var title = Title(m, a);
-        items.Add(new BzContextMenuLabel
-        {
-            Attributes = [Class("bz-scheduler-menu-title"), Attr("title", title)],
-            ChildContent = new Slot(() => title),
-        });
+        items.Add(SchedulerMenuEntry.Title(title));
 
         if (a.Group is { } group)
         {
@@ -166,13 +211,13 @@ public sealed class BzSchedulerRowMenu : Component
 
             if (!readOnly)
             {
-                items.Add(new BzContextMenuSeparator());
+                items.Add(SchedulerMenuEntry.Separator);
                 items.Add(Item("row-level", "Level this resource", () =>
                     SchedulerLevelControl.LevelAndTell(m, new LevelOptions { Resources = new[] { id } }, toasts, TimeSpan.FromSeconds(8), refocus, null)));
             }
         }
 
-        return Div([Style("display:contents"), .. items]);
+        return items;
     }
 
     /// <summary>Opens the menu at the request's point, from inside the context menu (it needs its context).</summary>
@@ -194,6 +239,11 @@ public sealed class BzSchedulerRowMenu : Component
             {
                 if (args.Value is { } a)
                 {
+                    if (SchedulerSurface.UseSheet())
+                    {
+                        return;
+                    }
+
                     shown.Value = a;
                     menu.OpenAtPoint(new MenuPoint(a.ClientX, a.ClientY));
                 }
