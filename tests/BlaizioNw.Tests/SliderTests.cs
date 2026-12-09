@@ -42,6 +42,20 @@ public class SliderTests
     }
 
     [Fact]
+    public void The_large_step_defaults_to_ten_steps_and_can_be_set()
+    {
+        var scripts = new FakeScripts();
+        using (var r = TestHost.Render(Range(new([20, 80]), []), scripts))
+        {
+            Assert.Equal("50", r.Find("[data-bz-slider]").GetAttribute("data-large-step"));
+        }
+
+        using var s = TestHost.Render(new BzSlider { Step = 0.5, LargeStep = 25, Attributes = [Id("s")] }, new FakeScripts());
+        Assert.Equal("25", s.Find("[data-bz-slider]").GetAttribute("data-large-step"));
+        Assert.Equal("0.5", s.Find("[data-bz-slider]").GetAttribute("data-step"));
+    }
+
+    [Fact]
     public void Thumbs_cannot_pass_each_other_or_come_closer_than_the_gap()
     {
         var values = new Signal<IReadOnlyList<double>>([20, 40]);

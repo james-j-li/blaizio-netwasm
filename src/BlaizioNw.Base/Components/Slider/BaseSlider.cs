@@ -119,6 +119,9 @@ public sealed class BaseSlider : Component
 
     public double Step { get; set; } = 1;
 
+    /// <summary>What PageUp and PageDown (and Shift with an arrow) move by. Defaults to ten <see cref="Step"/>s.</summary>
+    public double? LargeStep { get; set; }
+
     /// <summary>Steps to keep between adjacent thumbs.</summary>
     public int MinStepsBetweenThumbs { get; set; }
 
@@ -192,6 +195,7 @@ public sealed class BaseSlider : Component
             Attr("data-min", SliderContext.Fmt(min)),
             Attr("data-max", SliderContext.Fmt(max)),
             Attr("data-step", SliderContext.Fmt(step)),
+            Attr("data-large-step", SliderContext.Fmt(LargeStep is > 0 and var large ? large : step * 10)),
             BaseDirectionProvider.Current is { } dir ? Attr("dir", dir.ToAttribute()) : Spread(),
             Inverted ? Attr("data-inverted", "") : Spread(),
             Attr("data-disabled", () => disabled.Value ? "" : null),
