@@ -30,7 +30,11 @@ made-up wholesaler, Northwind Trading AS, fiscal year 2026 (`site/Pages/Examples
 overview, the general ledger (50,000 postings in a `BzDataGrid` with the chart panel), profit and loss,
 balance sheet, cash flow (`BzPlot`), invoices, budget vs actual (editable) and a statistics page that makes
 100,000 to a million postings in the browser and keeps its charts in step with the grid's filters both ways.
-Its data is generated from fixed seeds as the pages open, so nothing is downloaded but code. Every page is
+Mail (`BzMailbox`, the thread in the URL), Notes (`BzRichTextEditor`, kept for the visit) and What's new
+(`BzReleaseNotes`, `BzWhatsNew`) sit beside them, with a scripted assistant: `ErpAi` is one `ChatResponder`
+that routes on words in the prompt to fixed workflows (guardrails, tool calls, an approval, chart views,
+usage) with no model, and `ErpAssistant` shows it as a `BzChat` in a sheet that the top bar's Ask AI and the
+pages' own buttons open. Its data is generated from fixed seeds as the pages open, so nothing is downloaded but code. Every page is
 one record in `ErpExample.Pages`: add one there and it gets a sidebar row, a palette command, a breadcrumb
 and a route (and a bottom-bar slot with `Bottom = true`; the phone bar's fifth slot is More, which lists
 the rest). Its charts share one item type, `ErpPoint`, and its grids one row type, `LedgerRow`: each type
