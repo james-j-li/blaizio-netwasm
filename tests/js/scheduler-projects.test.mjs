@@ -1,0 +1,43 @@
+// The scheduler chrome's optional parts stay optional: an app that uses only the base chrome
+// (src/BlaizioNw.Scheduler) builds against the timeline alone and pulls in none of the scheduler's
+// optional assemblies (sources, export, calendar files, repeats, time zones, languages). Each optional
+// project references the base chrome and its own scheduler assemblies only, and all of them are in the solution.
+// Run from the repo root: node --test tests/js/*.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, dirname, basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const refs = (project) => [...readFileSync(join(root, 'src', project, `${project}.csproj`), 'utf8').matchAll(/<ProjectReference Include="([^"]+)"/g)]
+  .map((m) => basename(m[1], '.csproj'))
+  .sort();
+
+// Each project and what it may reference (besides NuGet packages).
+const expected = {
+  'BlaizioNw.Scheduler': ['BlaizioNw.Ui', 'Scheduling.Timeline'],
+  'BlaizioNw.Scheduler.Data': ['BlaizioNw.Scheduler', 'Scheduling.Export', 'Scheduling.Ics', 'Scheduling.Sources'],
+  'BlaizioNw.Scheduler.Repeat': ['BlaizioNw.Scheduler', 'Scheduling.Recurrence'],
+  'BlaizioNw.Scheduler.Zones': ['BlaizioNw.Scheduler', 'Scheduling.TimeZones'],
+};
+
+for (const [project, want] of Object.entries(expected)) {
+  test(`${project} references ${want.join(', ')}`, () => {
+    assert.deepEqual(refs(project), [...want].sort());
+  });
+}
+
+test('the base chrome names no optional scheduler namespace', () => {
+  const dir = join(root, 'src', 'BlaizioNw.Scheduler');
+  const optional = /\b(?:using|global using)\s+Scheduling\.(Sources|Export|Ics|Recurrence|TimeZones|Locales)\b/;
+  const found = readdirSync(dir).filter((f) => f.endsWith('.cs')).filter((f) => optional.test(readFileSync(join(dir, f), 'utf8')));
+  assert.deepEqual(found, []);
+});
+
+test('every scheduler chrome project is in the solution', () => {
+  const sln = readFileSync(join(root, 'BlaizioNw.slnx'), 'utf8');
+  for (const project of Object.keys(expected)) {
+    assert.ok(sln.includes(`src/${project}/${project}.csproj`), `${project} is not in BlaizioNw.slnx`);
+  }
+});
