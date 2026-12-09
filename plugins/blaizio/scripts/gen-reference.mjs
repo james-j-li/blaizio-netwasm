@@ -183,7 +183,7 @@ const llms = [
   `- [Theming and the app layer](${raw}/docs/theming.md): presets, CSS variables and the app-layer components`,
   `- [AI components and the MCP server](${raw}/docs/ai-components.md): a chat panel for any model, its parts, and \`dnx BlaizioNw.Mcp\`, an MCP server with this reference for coding assistants`,
   `- [Markdown and the rich text editor](${raw}/docs/markdown-and-editor.md): Markdown in C# (parse, write, render safely) and the editor built on it`,
-  `- [Release notes and What's new](${raw}/docs/communication.md): a Keep a Changelog file as release notes people can filter and search, and a What's new button`,
+  `- [Communication: release notes, What's new and mail](${raw}/docs/communication.md): a Keep a Changelog file as release notes people can filter and search, a What's new button, and mail components (mailbox, list, thread, composer)`,
   `- [Component index](${raw}/plugins/blaizio/skills/blaizio-components/references/index.md): every component page by category`,
   `- [Building UI with BlaizioNw](${raw}/plugins/blaizio/skills/blaizio-components/SKILL.md): how the code is shaped, and the rules that matter`,
   `- [Theming](${raw}/plugins/blaizio/skills/blaizio-theming/SKILL.md): CSS variables, dark mode, the Nova Calm preset, Tailwind in app markup`,

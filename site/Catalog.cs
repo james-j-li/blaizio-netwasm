@@ -94,6 +94,7 @@ public static class Catalog
         new("item", "Item", "A media, content and actions row.", "Display", [D(ItemSection.Build, "Item")]),
         new("kbd", "Kbd", "Renders a keyboard key.", "Utilities", [D(KbdSection.Build, "Kbd")]),
         new("label", "Label", "An accessible label for a control.", "Forms", [D(LabelSection.Build, "Label")]),
+        new("mail", "Mail", "A mailbox: folders, a searchable list with bulk actions, threads with Markdown bodies, and a composer.", "Display", [D(MailSection.Build, "Mail")]),
         new("marker", "Marker", "Inline status rows and separators.", "Display", [D(MarkerSection.Build, "Marker")]),
         new("markdown", "Markdown", "Render Markdown safely: tables, task lists, code, streaming replies.", "Display", [D(MarkdownSection.Build, "Markdown")]),
         new("menubar", "Menubar", "A desktop-style application menu bar.", "Navigation", [D(MenubarSection.Build, "Menubar")]),

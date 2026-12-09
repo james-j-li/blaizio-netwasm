@@ -186,6 +186,7 @@ is new too: hand-written, no JavaScript. Its checks: `MarkdownParserTests`, `Mar
 (`Components/RichText`, script `ts/richText.ts`) edits Markdown on that core; its checks are
 `RichTextEditorTests` and `tests/e2e/editor.mjs`. The release notes (`Components/ReleaseNotes`,
 [docs/communication.md](docs/communication.md)) render on the same core: `ReleaseNotesTests` and
-the release-notes steps of `tests/e2e/display.mjs`. `src/BlaizioNw.Mcp` is not a component but an MCP server for coding
+the release-notes steps of `tests/e2e/display.mjs`. The mail components (`Components/Mail`) are new
+as well, on the same core and the editor: `MailboxModelTests`, `MailTests` and `tests/e2e/mail.mjs`. `src/BlaizioNw.Mcp` is not a component but an MCP server for coding
 assistants; it embeds the skills' generated reference, so regenerate it before a release
 (`McpServerTests` checks every page is there and runs the server over stdio).
