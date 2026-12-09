@@ -16,4 +16,9 @@ internal static class Links
     /// <summary>Pawtrace, the family's AI agent UI kit: its repository and its own live site (with a slash).</summary>
     public const string Pawtrace = "https://github.com/james-j-li/Pawtrace";
     public const string PawtraceSite = "https://james-j-li.github.io/Pawtrace/";
+
+    /// <summary>Pawtrace's live demos on its own site (the AI category's entries open them in a new tab).</summary>
+    public const string PawtraceFlow = PawtraceSite + "flow";
+    public const string PawtraceData = PawtraceSite + "data";
+    public const string PawtraceUsage = PawtraceSite + "usage";
 }

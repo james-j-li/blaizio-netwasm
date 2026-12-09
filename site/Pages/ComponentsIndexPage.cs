@@ -31,7 +31,7 @@ public static class ComponentsIndexPage
                 H1(Class("m-0 text-3xl font-bold tracking-tight sm:text-4xl"), "Components"),
                 P(Class("m-0 max-w-2xl text-lg text-muted-foreground"),
                     $"{Catalog.ComponentCount} accessible components, each with live demos and the C# that renders them, " +
-                    "and the demos of Pawtrace, the family's AI agent UI kit.")),
+                    "and links to the live demos of Pawtrace, the family's AI agent UI kit.")),
             Div(Class("mb-6 flex flex-col gap-4"),
                 Div(Class("max-w-sm"),
                     new BzInputText
@@ -62,11 +62,27 @@ public static class ComponentsIndexPage
             label);
 
     private static Node Card(Entry e) =>
+        e.Live is { } live ? ExternalCard(e, live) :
         Link(e.Href,
             Attr("data-component", e.Slug),
-            Class("group flex flex-col gap-2 rounded-xl border border-border bg-card p-4 text-card-foreground transition-colors hover:border-primary/40 hover:bg-accent/40"),
+            Class(CardClass),
             Div(Class("flex items-center justify-between gap-2"),
                 Span(Class("font-medium"), e.Label),
-                Span(Class("text-xs text-muted-foreground"), e.Kit is null ? e.Category : e.Category + " · from " + e.Kit)),
+                Span(Class("text-xs text-muted-foreground"), e.Category)),
             P(Class("m-0 text-sm text-muted-foreground"), e.Blurb));
+
+    private const string CardClass =
+        "group flex flex-col gap-2 rounded-xl border border-border bg-card p-4 text-card-foreground transition-colors hover:border-primary/40 hover:bg-accent/40";
+
+    // A demo on Pawtrace's own site: the card opens it in a new tab and says so.
+    private static Node ExternalCard(Entry e, string live) =>
+        A(External.Attrs(live),
+            Attr("data-component", e.Slug),
+            Class(CardClass),
+            Div(Class("flex items-center justify-between gap-2"),
+                Span(Class("font-medium"), e.Label),
+                Span(Class("text-xs text-muted-foreground"), e.Category + " · from " + e.Kit)),
+            P(Class("m-0 text-sm text-muted-foreground"), e.Blurb),
+            Span(Class("mt-auto inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground group-hover:text-foreground"),
+                "Live demo on " + e.Kit + "'s site", External.Marker()));
 }

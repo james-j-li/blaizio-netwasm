@@ -26,6 +26,9 @@ internal static partial class SiteJs
     [JSImport("centerInBox", Module)]
     public static partial void CenterInBox(string boxSelector, string itemSelector);
 
+    [JSImport("openExternal", Module)]
+    public static partial bool OpenExternal(string url);
+
     [JSImport("benchHooks", Module)]
     public static partial JSSubscription BenchHooks(Action<string> filter);
 }

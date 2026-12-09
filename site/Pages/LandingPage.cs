@@ -445,16 +445,25 @@ public static class LandingPage
                 H3(Class("m-0 text-base font-semibold"), category),
                 Span(Class("text-sm text-muted-foreground"), entries.Length.ToString(System.Globalization.CultureInfo.InvariantCulture))),
             Div([Class("flex flex-wrap gap-x-3 gap-y-1.5 text-sm"),
-                .. entries.Select(e => (Content)Link(e.Href, Class("relative text-muted-foreground underline-offset-4 hover:text-foreground hover:underline after:absolute after:-inset-x-1.5 after:-inset-y-[3px]"), e.Label))]),
-            // The pages a family kit brings (Pawtrace's demos, in AI) say where they come from.
+                .. entries.Select(e => e.Live is { } live
+                    // A demo on Pawtrace's own site: a link out, in a new tab, 44px tall on a touch screen.
+                    ? (Content)A(External.Attrs(live), Attr("data-component", e.Slug),
+                        Class("relative inline-flex items-center gap-1 text-muted-foreground underline-offset-4 hover:text-foreground hover:underline after:absolute after:-inset-x-1.5 after:-inset-y-[3px] pointer-coarse:after:-inset-y-3"),
+                        e.Label, External.Marker("size-3"))
+                    : Link(e.Href, Class("relative text-muted-foreground underline-offset-4 hover:text-foreground hover:underline after:absolute after:-inset-x-1.5 after:-inset-y-[3px]"), e.Label))]),
+            // The links to a family kit's demos (Pawtrace's, in AI) say where they go.
             Spread(entries.Where(e => e.Kit is not null).GroupBy(e => e.Kit!).Select(g => (Content)P(
                 Attr("data-slot", "category-kit"), Attr("data-kit", g.Key),
                 Class("m-0 mt-auto border-t border-border pt-3 text-xs text-pretty text-muted-foreground"),
-                string.Join(" and ", g.Select(e => e.Label)) + " come from ",
+                Labels(g.Select(e => e.Label).ToArray()) + " open the live demos of ",
                 A(Href(g.Key == "Pawtrace" ? Links.Pawtrace : Links.Repository), Attr("target", "_blank"), Attr("rel", "noopener"),
                     Class("font-medium text-foreground underline-offset-4 hover:underline"), g.Key),
-                ", the family's AI agent UI kit on BlaizioNw.")).ToArray()));
+                ", the family's AI agent UI kit on BlaizioNw, on its own site in a new tab.")).ToArray()));
     }
+
+    // "A", "A and B", "A, B and C".
+    private static string Labels(string[] labels) =>
+        labels.Length < 2 ? string.Concat(labels) : string.Join(", ", labels[..^1]) + " and " + labels[^1];
 
     // ---- the family -------------------------------------------------------------------------------
 
@@ -471,11 +480,13 @@ public static class LandingPage
                 FamilyCard("Data Grid", "/grid",
                     "A virtualized grid for a million rows: sort, filter, group, select, edit with undo, CSV export and " +
                     "the full keyboard model, with sparkline columns and a chart panel."),
-                FamilyCard("Pawtrace", "/components/agent-flow",
-                    "See what your AI agent is doing: a live agent flow with guardrails, tools, approvals and replay, and " +
-                    "replies that show charts and tables over a million rows. A separate kit on BlaizioNw's chat.")));
+                FamilyCard("Pawtrace", Links.PawtraceSite,
+                    "See what your AI agent is doing: a live agent flow with guardrails, tools, approvals and replay, " +
+                    "replies that show charts and tables over a million rows, and the tokens, cost and errors of every run. " +
+                    "A separate kit on BlaizioNw's chat, with its demos on its own site.",
+                    external: true)));
 
-    private static Node FamilyCard(string title, string href, string body) =>
+    private static Node FamilyCard(string title, string href, string body, bool external = false) =>
         Div(Class("flex flex-col gap-4 rounded-2xl border border-border p-6 sm:flex-row sm:items-center"),
             Div(Class("flex flex-1 flex-col gap-1.5"),
                 H3(Class("m-0 text-lg font-semibold"), title),
@@ -483,7 +494,9 @@ public static class LandingPage
             new BzButton
             {
                 Variant = ButtonVariant.Outline,
-                RenderAs = new Slot<BzRenderProps>(p => Link(href, Spread(p.Attributes), "Try it live")),
+                RenderAs = new Slot<BzRenderProps>(p => external
+                    ? A(Spread(p.Attributes), External.Attrs(href), Attr("data-family", title), "Try it live", External.Marker())
+                    : Link(href, Spread(p.Attributes), "Try it live")),
             }.Render());
 
     // ---- call to action ---------------------------------------------------------------------------

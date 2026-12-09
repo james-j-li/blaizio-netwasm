@@ -25,12 +25,6 @@
     <ProjectReference Include="../external/netwasm-scheduler/src/Scheduling.Demos/Scheduling.Demos.csproj" />
     <!-- Its toolbar, context menu and editor, from BlaizioNw components. -->
     <ProjectReference Include="../src/BlaizioNw.Scheduler/BlaizioNw.Scheduler.csproj" />
-    <!-- Pawtrace, the family's AI agent UI kit, a submodule pinned in external/pawtrace: its agent flow
-         view and its views in chat, and its scripted demos (shown at /components/agent-flow and
-         /components/ask-your-data). Built against this repository's BlaizioNw (external/pawtrace.host.props). -->
-    <ProjectReference Include="../external/pawtrace/src/Pawtrace/Pawtrace.csproj" />
-    <ProjectReference Include="../external/pawtrace/src/Pawtrace.Views/Pawtrace.Views.csproj" />
-    <ProjectReference Include="../external/pawtrace/samples/Pawtrace.Demos/Pawtrace.Demos.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- The demos are the gallery's sections, compiled in rather than copied, so the site shows exactly
