@@ -1521,8 +1521,17 @@ await step('phone: conflict dialog', async () => {
   check(asked, 'phone conflict: moving a bar along its row never overlapped');
   if (asked) {
     await p.waitForSelector('[data-scheduler=conflict-surface].bz-scheduler-conflict-dialog[role=dialog]');
-    const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    check(over <= 0, `phone conflict: the dialog makes the page scroll ${over} px sideways`);
+    // Measured once the dialog has stopped opening; a failure names what reaches past the edge.
+    await p.waitForFunction(() => !document.querySelector('[data-scheduler=conflict-surface]').getAnimations({ subtree: true }).some((a) => a.playState === 'running'));
+    const { over, who } = await p.evaluate(() => {
+      const edge = document.documentElement.clientWidth;
+      const who = [...document.querySelectorAll('body *')]
+        .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > edge + 0.5 && !e.closest('.tl-viewport, pre, [data-slot=code-block]'); })
+        .slice(0, 4)
+        .map((e) => `${e.tagName.toLowerCase()}${e.dataset.scheduler ? '[' + e.dataset.scheduler + ']' : ''}${e.dataset.slot ? '{' + e.dataset.slot + '}' : ''}.${String(e.className.baseVal ?? e.className).slice(0, 40)} right ${e.getBoundingClientRect().right.toFixed(1)}`);
+      return { over: document.documentElement.scrollWidth - innerWidth, who: `inner ${innerWidth}, client ${edge}: ${who.join('; ')}` };
+    });
+    check(over <= 0, `phone conflict: the dialog makes the page scroll ${over} px sideways (${who})`);
     const right = await p.$eval('[data-scheduler=conflict-surface]', (d) => Math.max(...[...d.querySelectorAll('button')].map((b) => b.getBoundingClientRect().right)));
     check(right <= 390, 'phone conflict: a button reaches ' + right);
     await shot(p, 'phone-conflict');
