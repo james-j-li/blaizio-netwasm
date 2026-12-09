@@ -50,14 +50,20 @@
   [data-demo-page] .demo-step-pointer { display: none; }
   [data-demo-page] .demo-step-touch { display: inline; }
   /* Controls a finger can hit: 44 px, and they wrap rather than shrink. */
-  [data-demo-page] #demo-controls :is(button, [data-slot="select-trigger"], input:not([type="checkbox"]):not([type="radio"])),
+  /* A switch keeps its look: its own ::after is the 44 px hit area. */
+  [data-demo-page] #demo-controls :is(button:not([role="switch"]), [data-slot="select-trigger"], input:not([type="checkbox"]):not([type="radio"])),
   [data-demo-page] #demo-reset,
   [data-demo-page] a[aria-label^="Previous"],
   [data-demo-page] a[aria-label^="Next"],
   [data-demo-page] #demo-picker { min-height: 2.75rem; }
   [data-demo-page] a[aria-label^="Previous"],
-  [data-demo-page] a[aria-label^="Next"] { min-width: 2.75rem; }
+  [data-demo-page] a[aria-label^="Next"],
+  [data-demo-page] #demo-controls button:not([role="switch"]) { min-width: 2.75rem; }
   [data-demo-page] #demo-controls [role="group"] { row-gap: 0.75rem; }
+  [data-demo-page] #demo-controls [role="switch"]::after {
+    left: 50%; top: 50%; right: auto; bottom: auto;
+    width: 2.75rem; height: 2.75rem; transform: translate(-50%, -50%);
+  }
 }
 /* The demo's code scrolls inside its own box, never the page. */
 [data-demo-page] #demo-code pre { max-width: 100%; overflow-x: auto; }

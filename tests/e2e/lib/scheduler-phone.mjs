@@ -278,6 +278,47 @@ export async function phoneChecks(device, h) {
     check((await weekendDays()) === 0, `${device}: Hide weekends left Saturday or Sunday in the header`);
   });
 
+  await step(`${device}: the row menu sheet; Back, the backdrop and a swipe each close a sheet`, async () => {
+    await open();
+    await p.$eval('#scheduler-demo .tl-viewport', (v) => v.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await settled();
+    const label = await p.$eval('#scheduler-demo .tl-viewport', (v) => {
+      const top = v.getBoundingClientRect().top + 60;
+      const r = [...v.querySelectorAll('.tl-labels > .tl-row-label')].map((x) => x.getBoundingClientRect()).find((q) => q.top > top && q.bottom < innerHeight - 120);
+      return r && { x: Math.round(r.left + Math.min(40, r.width / 2)), y: Math.round(r.top + Math.min(14, r.height / 2)) };
+    });
+    check(label, `${device}: no row name on screen`);
+    if (!label) return;
+    const url = p.url(), state0 = await p.evaluate(() => JSON.stringify(history.state));
+    // A long press on a row's name: the row menu as a sheet of 44 px rows. Back closes it and stays on the page.
+    await t.press(label);
+    await openSheet('row-menu');
+    const rows = await p.$$eval('[data-scheduler=row-menu] button[data-scheduler^=row-]', (b) => b.map((x) => x.getBoundingClientRect().height));
+    check(rows.length > 0 && rows.every((h) => h >= 43.5), `${device}: row menu rows: ${rows}`);
+    await shot(p, `phone-${tag}-row-menu`);
+    await p.goBack();
+    await gone('row-menu');
+    check(p.url() === url, `${device}: Back left the page (${p.url()})`);
+    // A tap on the backdrop, above the sheet.
+    await t.press(label);
+    await openSheet('row-menu');
+    const top = await p.$eval('[data-scheduler=row-menu]', (e) => e.getBoundingClientRect().top);
+    check(top > 60, `${device}: the row menu sheet leaves no backdrop to tap (top ${top})`);
+    await t.tap({ x: 40, y: Math.round(top / 2) });
+    await gone('row-menu');
+    // A swipe down from the handle.
+    await t.press(label);
+    await openSheet('row-menu');
+    const handle = await t.at('[data-scheduler=row-menu] [data-drawer-handle]');
+    const h = p.viewportSize().height;
+    await t.swipe(handle, { x: handle.x, y: Math.min(h - 4, handle.y + 300) });
+    await gone('row-menu');
+    // The last sheet gives its history entry back once no other sheet opens in its place.
+    const back = await p.waitForFunction((s0) => JSON.stringify(history.state) === s0, state0, { timeout: 5000 }).then(() => true, () => false);
+    check(back, `${device}: a sheet's history entry was left behind`);
+    check(p.url() === url, `${device}: closing sheets left the page (${p.url()})`);
+  });
+
   await step(`${device}: landscape: the sheet still fits`, async () => {
     await open();
     const bar = await someBar();

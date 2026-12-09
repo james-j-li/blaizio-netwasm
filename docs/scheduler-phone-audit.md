@@ -125,3 +125,52 @@ iPhone 13. "By code" means the fixes of those codes and nothing else.
 
 The demos index: no sideways scroll, one card per demo; nothing under 44 px but the breadcrumb links (text
 links in a sentence, left as they are).
+
+## After the fixes
+
+Measured again by the same probe on the same two phones (chrome and site as of step 8), and played by
+touch by `tests/e2e/lib/scheduler-phone.mjs` (from `scheduler.mjs`) and the phone pass of
+`scheduler-demos.mjs`, which now fail if any of this comes back.
+
+### Layout, measured on both phones
+
+| Check | Before | After |
+|---|---|---|
+| Sideways page scroll | None at 390 and 412 px; 360 px unchecked | None at 360, 390 and 412 px on `/scheduler`, the index and all 67 demos |
+| Toolbar | Three rows, 112 px; 10 controls at 32 px | One row, 44 px tall, that scrolls sideways; 8 controls, none under 44 px |
+| Demo page controls | 4 to 13 under 44 px per page | None: buttons, segmented choices, selects, Reset, Previous and Next are 44 px; switches keep their size with a 44 px hit area |
+| Timeline | 316 px wide, 142 to 430 px tall; `/scheduler` 356 x 542 | Unchanged |
+| Step wording | Desktop words on a touch screen | The touch words (`DemoStep.Touch`) on every step that has them |
+| Console | No errors | No errors |
+
+### The chrome's surfaces by touch (`/scheduler`, iPhone 13 and Pixel 7)
+
+| Surface | After | Checked by |
+|---|---|---|
+| Toolbar | One row; a swipe scrolls it and not the page; Undo, Redo, Level, More | phone step 1 |
+| More | A sheet: find, Filter rows, zoom presets as 44 px rows, Level options, View | phone steps 6, 7 |
+| Event editor | A sheet; the close button has the focus, so no keyboard comes up; every tab scrolls with Save in view; inputs 16 px; Priority + by tap; one undo step | phone step 2 |
+| Link editor | A sheet from a double tap on the line; type and lag; footer in view; follows the keyboard | phone step 4 |
+| Conflict | A sheet (`alertdialog`) after a drag by touch; a fix, Apply in view; one undo step named after the fix; a toast | phone step 5 |
+| Level options | A sheet; Level in the footer, in view | phone step 6 |
+| View | A sheet; Hide weekends and Working hours only (0.7.0) | phone step 7 |
+| Menu | A sheet of 44 px rows after a long press; each touch action once (`TouchActions`) | phone step 3 |
+| Row menu | A sheet of 44 px rows after a long press on a row's name | phone step 8 |
+| Selection mode | Select several, then a selection bar at the bottom: "2 selected" after a second tap, Delete, Copy, Done | phone step 3 |
+| Toasts | One at a time, above the selection bar and the safe area; at the top while a sheet is open | phone steps 3, 5 |
+| Landscape | Sheets fit a short screen (`(pointer: coarse) and (max-height: 520px)`) | phone step 9 |
+| Safe areas | `viewport-fit=cover`; sheets, the selection bar and toasts pad for them | screenshots |
+| Close | Swipe down from the handle, a tap on the backdrop, Escape, Back (one history entry, given back when the last sheet closes; it carries the page's own token, so an entry left by an earlier load is never taken for it) | phone step 8 |
+
+### Demo pages
+
+Every row of the table above marked **T**, **M**, **E**, **W** or **C** is fixed by its code: the toolbar
+(T), the menu sheet with the touch actions (M), the sheets (E), the touch wording (W) and 44 px controls
+(C). The rows with their own fix: Pin here, Move all parts, Make milestone, Copy / Cut / Paste and Select
+several in the menu sheet; the selection bar in multi-select, touch-gestures and multi-select-mode; the
+long press, overlap, valid range, hidden days and visible hours options copied (step 1); Hide weekends
+and Working hours only in View for hidden-days and visible-hours; Locks and Only between in the editor
+for edit-flags, no-overlap, constrain-to and valid-range (`EditRules`). The phone pass plays one step
+of each of the twelve groups by touch on both phones.
+
+Not changed: the breadcrumb's text links (inside a sentence) and the timeline's own sizes.

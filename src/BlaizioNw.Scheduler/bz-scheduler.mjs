@@ -3,8 +3,11 @@
 
 // The sheets on screen, last opened last: Back closes the top one.
 const open = [];
-// Whether the history has an entry of ours on top (pushed when the first sheet opened).
+// Whether the history has an entry of ours on top (pushed when the first sheet opened). The entry carries this page's
+// own token, so an entry another page (or an earlier load of this one) left behind is never taken for ours.
 let entry = false;
+const token = Math.random().toString(36).slice(2);
+const ours = () => history.state?.bzSheet === token;
 let leaving = 0;
 
 /**
@@ -33,9 +36,9 @@ export function sheetAttach(marker, onBack) {
   const item = { marker, onBack, stop: () => { vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); } };
   open.push(item);
   clearTimeout(leaving);
-  if (!entry || history.state?.bzSheet !== true) {
+  if (!entry || !ours()) {
     try {
-      history.pushState(Object.assign({}, history.state, { bzSheet: true }), '');
+      history.pushState(Object.assign({}, history.state, { bzSheet: token }), '');
       entry = true;
     } catch {
       entry = false;
@@ -52,7 +55,7 @@ export function sheetDetach(marker) {
   // Later: a sheet that opens right after (a menu item that opens the editor) keeps the entry.
   clearTimeout(leaving);
   leaving = setTimeout(() => {
-    if (open.length === 0 && entry && history.state?.bzSheet === true) {
+    if (open.length === 0 && entry && ours()) {
       entry = false;
       history.back();
     }
@@ -60,7 +63,7 @@ export function sheetDetach(marker) {
 }
 
 globalThis.addEventListener?.('popstate', () => {
-  if (!entry || history.state?.bzSheet === true) return;
+  if (!entry || ours()) return;
   entry = false;
   const top = open.at(-1);
   if (top) top.onBack();

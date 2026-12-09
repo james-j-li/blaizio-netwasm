@@ -442,12 +442,23 @@ for (const phone of PHONES) {
           timeline: !!v && v.width > 100 && v.height > 60 && v.left >= -0.5 && v.right <= document.documentElement.clientWidth + 0.5,
           touchWords: steps.length,
           touchShown: steps.filter((e) => getComputedStyle(e).display !== 'none').length,
+          // What a finger can hit: the control, or its ::after hit area; a switch keeps its own size.
+          small: [...document.querySelectorAll('#demo-controls :is(button, [role=switch], [role=radio], [data-slot=select-trigger], input:not([type=checkbox]):not([type=radio])), #demo-reset, #demo-picker, main a[aria-label^=Previous], main a[aria-label^=Next]')]
+            .filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden')
+            .filter((e) => {
+              const r = e.getBoundingClientRect(), a = getComputedStyle(e, '::after');
+              const hit = a.content !== 'none' && a.position === 'absolute';
+              const w = Math.max(r.width, hit ? parseFloat(a.width) || 0 : 0), h = Math.max(r.height, hit ? parseFloat(a.height) || 0 : 0);
+              return w < 43.5 || h < 43.5 || (e.getAttribute('role') === 'switch' && r.height > 30);
+            })
+            .map((e) => `${e.id || e.dataset.control || e.getAttribute('role') || e.tagName.toLowerCase()} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`),
         };
       });
       const what = [];
       if (since(mark).length) what.push('errors: ' + since(mark).join(' | '));
       if (w.over > 0) what.push(`the page scrolls ${w.over} px sideways (${w.who})`);
       if (!noTimeline.has(demo.id) && !m.timeline) what.push('the timeline is not on screen whole');
+      if (m.small.length) what.push(`controls a finger can miss (under 44 px, or a stretched switch): ${m.small.join(', ')}`);
       if (m.touchShown !== m.touchWords) what.push(`${m.touchShown} of ${m.touchWords} steps show their touch words`);
       if (what.length) bad.push(`${demo.id}: ${what.join('; ')}`);
     }
