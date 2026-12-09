@@ -93,6 +93,35 @@ public sealed class BzSchedulerChrome
     /// <summary>The range drawn in <see cref="Scheduling.Timeline.SelectMode.Report"/>: set by <c>OnSelect</c>, null once cleared.</summary>
     public Signal<SelectArgs?> Range { get; } = new(null);
 
+    private readonly List<SchedulerChromePart> _parts = [];
+
+    /// <summary>
+    /// The parts added with <see cref="Use"/> (the sources, the unplanned list, export and import, repeating events, time zones
+    /// and languages), in the order added.
+    /// </summary>
+    public IReadOnlyList<SchedulerChromePart> Parts => _parts;
+
+    /// <summary>
+    /// Adds a part of the chrome: its toolbar controls, View settings, menu items, editor section and overlays join the chrome's
+    /// own. Add parts before <see cref="Options"/> and <see cref="Toolbar"/>. Each project's helpers call it
+    /// (<c>chrome.UseSources(loader)</c>, <c>chrome.UseExport()</c>, <c>chrome.UseRepeats()</c>, <c>chrome.UseZones()</c>,
+    /// <c>chrome.UseLanguages()</c>).
+    /// </summary>
+    public T Use<T>(T part)
+        where T : SchedulerChromePart
+    {
+        part.Chrome = this;
+        _parts.Add(part);
+        return part;
+    }
+
+    /// <summary>The first part of type <typeparamref name="T"/> added with <see cref="Use"/>, or null.</summary>
+    public T? Part<T>()
+        where T : SchedulerChromePart => _parts.OfType<T>().FirstOrDefault();
+
+    /// <summary>The timeline the chrome was last given (by <see cref="Toolbar"/>, <see cref="View"/> or <see cref="Overlays"/>).</summary>
+    public TimelineModel? Model => _model;
+
     /// <summary>
     /// <paramref name="options"/> (or the defaults) with <c>OnContextMenu</c>, <c>OnEditRequest</c> and
     /// <c>OnDependencyRequest</c> opening this chrome's menu, editor and link editor (each closes the others),
@@ -113,10 +142,12 @@ public sealed class BzSchedulerChrome
         var report = SelectMode == SelectMode.Report || o.SelectMode == SelectMode.Report;
         var hostSelect = o.OnSelect;
         var hostUnselect = o.OnUnselect;
-        return new TimelineOptions
+        var made = new TimelineOptions
         {
             ColourOf = o.ColourOf,
             Now = o.Now,
+            // 0.7.0 part 3: the language (the chrome's own words follow it).
+            Locale = o.Locale,
             Animate = o.Animate,
             ReadOnly = o.ReadOnly,
             CanEdit = o.CanEdit,
@@ -183,6 +214,11 @@ public sealed class BzSchedulerChrome
             OnResourceAdded = o.OnResourceAdded,
             OnResourceChanged = o.OnResourceChanged,
             OnResourceRemoved = o.OnResourceRemoved,
+            // 0.7.0 part 2: moving bars between timelines and hearing of every file exported (null stays null).
+            AllowEventTransfer = o.AllowEventTransfer,
+            OnEventLeave = o.OnEventLeave,
+            OnEventReceive = o.OnEventReceive,
+            OnExport = o.OnExport,
             OnRowContextMenu = a =>
             {
                 Menu.Value = null;
@@ -216,6 +252,14 @@ public sealed class BzSchedulerChrome
                 hostLink?.Invoke(a);
             },
         };
+
+        // Each part may add the hooks it needs (keeping the host's).
+        foreach (var part in _parts)
+        {
+            made = part.Options(made);
+        }
+
+        return made;
     }
 
     // A conflict raised by a history batch (the event editor's Save) is not asked about: its fixes
@@ -239,6 +283,7 @@ public sealed class BzSchedulerChrome
     public BzSchedulerToolbar Toolbar(TimelineModel model) => new()
     {
         Model = _model = model,
+        Parts = _parts,
         Toasts = Toasts ? ToastService ?? BlaizioNw.ToastService.Shared : null,
         Viewport = () => _viewport,
     };
@@ -272,7 +317,7 @@ public sealed class BzSchedulerChrome
                 Div(
                     Class("bz-scheduler-empty-card"),
                     new BzIcon { Icon = EmptyIcon, Attributes = [Class("bz-scheduler-empty-icon")] },
-                    P(Class("bz-scheduler-empty-text"), "Drag on a row to add the first event."))));
+                    P(Class("bz-scheduler-empty-text"), Text(() => model.T(ChromeText.EmptyState))))));
     }
 
     /// <summary>
@@ -283,9 +328,9 @@ public sealed class BzSchedulerChrome
     public Node Overlays(TimelineModel model) => Div(
         Style("display:contents"),
         Remember(model),
-        new BzSchedulerMenu { Model = model, Args = Menu, ReturnFocus = FocusTimeline },
+        new BzSchedulerMenu { Model = model, Args = Menu, ReturnFocus = FocusTimeline, Parts = _parts },
         new BzSchedulerRowMenu { Model = model, Args = RowMenu, ReturnFocus = FocusTimeline, Toasts = Toasts ? ToastService ?? BlaizioNw.ToastService.Shared : null },
-        new BzSchedulerEventEditor { Model = model, Args = Editor, ReturnFocus = FocusTimeline, TopInset = TopInset, ScreenHeight = ScreenHeight, Calendars = Calendars, EditRules = EditRules },
+        new BzSchedulerEventEditor { Model = model, Args = Editor, ReturnFocus = FocusTimeline, TopInset = TopInset, ScreenHeight = ScreenHeight, Calendars = Calendars, EditRules = EditRules, Parts = _parts },
         new BzSchedulerLinkEditor { Model = model, Args = Link, ReturnFocus = FocusTimeline, TopInset = TopInset, ScreenHeight = ScreenHeight },
         new BzSchedulerConflictDialog
         {
@@ -299,13 +344,18 @@ public sealed class BzSchedulerChrome
         SelectMode == SelectMode.Report || model.Options.SelectMode == SelectMode.Report
             ? new BzSchedulerQuickCreate { Model = model, Args = Range, ReturnFocus = FocusTimeline }
             : Spread(),
-        Toasts ? new BzSchedulerToasts { Model = model, Service = ToastService, ReturnFocus = FocusTimeline } : Spread());
+        Toasts ? new BzSchedulerToasts { Model = model, Service = ToastService, ReturnFocus = FocusTimeline } : Spread(),
+        // The parts' own dialogs and sheets.
+        Div([Style("display:contents"), .. _parts.Select(p => p.Overlay(model)).Where(n => n is not null).Select(n => (Content)n!)]));
 
     private Content Remember(TimelineModel model)
     {
         _model = model;
         return Spread();
     }
+
+    /// <summary>The toast service the chrome's toasts use (<see cref="ToastService"/>, else the shared one); null with <see cref="Toasts"/> off.</summary>
+    public IToastService? ToastsOrNull => Toasts ? ToastService ?? BlaizioNw.ToastService.Shared : null;
 
     /// <summary>Puts the keyboard focus back on the timeline (rendered with <see cref="View"/>).</summary>
     public void FocusTimeline() => _viewport?.Focus();

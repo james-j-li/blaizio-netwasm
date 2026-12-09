@@ -76,7 +76,7 @@ public sealed class BzSchedulerToasts : Component
                 toasts.Show(text, new ToastOptions
                 {
                     Duration = duration,
-                    Action = new ToastAction("Undo", () =>
+                    Action = new ToastAction(SchedulerChromeText.Get(m.Locale.Name, ChromeText.Undo), () =>
                     {
                         // That edit, and nothing else: once it is no longer the last one, Undo does nothing.
                         if (ReferenceEquals(m.History.NextUndo, label) && !m.ReadOnly.Peek())

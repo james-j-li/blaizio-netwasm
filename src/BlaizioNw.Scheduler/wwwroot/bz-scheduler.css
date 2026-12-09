@@ -265,7 +265,7 @@
 .bz-scheduler-conflict-dialog [data-scheduler=conflict-title],
 .bz-scheduler-conflict-popover [data-scheduler=conflict-title] { line-height: 1.35; }
 /* In the dialog, a long title wraps before the close button rather than under it. */
-.bz-scheduler-conflict-dialog [data-scheduler=conflict-title] { display: block; padding-right: 1.75rem; }
+.bz-scheduler-conflict-dialog [data-scheduler=conflict-title] { display: block; padding-inline-end: 1.75rem; }
 @media (prefers-reduced-motion: reduce) { .bz-scheduler-fix { transition: none; } }
 /* The buttons wrap rather than overflow; on a phone they stack, the one that applies on top. */
 .bz-scheduler-conflict-footer { flex-wrap: wrap; }
@@ -392,7 +392,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.125rem 0.125rem 0.125rem 0.625rem;
+  padding-block: 0.125rem;
+  padding-inline: 0.625rem 0.125rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--background);
@@ -418,6 +419,12 @@
     -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent);
     mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent);
   }
+  /* Right to left: the row runs from the right, so the fade is at its left end. */
+  [dir="rtl"] > .bz-scheduler-toolbar-row,
+  .bz-scheduler-toolbar[dir="rtl"] .bz-scheduler-toolbar-row {
+    -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 1.25rem), transparent);
+    mask-image: linear-gradient(to left, #000 calc(100% - 1.25rem), transparent);
+  }
   .bz-scheduler-toolbar-row::-webkit-scrollbar { display: none; }
   .bz-scheduler-toolbar-row > * { flex: none; }
   .bz-scheduler-toolbar-row > .bz-scheduler-spacer { display: none; }
@@ -431,7 +438,8 @@
     left: calc(0.75rem + env(safe-area-inset-left));
     right: calc(0.75rem + env(safe-area-inset-right));
     bottom: calc(0.75rem + env(safe-area-inset-bottom));
-    padding: 0.375rem 0.375rem 0.375rem 1rem;
+    padding-block: 0.375rem;
+    padding-inline: 1rem 0.375rem;
     border-radius: calc(var(--radius) + 0.25rem);
     background: var(--popover);
     color: var(--popover-foreground);
@@ -503,3 +511,18 @@
 .bz-scheduler-lock [data-slot="badge"] { gap: 0.25rem; font-weight: 500; }
 .bz-scheduler-hours { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
 .bz-scheduler-locks { display: flex; flex-direction: column; gap: 0.75rem; }
+
+/* ---- 0.7.0 parts 2 and 3: languages, right to left, the parts' strip under the toolbar --------------- */
+
+/* Earlier and Later point the way time runs: in right to left, later is to the left. */
+[dir="rtl"] .bz-scheduler-flip svg { transform: scaleX(-1); }
+/* Whatever a part puts under the toolbar (the loading line) spans it, at its foot, without taking room. */
+.bz-scheduler-toolbar { position: relative; }
+.bz-scheduler-under { position: absolute; inset-inline: 0; bottom: -0.375rem; height: 2px; pointer-events: none; }
+.bz-scheduler-under:empty { display: none; }
+/* A part's section in the editor's Schedule tab (Repeat), set off from the date rule under it. */
+.bz-scheduler-editor-section { display: flex; flex-direction: column; gap: 0.5rem; padding-bottom: 0.875rem; border-bottom: 1px solid var(--border); }
+.bz-scheduler-editor-section:empty { display: none; }
+/* Long words (German) wrap rather than push a label out of its box; CJK and Arabic wrap at their own places. */
+.bz-scheduler-section-title, .bz-scheduler-view-heading, .bz-scheduler-switch > span, .bz-scheduler-sheet-item-label { overflow-wrap: anywhere; }
+.bz-scheduler-switch > span { min-width: 0; }

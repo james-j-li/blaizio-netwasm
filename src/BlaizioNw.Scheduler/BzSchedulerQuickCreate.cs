@@ -220,6 +220,7 @@ public sealed class BzSchedulerQuickCreate : Component
             return new BzSchedulerSheet
             {
                 Open = open,
+                Model = m,
                 OnOpenChange = Changed,
                 Part = "quick-surface",
                 Attributes = [Class("bz-scheduler-quick-sheet")],

@@ -456,9 +456,11 @@ internal sealed class SchedulerEventDraft
     /// <summary>
     /// Makes every change at once, ONE undo step ("Edit name"): the general fields through
     /// <see cref="TimelineModel.Edit"/>, then the resources, the rules, the calendar, priority and buffers,
-    /// the pin and the links, each through the model (rescheduled and animated). Returns whether anything changed.
+    /// the pin and the links, each through the model (rescheduled and animated), then <paramref name="also"/> (the chrome
+    /// parts' sections: a repeat rule) in the same step. Returns whether anything changed. The step is quiet
+    /// (<c>History.Batch(label, quiet: true)</c>): the editor has shown its rules, so no conflict prompt follows it.
     /// </summary>
-    public bool Apply()
+    public bool Apply(Action<int>? also = null)
     {
         var m = _m;
         var s = m.Schedule;
@@ -477,7 +479,7 @@ internal sealed class SchedulerEventDraft
 
         var primary = wanted.Count > 0 ? wanted[0].Resource : e.ResourceId;
         using var saving = SchedulerEditorSave.Begin();
-        using (m.History.Batch("Edit " + e.Name))
+        using (m.History.Batch("Edit " + e.Name, quiet: true))
         {
             // Resources that go, before the event's own moves (it may move onto one of them).
             foreach (var a in e.Assignments.ToArray())
@@ -585,6 +587,8 @@ internal sealed class SchedulerEventDraft
             {
                 m.Unpin(_id);
             }
+
+            also?.Invoke(_id);
         }
 
         return m.History.UndoCount != before;

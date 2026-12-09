@@ -66,6 +66,9 @@ public sealed class BzSchedulerEventEditor : Component
     /// <summary>0.7.0: the Schedule tab's Locks (can move, resize, change row, overlap) and "Only between" dates. Off by default.</summary>
     public bool EditRules { get; set; }
 
+    /// <summary>The chrome's parts, whose own sections the Schedule tab shows (Repeat) and Save applies in the same undo step.</summary>
+    public IReadOnlyList<SchedulerChromePart>? Parts { get; set; }
+
     protected override Node Build()
     {
         var m = Model;
@@ -76,6 +79,7 @@ public sealed class BzSchedulerEventEditor : Component
         var screen = ScreenHeight;
         var calendars = Calendars;
         var rules = EditRules;
+        var chromeParts = Parts ?? [];
         // Resource names, made unique once (a timeline keeps its resources).
         string[]? keys = null;
         string[] Keys() => keys ??= SchedulerFormat.UniqueKeys(m.Schedule.Resources.Select(r => r.Name).ToArray());
@@ -101,7 +105,7 @@ public sealed class BzSchedulerEventEditor : Component
             Each(
                 () => shown.Value is { } h ? [h] : Array.Empty<Shown>(),
                 h => h,
-                h => Editor(m, h, args, shown, refocus, Keys, cap, calendars, inset, screen?.Invoke() ?? 0, rules)));
+                h => Editor(m, h, args, shown, refocus, Keys, cap, calendars, inset, screen?.Invoke() ?? 0, rules, chromeParts)));
     }
 
     /// <summary>One opening of the editor (compared by reference: two equal requests are two openings).</summary>
@@ -114,7 +118,7 @@ public sealed class BzSchedulerEventEditor : Component
     }
 
     private static Node Editor(TimelineModel m, Shown h, Signal<EditRequestArgs?> args, Signal<Shown?> shown, Action refocus, Func<string[]> keysOf, int cap,
-        IReadOnlyList<(string Name, WorkCalendar Calendar)>? calendars, double inset, double screen, bool rules)
+        IReadOnlyList<(string Name, WorkCalendar Calendar)>? calendars, double inset, double screen, bool rules, IReadOnlyList<SchedulerChromePart> chromeParts)
     {
         var a = h.Args;
         var s = m.Schedule;
@@ -123,6 +127,15 @@ public sealed class BzSchedulerEventEditor : Component
         var keys = keysOf();
         var sheet = SchedulerSurface.UseSheet();
         var draft = new SchedulerEventDraft(m, id, keys, calendars, rules);
+        // The parts' sections (Repeat): one each for this opening.
+        var sections = chromeParts.Select(p => p.EditorSection(m, id)).Where(x => x is not null).Select(x => x!).ToList();
+        bool Valid() => draft.Valid() && sections.All(x => x.Error() is null);
+        string? Mark(string tab) => tab == "schedule" && sections.Any(x => x.Error() is not null) ? "error" : draft.Mark(tab);
+        Content Title() => Span(
+            Class("contents"),
+            Text(() => m.T(ChromeText.EditEvent)),
+            SchedulerEditorTabs.LockBadge(m, id),
+            Div([Class("contents"), .. sections.Select(x => x.TitleBadge()).Where(b => b is not null).Select(b => (Content)b!)]));
 
         // Opened once it is on the page, not while it is built: the surface's portal then exists before
         // the ones its own popups (the resource list, the calendar) make, so they stack above it.
@@ -221,7 +234,7 @@ public sealed class BzSchedulerEventEditor : Component
 
         void Save()
         {
-            if (!draft.Valid() || ReadOnlyRefusal())
+            if (!Valid() || ReadOnlyRefusal())
             {
                 return;
             }
@@ -240,8 +253,17 @@ public sealed class BzSchedulerEventEditor : Component
                 return;
             }
 
-            // One undo step for all of it.
-            draft.Apply();
+            // One undo step for all of it, the parts' sections included.
+            draft.Apply(sections.Count == 0 ? null : now =>
+            {
+                foreach (var x in sections)
+                {
+                    if (x.Changed())
+                    {
+                        x.Apply(now);
+                    }
+                }
+            });
             Close(focus: true);
         }
 
@@ -263,18 +285,18 @@ public sealed class BzSchedulerEventEditor : Component
         }
 
         // A tab, with a dot while something on it needs a fix (or a rule there is broken).
-        Content Trigger(string value, string label) => new BzTabsTrigger
+        Content Trigger(string value, Func<string> label) => new BzTabsTrigger
         {
             Value = value,
-            Attributes = [Attr("data-scheduler", "editor-tab-" + value), Attr("data-mark", () => draft.Mark(value))],
+            Attributes = [Attr("data-scheduler", "editor-tab-" + value), Attr("data-mark", () => Mark(value))],
             ChildContent = new Slot(() => new Content[]
             {
-                Span(label),
-                Span(Class("bz-scheduler-tab-dot"), Attr("aria-hidden", "true"), Attr("data-mark", () => draft.Mark(value)), Attr("hidden", () => draft.Mark(value) is null ? "" : null)),
-                Span(Class("bz-scheduler-sr"), Text(() => draft.Mark(value) switch
+                Span(Text(label)),
+                Span(Class("bz-scheduler-tab-dot"), Attr("aria-hidden", "true"), Attr("data-mark", () => Mark(value)), Attr("hidden", () => Mark(value) is null ? "" : null)),
+                Span(Class("bz-scheduler-sr"), Text(() => Mark(value) switch
                 {
-                    "error" => " (needs a fix)",
-                    "warn" => " (a rule is not met)",
+                    "error" => " " + m.T(ChromeText.NeedsFix),
+                    "warn" => " " + m.T(ChromeText.RuleNotMetMark),
                     _ => "",
                 })),
             }),
@@ -305,14 +327,14 @@ public sealed class BzSchedulerEventEditor : Component
                 {
                     new BzTabsList
                     {
-                        AriaLabel = "Event details",
+                        AriaLabel = m.T(ChromeText.EventDetails),
                         Attributes = [Class("bz-scheduler-tabs-list")],
                         ChildContent = new Slot(() => new Content[]
                         {
-                            Trigger("general", "General"),
-                            Trigger("schedule", "Schedule"),
-                            Trigger("resources", "Resources"),
-                            Trigger("links", "Links"),
+                            Trigger("general", () => m.T(ChromeText.General)),
+                            Trigger("schedule", () => m.T(ChromeText.ScheduleTab)),
+                            Trigger("resources", () => m.T(ChromeText.ResourcesTab)),
+                            Trigger("links", () => m.T(ChromeText.LinksTab)),
                         }),
                     },
                     Panel("general", () =>
@@ -320,9 +342,9 @@ public sealed class BzSchedulerEventEditor : Component
                         // In a sheet the name does not take the focus (the keyboard would cover half the sheet).
                         var focus = first && !sheet;
                         first = false;
-                        return SchedulerEditorTabs.General(draft, keys, cap, focus, focus ? i => nameInput = i : null);
+                        return SchedulerEditorTabs.General(m, draft, keys, cap, focus, focus ? i => nameInput = i : null);
                     }),
-                    Panel("schedule", () => SchedulerEditorTabs.Schedule(m, draft)),
+                    Panel("schedule", () => SchedulerEditorTabs.Schedule(m, draft, sections)),
                     Panel("resources", () => SchedulerEditorTabs.Resources(draft, keys, cap)),
                     Panel("links", () => SchedulerEditorTabs.Links(m, draft, cap)),
                 }),
@@ -337,7 +359,7 @@ public sealed class BzSchedulerEventEditor : Component
                 Class("bz-scheduler-hint bz-scheduler-blocked"),
                 Attr("data-scheduler", "editor-blocked"),
                 Attr("aria-live", "polite"),
-                Text(() => draft.Valid() ? "" : "Save waits until the tab with a red dot is fixed.")),
+                Text(() => Valid() ? "" : m.T(ChromeText.SaveWaits))),
             Div(
                 Class("bz-scheduler-editor-footer"),
                 new BzButton
@@ -346,7 +368,7 @@ public sealed class BzSchedulerEventEditor : Component
                     Size = ButtonSize.Sm,
                     OnClick = Delete,
                     Attributes = [Class("bz-scheduler-delete"), Attr("data-scheduler", "editor-delete")],
-                    ChildContent = new Slot(() => "Delete"),
+                    ChildContent = new Slot(() => Text(() => m.T(ChromeText.Delete))),
                 },
                 Div(Class("bz-scheduler-spacer")),
                 new BzButton
@@ -355,15 +377,15 @@ public sealed class BzSchedulerEventEditor : Component
                     Size = ButtonSize.Sm,
                     OnClick = () => Close(focus: true),
                     Attributes = [Attr("data-scheduler", "editor-cancel")],
-                    ChildContent = new Slot(() => "Cancel"),
+                    ChildContent = new Slot(() => Text(() => m.T(ChromeText.Cancel))),
                 },
                 new BzButton
                 {
                     Size = ButtonSize.Sm,
                     Type = "submit",
-                    Disabled = new Prop<bool>(() => !draft.Valid()),
+                    Disabled = new Prop<bool>(() => !Valid()),
                     Attributes = [Attr("data-scheduler", "editor-save")],
-                    ChildContent = new Slot(() => "Save"),
+                    ChildContent = new Slot(() => Text(() => m.T(ChromeText.Save))),
                 }));
 
         void Changed(bool isOpen)
@@ -380,10 +402,11 @@ public sealed class BzSchedulerEventEditor : Component
             return new BzSchedulerSheet
             {
                 Open = open,
+                Model = m,
                 OnOpenChange = Changed,
                 Part = "editor-surface",
                 Attributes = [Class("bz-scheduler-editor-sheet")],
-                Title = new Slot(() => Span(Class("bz-scheduler-editor-title"), "Edit event", SchedulerEditorTabs.LockBadge(m, id))),
+                Title = new Slot(() => Span(Class("bz-scheduler-editor-title"), Title())),
                 ChildContent = new Slot(() => Body()),
             }.Render();
         }
@@ -413,6 +436,8 @@ public sealed class BzSchedulerEventEditor : Component
                     [
                         Class("bz-scheduler-editor-popover"),
                         Attr("data-scheduler", "editor-surface"),
+                        m.Dir(),
+                        m.Lang(),
                         // Never taller than the room on its side: it scrolls inside instead.
                         double.IsInfinity(room) ? Spread() : Style(string.Create(CultureInfo.InvariantCulture, $"max-height:min(var(--bz-available-height, 100vh), {room:0}px)")),
                     ],
@@ -423,7 +448,7 @@ public sealed class BzSchedulerEventEditor : Component
                             ChildContent = new Slot(() => new BzPopoverTitle
                             {
                                 Attributes = [Class("bz-scheduler-editor-title")],
-                                ChildContent = new Slot(() => new Content[] { "Edit event", SchedulerEditorTabs.LockBadge(m, id) }),
+                                ChildContent = new Slot(() => Title()),
                             }),
                         },
                         Body(),

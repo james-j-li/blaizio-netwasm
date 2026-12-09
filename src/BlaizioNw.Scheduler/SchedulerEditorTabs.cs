@@ -18,7 +18,7 @@ internal static class SchedulerEditorTabs
 
     // ---- General --------------------------------------------------------------------------------------
 
-    public static Node General(SchedulerEventDraft d, string[] keys, int cap, bool focus, Action<BzInputText>? nameInput = null)
+    public static Node General(TimelineModel m, SchedulerEventDraft d, string[] keys, int cap, bool focus, Action<BzInputText>? nameInput = null)
     {
         var nameId = UseId("bz-scheduler-name");
         var resourceLabelId = UseId("bz-scheduler-resource");
@@ -33,7 +33,7 @@ internal static class SchedulerEditorTabs
                 Error = new Prop<string?>(d.NameError),
                 ChildContent = new Slot(() => new Content[]
                 {
-                    new BzFieldLabel { For = nameId, ChildContent = new Slot(() => "Name") },
+                    new BzFieldLabel { For = nameId, ChildContent = new Slot(() => Text(() => m.T(ChromeText.Name))) },
                     new BzFieldControl
                     {
                         ChildContent = new Slot<BzRenderProps>(p =>
@@ -54,7 +54,7 @@ internal static class SchedulerEditorTabs
             },
             Div(
                 Class("bz-scheduler-field"),
-                new BzLabel { Attributes = [Id(resourceLabelId)], ChildContent = new Slot(() => "Resource") },
+                new BzLabel { Attributes = [Id(resourceLabelId)], ChildContent = new Slot(() => Text(() => m.T(ChromeText.Resource))) },
                 ResourcePicker(d.Resource, keys, cap, "Resource", [Attr("data-scheduler", "editor-resource"), Attr("aria-labelledby", resourceLabelId)], "editor-resources", count: true)),
             // The work, and beside it whether the event is a milestone (no work: a diamond on the timeline).
             Div(
@@ -64,7 +64,7 @@ internal static class SchedulerEditorTabs
                     Error = new Prop<string?>(d.WorkError),
                     ChildContent = new Slot(() => new Content[]
                     {
-                        new BzFieldLabel { For = workId, ChildContent = new Slot(() => "Work (hours)") },
+                        new BzFieldLabel { For = workId, ChildContent = new Slot(() => Text(() => m.T(ChromeText.WorkHours))) },
                         new BzFieldControl
                         {
                             // A milestone shows 0, disabled; the hours typed before come back with the switch off.
@@ -85,7 +85,7 @@ internal static class SchedulerEditorTabs
                 },
                 Div(
                     Class("bz-scheduler-milestone"),
-                    Span(Id(milestoneId), Class("bz-scheduler-milestone-label"), "Milestone"),
+                    Span(Id(milestoneId), Class("bz-scheduler-milestone-label"), Text(() => m.T(ChromeText.Milestone))),
                     new BzSwitch
                     {
                         Checked = d.Milestone,
@@ -94,7 +94,7 @@ internal static class SchedulerEditorTabs
                     })),
             Div(
                 Class("bz-scheduler-progress-row"),
-                new BzLabel { Attributes = [Id(progressId)], ChildContent = new Slot(() => "Progress") },
+                new BzLabel { Attributes = [Id(progressId)], ChildContent = new Slot(() => Text(() => m.T(ChromeText.Progress))) },
                 Div(
                     Class("bz-scheduler-progress"),
                     new BzSlider
@@ -103,7 +103,7 @@ internal static class SchedulerEditorTabs
                         Min = 0,
                         Max = 100,
                         Step = 5,
-                        AriaLabel = "Progress",
+                        AriaLabel = m.T(ChromeText.Progress),
                         Disabled = new Prop<bool>(() => d.Milestone.Value),
                         Attributes = [Attr("data-scheduler", "editor-progress")],
                     },
@@ -115,7 +115,7 @@ internal static class SchedulerEditorTabs
 
     // ---- Schedule -------------------------------------------------------------------------------------
 
-    public static Node Schedule(TimelineModel m, SchedulerEventDraft d)
+    public static Node Schedule(TimelineModel m, SchedulerEventDraft d, IReadOnlyList<SchedulerEditorSection>? sections = null)
     {
         var ruleId = UseId("bz-scheduler-rule");
         var deadlineId = UseId("bz-scheduler-deadline");
@@ -128,6 +128,11 @@ internal static class SchedulerEditorTabs
 
         return Div(
             Class("bz-scheduler-panel-body"),
+            // The chrome parts' own sections first (Repeat), each with what it needs fixed.
+            Div([Class("bz-scheduler-contents"), .. (sections ?? []).Select(x => (Content)Div(
+                Class("bz-scheduler-editor-section"),
+                x.Body(),
+                P(Class("bz-scheduler-field-error"), Attr("role", "alert"), Attr("hidden", () => x.Error() is null ? "" : null), Text(() => x.Error() ?? ""))))]),
             // The date rule: a select, and its date (disabled for the two without one).
             Div(
                 Class("bz-scheduler-field"),

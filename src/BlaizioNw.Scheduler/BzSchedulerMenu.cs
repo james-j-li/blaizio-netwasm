@@ -37,9 +37,13 @@ public sealed class BzSchedulerMenu : Component
     /// <summary>Puts the focus back on the timeline (<see cref="BzSchedulerChrome.FocusTimeline"/>).</summary>
     public Action? ReturnFocus { get; set; }
 
+    /// <summary>The chrome's parts, whose own items an event's menu lists (Edit series, Detach from series).</summary>
+    public IReadOnlyList<SchedulerChromePart>? Parts { get; set; }
+
     protected override Node Build()
     {
         var m = Model;
+        var chromeParts = Parts ?? [];
         var args = Args;
         var refocus = ReturnFocus ?? (() => { });
         var open = new Signal<bool>(false);
@@ -102,6 +106,8 @@ public sealed class BzSchedulerMenu : Component
                         [
                             Class("bz-scheduler-menu"),
                             Attr("data-scheduler", "menu"),
+                            m.Dir(),
+                            m.Lang(),
                             Attr("aria-label", () => shown.Value is { } a ? Title(m, a) : "Timeline"),
                             OnKeyDown(e =>
                             {
@@ -114,14 +120,14 @@ public sealed class BzSchedulerMenu : Component
                         ChildContent = new Slot(() => Each(
                             () => shown.Value is { } a ? [a] : Array.Empty<ContextMenuArgs>(),
                             a => a,
-                            a => SchedulerMenuSheet.Items(Entries(m, a), Choose))),
+                            a => SchedulerMenuSheet.Items(Entries(m, a, chromeParts), Choose))),
                     },
                 }),
             },
             Each(
                 () => sheet.Value is { } h ? [h] : Array.Empty<SheetShown>(),
                 h => h,
-                h => Sheet(m, h, args, sheet, refocus)));
+                h => Sheet(m, h, args, sheet, refocus, chromeParts)));
     }
 
     /// <summary>One request shown as a sheet (compared by reference).</summary>
@@ -132,7 +138,7 @@ public sealed class BzSchedulerMenu : Component
         public Signal<bool> Open { get; } = new(false);
     }
 
-    private static Node Sheet(TimelineModel m, SheetShown h, Signal<ContextMenuArgs?> args, Signal<SheetShown?> shown, Action refocus)
+    private static Node Sheet(TimelineModel m, SheetShown h, Signal<ContextMenuArgs?> args, Signal<SheetShown?> shown, Action refocus, IReadOnlyList<SchedulerChromePart> chromeParts)
     {
         var a = h.Args;
         // Opened once it is on the page (so that it animates in).
@@ -157,11 +163,12 @@ public sealed class BzSchedulerMenu : Component
             });
         }
 
-        var entries = Entries(m, a);
+        var entries = Entries(m, a, chromeParts);
         var title = entries.FirstOrDefault(e => e.IsTitle)?.Label ?? Title(m, a);
         return new BzSchedulerSheet
         {
             Open = h.Open,
+            Model = m,
             OnOpenChange = isOpen =>
             {
                 if (!isOpen)
@@ -218,8 +225,9 @@ public sealed class BzSchedulerMenu : Component
         });
     }
 
-    internal static IReadOnlyList<SchedulerMenuEntry> Entries(TimelineModel m, ContextMenuArgs a)
+    internal static IReadOnlyList<SchedulerMenuEntry> Entries(TimelineModel m, ContextMenuArgs a, IReadOnlyList<SchedulerChromePart>? chromeParts = null)
     {
+        string W(ChromeText key) => SchedulerChromeText.Get(m.Locale.Name, key);
         var s = m.Schedule;
         var readOnly = m.ReadOnly.Peek();
         var items = new List<SchedulerMenuEntry>();
@@ -245,7 +253,9 @@ public sealed class BzSchedulerMenu : Component
 
             if (SchedulerFormat.TouchActionItem((int)a.Actions, (int)flag) is { } t)
             {
-                items.Add(new(t.Part, t.Label, () => m.RunTouchAction(flag, a), null, Destructive: flag == TouchActions.Delete));
+                // The timeline's own name for the action in its language (English keeps the chrome's words).
+                var label = m.Locale.Name == "en" ? t.Label : m.Locale.ActionName(flag);
+                items.Add(new(t.Part, label, () => m.RunTouchAction(flag, a), null, Destructive: flag == TouchActions.Delete));
             }
         }
 
@@ -271,9 +281,9 @@ public sealed class BzSchedulerMenu : Component
                 // One of several selected: what applies to all of them, the way the keys do it.
                 var title = SchedulerFormat.Events(count);
                 items.Add(SchedulerMenuEntry.Title(title));
-                Swap(TouchActions.Copy, () => Item("copy", "Copy", "Ctrl+C", () => m.Command("copy")));
-                items.Add(Item("zoom-selection", "Zoom to selection", null, () => m.ZoomToSelection()));
-                Swap(TouchActions.Cut, readOnly ? null : () => Item("cut", "Cut", "Ctrl+X", () => m.Command("cut")));
+                Swap(TouchActions.Copy, () => Item("copy", W(ChromeText.Copy), "Ctrl+C", () => m.Command("copy")));
+                items.Add(Item("zoom-selection", W(ChromeText.ZoomToSelection), null, () => m.ZoomToSelection()));
+                Swap(TouchActions.Cut, readOnly ? null : () => Item("cut", W(ChromeText.Cut), "Ctrl+X", () => m.Command("cut")));
                 if (!readOnly)
                 {
                     items.Add(SchedulerMenuEntry.Separator);
@@ -286,15 +296,15 @@ public sealed class BzSchedulerMenu : Component
 
             var (before, after) = Neighbours(s, e);
             items.Add(SchedulerMenuEntry.Title(e.Name));
-            Swap(TouchActions.Edit, readOnly ? null : () => Item("edit", "Edit…", "Enter Enter", () => m.RequestEdit(id)));
-            Swap(TouchActions.Rename, readOnly ? null : () => Item("rename", "Rename", "F2", () => m.StartRename(id)));
+            Swap(TouchActions.Edit, readOnly ? null : () => Item("edit", W(ChromeText.EditMenu), "Enter Enter", () => m.RequestEdit(id)));
+            Swap(TouchActions.Rename, readOnly ? null : () => Item("rename", W(ChromeText.Rename), "F2", () => m.StartRename(id)));
             if (!readOnly)
             {
                 if (!e.IsMilestone)
                 {
                     // The progress grip's own path: CanEdit is asked about it.
                     var done = e.PercentDone >= 1;
-                    items.Add(Item(done ? "not-done" : "done", done ? "Mark as not done" : "Mark as done", null,
+                    items.Add(Item(done ? "not-done" : "done", done ? W(ChromeText.MarkNotDone) : W(ChromeText.MarkDone), null,
                         () => m.Command(string.Create(CultureInfo.InvariantCulture, $"progress:{id}:{(done ? 0 : 1)}"))));
                 }
             }
@@ -309,12 +319,12 @@ public sealed class BzSchedulerMenu : Component
                 items.Add(SchedulerMenuEntry.Separator);
                 if (e.IsPinned)
                 {
-                    Swap(TouchActions.Unpin, () => Item("unpin", "Unpin", null, () => m.Unpin(id)));
+                    Swap(TouchActions.Unpin, () => Item("unpin", W(ChromeText.Unpin), null, () => m.Unpin(id)));
                 }
                 else
                 {
                     // On touch "Pin here" pins the event where the next drag drops it (the Alt-drag's stand-in).
-                    Swap(TouchActions.PinHere, () => Item("pin", "Pin here", null, () =>
+                    Swap(TouchActions.PinHere, () => Item("pin", W(ChromeText.PinHere), null, () =>
                     {
                         if (MayMove())
                         {
@@ -326,7 +336,7 @@ public sealed class BzSchedulerMenu : Component
                 Swap(TouchActions.MoveWhole, null);
                 if (splitHere)
                 {
-                    items.Add(Item("split", "Split here", null, () =>
+                    items.Add(Item("split", W(ChromeText.SplitHere), null, () =>
                     {
                         if (MayMove())
                         {
@@ -337,43 +347,59 @@ public sealed class BzSchedulerMenu : Component
 
                 if (e.Deadline is null)
                 {
-                    items.Add(Item("deadline", "Add deadline here", null, () => m.SetDeadline(id, at)));
+                    items.Add(Item("deadline", W(ChromeText.AddDeadlineHere), null, () => m.SetDeadline(id, at)));
                 }
             }
 
+            // The parts' own (Edit series, Detach from series).
+            var own = new List<SchedulerMenuEntry>();
+            foreach (var part in chromeParts ?? [])
+            {
+                foreach (var item in part.EventMenuItems(m, a, id))
+                {
+                    own.Add(new(item.Part, item.Label, item.Run, null, item.Destructive));
+                }
+            }
+
+            if (own.Count > 0)
+            {
+                items.Add(SchedulerMenuEntry.Separator);
+                items.AddRange(own);
+            }
+
             items.Add(SchedulerMenuEntry.Separator);
-            Swap(TouchActions.Copy, () => Item("copy", "Copy", "Ctrl+C", () => Select(m, id, () => m.Command("copy"))));
-            Swap(TouchActions.Cut, readOnly ? null : () => Item("cut", "Cut", "Ctrl+X", () => Select(m, id, () => m.Command("cut"))));
+            Swap(TouchActions.Copy, () => Item("copy", W(ChromeText.Copy), "Ctrl+C", () => Select(m, id, () => m.Command("copy"))));
+            Swap(TouchActions.Cut, readOnly ? null : () => Item("cut", W(ChromeText.Cut), "Ctrl+X", () => Select(m, id, () => m.Command("cut"))));
 
             // The [ and ] keys' own path: select the event, then the key.
-            items.Add(Item("previous", "Go to previous on this resource", "[", () => Key(m, id, "["), disabled: before is null));
-            items.Add(Item("next", "Go to next on this resource", "]", () => Key(m, id, "]"), disabled: after is null));
-            items.Add(Item("zoom-selection", "Zoom to selection", null, () => m.ZoomToSelection()));
+            items.Add(Item("previous", W(ChromeText.PreviousOnRow), "[", () => Key(m, id, "["), disabled: before is null));
+            items.Add(Item("next", W(ChromeText.NextOnRow), "]", () => Key(m, id, "]"), disabled: after is null));
+            items.Add(Item("zoom-selection", W(ChromeText.ZoomToSelection), null, () => m.ZoomToSelection()));
             if (!readOnly)
             {
                 items.Add(SchedulerMenuEntry.Separator);
             }
 
-            Swap(TouchActions.Delete, readOnly ? null : () => Item("delete", "Delete", "Del", () => Key(m, id, "Delete"), destructive: true));
+            Swap(TouchActions.Delete, readOnly ? null : () => Item("delete", W(ChromeText.Delete), "Del", () => Key(m, id, "Delete"), destructive: true));
         }
         else
         {
             items.Add(SchedulerMenuEntry.Title(s.Resources[a.ResourceId].Name + ", " + a.Time.ToString("ddd d MMM HH:mm", CultureInfo.InvariantCulture)));
             // Ctrl+V's own path, at the point the menu was opened at.
-            Swap(TouchActions.Paste, readOnly || !m.CanPaste ? null : () => Item("paste", "Paste here", "Ctrl+V", () => m.Command(string.Create(CultureInfo.InvariantCulture,
+            Swap(TouchActions.Paste, readOnly || !m.CanPaste ? null : () => Item("paste", W(ChromeText.PasteHere), "Ctrl+V", () => m.Command(string.Create(CultureInfo.InvariantCulture,
                 $"paste:{m.X(a.Time):0.##}:{m.RowTop(a.ResourceId) + 2}"))));
             if (!readOnly)
             {
-                items.Add(Item("new", "New event here", null, () => Create(m, a, NewEventWork, "New event")));
+                items.Add(Item("new", W(ChromeText.NewEventHere), null, () => Create(m, a, NewEventWork, "New event")));
             }
 
-            Swap(TouchActions.Milestone, readOnly ? null : () => Item("new-milestone", "New milestone here", null, () => Create(m, a, TimeSpan.Zero, "Milestone")));
+            Swap(TouchActions.Milestone, readOnly ? null : () => Item("new-milestone", W(ChromeText.NewMilestoneHere), null, () => Create(m, a, TimeSpan.Zero, "Milestone")));
 
-            items.Add(Item("today", "Go to today", null, m.GoToToday));
-            items.Add(Item("zoom-fit", "Zoom to fit", "Ctrl+0", () => m.ZoomToFit()));
+            items.Add(Item("today", W(ChromeText.GoToToday), null, m.GoToToday));
+            items.Add(Item("zoom-fit", W(ChromeText.ZoomToFit), "Ctrl+0", () => m.ZoomToFit()));
             if (m.SelectionCount > 0)
             {
-                items.Add(Item("zoom-selection", "Zoom to selection", null, () => m.ZoomToSelection()));
+                items.Add(Item("zoom-selection", W(ChromeText.ZoomToSelection), null, () => m.ZoomToSelection()));
             }
         }
 
