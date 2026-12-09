@@ -9,4 +9,14 @@
     <UseBlaizioSource>true</UseBlaizioSource>
     <BlaizioSourceRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../'))</BlaizioSourceRoot>
   </PropertyGroup>
+  <!--
+    TEMPORARY. Pawtrace's run store (Pawtrace.Usage) has a ChatRunOutcome of its own, and this
+    repository's BlaizioNw.Ui has had one since the chat core's stopped and guardrail states (cff7ff3),
+    after the BlaizioNw 0.1.0 Pawtrace pins. Files of Pawtrace.Views and Pawtrace.Demos that import both
+    namespaces name it unqualified (CS0104). A global alias picks Pawtrace's until Pawtrace qualifies the
+    name; then delete this group.
+  -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Pawtrace.Views' or '$(MSBuildProjectName)' == 'Pawtrace.Demos'">
+    <Using Include="Pawtrace.Usage.ChatRunOutcome" Alias="ChatRunOutcome" />
+  </ItemGroup>
 </Project>
