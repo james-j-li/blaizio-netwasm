@@ -919,6 +919,32 @@ await step('row menu: a group header', async () => {
   await p.close();
 });
 
+await step('this week: one of each rule, named under the timeline', async () => {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  watch(p);
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await open(p, '');
+  await p.waitForSelector('#scheduler-legend [data-showcase=holiday]');
+  const parts = await p.$$eval('#scheduler-legend [data-showcase]', (b) => b.map((x) => x.dataset.showcase));
+  // The examples come from the events of the week the page opens on: each is there when such an event is.
+  check(parts.length >= 4, 'legend: only ' + parts);
+  await p.$eval('#scheduler-toolbar', (e) => e.scrollIntoView({ block: 'start' }));
+  await p.evaluate(() => window.scrollBy(0, -70));
+  await settled(p);
+  check(await p.$('#scheduler-demo .tl-header :text("Holiday"), #scheduler-demo :text-is("Holiday")'), 'legend: the holiday is not marked on the timeline');
+  await shot(p, 'page');
+  const marks = { deadline: '.bar-deadline', pinned: '.bar-pin' };
+  for (const part of parts.filter((x) => x !== 'holiday')) {
+    await p.click(`#scheduler-legend [data-showcase=${part}]`);
+    const id = await p.waitForFunction(() => document.querySelector('#scheduler-demo .bar.selected')?.dataset.id).then((h) => h.jsonValue());
+    if (marks[part]) check(await p.$(`#scheduler-demo .bar[data-id="${id}"] ${marks[part]}`), `legend: ${part} has no mark`);
+    if (part === 'shared') {
+      await p.waitForFunction((i) => document.querySelectorAll(`#scheduler-demo .bar[data-id="${i}"]`).length >= 2, id).catch(() => fail('legend: the event on two crews has one bar'));
+    }
+  }
+  await p.close();
+});
+
 // Empty space on screen, clear of every bar (client pixels), or null.
 const emptySpot = (p) => p.$eval('#scheduler-demo .tl-viewport', (v) => {
   const r = window.__tlBox(v);
