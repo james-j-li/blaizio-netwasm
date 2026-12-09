@@ -40,6 +40,12 @@ public enum ToolCallStatus
 
     /// <summary>The person pressed Stop (or the responder was cancelled) before it returned. Not a failure.</summary>
     Cancelled,
+
+    /// <summary>
+    /// Never ran: the approval it waited on was rejected (<see cref="ChatUpdate.ApprovalAsked(string, string, string?, string?)"/>
+    /// with its call id), or the responder said so with <see cref="ChatUpdate.ToolSkipped"/>.
+    /// </summary>
+    Skipped,
 }
 
 /// <summary>Where an approval is.</summary>
@@ -132,7 +138,7 @@ public sealed class ToolCallPart : ChatPart
     /// <summary>What the tool returned, or the error (tracked).</summary>
     public Signal<string?> Result { get; } = new(null);
 
-    /// <summary>Running, done, failed or stopped (tracked).</summary>
+    /// <summary>Running, done, failed, stopped or skipped (tracked).</summary>
     public Signal<ToolCallStatus> Status { get; } = new(ToolCallStatus.Running);
 
     public DateTimeOffset StartedAt { get; }
@@ -166,6 +172,12 @@ public sealed class ApprovalPart : ChatPart
 
     /// <summary>More about it: what will be sent, changed or spent.</summary>
     public string? Detail { get; }
+
+    /// <summary>
+    /// The tool call this approval gates, if the responder said: when the person rejects, the session
+    /// ends that call as <see cref="ToolCallStatus.Skipped"/> (it never ran).
+    /// </summary>
+    public string? CallId { get; init; }
 
     /// <summary>Waiting, approved, rejected or cancelled (tracked).</summary>
     public Signal<ApprovalState> State { get; } = new(ApprovalState.Waiting);
@@ -211,8 +223,15 @@ public sealed record ChatToolArgs(string CallId, string ArgumentsDelta) : ChatEv
 /// <summary>See <see cref="ChatUpdate.ToolEnded"/>.</summary>
 public sealed record ChatToolEnded(string CallId, string? Result, bool IsError) : ChatEvent;
 
-/// <summary>See <see cref="ChatUpdate.ApprovalAsked"/>.</summary>
-public sealed record ChatApprovalAsked(string ApprovalId, string Title, string? Detail) : ChatEvent;
+/// <summary>See <see cref="ChatUpdate.ToolSkipped"/>.</summary>
+public sealed record ChatToolSkipped(string CallId, string? Reason) : ChatEvent;
+
+/// <summary>See <see cref="ChatUpdate.ApprovalAsked(string, string, string?, string?)"/>.</summary>
+public sealed record ChatApprovalAsked(string ApprovalId, string Title, string? Detail) : ChatEvent
+{
+    /// <summary>The tool call the approval gates: a rejection ends it as <see cref="ToolCallStatus.Skipped"/>.</summary>
+    public string? CallId { get; init; }
+}
 
 /// <summary>See <see cref="ChatUpdate.View"/>.</summary>
 public sealed record ChatViewShown(string ViewKind, object Spec, string? Title) : ChatEvent;

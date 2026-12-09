@@ -69,7 +69,7 @@ public sealed record ChatPrompt(string Text, IReadOnlyList<ChatAttachment> Attac
 /// indicator shows ("Searching the docs", "Reading report.pdf"). A plain string converts to text, so a
 /// responder can <c>yield return "word ";</c>. The static factories make the other kinds of update:
 /// tool calls (<see cref="ToolStarted"/>, <see cref="ToolArgs"/>, <see cref="ToolEnded"/>), an
-/// approval (<see cref="ApprovalAsked"/>), a rich result (<see cref="View"/>), token counts
+/// approval (<see cref="ApprovalAsked(string, string, string?)"/>), a tool that will not run (<see cref="ToolSkipped"/>), a rich result (<see cref="View"/>), token counts
 /// (<see cref="Usage"/>) and steps of the run (<see cref="StepStarted"/>, <see cref="StepEnded"/>).
 /// </summary>
 public sealed record ChatUpdate(string? Text = null, string? Thinking = null, string? Status = null)
@@ -97,6 +97,23 @@ public sealed record ChatUpdate(string? Text = null, string? Thinking = null, st
     /// </summary>
     public static ChatUpdate ApprovalAsked(string approvalId, string title, string? detail = null) =>
         new() { Event = new ChatApprovalAsked(approvalId, title, detail) };
+
+    /// <summary>
+    /// Asks the person before running the tool call <paramref name="callId"/> (started with
+    /// <see cref="ToolStarted"/>, before or after this): when they reject, the session ends that call
+    /// as <see cref="ToolCallStatus.Skipped"/> and its step as <see cref="ChatRunStepStatus.Skipped"/>,
+    /// so it never shows as done. Wait for the answer with <see cref="ChatRequest.WaitForApprovalAsync"/>,
+    /// and do not run the tool when it is false.
+    /// </summary>
+    public static ChatUpdate ApprovalAsked(string approvalId, string title, string? detail, string? callId) =>
+        new() { Event = new ChatApprovalAsked(approvalId, title, detail) { CallId = callId } };
+
+    /// <summary>
+    /// A tool call that was started (<see cref="ToolStarted"/>) will not run: ends it as
+    /// <see cref="ToolCallStatus.Skipped"/>, with <paramref name="reason"/> as its result.
+    /// </summary>
+    public static ChatUpdate ToolSkipped(string callId, string? reason = null) =>
+        new() { Event = new ChatToolSkipped(callId, reason) };
 
     /// <summary>Shows a rich result: <paramref name="kind"/> names a renderer registered in <see cref="ChatViews"/>, which draws <paramref name="spec"/>.</summary>
     public static ChatUpdate View(string kind, object spec, string? title = null) =>
@@ -129,7 +146,7 @@ public sealed class ChatRequest
     public ChatMessage? Prompt => Messages.LastOrDefault(m => m.Role == ChatRole.User);
 
     /// <summary>
-    /// Waits for the person to answer the approval asked with <see cref="ChatUpdate.ApprovalAsked"/>:
+    /// Waits for the person to answer the approval asked with <see cref="ChatUpdate.ApprovalAsked(string, string, string?)"/>:
     /// true for Approve, false for Reject. Cancelled when <paramref name="cancellationToken"/> is (pass
     /// the responder's token, so Stop ends the wait) and when the reply ends without an answer.
     /// </summary>
@@ -504,7 +521,8 @@ public sealed class ChatSession
                 run?.FindStep(args.CallId)?.AppendInput(args.ArgumentsDelta);
                 break;
 
-            case ChatToolEnded ended when reply.FindPart<ToolCallPart>(p => p.CallId == ended.CallId) is { } tool:
+            case ChatToolEnded ended when reply.FindPart<ToolCallPart>(p => p.CallId == ended.CallId) is { } tool
+                && tool.Status.Peek() != ToolCallStatus.Skipped:
             {
                 var now = Clock();
                 tool.Result.Value = ended.Result;
@@ -514,8 +532,12 @@ public sealed class ChatSession
                 break;
             }
 
+            case ChatToolSkipped skipped when reply.FindPart<ToolCallPart>(p => p.CallId == skipped.CallId) is { } tool:
+                Skip(reply, tool, skipped.Reason, skipped.Reason);
+                break;
+
             case ChatApprovalAsked asked when reply.FindPart<ApprovalPart>(p => p.ApprovalId == asked.ApprovalId) is null:
-                reply.AddPart(new ApprovalPart(asked.ApprovalId, asked.Title, asked.Detail));
+                reply.AddPart(new ApprovalPart(asked.ApprovalId, asked.Title, asked.Detail) { CallId = asked.CallId });
                 run?.StartStep(asked.ApprovalId, null, ChatRunStepKind.Approval, asked.Title, asked.Detail, Clock());
                 reply.State.Value = ChatMessageState.Streaming;
                 break;
@@ -550,11 +572,31 @@ public sealed class ChatSession
 
         Scheduler.Batch(() =>
         {
+            var now = Clock();
             part.State.Value = approved ? ApprovalState.Approved : ApprovalState.Rejected;
-            reply.Run?.FindStep(approvalId)?.End(Clock(), ChatRunStepStatus.Done, approved ? "Approved" : "Rejected");
+            reply.Run?.FindStep(approvalId)?.End(now, approved ? ChatRunStepStatus.Done : ChatRunStepStatus.Rejected, approved ? "Approved" : "Rejected");
+            if (!approved && part.CallId is { } callId && reply.FindPart<ToolCallPart>(p => p.CallId == callId) is { } tool)
+            {
+                Skip(reply, tool, null, "Rejected");
+            }
         });
         request.Answer(approvalId, approved);
         return true;
+    }
+
+    // A tool call that will not run: Skipped, on the part and its step. A call that already ended stays as it is.
+    private void Skip(ChatMessage reply, ToolCallPart tool, string? result, string? stepOutput)
+    {
+        if (tool.Status.Peek() != ToolCallStatus.Running)
+        {
+            return;
+        }
+
+        var now = Clock();
+        tool.Result.Value = result;
+        tool.EndedAt.Value = now;
+        tool.Status.Value = ToolCallStatus.Skipped;
+        reply.Run?.FindStep(tool.CallId)?.End(now, ChatRunStepStatus.Skipped, stepOutput);
     }
 
     // Ends the reply once: a Stop and the loop noticing the cancellation both land here.
@@ -571,6 +613,19 @@ public sealed class ChatSession
         var cancelled = new List<string>();
         Scheduler.Batch(() =>
         {
+            // A tool still waiting on an approval nobody answered never ran (unless the person stopped it).
+            if (state != ChatMessageState.Stopped)
+            {
+                foreach (var part in reply.Parts.Peek())
+                {
+                    if (part is ApprovalPart { CallId: { } callId } gate && gate.State.Peek() == ApprovalState.Waiting
+                        && reply.FindPart<ToolCallPart>(p => p.CallId == callId) is { } gated)
+                    {
+                        Skip(reply, gated, null, "Cancelled");
+                    }
+                }
+            }
+
             foreach (var part in reply.Parts.Peek())
             {
                 switch (part)

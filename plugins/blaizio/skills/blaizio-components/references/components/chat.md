@@ -10,26 +10,27 @@ Enums and records:
 
 - `enum ChatUsageDetail`: None, Summary, Full. How much of a reply's `ChatRun` `BzChat` shows under it.
 - `enum ChatPartKind`: Text, Reasoning, ToolCall, Approval, View. What a `ChatPart` is.
-- `enum ToolCallStatus`: Running, Done, Error, Cancelled. Where a tool call is.
+- `enum ToolCallStatus`: Running, Done, Error, Cancelled, Skipped. Where a tool call is.
 - `enum ApprovalState`: Waiting, Approved, Rejected, Cancelled. Where an approval is.
 - `record ChatEvent`: Something in a streamed reply other than text, reasoning and status. Made by the `ChatUpdate` factories (`ChatUpdate.ToolStarted` and the rest); a responder rarely names these types.
 - `record ChatToolStarted(string CallId, string Name, string Arguments, string? ParentId) : ChatEvent`: See `ChatUpdate.ToolStarted`.
 - `record ChatToolArgs(string CallId, string ArgumentsDelta) : ChatEvent`: See `ChatUpdate.ToolArgs`.
 - `record ChatToolEnded(string CallId, string? Result, bool IsError) : ChatEvent`: See `ChatUpdate.ToolEnded`.
-- `record ChatApprovalAsked(string ApprovalId, string Title, string? Detail) : ChatEvent`: See `ChatUpdate.ApprovalAsked`.
+- `record ChatToolSkipped(string CallId, string? Reason) : ChatEvent`: See `ChatUpdate.ToolSkipped`.
+- `record ChatApprovalAsked(string ApprovalId, string Title, string? Detail) : ChatEvent`: See `ChatUpdate.ApprovalAsked(string, string, string?, string?)`.
 - `record ChatViewShown(string ViewKind, object Spec, string? Title) : ChatEvent`: See `ChatUpdate.View`.
 - `record ChatUsage(string? Model, long? InputTokens, long? OutputTokens, long? CachedInputTokens) : ChatEvent`: See `ChatUpdate.Usage`.
 - `record ChatStepStarted(string Id, ChatRunStepKind Kind, string Name, string? Input, string? ParentId) : ChatEvent`: See `ChatUpdate.StepStarted`.
 - `record ChatStepEnded(string Id, string? Output, bool IsError, long? InputTokens, long? OutputTokens) : ChatEvent`: See `ChatUpdate.StepEnded`.
 - `enum ChatRunStepKind`: Model, Tool, Agent, Approval, Custom. What a `ChatRunStep` was.
-- `enum ChatRunStepStatus`: Running, Done, Error, Cancelled. Where a `ChatRunStep` is.
+- `enum ChatRunStepStatus`: Running, Done, Error, Cancelled, Rejected, Skipped. Where a `ChatRunStep` is.
 - `enum ChatRunOutcome`: Running, Done, Stopped, Error. How a `ChatRun` ended (`ChatRun.Outcome`).
 - `record ChatPrice(decimal InputPerMillion, decimal OutputPerMillion, decimal? CachedInputPerMillion = null)`: The price of a model, per million tokens, in the app's currency.
 - `enum ChatRole`: User, Assistant, System. Who wrote a chat message.
 - `enum ChatMessageState`: Pending, Streaming, Done, Stopped, Error. Where a message is in its life.
 - `record ChatAttachment(string Name, long Size, string ContentType, BzFile? File = null)`: A file sent with a message: its name, size and type for the transcript, and the picked `File` (null for history loaded from elsewhere) for the responder to read.
 - `record ChatPrompt(string Text, IReadOnlyList<ChatAttachment> Attachments)`: What the person submitted from a `BzPromptInput`: the text and the files.
-- `record ChatUpdate(string? Text = null, string? Thinking = null, string? Status = null)`: One piece of a streamed reply. `Text` is appended to the answer, `Thinking` to the model's visible reasoning, and `Status` replaces the activity line the thinking indicator shows ("Searching the docs", "Reading report.pdf"). A plain string converts to text, so a responder can `yield return "word ";`. The static factories make the other kinds of update: tool calls (`ToolStarted`, `ToolArgs`, `ToolEnded`), an approval (`ApprovalAsked`), a rich result (`View`), token counts (`Usage`) and steps of the run (`StepStarted`, `StepEnded`).
+- `record ChatUpdate(string? Text = null, string? Thinking = null, string? Status = null)`: One piece of a streamed reply. `Text` is appended to the answer, `Thinking` to the model's visible reasoning, and `Status` replaces the activity line the thinking indicator shows ("Searching the docs", "Reading report.pdf"). A plain string converts to text, so a responder can `yield return "word ";`. The static factories make the other kinds of update: tool calls (`ToolStarted`, `ToolArgs`, `ToolEnded`), an approval (`ApprovalAsked(string, string, string?)`), a tool that will not run (`ToolSkipped`), a rich result (`View`), token counts (`Usage`) and steps of the run (`StepStarted`, `StepEnded`).
 - `delegate IAsyncEnumerable<ChatUpdate> ChatResponder(ChatRequest request, CancellationToken cancellationToken)`: Streams the reply to `request`. Wire it to your model; stop early when `cancellationToken` is cancelled (the person pressed Stop). Throwing shows the exception's message on the reply, with a Retry button. Never put a model key in browser code: call your own server, which holds it.
 
 ### BzApproval
@@ -108,7 +109,7 @@ class in `src/BlaizioNw.Ui/Components/Chat/BzStreamingText.cs`. Text that arrive
 
 ### BzToolCall
 
-class in `src/BlaizioNw.Ui/Components/Chat/BzToolCall.cs`. One tool call as a compact row: the tool's icon and name, its status (the name shimmers while it runs, as a running `BzTraceLine` does; a failed call turns destructive; a stopped call is neutral, with a dashed border and a stop icon) and how long it took. The row opens to show the arguments and the result in code blocks. `BzChat` draws one for every `ToolCallPart`; on its own, give it a part and update the part's signals.
+class in `src/BlaizioNw.Ui/Components/Chat/BzToolCall.cs`. One tool call as a compact row: the tool's icon and name, its status (the name shimmers while it runs, as a running `BzTraceLine` does; a failed call turns destructive; a stopped call is neutral, with a dashed border and a stop icon; a skipped call, one that never ran because its approval was rejected, is neutral and says "Skipped") and how long it took. The row opens to show the arguments and the result in code blocks. `BzChat` draws one for every `ToolCallPart`; on its own, give it a part and update the part's signals.
 
 - `ToolCallPart? Part`: The call to show. Required.
 - `bool DefaultOpen`: Start open.
@@ -117,6 +118,8 @@ class in `src/BlaizioNw.Ui/Components/Chat/BzToolCall.cs`. One tool call as a co
 - `string ErrorLabel` = `"Failed"`
 - `string StoppedLabel` = `"Stopped"`: The status of a call the person stopped (`ToolCallStatus.Cancelled`).
 - `string StoppedResultLabel` = `"Stopped before it returned"`: Shown in place of the result of a call that was stopped before it returned.
+- `string SkippedLabel` = `"Skipped"`: The status of a call that never ran (`ToolCallStatus.Skipped`).
+- `string SkippedResultLabel` = `"Not run"`: Shown in place of the result of a call that never ran, when no reason was given.
 - `string ArgumentsLabel` = `"Arguments"`
 - `string ResultLabel` = `"Result"`
 - `string WaitingLabel` = `"Waiting for the result"`: Shown in place of the result while the call runs.
@@ -151,7 +154,7 @@ class in `src/BlaizioNw.Ui/Components/Chat/ChatParts.cs`. A tool the model calle
 
 class in `src/BlaizioNw.Ui/Components/Chat/ChatParts.cs`. A question for the person ("Send the email?") that the responder waits on with `ChatRequest.WaitForApprovalAsync`. `ChatSession.Approve` and `ChatSession.Reject` answer it.
 
-- (no public settable properties)
+- `string? CallId`: The tool call this approval gates, if the responder said: when the person rejects, the session ends that call as `ToolCallStatus.Skipped` (it never ran).
 
 ### ViewPart
 
@@ -186,7 +189,7 @@ class in `src/BlaizioNw.Ui/Components/Chat/ChatRun.cs`. The app's price list: mo
 
 class in `src/BlaizioNw.Ui/Components/Chat/ChatSession.cs`. What a `ChatResponder` answers: the conversation so far, oldest first, ending with the person's latest message.
 
-- `Task<bool> WaitForApprovalAsync(string approvalId, CancellationToken cancellationToken = default)`: Waits for the person to answer the approval asked with `ChatUpdate.ApprovalAsked`: true for Approve, false for Reject. Cancelled when `cancellationToken` is (pass the responder's token, so Stop ends the wait) and when the reply ends without an answer.
+- `Task<bool> WaitForApprovalAsync(string approvalId, CancellationToken cancellationToken = default)`: Waits for the person to answer the approval asked with `ChatUpdate.ApprovalAsked(string, string, string?)`: true for Approve, false for Reject. Cancelled when `cancellationToken` is (pass the responder's token, so Stop ends the wait) and when the reply ends without an answer.
 
 ### ChatMessage
 

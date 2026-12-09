@@ -47,6 +47,12 @@ public enum ChatRunStepStatus
     /// before anyone answered. Its <see cref="ChatRunStep.EndedAt"/> is the moment the reply ended.
     /// </summary>
     Cancelled,
+
+    /// <summary>An approval the person rejected (its <see cref="ChatRunStep.Output"/> is "Rejected"). An approved one is <see cref="Done"/>.</summary>
+    Rejected,
+
+    /// <summary>A tool that never ran: its approval was rejected, or the responder sent <see cref="ChatUpdate.ToolSkipped"/>.</summary>
+    Skipped,
 }
 
 /// <summary>How a <see cref="ChatRun"/> ended (<see cref="ChatRun.Outcome"/>).</summary>
@@ -108,7 +114,7 @@ public sealed class ChatRunStep
     /// <summary>How long it took (tracked); null while it runs.</summary>
     public TimeSpan? Duration => EndedAt is { } end ? end - StartedAt : null;
 
-    /// <summary>Running, done, failed or cancelled (tracked).</summary>
+    /// <summary>Running, done, failed, cancelled, rejected or skipped (tracked).</summary>
     public ChatRunStepStatus Status => _status.Value;
 
     /// <summary>What went in: a tool's arguments, a prompt (tracked).</summary>

@@ -66,7 +66,7 @@ class in `src/BlaizioNw.Ui/Components/Chat/BzChat.cs`. A complete chat panel for
 
 ### BzToolCall
 
-class in `src/BlaizioNw.Ui/Components/Chat/BzToolCall.cs`. One tool call as a compact row: the tool's icon and name, its status (the name shimmers while it runs, as a running `BzTraceLine` does; a failed call turns destructive; a stopped call is neutral, with a dashed border and a stop icon) and how long it took. The row opens to show the arguments and the result in code blocks. `BzChat` draws one for every `ToolCallPart`; on its own, give it a part and update the part's signals.
+class in `src/BlaizioNw.Ui/Components/Chat/BzToolCall.cs`. One tool call as a compact row: the tool's icon and name, its status (the name shimmers while it runs, as a running `BzTraceLine` does; a failed call turns destructive; a stopped call is neutral, with a dashed border and a stop icon; a skipped call, one that never ran because its approval was rejected, is neutral and says "Skipped") and how long it took. The row opens to show the arguments and the result in code blocks. `BzChat` draws one for every `ToolCallPart`; on its own, give it a part and update the part's signals.
 
 - `ToolCallPart? Part`: The call to show. Required.
 - `bool DefaultOpen`: Start open.
@@ -75,6 +75,8 @@ class in `src/BlaizioNw.Ui/Components/Chat/BzToolCall.cs`. One tool call as a co
 - `string ErrorLabel` = `"Failed"`
 - `string StoppedLabel` = `"Stopped"`: The status of a call the person stopped (`ToolCallStatus.Cancelled`).
 - `string StoppedResultLabel` = `"Stopped before it returned"`: Shown in place of the result of a call that was stopped before it returned.
+- `string SkippedLabel` = `"Skipped"`: The status of a call that never ran (`ToolCallStatus.Skipped`).
+- `string SkippedResultLabel` = `"Not run"`: Shown in place of the result of a call that never ran, when no reason was given.
 - `string ArgumentsLabel` = `"Arguments"`
 - `string ResultLabel` = `"Result"`
 - `string WaitingLabel` = `"Waiting for the result"`: Shown in place of the result while the call runs.

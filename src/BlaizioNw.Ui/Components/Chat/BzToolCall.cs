@@ -9,7 +9,8 @@ namespace BlaizioNw.Ui;
 /// <summary>
 /// One tool call as a compact row: the tool's icon and name, its status (the name shimmers while it
 /// runs, as a running <see cref="BzTraceLine"/> does; a failed call turns destructive; a stopped call
-/// is neutral, with a dashed border and a stop icon) and how long it took. The row opens to show the arguments and the result in code blocks. <see cref="BzChat"/>
+/// is neutral, with a dashed border and a stop icon; a skipped call, one that never ran because its
+/// approval was rejected, is neutral and says "Skipped") and how long it took. The row opens to show the arguments and the result in code blocks. <see cref="BzChat"/>
 /// draws one for every <see cref="ToolCallPart"/>; on its own, give it a part and update the part's
 /// signals.
 /// </summary>
@@ -34,6 +35,12 @@ public sealed class BzToolCall : Component
     /// <summary>Shown in place of the result of a call that was stopped before it returned.</summary>
     public string StoppedResultLabel { get; set; } = "Stopped before it returned";
 
+    /// <summary>The status of a call that never ran (<see cref="ToolCallStatus.Skipped"/>).</summary>
+    public string SkippedLabel { get; set; } = "Skipped";
+
+    /// <summary>Shown in place of the result of a call that never ran, when no reason was given.</summary>
+    public string SkippedResultLabel { get; set; } = "Not run";
+
     public string ArgumentsLabel { get; set; } = "Arguments";
 
     public string ResultLabel { get; set; } = "Result";
@@ -43,7 +50,7 @@ public sealed class BzToolCall : Component
 
     internal const string BaseClasses =
         "bz-tool-call w-full min-w-0 rounded-lg border bg-background text-sm " +
-        "data-[status=error]:border-destructive/30 data-[status=cancelled]:border-dashed";
+        "data-[status=error]:border-destructive/30 data-[status=cancelled]:border-dashed data-[status=skipped]:border-dashed";
 
     internal const string TriggerClasses =
         "bz-tool-call-trigger group/tool-call flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-[inherit] px-3 py-2 " +
@@ -53,7 +60,7 @@ public sealed class BzToolCall : Component
     internal const string NameClasses =
         "bz-tool-call-name min-w-0 truncate font-mono text-xs font-medium text-foreground " +
         "group-data-[status=running]/tool-call-root:shimmer group-data-[status=error]/tool-call-root:text-destructive " +
-        "group-data-[status=cancelled]/tool-call-root:text-muted-foreground";
+        "group-data-[status=cancelled]/tool-call-root:text-muted-foreground group-data-[status=skipped]/tool-call-root:text-muted-foreground";
 
     internal const string StatusClasses =
         "bz-tool-call-status inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground " +
@@ -64,12 +71,14 @@ public sealed class BzToolCall : Component
         var part = Part ?? throw new InvalidOperationException("BzToolCall needs a Part.");
         var (running, done, failed, stopped) = (RunningLabel, DoneLabel, ErrorLabel, StoppedLabel);
         var (argumentsLabel, resultLabel, waiting, stoppedResult) = (ArgumentsLabel, ResultLabel, WaitingLabel, StoppedResultLabel);
+        var (skipped, skippedResult) = (SkippedLabel, SkippedResultLabel);
 
         string StatusText() => part.Status.Value switch
         {
             ToolCallStatus.Running => running,
             ToolCallStatus.Error => failed,
             ToolCallStatus.Cancelled => stopped,
+            ToolCallStatus.Skipped => skipped,
             _ => done,
         };
 
@@ -77,6 +86,7 @@ public sealed class BzToolCall : Component
         {
             ToolCallStatus.Running => waiting,
             ToolCallStatus.Cancelled => stoppedResult,
+            ToolCallStatus.Skipped => skippedResult,
             _ => "None",
         };
 
@@ -125,6 +135,7 @@ public sealed class BzToolCall : Component
                             Span(Attr("data-slot", "tool-call-status"), Class(StatusClasses),
                                 When(() => part.Status.Value == ToolCallStatus.Error, () => new BzIcon { Icon = BzGlyphs.AlertCircle, Attributes = [Class("size-3.5"), Attr("aria-hidden", "true")] }.Render()),
                                 When(() => part.Status.Value == ToolCallStatus.Cancelled, () => new BzIcon { Icon = BzGlyphs.Stop, Attributes = [Class("size-3"), Attr("aria-hidden", "true")] }.Render()),
+                                When(() => part.Status.Value == ToolCallStatus.Skipped, () => new BzIcon { Icon = BzGlyphs.CircleDashed, Attributes = [Class("size-3.5"), Attr("aria-hidden", "true")] }.Render()),
                                 Text(StatusText)),
                             Span(Attr("data-slot", "tool-call-duration"), Class("ms-auto shrink-0 text-xs tabular-nums text-muted-foreground"),
                                 Text(() => part.Duration is { } d ? ChatFormat.Duration(d) : "")),
