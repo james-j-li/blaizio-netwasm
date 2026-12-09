@@ -135,5 +135,8 @@ public static class Catalog
         new("virtualizer", "Virtualizer", "Render only the items in view.", "Display", [D(VirtualizerSection.Build, "Virtualizer")]),
     ];
 
+    /// <summary>How many BlaizioNw components have a page (a family kit's pages, such as Pawtrace's, are not counted).</summary>
+    public static int ComponentCount => Array.FindAll(All, e => e.Kit is null).Length;
+
     public static Entry? Find(string slug) => Array.Find(All, e => e.Slug == slug);
 }

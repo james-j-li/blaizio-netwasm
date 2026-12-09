@@ -83,7 +83,7 @@ public static class LandingPage
                 Link("/components",
                     Class("inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-3 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground"),
                     Span(Class("size-1.5 rounded-full bg-primary"), Attr("aria-hidden", "true")),
-                    $"{Catalog.All.Length} components, all in C#",
+                    $"{Catalog.ComponentCount} components, all in C#",
                     new BzIcon { Icon = BzGlyphs.ChevronRight, Attributes = [Class("size-3.5")] }),
                 H1(Class("m-0 text-4xl font-bold tracking-tight text-balance sm:text-6xl"),
                     "Accessible components, ", Span(Class("hero-accent"), "written in C#.")),
