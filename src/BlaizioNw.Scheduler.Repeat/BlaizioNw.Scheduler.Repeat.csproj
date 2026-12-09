@@ -1,0 +1,25 @@
+<Project Sdk="NetWasm.Sdk">
+  <!--
+    The scheduler chrome's repeating events (Scheduling.Recurrence): the Repeat section of the event editor, the dialog
+    that asks which occurrences an edit is for, and Edit series and Detach from series in the event menu.
+
+    A project of its own so that an app without repeating events does not carry the rule code. Add it, then call
+    chrome.UseRepeats() and give its Ask to the SeriesSet's OnRecurringEdit (SeriesTimeline.Attach, in Scheduling.Sources,
+    shows the occurrences as the timeline scrolls).
+
+    SchedulerRepeatForm.cs has no UI or timeline types: the unit tests compile it on its own.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-netwasm</TargetFramework>
+    <OutputType>Library</OutputType>
+    <RootNamespace>BlaizioNw.Scheduler</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NwUi.Browser" />
+    <ProjectReference Include="../BlaizioNw.Scheduler/BlaizioNw.Scheduler.csproj" />
+    <ProjectReference Include="../../external/netwasm-scheduler/src/Scheduling.Recurrence/Scheduling.Recurrence.csproj" />
+    <NwUiAsset Include="wwwroot/bz-scheduler-repeat.css" />
+  </ItemGroup>
+</Project>
