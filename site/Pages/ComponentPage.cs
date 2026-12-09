@@ -33,10 +33,18 @@ public static class ComponentPage
                     next is null ? Div() : Neighbour(next, "Next", alignEnd: true))));
     }
 
-    internal static Node Neighbour(Entry entry, string label, bool alignEnd) =>
-        Link(entry.Href,
-            Class("group flex flex-col gap-1 rounded-xl border border-border p-4 transition-colors hover:bg-accent/50 " + (alignEnd ? "sm:items-end sm:text-end" : "")),
-            Span(Class("text-xs text-muted-foreground"), label),
-            Span(Class("font-medium"), entry.Label),
-            Span(Class("text-sm text-muted-foreground"), entry.Blurb));
+    internal static Node Neighbour(Entry entry, string label, bool alignEnd)
+    {
+        var cls = Class("group flex flex-col gap-1 rounded-xl border border-border p-4 transition-colors hover:bg-accent/50 " + (alignEnd ? "sm:items-end sm:text-end" : ""));
+        // A demo on Pawtrace's own site opens there, in a new tab.
+        return entry.Live is { } live
+            ? A(External.Attrs(live), Attr("data-neighbour", entry.Slug), cls,
+                Span(Class("text-xs text-muted-foreground"), label + " · on " + entry.Kit + "'s site"),
+                Span(Class("inline-flex items-center gap-1.5 font-medium"), entry.Label, External.Marker()),
+                Span(Class("text-sm text-muted-foreground"), entry.Blurb))
+            : Link(entry.Href, Attr("data-neighbour", entry.Slug), cls,
+                Span(Class("text-xs text-muted-foreground"), label),
+                Span(Class("font-medium"), entry.Label),
+                Span(Class("text-sm text-muted-foreground"), entry.Blurb));
+    }
 }

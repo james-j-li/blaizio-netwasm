@@ -21,6 +21,16 @@ export function query(name) {
   return new URLSearchParams(location.search).get(name) ?? '';
 }
 
+// A search result that opens another site (Pawtrace's live demos): a click on the result's own link has
+// opened it in a new tab already (the link's default action), so true and nothing more; Enter (a click
+// on the option itself, from the command list) has not, so a new tab here, still in that user gesture.
+export function openExternal(url) {
+  const target = globalThis.event?.target;
+  if (target instanceof Element && target.closest('a[href]')) return true;
+  window.open(url, '_blank', 'noopener');
+  return false;
+}
+
 // For bench/grid.mjs: globalThis.bzBench.filter(json) hands the harness's filter specs to the page's C#.
 export function benchHooks(fn) {
   globalThis.bzBench = { filter: (json) => fn(json) };

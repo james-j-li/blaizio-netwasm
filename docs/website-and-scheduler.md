@@ -16,7 +16,7 @@ node tests/e2e/site.mjs artifacts/site                     # SITE_BASE=/blaizio-
 node tests/e2e/example.mjs artifacts/site                  # the example app
 node tests/e2e/scheduler.mjs artifacts/site                # the scheduler page and its chrome
 node tests/e2e/scheduler-demos.mjs artifacts/site          # the scheduler's feature demos
-node tests/e2e/pawtrace.mjs artifacts/site                 # Pawtrace's two pages, desktop and phones
+node tests/e2e/pawtrace.mjs artifacts/site                 # the links to Pawtrace's demos, desktop and phones
 ```
 
 `.github/workflows/ci.yml` builds and tests every pull request and `claude/*` branch, and keeps the
@@ -59,27 +59,25 @@ git add external/netwasm-scheduler && git commit -m "Sync the scheduler"
 
 ## Pawtrace
 
-The site also shows the demos of **[Pawtrace](https://github.com/james-j-li/Pawtrace)**, the family's
-AI agent UI kit (an agent flow view, a run inspector, views in chat), on two pages in the AI category:
-[`/components/agent-flow`](https://james-j-li.github.io/blaizio-netwasm/components/agent-flow) and
-[`/components/ask-your-data`](https://james-j-li.github.io/blaizio-netwasm/components/ask-your-data)
-(`site/Pages/PawtracePage.cs`). Pawtrace is a git submodule in `external/pawtrace`, pinned to a commit
-of its `main`; its scripted demos are a library of its own, `samples/Pawtrace.Demos`, which the site
-references with `src/Pawtrace` and `src/Pawtrace.Views` (`site/BlaizioNw.Site.csproj`). They are
-compiled against this repository's BlaizioNw, not the packages: `external/pawtrace.host.props` sets
-Pawtrace's `UseBlaizioSource` and `BlaizioSourceRoot`, so Pawtrace's own BlaizioNw submodule is never
-needed and one BlaizioNw is built. The site's Tailwind build imports
-`external/pawtrace/styles/pawtrace.source.css` (Pawtrace's rules and its sources to scan).
+The AI category also lists the demos of **[Pawtrace](https://github.com/james-j-li/Pawtrace)**, the
+family's AI agent UI kit (an agent flow view, a run inspector, views in chat, a usage dashboard):
+Agent Flow, Ask Your Data and AI Usage. They run on
+[Pawtrace's own site](https://james-j-li.github.io/Pawtrace/) and nothing of Pawtrace is built into
+this one (no submodule, no project reference, none of its styles). Their entries in `site/Catalog.cs`
+carry `Kit = "Pawtrace"` and `Live`, the live demo's address (`site/Shell/Links.cs`). Every list
+renders such an entry as a link out, `<a target="_blank" rel="noopener">` with the external-link glyph
+and "opens in a new tab" for screen readers (`site/Shell/External.cs`): the sidebar and the phone
+menu (`ComponentNav`, 44px tall in the menu), the components index, search (a click follows the row's
+link; Enter opens the tab from `SearchDialog`), the landing page and a page's previous and next
+neighbours. The headline component counts (the landing page, the index) leave them out.
 
-`node tools/pawtrace-sync.mjs check` (in CI) says whether both repositories use the same SDK,
-NetWasm.Sdk and NetWasm.UI and whether the pinned Pawtrace has the demos library. To move the pin:
-
-```sh
-node tools/pawtrace-sync.mjs update          # Pawtrace's main (or: update <ref>)
-git add external/pawtrace && git commit -m "Sync Pawtrace"
-```
-
-`tests/e2e/pawtrace.mjs` checks both pages on a desktop and on phones.
+Their own routes, [`/components/agent-flow`](https://james-j-li.github.io/blaizio-netwasm/components/agent-flow),
+[`/components/ask-your-data`](https://james-j-li.github.io/blaizio-netwasm/components/ask-your-data) and
+[`/components/ai-usage`](https://james-j-li.github.io/blaizio-netwasm/components/ai-usage), stay for the
+links people have: short pages (`site/Pages/PawtracePage.cs`) with the intro, "Open the live demo",
+the guide, a picture of the demo (`site/wwwroot/img/pawtrace/*.webp`, 1280px wide, under 80 KB), things
+to try and the code. Nothing opens by itself. `tests/e2e/pawtrace.mjs` checks every list, the three
+pages, phones and themes, and that the published site holds no Pawtrace assembly.
 
 A new component needs a gallery section (`samples/Gallery/Sections`) and an entry in
 `site/Catalog.cs`. The pages are client-rendered for now; `site/BlaizioNw.Site.csproj` says what

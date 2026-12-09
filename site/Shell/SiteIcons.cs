@@ -16,4 +16,6 @@ internal static class SiteIcons
     public static readonly Icon Bolt = new("""<path d="M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11" />""", IconKind.Outline);
 
     public static readonly Icon ArrowUpRight = new("""<path d="M17 7l-10 10" /><path d="M8 7l9 0l0 9" />""", IconKind.Outline);
+
+    public static readonly Icon ExternalLink = new("""<path d="M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6" /><path d="M11 13l9 -9" /><path d="M15 4h5v5" />""", IconKind.Outline);
 }

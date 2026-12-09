@@ -49,7 +49,7 @@ public sealed class App : Component
             Route("/plot", PlotPage.Build),
             Route("/grid", GridPage.Build),
             Route("/components/{slug}", p => Catalog.Find(p.Get("slug")) is { } entry
-                ? entry.Page is { } page ? page(entry) : ComponentPage.Build(entry)
+                ? entry.Live is not null ? PawtracePage.Build(entry) : ComponentPage.Build(entry)
                 : NotFoundPage.Build())),
         SiteFooter.Build(),
     ];
