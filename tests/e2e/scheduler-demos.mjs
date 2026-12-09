@@ -1,7 +1,7 @@
 // The website's scheduler feature demos (/scheduler/demos): the index (a card for each of the catalog's
 // demos, in src/Scheduling.Demos of the scheduler submodule), every demo's own page (no console or page
 // errors, its box, its bars, its controls, its code, its rail entry, no step done at the start, the
-// chrome its table gives it), one step played in each of the seven groups and its tick, Blaizio's menu
+// chrome its table gives it), one step played in each of the nine groups and its tick, Blaizio's menu
 // on a demo with the chrome and the demo's own popup on one without, Reset, Previous and Next, an unknown
 // id, dark mode, and a phone's width (the rail becomes a select, no sideways scrolling).
 // Usage (from the repo root):
@@ -293,6 +293,19 @@ await step('Navigation (zoom)', async () => {
   // The chrome's toolbar follows the same timeline.
   await page.waitForFunction(() => document.querySelector('[data-scheduler=zoom-menu]')?.textContent.trim() === 'Months', null, { timeout: 5000 })
     .catch(() => fail('zoom: the toolbar does not name the Months preset'));
+});
+
+await step('Rules (deadlines)', async () => {
+  await open(page, 'deadlines');
+  await page.click('#demo-controls [data-control="trim-s-deadline-a-day-later"]');
+  check(await tick(page, 3), 'deadlines: the button that moves Trim\'s deadline does not tick its step');
+});
+
+await step('Work (effort-driven)', async () => {
+  await open(page, 'effort-driven');
+  await page.click('[data-control="jon-helps"]');
+  check(await tick(page, 1), 'effort-driven: the Jon helps switch does not tick step 1 (16 h in 8 h)');
+  check((await page.getAttribute('[data-control="jon-helps"]', 'aria-checked')) === 'true', 'effort-driven: the Jon helps switch does not show on');
 });
 
 // ---- the chrome's menu, and a demo's own popup instead of it -------------------------------------------

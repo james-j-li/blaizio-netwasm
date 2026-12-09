@@ -206,7 +206,8 @@ Each scheduler feature also has its own page at `/scheduler/demos/<id>` (`site/P
 built from the scheduler's `Scheduling.Demos` catalog with this chrome around it (`SchedulerDemoChrome.Modes`
 says how much: `Full`, `Overlays` or `None`). Every scheduler feature has its own demo page; a new chrome
 feature needs its demo wired on the site and a line in `tests/e2e/scheduler-demos.mjs`.
-`BzSchedulerChrome` makes the timeline's hooks, which only set its three signals (`Menu`, `Editor`, `Link`), and
+`BzSchedulerChrome` makes the timeline's hooks, which only set its five signals (`Menu`, `RowMenu`, `Editor`,
+`Link`, `Conflict`), and
 renders the rest:
 
 ```csharp
@@ -220,7 +221,7 @@ var model = new TimelineModel(schedule, chrome.Options(new TimelineOptions
 var toolbar = chrome.Toolbar(model);   // a BzSchedulerToolbar: ShowFind, ShowFilter, GroupOptions, Trailing, IdPrefix ...
 Div(toolbar,
     Div(Class("flex h-[34rem] flex-col"), chrome.View(model)),   // the TimelineView and its empty state
-    chrome.Overlays(model),                                      // menu, event editor, link editor, toasts
+    chrome.Overlays(model),                                      // menus, editors, conflict dialog, toasts
     new BzToastProvider());                                      // the toasts need one on the page
 ```
 
@@ -228,7 +229,10 @@ Div(toolbar,
   over `MinScale`..`MaxScale` that snaps near a preset / +, from 1024 px; then a menu button naming the
   preset or "Custom": Hours ... Quarters, Fit project (Ctrl+0), Fit selection), find, Filter rows
   (`ShowFilter`; `FilterResources` after `FilterDelay` = 120 ms, `CountText` while on; in View below
-  768 px), Undo / Redo (named after the edit; hidden with Level while read-only), Level, and View
+  768 px), Undo / Redo (named after the edit; hidden with Level while read-only), Level (a split
+  button: its arrow opens `SchedulerLevelControl`'s options, From / Until, only the selected events,
+  Resources, Respect priority, Allow splits, Longest delay, then a toast with Undo and Details listing
+  the moves), and View
   (dependencies, time ranges per tone named by `ToneLabels`, filtered events Hide / Dim while an
   `EventFilter` is set, Rows: Group by from `GroupOptions` (`(string Label, Func<Resource,string>? By)`
   pairs) with collapse / expand all, Layout, Density, Zebra; Footer: Summary, Minimap, Histograms;
@@ -240,15 +244,24 @@ Div(toolbar,
 - `BzSchedulerMenu` (`Model`, `Args`, `ReturnFocus`): a `BzContextMenu` opened at the request's point.
   Event: Edit, Rename, Mark as done, Copy, Cut, previous / next, Zoom to selection, Delete (Delete N
   events for a selection); empty space: Paste here, New event here, New milestone here, Go to today,
-  Zoom to fit, Zoom to selection (with a selection). No row items: the timeline has no grid-row
-  right-click.
+  Zoom to fit, Zoom to selection (with a selection). An event also gets Pin here / Unpin, Split here
+  (a two-hour pause at the pointer) and Add deadline here (while it has none).
+- `BzSchedulerRowMenu` (`Model`, `Args`, `ReturnFocus`): on a grid row or group header
+  (`OnRowContextMenu`): Show / Hide histogram, Collapse / Expand (groups and tree parents), Level this row.
 - `BzSchedulerEventEditor` (`Model`, `Args`, `ReturnFocus`, `MaxResourceOptions` = 50): a popover at the
   bar (below or above it, whichever has more room, never under `chrome.TopInset`), a dialog below 640
-px, with Milestone and a progress slider. Save asks `CanEdit` for each kind of
-  change, then calls `Edit` once (one undo step; an empty start means as soon as possible); a refusal
-  shows inline and keeps it open.
+px. Four tabs (`SchedulerEditorTabs`, values held in a `SchedulerEventDraft`): General (name,
+  resource, work, Milestone, progress), Schedule (date rule and date, deadline, Pinned, calendar from
+  `chrome.Calendars`, priority, buffers), Resources (resources with units, Effort-driven), Links (waits
+  for / followed by, each with type, lag or lead, Remove). Save asks `CanEdit` for each kind of
+  change, then makes one undo step; a refusal shows inline and keeps it open.
 - `BzSchedulerLinkEditor` (`Model`, `Args`, `ReturnFocus`): a popover for a dependency (double-click a
-  line, or Enter on a selected one): its two events, the lag in working hours, Remove, Cancel, Save.
+  line, or Enter on a selected one): its two events, the type (with a line on what it means), the lag
+  in working hours (below 0 a lead), Remove, Cancel, Save; type and lag together are one undo step.
+- `BzSchedulerConflictDialog` (`Model`, `Args`, `ReturnFocus`): when an edit breaks a rule
+  (`OnConflict`), a popover under the bar (a dialog on a phone) with the timeline's fixes as radios,
+  Keep as it is (Escape), Take it back and Apply; a fix says so in a toast with Undo.
+  `chrome.ConflictPrompts = false` turns it off; edits inside `History.Batch` are not asked about.
 - `BzSchedulerToasts` (`Model`, `Service`, `Duration` = 6 s): a toast with Undo after a delete, Level,
   paste or unlink, and an error toast for a refused edit. `chrome.Toasts = false` turns them off;
   `chrome.ToastService` picks the provider.

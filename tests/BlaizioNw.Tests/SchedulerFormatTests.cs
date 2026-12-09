@@ -373,4 +373,16 @@ public class SchedulerFormatTests
         Assert.Equal(name, SchedulerFormat.ToneName(tone));
         Assert.Equal(label, SchedulerFormat.ToneLabel(tone));
     }
+
+    [Theory]
+    [InlineData("2026-03-02T09:07:00", "2026-03-02T09:00:00")]
+    [InlineData("2026-03-02T09:08:00", "2026-03-02T09:15:00")]
+    [InlineData("2026-03-02T09:07:30", "2026-03-02T09:15:00")]
+    [InlineData("2026-03-02T23:53:00", "2026-03-03T00:00:00")]
+    [InlineData("2026-03-02T10:45:00", "2026-03-02T10:45:00")]
+    public void A_pointer_time_snaps_to_the_nearest_quarter_hour(string at, string expected)
+    {
+        Assert.Equal(DateTime.Parse(expected, System.Globalization.CultureInfo.InvariantCulture),
+            SchedulerFormat.QuarterHour(DateTime.Parse(at, System.Globalization.CultureInfo.InvariantCulture)));
+    }
 }
