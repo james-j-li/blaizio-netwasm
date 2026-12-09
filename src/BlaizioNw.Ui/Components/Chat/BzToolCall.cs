@@ -22,6 +22,15 @@ public sealed class BzToolCall : Component
     /// <summary>Start open.</summary>
     public bool DefaultOpen { get; set; }
 
+    /// <summary>
+    /// The call waits for the person to approve it (an approval that names its call id is waiting): a
+    /// running call then says <see cref="AwaitingApprovalLabel"/> and does not shimmer.
+    /// <see cref="BzChat"/> sets it.
+    /// </summary>
+    public Prop<bool> AwaitingApproval { get; set; }
+
+    public string AwaitingApprovalLabel { get; set; } = "Awaiting approval";
+
     /// <summary>The status words, for another language: running, done, failed.</summary>
     public string RunningLabel { get; set; } = "Running";
 
@@ -72,19 +81,22 @@ public sealed class BzToolCall : Component
         var (running, done, failed, stopped) = (RunningLabel, DoneLabel, ErrorLabel, StoppedLabel);
         var (argumentsLabel, resultLabel, waiting, stoppedResult) = (ArgumentsLabel, ResultLabel, WaitingLabel, StoppedResultLabel);
         var (skipped, skippedResult) = (SkippedLabel, SkippedResultLabel);
+        var (awaiting, awaitingLabel) = (AwaitingApproval, AwaitingApprovalLabel);
+        bool Awaiting() => part.Status.Value == ToolCallStatus.Running && awaiting.Value;
 
         string StatusText() => part.Status.Value switch
         {
-            ToolCallStatus.Running => running,
+            ToolCallStatus.Running => Awaiting() ? awaitingLabel : running,
             ToolCallStatus.Error => failed,
             ToolCallStatus.Cancelled => stopped,
             ToolCallStatus.Skipped => skipped,
             _ => done,
         };
 
-        string NoResult() => part.Status.Peek() switch
+        // Tracked: the line follows the call (Waiting, then Stopped or Not run).
+        string NoResult() => part.Status.Value switch
         {
-            ToolCallStatus.Running => waiting,
+            ToolCallStatus.Running => awaiting.Value ? awaitingLabel : waiting,
             ToolCallStatus.Cancelled => stoppedResult,
             ToolCallStatus.Skipped => skippedResult,
             _ => "None",
@@ -113,12 +125,12 @@ public sealed class BzToolCall : Component
                         }),
                     }.Render();
                 },
-                () => Div(Class("text-xs text-muted-foreground"), result ? NoResult() : "None")));
+                () => Div(Class("text-xs text-muted-foreground"), result ? Text(NoResult) : Text("None"))));
 
         return Div(
             Attr("data-slot", "tool-call"),
             Attr("data-name", part.Name),
-            Attr("data-status", () => BzButton.Kebab(part.Status.Value)),
+            Attr("data-status", () => Awaiting() ? "awaiting-approval" : BzButton.Kebab(part.Status.Value)),
             Primitive.Splat(Attributes, BaseClasses + " group/tool-call-root"),
             new BzCollapsible
             {

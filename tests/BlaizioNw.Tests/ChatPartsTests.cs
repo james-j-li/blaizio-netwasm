@@ -564,6 +564,8 @@ public class ChatPartsTests
         var (session, _) = Session(Gated);
         using var r = Render(new BzChat { Session = session });
         var sending = session.SendAsync("email it");
+        Assert.Equal("awaiting-approval", r.Find("[data-role=assistant] [data-slot=tool-call]").GetAttribute("data-status"));
+        Assert.Equal("Awaiting approval", r.Find("[data-slot=tool-call-status]").Text);
         r.Click(r.Find("[data-slot=approval-reject]"));
         await sending;
 

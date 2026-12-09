@@ -242,7 +242,7 @@ public sealed class BzChat : Component
                 () => m.State.Value == ChatMessageState.Streaming && m.Parts.Value is { Count: > 0 } parts && ReferenceEquals(parts[parts.Count - 1], text),
                 m.ViewOf(text)))),
             ReasoningPart reasoning => new BzReasoning { Text = new Prop<string>(() => reasoning.Text.Value) }.Render(),
-            ToolCallPart tool => new BzToolCall { Part = tool }.Render(),
+            ToolCallPart tool => new BzToolCall { Part = tool, AwaitingApproval = new Prop<bool>(() => Gated(m, tool)) }.Render(),
             ApprovalPart approval => new BzApproval
             {
                 Part = approval,
@@ -363,11 +363,11 @@ public sealed class BzChat : Component
     internal const string TouchIconClasses = "pointer-coarse:size-11";
 
     internal const string ChipRowClasses =
-        "bz-chat-suggestion-chips -mx-3 mb-2 flex min-w-0 snap-x gap-2 overflow-x-auto overscroll-x-contain px-3 " +
+        "bz-chat-suggestion-chips mb-2 flex min-w-0 snap-x gap-2 overflow-x-auto overscroll-x-contain " +
         "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
     internal const string ChipClasses =
-        "shrink-0 snap-start rounded-full font-normal text-muted-foreground hover:text-foreground pointer-coarse:h-11 pointer-coarse:px-4";
+        "max-w-72 shrink-0 snap-start rounded-full font-normal text-muted-foreground hover:text-foreground pointer-coarse:h-11 pointer-coarse:px-4";
 
     // The suggestions kept after the first message: one row of chips that scrolls sideways.
     private static Node SuggestionChips(ChatSession session, IReadOnlyList<string> suggestions) => Div(
@@ -380,9 +380,9 @@ public sealed class BzChat : Component
             Variant = ButtonVariant.Outline,
             Size = ButtonSize.Sm,
             Disabled = new Prop<bool>(() => session.Busy.Value),
-            Attributes = [Class(ChipClasses)],
+            Attributes = [Class(ChipClasses), Attr("title", s)],
             OnClick = () => _ = session.SendAsync(s),
-            ChildContent = new Slot(() => s),
+            ChildContent = new Slot(() => Span(Class("min-w-0 truncate"), s)),
         }).ToArray()));
 
     private static Node RetryButton(ChatSession session) => new BzButton
@@ -393,6 +393,20 @@ public sealed class BzChat : Component
         OnClick = () => _ = session.RetryAsync(),
         ChildContent = new Slot(() => new BzIcon { Icon = BzGlyphs.Refresh }),
     }.Render();
+
+    // A waiting approval in the reply names this call (ChatUpdate.ApprovalAsked with a call id).
+    private static bool Gated(ChatMessage m, ToolCallPart tool)
+    {
+        foreach (var part in m.Parts.Value)
+        {
+            if (part is ApprovalPart approval && approval.CallId == tool.CallId && approval.State.Value == ApprovalState.Waiting)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     // Tool calls, approvals and views draw the reply part by part; text and reasoning alone keep the
     // classic layout.

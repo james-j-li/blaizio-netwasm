@@ -24,6 +24,13 @@ internal static class ToolCallSection
         failed.Result.Value = "error: the test host exited with code 1";
         failed.EndedAt.Value = started.AddSeconds(3.2);
         failed.Status.Value = ToolCallStatus.Error;
+        // Stopped by the person (neutral, not a failure), and one that never ran (its approval was rejected).
+        var stopped = new ToolCallPart("call-4", "crawl_site", "{\"url\": \"https://example.com\"}", started);
+        stopped.EndedAt.Value = started.AddSeconds(1.4);
+        stopped.Status.Value = ToolCallStatus.Cancelled;
+        var skipped = new ToolCallPart("call-5", "send_email", "{\"to\": \"team@example.com\"}", started);
+        skipped.EndedAt.Value = started.AddSeconds(2.1);
+        skipped.Status.Value = ToolCallStatus.Skipped;
 
         var approval = new ApprovalPart("approve-1", "Delete 3 draft posts?", "drafts/launch.md, drafts/notes.md, drafts/old.md");
         var answer = new Signal<string>("");
@@ -32,6 +39,8 @@ internal static class ToolCallSection
             new BzToolCall { Part = running, Attributes = [Id("tool-running")] },
             new BzToolCall { Part = done, DefaultOpen = true, Attributes = [Id("tool-done")] },
             new BzToolCall { Part = failed, Attributes = [Id("tool-failed")] },
+            new BzToolCall { Part = stopped, Attributes = [Id("tool-stopped")] },
+            new BzToolCall { Part = skipped, Attributes = [Id("tool-skipped")] },
             new BzApproval
             {
                 Part = approval,
