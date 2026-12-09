@@ -95,6 +95,7 @@ public static class Catalog
         new("kbd", "Kbd", "Renders a keyboard key.", "Utilities", [D(KbdSection.Build, "Kbd")]),
         new("label", "Label", "An accessible label for a control.", "Forms", [D(LabelSection.Build, "Label")]),
         new("marker", "Marker", "Inline status rows and separators.", "Display", [D(MarkerSection.Build, "Marker")]),
+        new("markdown", "Markdown", "Render Markdown safely: tables, task lists, code, streaming replies.", "Display", [D(MarkdownSection.Build, "Markdown")]),
         new("menubar", "Menubar", "A desktop-style application menu bar.", "Navigation", [D(MenubarSection.Build, "Menubar")]),
         new("message", "Message", "A conversation turn with avatar and bubbles.", "Display", [D(MessageSection.Build, "Message")]),
         new("message-scroller", "Message Scroller", "A chat transcript scroller for streaming.", "Display", [D(MessageScrollerSection.Build, "MessageScroller")]),

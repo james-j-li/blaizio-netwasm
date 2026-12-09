@@ -43,6 +43,7 @@ internal static class All
         (ButtonGroupSection.Title, ButtonGroupSection.Build),
         (CardSection.Title, CardSection.Build),
         (CodeBlockSection.Title, CodeBlockSection.Build),
+        (MarkdownSection.Title, MarkdownSection.Build),
         (CopyButtonSection.Title, CopyButtonSection.Build),
         (DirectionProviderSection.Title, DirectionProviderSection.Build),
         (EmptySection.Title, EmptySection.Build),

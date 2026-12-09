@@ -257,9 +257,9 @@ internal static class ChatSection
 
         var files = request.Prompt?.Attachments ?? [];
         var answer = (files.Count > 0 ? "I can see " + string.Join(", ", files.Select(f => f.Name)) + ". " : "") +
-            "BzChat renders a ChatSession, and the session asks your ChatResponder for each reply. " +
-            "The responder is a plain C# async iterator: call your own server, which holds the model key, " +
-            "and yield the text as it streams in.\n\nPress Stop to cut a reply short, or ask me to fail to see an error with Retry.";
+            "BzChat renders a ChatSession, and the session asks your `ChatResponder` for each reply. " +
+            "The responder is a plain C# async iterator:\n\n- call **your own server**, which holds the model key;\n- yield the text as it streams in.\n\n" +
+            "Replies here render as Markdown through `ReplyContent`. Press Stop to cut a reply short, or ask me to fail to see an error with Retry.";
         foreach (var word in answer.Split(' '))
         {
             await Task.Delay(35, ct);
@@ -277,6 +277,12 @@ internal static class ChatSection
                 Session = session,
                 Suggestions = ["How do I wire BzChat to my model?", "Show me an error"],
                 Accept = "image/*,.pdf,.txt,.md",
+                // Replies as Markdown; the caret shows while this text is still being written.
+                ReplyContent = new Slot<ChatMessage>(m => new BzMarkdown
+                {
+                    Text = new Prop<string>(() => m.Text.Value),
+                    Streaming = new Prop<bool>(() => m.TextStreaming),
+                }),
                 MaxFileSize = 5_000_000,
                 Header = new Slot(() => new Content[]
                 {
@@ -359,7 +365,7 @@ internal static class AgentRunSection
         yield return ChatUpdate.Usage("demo-model", inputTokens: 1240, outputTokens: 86);
 
         yield return new ChatUpdate(Status: "Writing");
-        foreach (var word in "Sign-ups rose 18% on the week before, to 1,346, with a peak on Thursday after the launch post.".Split(' '))
+        foreach (var word in "Sign-ups rose **18%** on the week before, to 1,346, with a peak on Thursday after the launch post.".Split(' '))
         {
             await Task.Delay(30, ct);
             yield return word + " ";
@@ -494,6 +500,12 @@ internal static class AgentRunSection
             {
                 Session = session,
                 Views = views,
+                // Each text part renders as Markdown; only the newest shows the caret.
+                ReplyContent = new Slot<ChatMessage>(m => new BzMarkdown
+                {
+                    Text = new Prop<string>(() => m.Text.Value),
+                    Streaming = new Prop<bool>(() => m.TextStreaming),
+                }),
                 UsageDetail = ChatUsageDetail.Full,
                 Pricing = pricing,
                 OnRunOpen = reply =>

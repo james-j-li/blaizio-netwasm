@@ -12,6 +12,17 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ### Added
 
+- **Markdown** (`BlaizioNw.Base`): a hand-written parser and writer with no dependency
+  (`Markdown.Parse`, `Write`, `Normalize`, `ToPlainText`), CommonMark blocks and inlines plus GFM
+  tables, task lists, strikethrough and bare URLs. `Parse` never throws and handles text cut off
+  anywhere (streaming replies); raw HTML and link definitions are kept as `MdRaw` and shown as text.
+  `MdUrl.IsSafe` is the link allow-list; `MdJson` writes the tree as compact JSON.
+- **`BzMarkdown`** renders Markdown with the theme's typography: syntax-highlighted code with Copy,
+  tables that scroll on their own, task lists, a streaming caret with `aria-busy`, and links that are
+  checked (unsafe ones show as text). Each block is keyed by its content, so a streaming reply
+  re-renders only its last block. `ChatMessage.TextStreaming` says whether a reply's text part is still
+  being written, for a `ReplyContent` slot's caret. The gallery's chat demos now render replies as
+  Markdown.
 - **Scheduler chrome for Timeline 0.6.0** (`BlaizioNw.Scheduler`): the event editor has four tabs
   (General; Schedule: date rule, deadline, pinned, calendar, priority, buffers; Resources: several
   resources with units, effort-driven; Links: waits for / followed by with type and lag); the link

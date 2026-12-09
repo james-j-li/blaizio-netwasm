@@ -143,6 +143,26 @@ await page.click('#code-append');
 await expect('log grew', logLines(), 3);
 if (!(await firstLine.evaluate((el) => el.isConnected))) fail('streaming re-rendered an unchanged line');
 
+// Markdown: a model's reply renders as elements; tables scroll in their own box; an unsafe link is text.
+await expect('markdown table wrapper', page.locator('#markdown-reply [data-slot=markdown-table]').count(), 1);
+await expect('markdown task boxes', page.locator('#markdown-reply li input[type=checkbox][disabled]').count(), 4);
+await expect('markdown checked tasks', page.locator('#markdown-reply li input[type=checkbox]:checked').count(), 2);
+await expect('markdown code language', attr('#markdown-reply pre', 'data-language'), 'json');
+await expect('markdown highlighted', page.locator('#markdown-reply pre [data-token]').count().then((n) => n > 0), true);
+await expect('markdown external link', attr('#markdown-reply a[href^="https://github.com"]', 'rel'), 'noopener noreferrer');
+await expect('markdown unsafe link is text', page.locator('#markdown-reply a[href^="javascript"]').count(), 0);
+await expect('markdown unsafe link text', text('#markdown-reply [data-slot=markdown-unsafe-link]'), 'do not click');
+await page.click('#markdown-stream');
+await until('markdown did not start streaming', () => document.querySelector('#markdown-streamed [data-slot=markdown]')?.getAttribute('aria-busy') === 'true');
+// Once the heading is complete (a paragraph follows it), it is never rendered again.
+await page.waitForSelector('#markdown-streamed h3 + p', { timeout: 6000 });
+const firstStreamed = await page.locator('#markdown-streamed h3').elementHandle();
+await page.waitForSelector('#markdown-streamed [data-slot=markdown]:not([aria-busy])', { timeout: 15000 });
+await expect('streamed list', page.locator('#markdown-streamed ol li').count(), 3);
+await expect('streamed code', attr('#markdown-streamed pre', 'data-language'), 'csharp');
+await expect('no caret once done', page.locator('#markdown-streamed [data-slot=streaming-caret]').count(), 0);
+if (!(await firstStreamed.evaluate((el) => el.isConnected))) fail('markdown streaming re-rendered its first block');
+
 // Copy button on its own.
 await page.click('#copy-plain');
 await until('copy outcome', () => document.querySelector('#copy-outcome')?.textContent === 'copied');
@@ -162,6 +182,18 @@ if (d0 === d1) fail('qr did not redraw');
 
 // Separator semantics.
 await expect('semantic vertical separator', attr('#separator-vertical', 'aria-orientation'), 'vertical');
+
+// Markdown on a 360-wide phone: nothing reaches past the screen (the table scrolls inside its box).
+await page.setViewportSize({ width: 360, height: 780 });
+await page.locator('[data-section=Markdown]').scrollIntoViewIfNeeded();
+const overMd = await page.evaluate(() => [...document.querySelectorAll('[data-section=Markdown] *')]
+  .filter((e) => !e.closest('[data-slot=markdown-table], pre, [data-slot=code-block]') && e.getBoundingClientRect().right > innerWidth + 0.5)
+  .map((e) => e.tagName + '.' + String(e.className).slice(0, 40)).slice(0, 3));
+if (overMd.length) fail('markdown wider than a 360 phone: ' + overMd.join('; '));
+const tableBox = await page.evaluate(() => { const t = document.querySelector('#markdown-reply [data-slot=markdown-table]'); return t.getBoundingClientRect().right <= innerWidth + 0.5; });
+if (!tableBox) fail('markdown table box wider than the phone');
+if (shots) await page.locator('[data-section=Markdown]').screenshot({ path: join(shots, 'display-Markdown-phone.png') });
+await page.setViewportSize({ width: 1000, height: 800 });
 
 if (shots) {
   for (const theme of ['light', 'dark']) {

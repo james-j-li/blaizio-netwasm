@@ -179,6 +179,9 @@ The AI building blocks (`BzChat`, `ChatSession`, `BzPromptInput`, `BzThinking`, 
 `BzStreamingText`; [docs/ai-components.md](docs/ai-components.md)) are BlaizioNw's own as well, built
 from the ported conversation parts (MessageScroller, Message, Bubble, Attachment). They hold no model
 SDK: an app passes a `ChatResponder` that streams the reply. Their checks: `ChatTests` (unit) and
-`tests/e2e/ai.mjs` on the gallery. `src/BlaizioNw.Mcp` is not a component but an MCP server for coding
+`tests/e2e/ai.mjs` on the gallery. Markdown (`src/BlaizioNw.Base/Text/Markdown`: a parser, a writer and
+`MdJson`; `BzMarkdown` in the Ui package; [docs/markdown-and-editor.md](docs/markdown-and-editor.md))
+is new too: hand-written, no JavaScript. Its checks: `MarkdownParserTests`, `MarkdownWriterTests`,
+`MarkdownTests` (unit) and the Markdown steps of `tests/e2e/display.mjs`. `src/BlaizioNw.Mcp` is not a component but an MCP server for coding
 assistants; it embeds the skills' generated reference, so regenerate it before a release
 (`McpServerTests` checks every page is there and runs the server over stdio).
