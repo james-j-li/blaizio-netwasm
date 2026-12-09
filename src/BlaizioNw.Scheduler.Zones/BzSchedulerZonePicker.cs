@@ -25,7 +25,7 @@ public sealed class BzSchedulerZonePicker : Component
     {
         if (!Offsets.TryGetValue(id, out var minutes))
         {
-            Offsets[id] = minutes = OffsetNow(id);
+            Offsets[id] = minutes = (int)Math.Round(ZonesPickerJs.OffsetNow(id));
         }
 
         return minutes;

@@ -103,7 +103,7 @@ public sealed class BzSchedulerRepeats : SchedulerChromePart
         // What Save compares: the rule and the days skipped.
         private static string Key(RepeatForm f) => (f.ToRule()?.ToString() ?? "-") + "|" + string.Join(",", f.Skips.Select(d => d.ToString("yyyyMMdd", CultureInfo.InvariantCulture)));
 
-        private void Touch() => _rev.Value++;
+        private void Touch() => _rev.Value = _rev.Peek() + 1;
 
         public override bool Changed() => Key(_form) != _was;
 

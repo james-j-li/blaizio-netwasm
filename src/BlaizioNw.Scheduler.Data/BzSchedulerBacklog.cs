@@ -188,7 +188,7 @@ public sealed class BzSchedulerBacklog : SchedulerChromePart
                 if (a.CreatedId is { } id)
                 {
                     _placed.Add((item, id));
-                    _changed.Value++;
+                    _changed.Value = _changed.Peek() + 1;
                     var row = (uint)a.ResourceId < (uint)m.Schedule.Resources.Count ? m.Schedule.Resources[a.ResourceId].Name : "";
                     _said.Value = m.F(ChromeText.Planned, item.Name, row);
                     _options.OnPlanned?.Invoke(item, id);
@@ -201,10 +201,10 @@ public sealed class BzSchedulerBacklog : SchedulerChromePart
     /// (an undo can land after the revision moved), checked a tick later when the edit is whole.</summary>
     internal Action Follow(TimelineModel m)
     {
-        var seen = "";
         var queued = false;
         void Changed(ChangeSet _)
         {
+            // Nothing planned from here: nothing to bring back.
             if (queued || _placed.Count == 0)
             {
                 return;
@@ -214,12 +214,7 @@ public sealed class BzSchedulerBacklog : SchedulerChromePart
             Timers.After(1, () =>
             {
                 queued = false;
-                var now = string.Join(",", PlannedKeys().Order(StringComparer.Ordinal));
-                if (now != seen)
-                {
-                    seen = now;
-                    _changed.Value++;
-                }
+                _changed.Value = _changed.Peek() + 1;
             });
         }
 

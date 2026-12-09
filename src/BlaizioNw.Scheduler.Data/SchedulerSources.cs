@@ -277,7 +277,7 @@ public sealed class BzSchedulerSources : SchedulerChromePart
     private void Failed(SourceFailedArgs a)
     {
         _failed[a.SourceId] = a;
-        _failures.Value++;
+        _failures.Value = _failures.Peek() + 1;
         var m = Chrome?.Model;
         if (!_options.FailureToasts || m is null || Chrome!.ToastsOrNull is not { } toasts)
         {
@@ -302,7 +302,7 @@ public sealed class BzSchedulerSources : SchedulerChromePart
         var id = a.SourceId;
         if (_failed.TryGetValue(id, out var f) && f.Range.Start < a.Range.End && a.Range.Start < f.Range.End && _failed.Remove(id))
         {
-            _failures.Value++;
+            _failures.Value = _failures.Peek() + 1;
             Chrome?.ToastsOrNull?.Dismiss("bz-scheduler-source-" + id);
         }
     }
@@ -312,7 +312,7 @@ public sealed class BzSchedulerSources : SchedulerChromePart
         if (_failed.TryGetValue(id, out var a))
         {
             _failed.Remove(id);
-            _failures.Value++;
+            _failures.Value = _failures.Peek() + 1;
             a.Retry();
         }
         else
@@ -375,7 +375,7 @@ public sealed class BzSchedulerSources : SchedulerChromePart
                     OnClick = () => SchedulerChromeKit.AfterKey(() =>
                     {
                         _failed.Clear();
-                        _failures.Value++;
+                        _failures.Value = _failures.Peek() + 1;
                         _loader.Refetch();
                     }),
                     Attributes = [Attr("data-scheduler", "refetch-all")],
