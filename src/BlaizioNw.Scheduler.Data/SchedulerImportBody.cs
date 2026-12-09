@@ -167,7 +167,8 @@ internal sealed class SchedulerImportBody : Component
                     Div(Class("bz-scheduler-section-title"), Text(() => m.T(ChromeText.LeftOut))),
                     Ul(Class("bz-scheduler-import-list"), Attr("data-scheduler", "import-warnings"), Each(() => read.Value?.Warnings.Take(100).ToArray() ?? [], w => w, w => Li(Class("bz-scheduler-hint"), w.ToString()))))),
             BzSchedulerExportMenu.Footer(m, close, ChromeText.AddEvents, BzGlyphs.Plus, "import-add", Add,
-                () => read.Value is not { Events.Count: > 0 } || m.ReadOnly.Value));
+                () => read.Value is not { Events.Count: > 0 } || m.ReadOnly.Value,
+                () => m.F(ChromeText.AddEvents, Num(read.Value?.Events.Count ?? 0))));
     }
 
     private static string Num(int n) => n.ToString(CultureInfo.InvariantCulture);

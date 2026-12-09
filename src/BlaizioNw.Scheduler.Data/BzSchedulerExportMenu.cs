@@ -390,7 +390,7 @@ public sealed class BzSchedulerExportMenu(SchedulerExportOptions? options = null
     }
 
     /// <summary>Cancel and the main button, at the foot (a sheet keeps it in view).</summary>
-    internal static Node Footer(TimelineModel m, Action close, ChromeText label, Icon icon, string part, Action run, Func<bool>? disabled = null) => Div(
+    internal static Node Footer(TimelineModel m, Action close, ChromeText label, Icon icon, string part, Action run, Func<bool>? disabled = null, Func<string>? text = null) => Div(
         Class("bz-scheduler-editor-footer"),
         Div(Class("bz-scheduler-spacer")),
         new BzButton
@@ -407,7 +407,7 @@ public sealed class BzSchedulerExportMenu(SchedulerExportOptions? options = null
             OnClick = run,
             Disabled = disabled is null ? default : new Prop<bool>(disabled),
             Attributes = [Attr("data-scheduler", part)],
-            ChildContent = new Slot(() => new Content[] { new BzIcon { Icon = icon }, Text(() => m.T(label)) }),
+            ChildContent = new Slot(() => new Content[] { new BzIcon { Icon = icon }, Text(text ?? (() => m.T(label))) }),
         });
 }
 

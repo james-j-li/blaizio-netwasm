@@ -13,5 +13,5 @@ internal static partial class ZonesPickerJs
 
     /// <summary>The zone's offset from UTC now, in minutes.</summary>
     [JSImport("offsetNow", Module)]
-    public static partial int OffsetNow(string zone);
+    public static partial double OffsetNow(string zone);
 }

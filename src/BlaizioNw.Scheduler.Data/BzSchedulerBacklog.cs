@@ -2,6 +2,7 @@ using System.Globalization;
 using BlaizioNw.Ui;
 using NetWasm.UI;
 using NetWasm.UI.Reactive;
+using Scheduling;
 using Scheduling.Sources;
 using Scheduling.Timeline;
 using static NetWasm.UI.Html;
@@ -196,20 +197,34 @@ public sealed class BzSchedulerBacklog : SchedulerChromePart
         },
     });
 
-    /// <summary>Undo and Redo bring planned items back and take them away again.</summary>
-    internal void Follow(TimelineModel m)
+    /// <summary>Undo and Redo bring planned items back and take them away again: the schedule's own change says so
+    /// (an undo can land after the revision moved), checked a tick later when the edit is whole.</summary>
+    internal Action Follow(TimelineModel m)
     {
         var seen = "";
-        _ = new Effect(() =>
+        var queued = false;
+        void Changed(ChangeSet _)
         {
-            _ = m.Revision.Value;
-            var now = string.Join(",", PlannedKeys().Order(StringComparer.Ordinal));
-            if (now != seen)
+            if (queued || _placed.Count == 0)
             {
-                seen = now;
-                _changed.Value++;
+                return;
             }
-        });
+
+            queued = true;
+            Timers.After(1, () =>
+            {
+                queued = false;
+                var now = string.Join(",", PlannedKeys().Order(StringComparer.Ordinal));
+                if (now != seen)
+                {
+                    seen = now;
+                    _changed.Value++;
+                }
+            });
+        }
+
+        m.Schedule.Changed += Changed;
+        return () => m.Schedule.Changed -= Changed;
     }
 
     /// <summary>The panel, a component so that the drag lives as long as it is shown.</summary>
@@ -225,7 +240,7 @@ public sealed class BzSchedulerBacklog : SchedulerChromePart
             var m = Model;
             var drag = b.Drag(m);
             OnCleanup(drag.Dispose);
-            b.Follow(m);
+            OnCleanup(b.Follow(m));
             var query = new Signal<string>("");
             var titleId = b._uid + "-title";
 

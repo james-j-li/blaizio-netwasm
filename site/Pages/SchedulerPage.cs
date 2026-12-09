@@ -218,7 +218,7 @@ public static class SchedulerPage
         // One repeating event: a weekly safety walk on the first crew (loaded as it is, so it is no undo step).
         var series = new SeriesSet(schedule, m.History, new SeriesSetOptions { OnRecurringEdit = repeats.Ask });
         repeats.Series = series;
-        var walk = empty ? null : new RecurringSeries("safety-walk", "Safety walk", 0, monday.AddDays(1).AddHours(7), TimeSpan.FromHours(1),
+        var walk = empty ? null : new RecurringSeries("safety-walk", "Safety walk", 0, monday.Date.AddDays(1).AddHours(8), TimeSpan.FromHours(1),
             RecurrenceRule.Weekly([DayOfWeek.Tuesday]));
         if (walk is not null)
         {

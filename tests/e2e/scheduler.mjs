@@ -58,7 +58,8 @@ const editorTop = (page) => page.evaluate(() => new Promise((r) => {
   requestAnimationFrame(() => requestAnimationFrame(r));
 }));
 const detail = (e) => (e?.message ?? String(e)).split('\n').slice(1).filter((l) => l.trim()).map((l) => '\n    ' + l).join('');
-const step = async (name, run) => { try { await run(); } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}${detail(e)} @${(e.stack.match(/scheduler.mjs:(\d+)/g) ?? []).join(',')}`); } };
+// ONLY=text runs the steps whose names hold it (to look at one part while working on it).
+const step = async (name, run) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; try { await run(); } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}${detail(e)} @${(e.stack.match(/scheduler.mjs:(\d+)/g) ?? []).join(',')}`); } };
 
 // Where bars can be seen on the timeline (client pixels): right of the grid, under the header, above
 // the summary row and the minimap. Defined in every page before it loads.
@@ -1617,6 +1618,240 @@ await step('selection bar in the toolbar (a wide touch screen)', async () => {
   await p.click('[data-scheduler=selection-done]');
   await p.waitForSelector('[data-scheduler=selection-bar][hidden]', { state: 'attached' });
   await context.close();
+});
+
+// ---- 0.7.0 parts 2 and 3: Export and Import, the unplanned list, repeating events, language and zone ------
+// A calendar file of two events tomorrow and one that cannot be read (no start), made in the page's (pinned) day.
+const sampleIcs = (p) => p.evaluate(() => {
+  const d = new Date(Date.now() + 86400000);
+  const day = d.toISOString().slice(0, 10).replaceAll('-', '');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//checks//EN',
+    'BEGIN:VEVENT', 'UID:a@checks', `DTSTART:${day}T100000Z`, `DTEND:${day}T120000Z`, 'SUMMARY:Imported audit', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:b@checks', `DTSTART:${day}T130000Z`, `DTEND:${day}T140000Z`, 'SUMMARY:Imported call', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:c@checks', 'SUMMARY:No start', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+});
+const exportItem = async (p, kind) => {
+  await p.click('[data-scheduler=export]');
+  await p.waitForSelector(`[data-scheduler=export-menu] [data-scheduler=${kind}]`);
+  await p.click(`[data-scheduler=export-menu] [data-scheduler=${kind}]`);
+};
+const closeExport = async (p) => {
+  await p.click('[data-scheduler=export-surface] [data-scheduler=export-cancel]');
+  await p.waitForSelector('[data-scheduler=export-surface]', { state: 'detached' });
+};
+
+await step('export: spreadsheet, picture, print, calendar file', async () => {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  await p.addInitScript(boxScript);
+  watch(p);
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await open(p);
+  await p.$eval('#scheduler-toolbar', (e) => e.scrollIntoView({ block: 'start' }));
+  // The menu: the four files and Import.
+  await p.click('[data-scheduler=export]');
+  await p.waitForSelector('[data-scheduler=export-menu]');
+  const items = await p.$$eval('[data-scheduler=export-menu] [role=menuitem]', (els) => els.map((e) => e.dataset.scheduler));
+  check(JSON.stringify(items) === JSON.stringify(['export-csv', 'export-png', 'export-print', 'export-ics', 'import-ics']), 'export: menu items ' + items);
+  await shot(p, 'export-menu');
+  await p.keyboard.press('Escape');
+  await p.waitForSelector('[data-scheduler=export-menu]', { state: 'detached' });
+
+  // CSV: what goes in, how many lines, and the download.
+  await exportItem(p, 'export-csv');
+  await p.waitForSelector('[data-scheduler=export-surface][data-kind=csv] [data-scheduler=csv-lines]');
+  const lines = await p.textContent('[data-scheduler=csv-lines]');
+  check(/^\d{3,} lines$/.test(lines.trim()), 'export: csv lines ' + lines);
+  await p.click('[data-scheduler=csv-what] [data-value=rows]');
+  await p.waitForFunction((was) => document.querySelector('[data-scheduler=csv-lines]').textContent !== was, lines);
+  const [csv] = await Promise.all([p.waitForEvent('download'), p.click('[data-scheduler=export-surface] [data-scheduler=export-download]')]);
+  check(csv.suggestedFilename() === 'workshop-plan-rows.csv', 'export: csv file name ' + csv.suggestedFilename());
+  await p.waitForSelector('[data-scheduler=export-surface]', { state: 'detached' });
+
+  // Picture: its size and a preview drawn in the dialog.
+  await exportItem(p, 'export-png');
+  await p.waitForSelector('[data-scheduler=png-preview] :is(img, canvas)');
+  const size = await p.textContent('[data-scheduler=png-size]');
+  check(/^\d+ × \d+ px$/.test(size.trim()), 'export: picture size ' + size);
+  await p.click('[data-scheduler=png-scale] [data-value="2"]');
+  await p.waitForFunction((was) => document.querySelector('[data-scheduler=png-size]').textContent !== was, size);
+  await shot(p, 'export-png');
+  await closeExport(p);
+
+  // Print: the pages previewed, more of them two pages wide.
+  await exportItem(p, 'export-print');
+  await p.waitForSelector('[data-scheduler=print-preview] .tl-print-page');
+  await p.waitForFunction(() => /\d+ pages/.test(document.querySelector('[data-scheduler=print-pages]').textContent));
+  const one = await p.$$eval('[data-scheduler=print-preview] .tl-print-page', (e) => e.length);
+  await p.click('[data-scheduler=print-wide] [data-value="2"]');
+  await p.waitForFunction((n) => document.querySelectorAll('[data-scheduler=print-preview] .tl-print-page').length >= n * 2, one);
+  await p.click('[data-scheduler=print-orientation] [data-value=portrait]');
+  await shot(p, 'export-print');
+  await closeExport(p);
+
+  // A calendar file, at once.
+  const [ics] = await Promise.all([p.waitForEvent('download'), exportItem(p, 'export-ics')]);
+  check(ics.suggestedFilename() === 'workshop-plan.ics', 'export: ics file name ' + ics.suggestedFilename());
+  const text = await readFile(await ics.path(), 'utf8');
+  check(text.startsWith('BEGIN:VCALENDAR') && text.includes('X-WR-CALNAME:Workshop plan') && (text.match(/BEGIN:VEVENT/g) ?? []).length > 1000, 'export: ics text');
+  await p.close();
+});
+
+await step('import a calendar file: what it found, then one undo', async () => {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await p.addInitScript(boxScript);
+  watch(p);
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await open(p);
+  await exportItem(p, 'import-ics');
+  await p.waitForSelector('[data-scheduler=export-surface][data-kind=import] [data-scheduler=import-text]');
+  check(await p.isDisabled('[data-scheduler=import-add]'), 'import: Add before anything was read');
+  await p.fill('[data-scheduler=import-text]', await sampleIcs(p));
+  await p.click('[data-scheduler=import-read]');
+  await p.waitForSelector('[data-scheduler=import-found]:not([hidden])');
+  check((await p.textContent('[data-scheduler=import-found] .bz-scheduler-section-title')).trim() === '2 events found', 'import: count');
+  check((await p.$$eval('[data-scheduler=import-events] li', (l) => l.length)) === 2, 'import: list');
+  check((await p.$$eval('[data-scheduler=import-warnings] li', (l) => l.length)) >= 1, 'import: no warning for the event without a start');
+  check((await p.textContent('[data-scheduler=import-add]')).includes('Add 2 events'), 'import: Add button');
+  await shot(p, 'import');
+  await p.click('[data-scheduler=import-add]');
+  await p.waitForSelector('[data-scheduler=export-surface]', { state: 'detached' });
+  await p.waitForFunction(() => document.querySelector('#scheduler-undo')?.getAttribute('aria-label') === 'Undo “Added 2 events”');
+  await p.click('#scheduler-undo');
+  await p.waitForFunction(() => document.querySelector('#scheduler-redo')?.getAttribute('aria-label') === 'Redo “Added 2 events”');
+  await p.close();
+});
+
+await step('unplanned list: search, a refused place, plan one by keyboard, undo puts it back', async () => {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await p.addInitScript(boxScript);
+  watch(p);
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await open(p);
+  await p.$eval('#scheduler-demo', (e) => e.scrollIntoView({ block: 'center' }));
+  await settled(p);
+  const items = () => p.$$eval('[data-scheduler=backlog] [data-drag-key]', (e) => e.map((i) => i.dataset.dragKey));
+  check((await items()).length === 8, 'unplanned: 8 jobs');
+  check((await p.textContent('[data-scheduler=backlog-count]')).trim() === '8 to plan', 'unplanned: count');
+  check((await p.textContent('[data-scheduler=backlog] .bz-scheduler-backlog-work')).trim() === '6 h', 'unplanned: duration badge');
+  await p.fill('[data-scheduler=backlog-search]', 'weld');
+  await p.waitForFunction(() => document.querySelectorAll('[data-scheduler=backlog] [data-drag-key]').length === 1);
+  await p.fill('[data-scheduler=backlog-search]', 'nothing like it');
+  await p.waitForSelector('[data-scheduler=backlog] .bz-scheduler-backlog-empty:not([hidden])');
+  await p.fill('[data-scheduler=backlog-search]', '');
+  await p.waitForFunction(() => document.querySelectorAll('[data-scheduler=backlog] [data-drag-key]').length === 8);
+  // The keyboard: Enter picks it up over the first row (Assembly 001): a welding job is refused there, and says why.
+  await p.focus('[data-drag-key=weld-bracket]');
+  await p.keyboard.press('Enter');
+  await p.waitForSelector('[data-scheduler=backlog-refusal]:not([hidden])');
+  check((await p.textContent('[data-scheduler=backlog-refusal]')).includes('needs a Welding crew'), 'unplanned: refusal reason');
+  check(await p.$('#scheduler-demo .tl-drop-row.refused'), 'unplanned: the refused row is not drawn refused');
+  await shot(p, 'unplanned-refused');
+  // Down to Welding 001: allowed; Enter places it.
+  await p.keyboard.press('ArrowDown');
+  await p.waitForSelector('[data-scheduler=backlog-refusal][hidden]', { state: 'attached' });
+  await p.keyboard.press('Enter');
+  await p.waitForFunction(() => !document.querySelector('[data-scheduler=backlog] [data-drag-key=weld-bracket]'));
+  check((await p.textContent('[data-scheduler=backlog-count]')).trim() === '7 to plan', 'unplanned: count after planning');
+  check((await p.textContent('[data-scheduler=backlog-said]')).includes('“Weld frame bracket” planned on Welding 001'), 'unplanned: what it said');
+  await p.waitForSelector('#scheduler-demo .bar[aria-label^="Weld frame bracket"]');
+  await shot(p, 'unplanned-planned');
+  // Undo: it is back in the list; Redo: gone again.
+  await p.click('#scheduler-undo');
+  await p.waitForSelector('[data-scheduler=backlog] [data-drag-key=weld-bracket]');
+  await p.click('#scheduler-redo');
+  await p.waitForFunction(() => !document.querySelector('[data-scheduler=backlog] [data-drag-key=weld-bracket]'));
+  // The toolbar's button hides and shows the list.
+  await p.click('[data-scheduler=backlog-toggle]');
+  await p.waitForSelector('[data-scheduler=backlog][data-open=false]');
+  check(!(await p.isVisible('[data-scheduler=backlog] .bz-scheduler-backlog-body')), 'unplanned: still shown after hiding');
+  await p.click('[data-scheduler=backlog-toggle]');
+  await p.waitForSelector('[data-scheduler=backlog][data-open=true]');
+  await p.close();
+});
+
+await step('repeating event: Edit series, its rule and summary, which-ones dialog, Detach', async () => {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await p.addInitScript(boxScript);
+  watch(p);
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await open(p);
+  await p.$eval('#scheduler-demo', (e) => e.scrollIntoView({ block: 'center' }));
+  await p.click('[data-showcase=repeats]');
+  await settled(p);
+  const walk = '#scheduler-demo .bar[aria-label^="Safety walk"]';
+  await p.waitForSelector(walk);
+  const at = await p.$eval(walk, (b) => { const q = b.getBoundingClientRect(); return { x: q.left + Math.min(10, q.width / 2), y: q.top + q.height / 2 }; });
+  await p.mouse.click(at.x, at.y, { button: 'right' });
+  await p.waitForSelector('[data-scheduler=menu] [data-scheduler=edit-series]');
+  check(await p.$('[data-scheduler=menu] [data-scheduler=detach]'), 'repeat: no Detach from series');
+  await shot(p, 'repeat-menu');
+  await p.click('[data-scheduler=menu] [data-scheduler=edit-series]');
+  await p.waitForSelector('[data-scheduler=repeat-badge]:not([hidden])');
+  await p.click('[role=tab]:has-text("Schedule")');
+  await p.waitForSelector('[data-scheduler=repeat-summary]');
+  check((await p.textContent('[data-scheduler=repeat-summary]')).trim() === 'Every week on Tuesday', 'repeat: summary ' + await p.textContent('[data-scheduler=repeat-summary]'));
+  await p.fill('[data-scheduler=repeat-interval]', '2');
+  await p.keyboard.press('Tab');
+  await p.click('[data-scheduler=repeat-day][data-day="4"]');
+  await p.waitForFunction(() => document.querySelector('[data-scheduler=repeat-summary]').textContent.trim() === 'Every 2 weeks on Tuesday and Thursday');
+  await editorTop(p);
+  await shot(p, 'repeat-editor');
+  // No day at all: it says so, and Save waits.
+  await p.click('[data-scheduler=repeat-day][data-day="2"]');
+  await p.click('[data-scheduler=repeat-day][data-day="4"]');
+  await p.waitForSelector('.bz-scheduler-editor-section .bz-scheduler-field-error:not([hidden])');
+  check(await p.isDisabled('[data-scheduler=editor-save]'), 'repeat: Save with no day');
+  await p.click('[data-scheduler=repeat-day][data-day="2"]');
+  await p.click('[data-scheduler=editor-save]');
+  await p.waitForSelector('[data-scheduler=editor-save]', { state: 'detached' });
+  // Moving an occurrence asks which ones it is for.
+  await settled(p);
+  await p.click(walk);
+  await p.keyboard.press('ArrowRight');
+  await p.waitForSelector('[data-scheduler=recurring-surface] [data-scheduler=recurring-thisone]');
+  const choices = await p.$$eval('[data-scheduler=recurring-surface] .bz-scheduler-recurring-choice', (b) => b.map((e) => e.dataset.scheduler));
+  check(choices.includes('recurring-all') && choices.includes('recurring-thisone'), 'repeat: choices ' + choices);
+  await shot(p, 'repeat-dialog');
+  await p.click('[data-scheduler=recurring-surface] [data-scheduler=recurring-thisone]');
+  await p.waitForSelector('[data-scheduler=recurring-surface]', { state: 'detached' });
+  await p.close();
+});
+
+await step('language and time zone in View', async () => {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await p.addInitScript(boxScript);
+  watch(p);
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await open(p);
+  await p.$eval('#scheduler-toolbar', (e) => e.scrollIntoView({ block: 'start' }));
+  const view = async () => { await p.click('#scheduler-view'); await p.waitForSelector('[data-scheduler=view-panel]'); };
+  await view();
+  check(await p.$('[data-scheduler=view-panel] [data-scheduler=view-language]'), 'language: no picker in View');
+  check(await p.$('[data-scheduler=view-panel] [data-scheduler=view-zone]'), 'zone: no picker in View');
+  await shot(p, 'view-language-zone');
+  // German: the toolbar's words follow.
+  await p.click('[data-scheduler=view-language]');
+  await p.click('[data-scheduler=view-language-list] [data-value=de]');
+  await p.waitForFunction(() => document.querySelector('#scheduler-today')?.textContent.trim() === 'Heute');
+  check((await p.textContent('#scheduler-view')).trim() === 'Ansicht', 'language: View in German');
+  // A zone: the list opens in place; your zone and the common ones first; a search finds Tokyo.
+  await p.click('[data-scheduler=view-zone]');
+  await p.waitForSelector('[data-scheduler=view-zone-list] [data-group=common]');
+  await p.fill('[data-scheduler=view-zone-search]', 'tokyo');
+  await p.click('[data-scheduler=view-zone-list] [data-zone="Asia/Tokyo"]');
+  await p.waitForFunction(() => document.querySelector('[data-scheduler=view-zone]').textContent.includes('Tokyo · UTC+09:00'));
+  // A second zone's row in the header.
+  await p.click('[data-scheduler=view-second-zone]');
+  await p.click('[data-scheduler=view-second-zone-list] [data-zone="America/New_York"]');
+  await p.waitForFunction(() => document.querySelector('[data-scheduler=view-second-zone]').textContent.includes('New York'));
+  await shot(p, 'view-zone');
+  // Arabic: the chrome reads right to left.
+  await p.click('[data-scheduler=view-language]');
+  await p.click('[data-scheduler=view-language-list] [data-value=ar]');
+  await p.waitForFunction(() => document.querySelector('#scheduler-toolbar')?.getAttribute('dir') === 'rtl');
+  check((await p.textContent('#scheduler-today')).trim() === 'اليوم', 'language: Today in Arabic');
+  await p.keyboard.press('Escape');
+  await p.close();
 });
 
 // ---- loading and empty ----------------------------------------------------------------------------
