@@ -42,3 +42,22 @@
    grow to its widest child (a data table, a row of menu triggers) instead of letting that child scroll. */
 .demo-stage > *, .demo-stage > * > * { min-width: 0; max-width: 100%; }
 .demo-stage h2 { font-size: .8125rem; font-weight: 600; margin: 0 0 1rem; }
+
+/* Scheduler feature demos (SchedulerDemoPage). A step has words for a mouse and, where those name a key,
+   a hover or a right-click, words for a finger (DemoStep.Touch): a touch screen shows the second. */
+.demo-step-touch { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  [data-demo-page] .demo-step-pointer { display: none; }
+  [data-demo-page] .demo-step-touch { display: inline; }
+  /* Controls a finger can hit: 44 px, and they wrap rather than shrink. */
+  [data-demo-page] #demo-controls :is(button, [data-slot="select-trigger"], input:not([type="checkbox"]):not([type="radio"])),
+  [data-demo-page] #demo-reset,
+  [data-demo-page] a[aria-label^="Previous"],
+  [data-demo-page] a[aria-label^="Next"],
+  [data-demo-page] #demo-picker { min-height: 2.75rem; }
+  [data-demo-page] a[aria-label^="Previous"],
+  [data-demo-page] a[aria-label^="Next"] { min-width: 2.75rem; }
+  [data-demo-page] #demo-controls [role="group"] { row-gap: 0.75rem; }
+}
+/* The demo's code scrolls inside its own box, never the page. */
+[data-demo-page] #demo-code pre { max-width: 100%; overflow-x: auto; }
