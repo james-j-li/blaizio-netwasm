@@ -293,3 +293,15 @@
   --tl-repeat: rgba(164, 164, 171, 0.55);
   --tl-dst: #382b1a;
 }
+
+/*
+  Right to left (Timeline 0.7.0 part 3): the timeline mirrors its viewport and turns each piece of text back, but in
+  an avatar cell both the text block and the name and detail inside it are turned, so they read mirrored again, and
+  the initials' circle is not turned at all; turned as inline blocks they also lost their ellipsis and ran under the
+  circle. The block alone is turned back here (its lines cut with an ellipsis, against the circle), and the circle with it.
+*/
+:root .tl-viewport[data-loc*="|rtl|"] .tl-avatar-text { min-width: 0; text-align: right; }
+:root .tl-viewport[data-loc*="|rtl|"] .tl-avatar-text :is(.tl-row-name, .tl-avatar-detail) {
+  scale: none; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+:root .tl-viewport[data-loc*="|rtl|"] .tl-avatar { scale: -1 1; }
