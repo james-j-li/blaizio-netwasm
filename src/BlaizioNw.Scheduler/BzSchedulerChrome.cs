@@ -272,6 +272,16 @@ public sealed class BzSchedulerChrome
             return;
         }
 
+        // A part asking about this edit first (a repeating event's "which ones?"): one question at a time.
+        foreach (var part in _parts)
+        {
+            if (part.Asking)
+            {
+                host?.Invoke(a);
+                return;
+            }
+        }
+
         Menu.Value = null;
         Editor.Value = null;
         Link.Value = null;

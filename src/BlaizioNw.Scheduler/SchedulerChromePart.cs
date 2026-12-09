@@ -78,6 +78,12 @@ public abstract class SchedulerChromePart
 
     /// <summary>The chrome's options are being made: a part sets the hooks it needs (keep what the host set).</summary>
     public virtual TimelineOptions Options(TimelineOptions options) => options;
+
+    /// <summary>
+    /// True while this part asks something about the edit that is under way (a repeating event's "which ones?"): the
+    /// conflict dialog stays shut meanwhile, so that two questions about one edit never stack up.
+    /// </summary>
+    public virtual bool Asking => false;
 }
 
 /// <summary>A part's toolbar control: the node, and whether it shows only on a wide screen (a phone has it in More).</summary>

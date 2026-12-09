@@ -42,8 +42,16 @@ public sealed class BzSchedulerRepeats : SchedulerChromePart
             open.Cancel();
         }
 
+        // A conflict raised by the same edit just before: this question comes first (the conflict stays as it is).
+        if (Chrome is not null && Chrome.Conflict.Peek() is not null)
+        {
+            Chrome.Conflict.Value = null;
+        }
+
         _asked.Value = args;
     }
+
+    public override bool Asking => _asked.Peek() is { Answered: false };
 
     public override Node? Overlay(TimelineModel m) => new BzSchedulerRecurringDialog { Model = m, Args = _asked }.Render();
 
