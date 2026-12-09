@@ -186,3 +186,68 @@
 :root.preset-calm .tl-viewport .tl-avatar { box-shadow: none; }
 :root.preset-calm .tl-viewport .tl-group-label,
 :root.preset-calm .tl-viewport .tl-group-row { border-bottom-color: var(--tl-grid); }
+
+/*
+  Edit rules and the time axis (Timeline 0.7.0): the lock on a bar that may not move (and the edges of the
+  valid range and of a hidden day's seam), the area a dragged event may go to and the rest, and the hatch
+  over time outside the valid range. From the theme's own colours as plain values: the lock is the muted
+  text, the allowed area a tint of --success, the rest a shade of the muted text (in dark mode a darkening
+  of the page), the hatch a tint of the muted text that stays under the bars' labels.
+*/
+:root .tl-viewport {
+  --tl-lock: #605a6c;
+  --tl-allowed: rgba(0, 128, 70, 0.1);
+  --tl-disallowed: rgba(96, 90, 108, 0.1);
+  --tl-out-of-range: rgba(96, 90, 108, 0.14);
+}
+
+:root.dark .tl-viewport,
+:root[data-theme="dark"] .tl-viewport,
+:root .dark .tl-viewport,
+:root [data-theme="dark"] .tl-viewport {
+  --tl-lock: #b9b5c1;
+  --tl-allowed: rgba(77, 190, 130, 0.13);
+  --tl-disallowed: rgba(0, 0, 0, 0.32);
+  --tl-out-of-range: rgba(185, 181, 193, 0.1);
+}
+
+/* Nova Calm: its near-neutral greys for the lock, the shade and the hatch; the same green. */
+:root.preset-calm .tl-viewport {
+  --tl-lock: #63626a;
+  --tl-disallowed: rgba(99, 98, 106, 0.09);
+  --tl-out-of-range: rgba(99, 98, 106, 0.12);
+}
+
+:root.preset-calm.dark .tl-viewport,
+:root.preset-calm[data-theme="dark"] .tl-viewport {
+  --tl-lock: #a4a4ab;
+  --tl-disallowed: rgba(0, 0, 0, 0.34);
+  --tl-out-of-range: rgba(164, 164, 171, 0.09);
+}
+
+/*
+  A dark box on a light page (class "dark" on an element around the timeline, as the theming demo does):
+  the timeline's own dark tokens read the host's --background, --foreground, --border and --primary, which
+  this theme only sets dark on the root. So the island gets the theme's dark values of those, or its lines
+  and its surface would stay light. Nova's here, Nova Calm's after.
+*/
+:root:not(.dark):not([data-theme="dark"]) .dark .tl-viewport,
+:root:not(.dark):not([data-theme="dark"]) [data-theme="dark"] .tl-viewport {
+  --background: oklch(0.176 0.017 302);
+  --foreground: oklch(0.985 0 0);
+  --muted-foreground: oklch(0.78 0.018 300);
+  --border: oklch(0.295 0.031 301);
+  --primary: oklch(0.66 0.18 304);
+  --primary-foreground: oklch(0.18 0.03 304);
+  --destructive: oklch(0.68 0.13 25);
+  --ring: oklch(0.66 0.18 304);
+}
+
+:root.preset-calm:not(.dark):not([data-theme="dark"]) .dark .tl-viewport,
+:root.preset-calm:not(.dark):not([data-theme="dark"]) [data-theme="dark"] .tl-viewport {
+  --background: oklch(0.165 0.004 290);
+  --foreground: oklch(0.965 0.003 290);
+  --muted-foreground: oklch(0.72 0.01 290);
+  --border: oklch(1 0 0 / 0.085);
+  --ring: oklch(0.63 0.2 304);
+}

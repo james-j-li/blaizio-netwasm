@@ -98,7 +98,9 @@ public static class SchedulerDemoPage
                     : Spread()),
             run.Css is { } css ? El("style", Attr("data-demo-css", ""), Text(css)) : Spread(),
             chrome.Overlays(model),
-            Each(() => run.Popup?.Invoke() is { } p ? new[] { p } : Array.Empty<DemoPopup>(), p => p, Popup));
+            chrome.ShowsOwnPopup(demo)
+                ? Each(() => run.Popup?.Invoke() is { } p ? new[] { p } : Array.Empty<DemoPopup>(), p => p, Popup)
+                : Spread());
     }
 
     private static Node Box(FeatureDemo demo, DemoInstance run, SchedulerDemoChrome chrome)

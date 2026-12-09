@@ -96,7 +96,32 @@ internal sealed class SchedulerDemoChrome
         ["histograms"] = DemoChromeMode.Full,
         ["find"] = DemoChromeMode.Full,
         ["big-data"] = DemoChromeMode.None,           // no timeline of its own (HasTimeline is false)
+        // Touch: the chrome's menu offers the touch actions, and its selection bar shows selection mode
+        ["touch-gestures"] = DemoChromeMode.Full,     // the chrome's menu stands in for the demo's own (OwnMenuReplaced)
+        ["long-press-settings"] = DemoChromeMode.Full,
+        ["compact-grid"] = DemoChromeMode.Full,
+        ["multi-select-mode"] = DemoChromeMode.Full,  // the chrome's "N selected · Done" bar beside the demo's own controls
+        // Callbacks: the log is the feature, so the chrome stays out of its way
+        ["click-hover"] = DemoChromeMode.None,        // a tap on the selected bar would open the editor over the log of OnEventDoubleClick
+        ["date-click"] = DemoChromeMode.Overlays,     // a long press still gets the menu; no toolbar between the box and its log
+        ["range-select"] = DemoChromeMode.None,       // SelectMode.Report and its own form by the range (Popup)
+        ["drag-lifecycle"] = DemoChromeMode.Overlays, // the log of OnDrag*/OnResize*; Revert is the demo's own button
+        ["selection-range"] = DemoChromeMode.None,    // a long press would open the menu over the log of OnSelectionChanged
+        ["resources"] = DemoChromeMode.Full,          // the toolbar's Undo brings a removed row back, as the demo's own does
+        // Limits: the editor's Locks and "Only between", the View sheet's Hide weekends and Working hours only
+        ["edit-flags"] = DemoChromeMode.Full,
+        ["no-overlap"] = DemoChromeMode.Full,
+        ["constrain-to"] = DemoChromeMode.Full,
+        ["valid-range"] = DemoChromeMode.Full,
+        ["hidden-days"] = DemoChromeMode.Full,
+        ["visible-hours"] = DemoChromeMode.Full,
     };
+
+    /// <summary>
+    /// Demos with the chrome whose own popup is a menu of the touch actions (<c>Kit.ActionsMenu</c>): the chrome's
+    /// menu offers the same actions, so the page leaves the demo's popup out rather than show two menus at once.
+    /// </summary>
+    public static readonly IReadOnlySet<string> OwnMenuReplaced = new HashSet<string> { "touch-gestures", "milestones", "clipboard" };
 
     private readonly BzSchedulerChrome? _chrome;
 
@@ -117,6 +142,9 @@ internal sealed class SchedulerDemoChrome
     public static SchedulerDemoChrome For(FeatureDemo demo) => new(ModeOf(demo));
 
     public DemoChromeMode Mode { get; }
+
+    /// <summary>Whether the page shows the demo's own popup (its menu or form): not when the chrome's menu replaces it.</summary>
+    public bool ShowsOwnPopup(FeatureDemo demo) => Mode == DemoChromeMode.None || !OwnMenuReplaced.Contains(demo.Id);
 
     /// <summary>"full", "overlays" or "none": the page's <c>data-chrome</c>.</summary>
     public string ModeName => Mode switch

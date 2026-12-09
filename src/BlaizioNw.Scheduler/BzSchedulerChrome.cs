@@ -81,7 +81,8 @@ public sealed class BzSchedulerChrome
     /// <c>OnDependencyRequest</c> opening this chrome's menu, editor and link editor (each closes the others),
     /// <c>OnRowContextMenu</c> its row menu,
     /// and (with <see cref="ConflictPrompts"/>) <c>OnConflict</c> opening its conflict dialog. A hook already set
-    /// in <paramref name="options"/> still runs, after. Every other option is copied as it is.
+    /// in <paramref name="options"/> still runs, after. Every other option is copied as it is, the 0.6.1 touch
+    /// settings and the 0.7.0 callbacks, edit rules and time axis included (a callback left null stays null).
     /// </summary>
     public TimelineOptions Options(TimelineOptions? options = null)
     {
@@ -110,6 +111,41 @@ public sealed class BzSchedulerChrome
             Layout = o.Layout,
             Minimap = o.Minimap,
             Summary = o.Summary,
+            // 0.6.1: touch.
+            LongPressDelay = o.LongPressDelay,
+            EventLongPressDelay = o.EventLongPressDelay,
+            SelectLongPressDelay = o.SelectLongPressDelay,
+            CompactBelow = o.CompactBelow,
+            // 0.7.0: edit rules and the time axis (each setter only builds its part when it is not the default).
+            Editable = o.Editable,
+            StartEditable = o.StartEditable,
+            DurationEditable = o.DurationEditable,
+            ResourceEditable = o.ResourceEditable,
+            AllowOverlap = o.AllowOverlap,
+            ValidRange = o.ValidRange,
+            HiddenDays = o.HiddenDays,
+            VisibleHours = o.VisibleHours,
+            // 0.7.0: the callbacks, as the host set them (a null one stays null, so the timeline builds none of
+            // their code).
+            OnEventClick = o.OnEventClick,
+            OnEventDoubleClick = o.OnEventDoubleClick,
+            OnEventHover = o.OnEventHover,
+            OnDateClick = o.OnDateClick,
+            SelectMode = o.SelectMode,
+            CanSelect = o.CanSelect,
+            OnSelect = o.OnSelect,
+            OnUnselect = o.OnUnselect,
+            OnDragStart = o.OnDragStart,
+            OnDragMove = o.OnDragMove,
+            OnDragEnd = o.OnDragEnd,
+            OnResizeStart = o.OnResizeStart,
+            OnResizeMove = o.OnResizeMove,
+            OnResizeEnd = o.OnResizeEnd,
+            OnSelectionChanged = o.OnSelectionChanged,
+            OnVisibleRangeChanged = o.OnVisibleRangeChanged,
+            OnResourceAdded = o.OnResourceAdded,
+            OnResourceChanged = o.OnResourceChanged,
+            OnResourceRemoved = o.OnResourceRemoved,
             OnRowContextMenu = a =>
             {
                 Menu.Value = null;
