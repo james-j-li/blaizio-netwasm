@@ -10,6 +10,7 @@ Enums and records:
 
 - `enum ButtonVariant`: Default, Destructive, Success, Warning, Info, Outline, Secondary, Accent, Ghost, Link
 - `enum ButtonSize`: Default, Xs, Sm, Lg, Icon, IconXs, IconSm, IconLg
+- `enum ChatSuggestionsMode`: Welcome, Keep. Where `BzChat` offers its `BzChat.Suggestions`.
 
 ### BzButton
 
@@ -44,6 +45,8 @@ class in `src/BlaizioNw.Ui/Components/Chat/BzChat.cs`. A complete chat panel for
 - `Slot? Header`: A band above the transcript: a title, a model picker, a New chat button.
 - `Slot? Empty`: Shown while the transcript is empty, above the `Suggestions`. Defaults to a short greeting.
 - `IReadOnlyList<string>? Suggestions`: Prompts offered while the transcript is empty; a press sends one.
+- `ChatSuggestionsMode SuggestionsMode`: Where the `Suggestions` show. Defaults to `ChatSuggestionsMode.Welcome`; `ChatSuggestionsMode.Keep` keeps them reachable above the prompt box after the first message.
+- `Slot? AbovePrompt`: A band between the transcript and the prompt box, in the prompt's column: a notice, a context chip, quick actions. Shown on the welcome screen too.
 - `Slot<ChatMessage>? ReplyContent`: Renders a reply's text in place of the default `BzStreamingText`: Markdown, code, citations. Read `ChatMessage.Text` inside a lambda so it updates while it streams.
 - `Slot<ChatMessage>? ReplyActions`: Extra actions under a finished reply, after Copy: feedback buttons, Share.
 - `BubbleVariant UserVariant` = `BubbleVariant.Secondary`: The bubble look of the person's messages. Defaults to `BubbleVariant.Secondary`.
@@ -66,13 +69,19 @@ class in `src/BlaizioNw.Ui/Components/Chat/BzChat.cs`. A complete chat panel for
 
 ### BzToolCall
 
-class in `src/BlaizioNw.Ui/Components/Chat/BzToolCall.cs`. One tool call as a compact row: the tool's icon and name, its status (the name shimmers while it runs, as a running `BzTraceLine` does; a failed call turns destructive) and how long it took. The row opens to show the arguments and the result in code blocks. `BzChat` draws one for every `ToolCallPart`; on its own, give it a part and update the part's signals.
+class in `src/BlaizioNw.Ui/Components/Chat/BzToolCall.cs`. One tool call as a compact row: the tool's icon and name, its status (the name shimmers while it runs, as a running `BzTraceLine` does; a failed call turns destructive; a stopped call is neutral, with a dashed border and a stop icon; a skipped call, one that never ran because its approval was rejected, is neutral and says "Skipped") and how long it took. The row opens to show the arguments and the result in code blocks. `BzChat` draws one for every `ToolCallPart`; on its own, give it a part and update the part's signals.
 
 - `ToolCallPart? Part`: The call to show. Required.
 - `bool DefaultOpen`: Start open.
+- `Prop<bool> AwaitingApproval`: The call waits for the person to approve it (an approval that names its call id is waiting): a running call then says `AwaitingApprovalLabel` and does not shimmer. `BzChat` sets it.
+- `string AwaitingApprovalLabel` = `"Awaiting approval"`
 - `string RunningLabel` = `"Running"`: The status words, for another language: running, done, failed.
 - `string DoneLabel` = `"Done"`
 - `string ErrorLabel` = `"Failed"`
+- `string StoppedLabel` = `"Stopped"`: The status of a call the person stopped (`ToolCallStatus.Cancelled`).
+- `string StoppedResultLabel` = `"Stopped before it returned"`: Shown in place of the result of a call that was stopped before it returned.
+- `string SkippedLabel` = `"Skipped"`: The status of a call that never ran (`ToolCallStatus.Skipped`).
+- `string SkippedResultLabel` = `"Not run"`: Shown in place of the result of a call that never ran, when no reason was given.
 - `string ArgumentsLabel` = `"Arguments"`
 - `string ResultLabel` = `"Result"`
 - `string WaitingLabel` = `"Waiting for the result"`: Shown in place of the result while the call runs.
@@ -112,6 +121,13 @@ internal static class ToolCallSection
         failed.Result.Value = "error: the test host exited with code 1";
         failed.EndedAt.Value = started.AddSeconds(3.2);
         failed.Status.Value = ToolCallStatus.Error;
+        // Stopped by the person (neutral, not a failure), and one that never ran (its approval was rejected).
+        var stopped = new ToolCallPart("call-4", "crawl_site", "{\"url\": \"https://example.com\"}", started);
+        stopped.EndedAt.Value = started.AddSeconds(1.4);
+        stopped.Status.Value = ToolCallStatus.Cancelled;
+        var skipped = new ToolCallPart("call-5", "send_email", "{\"to\": \"team@example.com\"}", started);
+        skipped.EndedAt.Value = started.AddSeconds(2.1);
+        skipped.Status.Value = ToolCallStatus.Skipped;
 
         var approval = new ApprovalPart("approve-1", "Delete 3 draft posts?", "drafts/launch.md, drafts/notes.md, drafts/old.md");
         var answer = new Signal<string>("");
@@ -120,6 +136,8 @@ internal static class ToolCallSection
             new BzToolCall { Part = running, Attributes = [Id("tool-running")] },
             new BzToolCall { Part = done, DefaultOpen = true, Attributes = [Id("tool-done")] },
             new BzToolCall { Part = failed, Attributes = [Id("tool-failed")] },
+            new BzToolCall { Part = stopped, Attributes = [Id("tool-stopped")] },
+            new BzToolCall { Part = skipped, Attributes = [Id("tool-skipped")] },
             new BzApproval
             {
                 Part = approval,

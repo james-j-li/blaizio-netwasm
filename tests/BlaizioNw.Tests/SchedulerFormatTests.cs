@@ -385,4 +385,74 @@ public class SchedulerFormatTests
         Assert.Equal(DateTime.Parse(expected, System.Globalization.CultureInfo.InvariantCulture),
             SchedulerFormat.QuarterHour(DateTime.Parse(at, System.Globalization.CultureInfo.InvariantCulture)));
     }
+
+    // ---- touch and 0.7.0 ------------------------------------------------------------------------------
+
+    [Fact]
+    public void Touch_actions_each_have_one_item_with_plain_words()
+    {
+        // The timeline's TouchActions flags, 1 to 1024.
+        var flags = SchedulerFormat.TouchActionItems.Select(i => i.Flag).ToArray();
+        Assert.Equal(11, flags.Length);
+        Assert.Equal(flags.Length, flags.Distinct().Count());
+        Assert.Equal(2047, flags.Aggregate(0, (a, f) => a | f));
+        Assert.Equal(flags.Length, SchedulerFormat.TouchActionItems.Select(i => i.Part).Distinct().Count());
+        Assert.Equal(
+            ["Edit", "Rename", "Select several", "Pin here", "Unpin", "Move all parts", "Make milestone", "Paste", "Copy", "Cut", "Delete"],
+            SchedulerFormat.TouchActionItems.Select(i => i.Label).ToArray());
+    }
+
+    [Fact]
+    public void Touch_action_item_is_there_only_when_its_flag_is()
+    {
+        Assert.Equal("Pin here", SchedulerFormat.TouchActionItem(2 | 512, 2)?.Label);
+        Assert.Null(SchedulerFormat.TouchActionItem(512, 2));
+        Assert.Null(SchedulerFormat.TouchActionItem(2047, 4096));
+    }
+
+    [Theory]
+    [InlineData(true, true, true, true, null)]
+    [InlineData(false, true, true, true, "Locked")]
+    [InlineData(true, false, false, false, "Locked")]
+    [InlineData(true, false, true, true, "Partly locked")]
+    [InlineData(true, true, true, false, "Partly locked")]
+    public void Lock_badge_says_how_much_is_locked(bool editable, bool move, bool resize, bool row, string? text)
+    {
+        Assert.Equal(text, SchedulerFormat.LockText(editable, move, resize, row));
+    }
+
+    [Fact]
+    public void Only_between_counts_the_whole_until_day()
+    {
+        var day = new DateTime(2026, 12, 18);
+        Assert.Equal(new DateTime(2026, 12, 19), SchedulerFormat.AreaEnd(day));
+        Assert.Equal(day, SchedulerFormat.UntilDay(new DateTime(2026, 12, 19)));
+        Assert.Equal(day, SchedulerFormat.UntilDay(new DateTime(2026, 12, 18, 15, 0, 0)));
+        Assert.Null(SchedulerFormat.AreaEnd(null));
+        Assert.Null(SchedulerFormat.UntilDay(null));
+    }
+
+    [Fact]
+    public void Only_between_refuses_an_until_before_the_from()
+    {
+        Assert.NotNull(SchedulerFormat.OnlyBetweenError(new DateTime(2026, 12, 18), new DateTime(2026, 12, 17)));
+        Assert.Null(SchedulerFormat.OnlyBetweenError(new DateTime(2026, 12, 18), new DateTime(2026, 12, 18)));
+        Assert.Null(SchedulerFormat.OnlyBetweenError(null, new DateTime(2026, 12, 17)));
+        Assert.Equal("Empty: it may go anywhere in time.", SchedulerFormat.OnlyBetweenHint(null, null));
+        Assert.Equal("Not before Fri 18 Dec.", SchedulerFormat.OnlyBetweenHint(new DateTime(2026, 12, 18), null));
+    }
+
+    [Theory]
+    [InlineData("8", "18", 8, 18)]
+    [InlineData("0", "24", 0, 24)]
+    [InlineData("18", "8", -1, -1)]
+    [InlineData("8", "8", -1, -1)]
+    [InlineData(null, "8", -1, -1)]
+    public void Working_hours_need_an_end_after_the_start(string? from, string? to, int f, int t)
+    {
+        var hours = SchedulerFormat.WorkingHours(from, to);
+        Assert.Equal(f < 0 ? null : (f, t), hours);
+        Assert.Equal("08:00", SchedulerFormat.Hour(8));
+        Assert.Equal("24:00", SchedulerFormat.Hour(24));
+    }
 }

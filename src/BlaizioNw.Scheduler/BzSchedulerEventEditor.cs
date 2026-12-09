@@ -10,8 +10,8 @@ namespace BlaizioNw.Scheduler;
 
 /// <summary>
 /// The editor the timeline asks for (Enter twice on a bar, Shift+Enter, a double-click with
-/// <c>EditOnDoubleClick</c>, or <see cref="TimelineModel.RequestEdit"/>): a Blaizio popover beside the bar
-/// (a dialog on a screen narrower than 640 px) with four tabs. General: the name, resource, work,
+/// <c>EditOnDoubleClick</c>, a tap on the selected bar, or <see cref="TimelineModel.RequestEdit"/>): a Blaizio popover beside the bar
+/// (a bottom sheet, <see cref="BzSchedulerSheet"/>, on a phone) with four tabs. General: the name, resource, work,
 /// progress and whether it is a milestone. Schedule: the date rule and its date, a deadline, pinned, the
 /// calendar (when the host names some), the priority and the buffers. Resources: every resource on it
 /// with its units, effort-driven, and how long that makes it. Links: what it waits for and what waits for
@@ -29,7 +29,7 @@ namespace BlaizioNw.Scheduler;
 /// </remarks>
 public sealed class BzSchedulerEventEditor : Component
 {
-    /// <summary>The narrowest screen that gets the popover; below it, a dialog.</summary>
+    /// <summary>The narrowest screen that gets the popover; below it (and on a short touch screen), a bottom sheet (<see cref="SchedulerSurface.SheetQuery"/>).</summary>
     public const string WideQuery = "(min-width: 640px)";
 
     /// <summary>The popover's distance from the bar.</summary>
@@ -63,6 +63,9 @@ public sealed class BzSchedulerEventEditor : Component
     /// <summary>The screen's height in pixels, read when the popover opens (the chrome reads it from the page); null when unknown.</summary>
     public Func<double?>? ScreenHeight { get; set; }
 
+    /// <summary>0.7.0: the Schedule tab's Locks (can move, resize, change row, overlap) and "Only between" dates. Off by default.</summary>
+    public bool EditRules { get; set; }
+
     protected override Node Build()
     {
         var m = Model;
@@ -72,6 +75,7 @@ public sealed class BzSchedulerEventEditor : Component
         var inset = TopInset;
         var screen = ScreenHeight;
         var calendars = Calendars;
+        var rules = EditRules;
         // Resource names, made unique once (a timeline keeps its resources).
         string[]? keys = null;
         string[] Keys() => keys ??= SchedulerFormat.UniqueKeys(m.Schedule.Resources.Select(r => r.Name).ToArray());
@@ -97,7 +101,7 @@ public sealed class BzSchedulerEventEditor : Component
             Each(
                 () => shown.Value is { } h ? [h] : Array.Empty<Shown>(),
                 h => h,
-                h => Editor(m, h, args, shown, refocus, Keys, cap, calendars, inset, screen?.Invoke() ?? 0)));
+                h => Editor(m, h, args, shown, refocus, Keys, cap, calendars, inset, screen?.Invoke() ?? 0, rules)));
     }
 
     /// <summary>One opening of the editor (compared by reference: two equal requests are two openings).</summary>
@@ -110,15 +114,15 @@ public sealed class BzSchedulerEventEditor : Component
     }
 
     private static Node Editor(TimelineModel m, Shown h, Signal<EditRequestArgs?> args, Signal<Shown?> shown, Action refocus, Func<string[]> keysOf, int cap,
-        IReadOnlyList<(string Name, WorkCalendar Calendar)>? calendars, double inset, double screen)
+        IReadOnlyList<(string Name, WorkCalendar Calendar)>? calendars, double inset, double screen, bool rules)
     {
         var a = h.Args;
         var s = m.Schedule;
         var id = a.EventId;
         var e = s.Events[id];
         var keys = keysOf();
-        var wide = BrowserReadings.MatchMedia?.Invoke(WideQuery) ?? true;
-        var draft = new SchedulerEventDraft(m, id, keys, calendars);
+        var sheet = SchedulerSurface.UseSheet();
+        var draft = new SchedulerEventDraft(m, id, keys, calendars, rules);
 
         // Opened once it is on the page, not while it is built: the surface's portal then exists before
         // the ones its own popups (the resource list, the calendar) make, so they stack above it.
@@ -135,7 +139,8 @@ public sealed class BzSchedulerEventEditor : Component
                 // The name takes the focus once the surface is placed and visible (the popover first
                 // focuses its first control, and a hidden input cannot take it): asked again a few times
                 // while the surface settles, until a key or a press inside says the person has begun.
-                foreach (var delay in new[] { 60, 150, 350, 700 })
+                // Not in a sheet: on a phone that would raise the keyboard over half of it.
+                foreach (var delay in sheet ? Array.Empty<int>() : new[] { 60, 150, 350, 700 })
                 {
                     Timers.After(delay, () =>
                     {
@@ -312,7 +317,8 @@ public sealed class BzSchedulerEventEditor : Component
                     },
                     Panel("general", () =>
                     {
-                        var focus = first;
+                        // In a sheet the name does not take the focus (the keyboard would cover half the sheet).
+                        var focus = first && !sheet;
                         first = false;
                         return SchedulerEditorTabs.General(draft, keys, cap, focus, focus ? i => nameInput = i : null);
                     }),
@@ -369,24 +375,16 @@ public sealed class BzSchedulerEventEditor : Component
             }
         }
 
-        if (!wide)
+        if (sheet)
         {
-            return new BzDialog
+            return new BzSchedulerSheet
             {
                 Open = open,
                 OnOpenChange = Changed,
-                ChildContent = new Slot(() => new BzDialogContent
-                {
-                    Attributes = [Class("bz-scheduler-editor-dialog"), Attr("data-scheduler", "editor-surface")],
-                    ChildContent = new Slot(() => new Content[]
-                    {
-                        new BzDialogHeader
-                        {
-                            ChildContent = new Slot(() => new BzDialogTitle { ChildContent = new Slot(() => "Edit event") }),
-                        },
-                        Body(),
-                    }),
-                }),
+                Part = "editor-surface",
+                Attributes = [Class("bz-scheduler-editor-sheet")],
+                Title = new Slot(() => Span(Class("bz-scheduler-editor-title"), "Edit event", SchedulerEditorTabs.LockBadge(m, id))),
+                ChildContent = new Slot(() => Body()),
             }.Render();
         }
 
@@ -422,7 +420,11 @@ public sealed class BzSchedulerEventEditor : Component
                     {
                         new BzPopoverHeader
                         {
-                            ChildContent = new Slot(() => new BzPopoverTitle { ChildContent = new Slot(() => "Edit event") }),
+                            ChildContent = new Slot(() => new BzPopoverTitle
+                            {
+                                Attributes = [Class("bz-scheduler-editor-title")],
+                                ChildContent = new Slot(() => new Content[] { "Edit event", SchedulerEditorTabs.LockBadge(m, id) }),
+                            }),
                         },
                         Body(),
                     }),

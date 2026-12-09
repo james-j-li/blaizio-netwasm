@@ -11,7 +11,7 @@ namespace BlaizioNw.Scheduler;
 
 /// <summary>
 /// The editor for a dependency the timeline asks for (<c>OnDependencyRequest</c>: a double-click on a
-/// line, or Enter while one is selected): a 280 px Blaizio popover at that point, titled "Link", with the
+/// line, or Enter while one is selected): a 280 px Blaizio popover at that point (a bottom sheet on a phone), titled "Link", with the
 /// two events (each a button that reveals it), the type (with a line on what it means: "Start to start:
 /// B cannot start before A starts."), the lag in working hours (below 0 a lead, said in words), and
 /// Remove link, Cancel and Save.
@@ -88,6 +88,7 @@ public sealed class BzSchedulerLinkEditor : Component
         var to = s.Events[a.To];
         var open = new Signal<bool>(false);
         var closed = false;
+        var sheet = SchedulerSurface.UseSheet();
         // Opened once it is on the page, so that its portal comes before any its controls make.
         BzInputNumber<double>? lagInput = null;
         Timers.After(1, () =>
@@ -97,13 +98,17 @@ public sealed class BzSchedulerLinkEditor : Component
                 open.Value = true;
                 // The lag is what there is to change: it takes the focus once the surface is placed and
                 // visible (the popover first focuses its first control; a hidden input cannot take it).
-                Timers.After(150, () =>
+                // Not in a sheet: on a phone that would raise the keyboard at once.
+                if (!sheet)
                 {
-                    if (!closed)
+                    Timers.After(150, () =>
                     {
-                        lagInput?.Focus();
-                    }
-                });
+                        if (!closed)
+                        {
+                            lagInput?.Focus();
+                        }
+                    });
+                }
             }
         });
         var hours = new Signal<double>(Math.Round((s.LagOf(a.From, a.To) ?? TimeSpan.Zero).TotalHours, 2));
@@ -334,20 +339,35 @@ public sealed class BzSchedulerLinkEditor : Component
                     ChildContent = new Slot(() => "Save"),
                 }));
 
+        void Changed(bool isOpen)
+        {
+            if (!isOpen)
+            {
+                // Escape or a press outside: nothing is changed, and the selection stays.
+                BzSchedulerMenu.Dismissed(m, () => Close(focus: true));
+            }
+        }
+
+        if (sheet)
+        {
+            return new BzSchedulerSheet
+            {
+                Open = open,
+                OnOpenChange = Changed,
+                Part = "link-surface",
+                Attributes = [Class("bz-scheduler-link-sheet"), Attr("aria-label", "Link from " + from.Name + " to " + to.Name)],
+                Title = new Slot(() => "Link"),
+                ChildContent = new Slot(() => Body()),
+            }.Render();
+        }
+
         // Below a sticky header, and on the side with room (the point is a pixel tall).
         var pointY = a.ClientX <= 0 && a.ClientY <= 0 ? a.ClientY : Math.Max(a.ClientY, inset);
         var (below, room) = a.ClientX <= 0 && a.ClientY <= 0 ? (true, double.PositiveInfinity) : SchedulerFormat.PopoverRoom(pointY, pointY + 1, inset, screen, 8);
         return new BzPopover
         {
             Open = open,
-            OnOpenChange = isOpen =>
-            {
-                if (!isOpen)
-                {
-                    // Escape or a press outside: nothing is changed, and the selection stays.
-                    BzSchedulerMenu.Dismissed(m, () => Close(focus: true));
-                }
-            },
+            OnOpenChange = Changed,
             ChildContent = new Slot(() => new Content[]
             {
                 // The point the timeline gave (the line's chip, or the double-click), fixed where it was.

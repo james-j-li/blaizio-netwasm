@@ -54,6 +54,9 @@ public sealed class BzSlider : Component
 
     public double Step { get; set; } = 1;
 
+    /// <summary>What PageUp and PageDown (and Shift with an arrow) move by. Defaults to ten <see cref="Step"/>s. Home and End go to <see cref="Min"/> and <see cref="Max"/>.</summary>
+    public double? LargeStep { get; set; }
+
     public int MinStepsBetweenThumbs { get; set; }
 
     public Orientation Orientation { get; set; } = Orientation.Horizontal;
@@ -204,6 +207,7 @@ public sealed class BzSlider : Component
             Min = Min,
             Max = Max,
             Step = Step,
+            LargeStep = LargeStep,
             MinStepsBetweenThumbs = MinStepsBetweenThumbs,
             Orientation = Orientation,
             Inverted = Inverted,

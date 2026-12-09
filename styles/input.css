@@ -178,3 +178,14 @@
     overflow-clip-margin: 0.375rem;
   }
 }
+
+/* A surface on its way out. NetWasm.UI's AnimateExit marks the leaving node data-state="closed" and
+   inert, then removes it once every animation in its subtree has finished. A scroll-driven animation
+   (the code block's edge fades) never finishes while nothing scrolls, so a sheet or drawer holding a
+   code block never left the page and its backdrop kept taking every press. Descendants stop animating
+   the moment their surface starts leaving; the surface's own exit animation still plays. */
+@layer utilities {
+  [data-state="closed"][inert] * {
+    animation: none !important;
+  }
+}

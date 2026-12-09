@@ -98,7 +98,9 @@ public static class SchedulerDemoPage
                     : Spread()),
             run.Css is { } css ? El("style", Attr("data-demo-css", ""), Text(css)) : Spread(),
             chrome.Overlays(model),
-            Each(() => run.Popup?.Invoke() is { } p ? new[] { p } : Array.Empty<DemoPopup>(), p => p, Popup));
+            chrome.ShowsOwnPopup(demo)
+                ? Each(() => run.Popup?.Invoke() is { } p ? new[] { p } : Array.Empty<DemoPopup>(), p => p, Popup)
+                : Spread());
     }
 
     private static Node Box(FeatureDemo demo, DemoInstance run, SchedulerDemoChrome chrome)
@@ -137,7 +139,14 @@ public static class SchedulerDemoPage
                         (run.IsDone(n) ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground")),
                     Span(Attr("hidden", () => run.IsDone(n) ? null : ""), new BzIcon { Icon = BzGlyphs.Check, Attributes = [Class("size-3.5")] }),
                     Span(Attr("hidden", () => run.IsDone(n) ? "" : null), number)),
-                Span(Class(() => run.IsDone(n) ? "text-muted-foreground" : "text-foreground"), demo.Steps[n].Text,
+                // A step that names a key, a hover or a right-click has words for a finger too (DemoStep.Touch): the
+                // stylesheet shows those under (hover: none) and (pointer: coarse).
+                Span(Class(() => run.IsDone(n) ? "text-muted-foreground" : "text-foreground"),
+                    demo.Steps[n].Touch is { } touch
+                        ? Span(Class("contents"),
+                            Span(Class("demo-step-pointer"), demo.Steps[n].Text),
+                            Span(Class("demo-step-touch"), Attr("data-step-touch", ""), touch))
+                        : Text(demo.Steps[n].Text),
                     Span(Class("sr-only"), Text(() => run.IsDone(n) ? " (done)" : "")))));
         }
 
@@ -221,7 +230,8 @@ public static class SchedulerDemoPage
             H2(Id("demo-code-title"), Class("m-0 text-lg font-semibold tracking-tight"), "The code"),
             new BzCodeBlock
             {
-                Attributes = [Id("demo-code"), Class("max-h-[36rem] overflow-auto")],
+                // It scrolls inside itself, both ways: a long line never widens the page.
+                Attributes = [Id("demo-code"), Class("max-h-[36rem] max-w-full min-w-0 overflow-auto")],
                 ChildContent = new Slot(() => new Content[]
                 {
                     new BzCodeBlockHeader

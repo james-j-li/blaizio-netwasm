@@ -15,8 +15,8 @@ namespace BlaizioNw.Scheduler;
 /// the change back, or make no link) as a secondary button.
 /// </summary>
 /// <remarks>
-/// A popover just below the event's bar on a wide screen; a centred dialog on a phone, or when the bar is
-/// not on screen. Escape, "Keep as it is" or a press outside keep the edit as it is, and the focus goes
+/// A popover just below the event's bar on a wide screen; a bottom sheet on a phone; a centred dialog when the
+/// bar is not on screen. Escape, "Keep as it is" or a press outside keep the edit as it is, and the focus goes
 /// back to the timeline. After a fix, a toast says what was done, with Undo (the edit and the fix are one
 /// undo step, so Undo takes both back).
 /// </remarks>
@@ -88,7 +88,7 @@ public sealed class BzSchedulerConflictDialog : Component
         var cancel = a.Fixes[^1].Kind == ConflictFixKind.Cancel ? a.Fixes[^1] : null;
         var fixes = a.Fixes.Where(f => !ReferenceEquals(f, cancel)).ToArray();
         var choice = new Signal<string?>(fixes.Length > 0 ? "0" : null);
-        var wide = BrowserReadings.MatchMedia?.Invoke(BzSchedulerEventEditor.WideQuery) ?? true;
+        var sheet = SchedulerSurface.UseSheet();
         var placed = a.ClientX > 0 || a.ClientY > 0;
         var open = new Signal<bool>(false);
         var closed = false;
@@ -270,7 +270,20 @@ public sealed class BzSchedulerConflictDialog : Component
 
         Node Title() => Span(Id(titleId), Attr("data-scheduler", "conflict-title"), a.Message);
 
-        if (!wide || !placed)
+        if (sheet)
+        {
+            return new BzSchedulerSheet
+            {
+                Open = open,
+                OnOpenChange = Changed,
+                Part = "conflict-surface",
+                Attributes = [Class("bz-scheduler-conflict-sheet"), Attr("role", "alertdialog"), Attr("aria-labelledby", titleId)],
+                Title = new Slot(() => Title()),
+                ChildContent = new Slot(() => Body()),
+            }.Render();
+        }
+
+        if (!placed)
         {
             return new BzDialog
             {

@@ -273,6 +273,52 @@ public class ChatTests
     }
 
     [Fact]
+    public void By_default_suggestions_leave_with_the_welcome_and_there_is_no_band_above_the_prompt()
+    {
+        var gate = new Gate();
+        var session = new ChatSession(gate.Respond);
+        var (r, _) = Render(new BzChat { Session = session, Suggestions = ["Hello there"] });
+        using (r)
+        {
+            r.Click(r.Find("[data-slot=chat-suggestions] button"));
+            Assert.Empty(r.FindAll("[data-slot=chat-suggestion-chips]"));
+            Assert.Empty(r.FindAll("[data-slot=chat-above-prompt]"));
+        }
+    }
+
+    [Fact]
+    public async Task Kept_suggestions_become_chips_above_the_prompt_disabled_while_busy()
+    {
+        var gate = new Gate();
+        var session = new ChatSession(gate.Respond);
+        var (r, _) = Render(new BzChat
+        {
+            Session = session,
+            Suggestions = ["Hello there", "Tell me more"],
+            SuggestionsMode = ChatSuggestionsMode.Keep,
+            AbovePrompt = new Slot(() => Html.Div(Html.Attr("data-test", "notice"), "Answers may be wrong")),
+        });
+        using (r)
+        {
+            Assert.Single(r.FindAll("[data-slot=chat-composer] [data-slot=chat-above-prompt] [data-test=notice]"));
+            Assert.Empty(r.FindAll("[data-slot=chat-suggestion-chips]"));   // the welcome has its own
+
+            var sending = session.SendAsync("Hello there");
+            var chips = r.FindAll("[data-slot=chat-composer] [data-slot=chat-suggestion-chips] button");
+            Assert.Equal(["Hello there", "Tell me more"], chips.Select(c => c.Text));
+            Assert.All(chips, c => Assert.NotNull(c.GetAttribute("disabled")));
+            Assert.Single(r.FindAll("[data-slot=chat-above-prompt]"));
+
+            gate.Release.SetResult();
+            await sending;
+            chips = r.FindAll("[data-slot=chat-suggestion-chips] button");
+            Assert.All(chips, c => Assert.Null(c.GetAttribute("disabled")));
+            r.Click(chips[1]);
+            Assert.Equal("Tell me more", session.Messages.Peek()[2].Content);
+        }
+    }
+
+    [Fact]
     public async Task A_pending_reply_shows_thinking_and_an_error_shows_Retry()
     {
         var session = new ChatSession(Failing);

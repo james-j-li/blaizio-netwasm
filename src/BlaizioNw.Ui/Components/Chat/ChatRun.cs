@@ -28,13 +28,60 @@ public enum ChatRunStepKind
 
     /// <summary>Anything else the responder reports.</summary>
     Custom,
+
+    /// <summary>
+    /// A check on the input or output (a policy, a prompt-injection filter), reported with
+    /// <see cref="ChatUpdate.GuardrailStarted"/> and <see cref="ChatUpdate.GuardrailEnded"/>. One that
+    /// passed ends <see cref="ChatRunStepStatus.Done"/>; one that blocked ends
+    /// <see cref="ChatRunStepStatus.Blocked"/>, never <see cref="ChatRunStepStatus.Error"/>, which stays for a check that crashed.
+    /// </summary>
+    Guardrail,
 }
 
 /// <summary>Where a <see cref="ChatRunStep"/> is.</summary>
 public enum ChatRunStepStatus
 {
+    /// <summary>Started, not ended.</summary>
     Running,
+
+    /// <summary>Ended normally.</summary>
     Done,
+
+    /// <summary>Failed: the responder reported an error, or the reply failed while it ran.</summary>
+    Error,
+
+    /// <summary>
+    /// Cut short, not failed: the person pressed Stop while it ran, or (for an approval) the reply ended
+    /// before anyone answered. Its <see cref="ChatRunStep.EndedAt"/> is the moment the reply ended.
+    /// </summary>
+    Cancelled,
+
+    /// <summary>An approval the person rejected (its <see cref="ChatRunStep.Output"/> is "Rejected"). An approved one is <see cref="Done"/>.</summary>
+    Rejected,
+
+    /// <summary>A tool that never ran: its approval was rejected, or the responder sent <see cref="ChatUpdate.ToolSkipped"/>.</summary>
+    Skipped,
+
+    /// <summary>
+    /// A <see cref="ChatRunStepKind.Guardrail"/> that blocked: the check worked and said no (its
+    /// <see cref="ChatRunStep.Output"/> says why). A guardrail that crashed is <see cref="Error"/>.
+    /// </summary>
+    Blocked,
+}
+
+/// <summary>How a <see cref="ChatRun"/> ended (<see cref="ChatRun.Outcome"/>).</summary>
+public enum ChatRunOutcome
+{
+    /// <summary>The reply is still being written.</summary>
+    Running,
+
+    /// <summary>The responder finished.</summary>
+    Done,
+
+    /// <summary>The person pressed Stop (or the responder was cancelled): what arrived is kept.</summary>
+    Stopped,
+
+    /// <summary>The responder threw: <see cref="ChatRun.Error"/> says why.</summary>
     Error,
 }
 
@@ -81,7 +128,7 @@ public sealed class ChatRunStep
     /// <summary>How long it took (tracked); null while it runs.</summary>
     public TimeSpan? Duration => EndedAt is { } end ? end - StartedAt : null;
 
-    /// <summary>Running, done or failed (tracked).</summary>
+    /// <summary>Running, done, failed, cancelled, rejected, skipped or blocked (tracked).</summary>
     public ChatRunStepStatus Status => _status.Value;
 
     /// <summary>What went in: a tool's arguments, a prompt (tracked).</summary>
@@ -140,6 +187,7 @@ public sealed class ChatRun
     private readonly Signal<DateTimeOffset?> _firstTextAt = new(null);
     private readonly Signal<DateTimeOffset?> _endedAt = new(null);
     private readonly Signal<string?> _error = new(null);
+    private readonly Signal<ChatRunOutcome> _outcome = new(ChatRunOutcome.Running);
     private readonly Signal<IReadOnlyList<ChatRunStep>> _steps = new(Array.Empty<ChatRunStep>());
 
     internal ChatRun(DateTimeOffset startedAt)
@@ -178,6 +226,12 @@ public sealed class ChatRun
 
     /// <summary>Why the reply failed, or null (tracked).</summary>
     public string? Error => _error.Value;
+
+    /// <summary>Running, done, stopped or failed (tracked). Set when the reply ends, with <see cref="EndedAt"/>.</summary>
+    public ChatRunOutcome Outcome => _outcome.Value;
+
+    /// <summary>The person stopped the reply: <see cref="Outcome"/> is <see cref="ChatRunOutcome.Stopped"/> (tracked).</summary>
+    public bool Stopped => Outcome == ChatRunOutcome.Stopped;
 
     /// <summary>The steps, in the order they started (tracked).</summary>
     public IReadOnlyList<ChatRunStep> Steps => _steps.Value;
@@ -228,15 +282,23 @@ public sealed class ChatRun
         return step;
     }
 
-    internal void End(DateTimeOffset at, string? error, bool failed)
+    // Ends the run: steps still running end with it, as done, cancelled (a Stop) or failed.
+    internal void End(DateTimeOffset at, string? error, ChatRunOutcome outcome)
     {
+        var status = outcome switch
+        {
+            ChatRunOutcome.Stopped => ChatRunStepStatus.Cancelled,
+            ChatRunOutcome.Error => ChatRunStepStatus.Error,
+            _ => ChatRunStepStatus.Done,
+        };
         foreach (var step in _steps.Peek())
         {
-            step.End(at, failed ? ChatRunStepStatus.Error : ChatRunStepStatus.Done, null);
+            step.End(at, status, null);
         }
 
         _error.Value = error;
         _endedAt.Value = at;
+        _outcome.Value = outcome;
     }
 }
 
