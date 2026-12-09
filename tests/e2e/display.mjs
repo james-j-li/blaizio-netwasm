@@ -143,6 +143,26 @@ await page.click('#code-append');
 await expect('log grew', logLines(), 3);
 if (!(await firstLine.evaluate((el) => el.isConnected))) fail('streaming re-rendered an unchanged line');
 
+// Markdown: a model's reply renders as elements; tables scroll in their own box; an unsafe link is text.
+await expect('markdown table wrapper', page.locator('#markdown-reply [data-slot=markdown-table]').count(), 1);
+await expect('markdown task boxes', page.locator('#markdown-reply li input[type=checkbox][disabled]').count(), 4);
+await expect('markdown checked tasks', page.locator('#markdown-reply li input[type=checkbox]:checked').count(), 2);
+await expect('markdown code language', attr('#markdown-reply pre', 'data-language'), 'json');
+await expect('markdown highlighted', page.locator('#markdown-reply pre [data-token]').count().then((n) => n > 0), true);
+await expect('markdown external link', attr('#markdown-reply a[href^="https://github.com"]', 'rel'), 'noopener noreferrer');
+await expect('markdown unsafe link is text', page.locator('#markdown-reply a[href^="javascript"]').count(), 0);
+await expect('markdown unsafe link text', text('#markdown-reply [data-slot=markdown-unsafe-link]'), 'do not click');
+await page.click('#markdown-stream');
+await until('markdown did not start streaming', () => document.querySelector('#markdown-streamed [data-slot=markdown]')?.getAttribute('aria-busy') === 'true');
+// Once the heading is complete (a paragraph follows it), it is never rendered again.
+await page.waitForSelector('#markdown-streamed h3 + p', { timeout: 6000 });
+const firstStreamed = await page.locator('#markdown-streamed h3').elementHandle();
+await page.waitForSelector('#markdown-streamed [data-slot=markdown]:not([aria-busy])', { timeout: 15000 });
+await expect('streamed list', page.locator('#markdown-streamed ol li').count(), 3);
+await expect('streamed code', attr('#markdown-streamed pre', 'data-language'), 'csharp');
+await expect('no caret once done', page.locator('#markdown-streamed [data-slot=streaming-caret]').count(), 0);
+if (!(await firstStreamed.evaluate((el) => el.isConnected))) fail('markdown streaming re-rendered its first block');
+
 // Copy button on its own.
 await page.click('#copy-plain');
 await until('copy outcome', () => document.querySelector('#copy-outcome')?.textContent === 'copied');
@@ -162,6 +182,80 @@ if (d0 === d1) fail('qr did not redraw');
 
 // Separator semantics.
 await expect('semantic vertical separator', attr('#separator-vertical', 'aria-orientation'), 'vertical');
+
+// Markdown on a 360-wide phone: nothing reaches past the screen (the table scrolls inside its box).
+await page.setViewportSize({ width: 360, height: 780 });
+await page.locator('[data-section=Markdown]').scrollIntoViewIfNeeded();
+const overMd = await page.evaluate(() => [...document.querySelectorAll('[data-section=Markdown] *')]
+  .filter((e) => !e.closest('[data-slot=markdown-table], pre, [data-slot=code-block]') && e.getBoundingClientRect().right > innerWidth + 0.5)
+  .map((e) => e.tagName + '.' + String(e.className).slice(0, 40)).slice(0, 3));
+if (overMd.length) fail('markdown wider than a 360 phone: ' + overMd.join('; '));
+const tableBox = await page.evaluate(() => { const t = document.querySelector('#markdown-reply [data-slot=markdown-table]'); return t.getBoundingClientRect().right <= innerWidth + 0.5; });
+if (!tableBox) fail('markdown table box wider than the phone');
+if (shots) await page.locator('[data-section=Markdown]').screenshot({ path: join(shots, 'display-Markdown-phone.png') });
+await page.setViewportSize({ width: 1000, height: 800 });
+
+// Release notes: the filter chips narrow the releases (and their sections), the search finds words,
+// "Show older" reveals the rest, and releases newer than the last seen one are marked New.
+{
+  const notes = '#release-notes';
+  const versions = () => page.locator(`${notes} [data-slot=release-note]`).evaluateAll((a) => a.map((e) => e.dataset.version));
+  await page.locator(notes).scrollIntoViewIfNeeded();
+  await expect('release notes, limited', versions().then((v) => v.join()), 'Unreleased,2.4.0,2.3.1,2.3.0');
+  await expect('New marks', page.locator(`${notes} [data-new=true]`).evaluateAll((a) => a.map((e) => e.dataset.version).join()), '2.4.0,2.3.1');
+  await page.click(`${notes} [data-slot=release-notes-chip][data-kind=fixed]`);
+  await until('the Fixed chip filters', () => document.querySelectorAll('#release-notes [data-slot=release-note]').length === 2);
+  await expect('Fixed releases', versions().then((v) => v.join()), '2.4.0,2.3.1');
+  await expect('only Fixed sections', page.locator(`${notes} [data-slot=release-note-section]:not([data-kind=fixed])`).count(), 0);
+  await expect('the chip is pressed', attr(`${notes} [data-slot=release-notes-chip][data-kind=fixed]`, 'aria-pressed'), 'true');
+  await expect('the filter is the app\'s', text('#release-notes-filter-state'), 'Showing: Fixed');
+  await page.click(`${notes} [data-slot=release-notes-chip][data-kind=all]`);
+  await page.fill(`${notes} [data-slot=release-notes-search]`, 'spreadsheet');
+  await until('search', () => document.querySelectorAll('#release-notes [data-slot=release-note]').length === 1);
+  await expect('search finds the release', versions().then((v) => v.join()), '2.4.0');
+  await page.fill(`${notes} [data-slot=release-notes-search]`, 'zzz');
+  await page.waitForSelector(`${notes} [data-slot=release-notes-empty]`).catch(() => fail('the empty state shows'));
+  await page.click(`${notes} [data-slot=release-notes-empty] button`);
+  await until('clear filters', () => document.querySelectorAll('#release-notes [data-slot=release-note]').length === 4);
+  await page.click(`${notes} [data-slot=release-notes-more]`);
+  await until('show older', () => document.querySelectorAll('#release-notes [data-slot=release-note]').length === 6);
+
+  // What's new: a dot until opened; opening marks the latest release seen.
+  await expect('the dot shows', page.locator('#whats-new [data-slot=whats-new-dot]').count(), 1);
+  await page.click('#whats-new [data-slot=whats-new-trigger]');
+  await page.waitForSelector('[data-slot=whats-new-sheet] [data-slot=release-note]').catch(() => fail('the sheet opens with the notes'));
+  await expect('New inside the sheet', page.locator('[data-slot=whats-new-sheet] [data-new=true]').count(), 2);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-slot=whats-new-sheet]', { state: 'detached' }).catch(() => {});
+  await expect('seen', text('#whats-new-seen'), 'Last seen: 2.4.0');
+  await expect('the dot goes', page.locator('#whats-new [data-slot=whats-new-dot]').count(), 0);
+  await page.click('#whats-new-reset');
+
+  // On 360 and 390-wide phones: nothing reaches past the screen (the chips swipe inside their row),
+  // and the chips are 44px targets on a touch screen.
+  for (const width of [360, 390]) {
+    await page.setViewportSize({ width, height: 780 });
+    await page.locator('[data-section="Release notes"]').scrollIntoViewIfNeeded();
+    const over = await page.evaluate(() => [...document.querySelectorAll('[data-section="Release notes"] *')]
+      .filter((e) => !e.closest('[data-slot=release-notes-filter], [data-slot=markdown-table], pre, [data-slot=code-block]') && e.getBoundingClientRect().right > innerWidth + 0.5)
+      .map((e) => e.tagName + '.' + String(e.className).slice(0, 40)).slice(0, 3));
+    if (over.length) fail(`release notes wider than a ${width} phone: ` + over.join('; '));
+    const row = await page.evaluate(() => document.querySelector('#release-notes [data-slot=release-notes-filter]').getBoundingClientRect().right <= innerWidth + 0.5);
+    if (!row) fail(`the chip row is wider than a ${width} phone`);
+  }
+  if (shots) await page.locator('[data-section="Release notes"]').screenshot({ path: join(shots, 'display-ReleaseNotes-phone.png') });
+  await page.setViewportSize({ width: 1000, height: 800 });
+}
+{
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const p = await phone.newPage();
+  await p.goto(url);
+  await p.waitForSelector('#release-notes');
+  const small = await p.evaluate(() => [...document.querySelectorAll('#release-notes [data-slot=release-notes-chip], #release-notes [data-slot=release-notes-search], #whats-new [data-slot=whats-new-trigger]')]
+    .map((e) => e.getBoundingClientRect()).filter((r) => r.height < 44).length);
+  if (small) fail(`${small} release-notes controls under 44px on a touch screen`);
+  await phone.close();
+}
 
 if (shots) {
   for (const theme of ['light', 'dark']) {

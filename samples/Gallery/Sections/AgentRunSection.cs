@@ -57,7 +57,7 @@ internal static class AgentRunSection
         yield return ChatUpdate.Usage("demo-model", inputTokens: 1240, outputTokens: 86);
 
         yield return new ChatUpdate(Status: "Writing");
-        foreach (var word in "Sign-ups rose 18% on the week before, to 1,346, with a peak on Thursday after the launch post.".Split(' '))
+        foreach (var word in "Sign-ups rose **18%** on the week before, to 1,346, with a peak on Thursday after the launch post.".Split(' '))
         {
             await Task.Delay(30, ct);
             yield return word + " ";
@@ -192,6 +192,12 @@ internal static class AgentRunSection
             {
                 Session = session,
                 Views = views,
+                // Each text part renders as Markdown; only the newest shows the caret.
+                ReplyContent = new Slot<ChatMessage>(m => new BzMarkdown
+                {
+                    Text = new Prop<string>(() => m.Text.Value),
+                    Streaming = new Prop<bool>(() => m.TextStreaming),
+                }),
                 UsageDetail = ChatUsageDetail.Full,
                 Pricing = pricing,
                 OnRunOpen = reply =>

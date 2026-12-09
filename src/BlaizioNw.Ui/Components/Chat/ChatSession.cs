@@ -280,6 +280,16 @@ public sealed class ChatMessage
     /// </summary>
     public Signal<IReadOnlyList<ChatPart>> Parts { get; }
 
+    /// <summary>
+    /// Whether <see cref="Text"/> is still being written (tracked): the reply streams and this text is
+    /// its newest part. In a <see cref="BzChat.ReplyContent"/> slot, read it in a lambda to show a caret
+    /// (<c>Streaming = new Prop&lt;bool&gt;(() =&gt; m.TextStreaming)</c>): an earlier text part of a
+    /// reply that went on to call a tool is finished, though the reply still streams.
+    /// </summary>
+    public bool TextStreaming =>
+        State.Value == ChatMessageState.Streaming
+        && (Parts.Value is not { Count: > 1 } parts || (parts[parts.Count - 1] is TextPart last && ReferenceEquals(last.Text, Text)));
+
     /// <summary>The record of the reply (model, tokens, timings, steps); null for the person's messages and loaded history.</summary>
     public ChatRun? Run { get; internal set; }
 
