@@ -287,11 +287,12 @@ public static class SchedulerPage
                 Variant = ButtonVariant.Outline,
                 Size = ButtonSize.Sm,
                 OnClick = () => m.Reveal(e),
-                Attributes = [Attr("data-showcase", part), Attr("title", "Show it on the timeline")],
+                // A long pair of names is cut short instead of pushing the page wider than a phone.
+                Attributes = [Class("max-w-full"), Attr("data-showcase", part), Attr("title", "Show it on the timeline")],
                 ChildContent = new Slot(() => new Content[]
                 {
                     Span(Class("text-muted-foreground"), what + ":"),
-                    Span(name ?? s.Events[e].Name),
+                    Span(Class("min-w-0 truncate"), name ?? s.Events[e].Name),
                 }),
             }.Render());
         }
