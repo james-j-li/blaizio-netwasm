@@ -62,7 +62,7 @@ const both = async (page, name, full = false) => {
 // The first line of a Playwright error becomes the FAIL line (an annotation in CI); the rest, the
 // call log of what it tried and waited for, is printed under it so the log says why it timed out.
 const detail = (e) => (e?.message ?? String(e)).split('\n').slice(1).filter((l) => l.trim()).map((l) => '\n    ' + l).join('');
-const step = async (name, run) => { try { await run(); } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}${detail(e)}`); } };
+const step = async (name, run) => { try { await run(); } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}${detail(e)} @${(e.stack.match(/site.mjs:(\d+)/g) ?? []).join(',')}`); } };
 
 // ---- desktop --------------------------------------------------------------------------------------
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -174,21 +174,53 @@ await step('scheduler', async () => {
 
   // Drag a bar one day to the right: the edit lands, and Undo names it.
   check(await page.isDisabled('#scheduler-undo'), 'scheduler: undo enabled before any edit');
+  // The timeline in the middle of the window (the page above it may be taller than the window).
+  await page.$eval('#scheduler-demo', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.waitForFunction(() => { const r = document.querySelector('#scheduler-demo').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
   // Right of the resource grid, under the header, above the summary row and the minimap.
   const vp = await page.$eval('#scheduler-demo .tl-viewport', (v) => {
     const r = v.getBoundingClientRect(), grid = v.querySelector('.tl-labels').getBoundingClientRect(), foot = v.querySelector('.tl-foot').getBoundingClientRect();
-    return { l: grid.right + 10, r: r.right - 160, t: r.top + 60, b: (foot.height > 0 ? foot.top : r.bottom) - 20 };
+    return { l: grid.right + 10, r: r.right - 160, t: Math.max(r.top, 0) + 60, b: Math.min((foot.height > 0 ? foot.top : r.bottom), innerHeight) - 20 };
   });
-  const boxes = await page.$$eval('#scheduler-demo .bar', (bars) => bars.map((b) => { const r = b.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }));
-  const bar = boxes.find((b) => b.x > vp.l && b.x + b.w < vp.r && b.y > vp.t && b.y + b.h < vp.b && b.w > 30);
-  check(bar, 'scheduler: no bar fully on screen to drag');
+  // This week may open on a holiday and a weekend with no work: scroll later until a bar fits.
+  const barBoxes = () => page.$$eval('#scheduler-demo .bar', (bars) => bars.map((b) => { const r = b.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }));
+  const fits = (b) => b.x > vp.l && b.x + b.w < vp.r && b.y > vp.t && b.y + b.h < vp.b && b.w > 30;
+  // The bars have stopped moving: the same place for three frames in a row (a wheel scroll may glide).
+  const barsStill = () => page.evaluate(() => new Promise((done) => {
+    let last = '', same = 0;
+    const tick = () => {
+      const now = [...document.querySelectorAll('#scheduler-demo .bar')].slice(0, 5).map((b) => b.getBoundingClientRect().left).join();
+      same = now === last ? same + 1 : 0; last = now;
+      if (same >= 3) done(); else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }));
+  await barsStill();
+  let bar = (await barBoxes()).find(fits);
+  for (let i = 0; !bar && i < 12; i++) {
+    const before = await page.$eval('#scheduler-demo .bar', (b) => b.getBoundingClientRect().left);
+    await page.mouse.move((vp.l + vp.r) / 2, (vp.t + vp.b) / 2);
+    await page.mouse.wheel(300, 0);
+    await page.waitForFunction((x) => document.querySelector('#scheduler-demo .bar')?.getBoundingClientRect().left !== x, before);
+    await barsStill();
+    bar = (await barBoxes()).find(fits);
+  }
+  check(bar, `scheduler: no bar fully on screen to drag (vp ${JSON.stringify(vp)})`);
   const x = bar.x + Math.min(12, bar.w / 3), y = bar.y + bar.h / 2;
+  check(await page.evaluate(([px, py]) => !!document.elementFromPoint(px, py)?.closest('#scheduler-demo .bar'), [x, y]), 'scheduler: the drag would not start on a bar');
   await page.mouse.move(x, y);
   await page.mouse.down();
   for (let i = 1; i <= 8; i++) await page.mouse.move(x + i * 12, y);
   await page.mouse.up();
   await page.waitForFunction(() => !document.querySelector('#scheduler-undo').disabled);
-  check((await page.getAttribute('#scheduler-undo', 'aria-label'))?.includes('Move'), 'scheduler: undo does not name the move');
+  const undoLabel = await page.getAttribute('#scheduler-undo', 'aria-label');
+  check(undoLabel?.includes('Move'), `scheduler: undo does not name the move (${undoLabel})`);
+  // A drop that overlaps another event asks what to do (it opens a moment after the drop): keep it as it is.
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0)))));
+  if (await page.$('[data-scheduler=conflict-surface]')) {
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-scheduler=conflict-surface]', { state: 'detached' });
+  }
 
   // Level, then undo it.
   await page.click('#scheduler-level');

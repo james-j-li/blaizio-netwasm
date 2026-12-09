@@ -11,15 +11,21 @@ namespace BlaizioNw.Scheduler;
 /// <summary>
 /// The editor the timeline asks for (Enter twice on a bar, Shift+Enter, a double-click with
 /// <c>EditOnDoubleClick</c>, or <see cref="TimelineModel.RequestEdit"/>): a Blaizio popover beside the bar
-/// (a dialog on a screen narrower than 640 px) with the event's name, resource, earliest start, work,
-/// progress and whether it is a milestone, what the schedule makes of them, and Delete, Cancel and Save.
+/// (a dialog on a screen narrower than 640 px) with four tabs. General: the name, resource, work,
+/// progress and whether it is a milestone. Schedule: the date rule and its date, a deadline, pinned, the
+/// calendar (when the host names some), the priority and the buffers. Resources: every resource on it
+/// with its units, effort-driven, and how long that makes it. Links: what it waits for and what waits for
+/// it, each with its type and lag (or lead). Under the tabs, what the schedule makes of it; then Delete,
+/// Cancel and Save.
 /// </summary>
 /// <remarks>
-/// Save applies everything at once through <see cref="TimelineModel.Edit"/>: it animates like a drag and
-/// is ONE undo step. An empty "start no earlier than" saves as "as soon as possible" (the event's own
-/// constraint is taken away). A milestone has no work and no progress. The timeline's <c>CanEdit</c> hook
-/// is asked first about each kind of change (move, resize, rename, progress), as a drag would ask it: if
-/// any is refused, nothing changes, and the editor says why and stays open (as it does while read-only).
+/// Save applies everything at once in ONE undo step (<see cref="EditHistory.Batch(string)"/>, "Edit
+/// name"), through the model's own edits, so it animates like a drag. Cancel, Escape or a press outside
+/// change nothing. A tab with something to fix has a dot (and says so to a screen reader), and Save
+/// waits until it is fixed; a tab where the event breaks a rule (its date rule, its deadline, a pinned
+/// link) has an amber dot. The timeline's <c>CanEdit</c> hook is asked first about each kind of change
+/// (move, resize, rename, progress, link, unlink), as a drag would ask it: if any is refused, nothing
+/// changes, and the editor says why and stays open (as it does while read-only).
 /// </remarks>
 public sealed class BzSchedulerEventEditor : Component
 {
@@ -37,8 +43,15 @@ public sealed class BzSchedulerEventEditor : Component
     /// <summary>Puts the focus back on the timeline (<see cref="BzSchedulerChrome.FocusTimeline"/>).</summary>
     public Action? ReturnFocus { get; set; }
 
-    /// <summary>At most this many resources are listed at once; typing narrows them down.</summary>
+    /// <summary>At most this many resources (and events, on the Links tab) are listed at once; typing narrows them down.</summary>
     public int MaxResourceOptions { get; set; } = 50;
+
+    /// <summary>
+    /// Named calendars the Schedule tab offers for an event of its own (a night shift on a day crew's row),
+    /// after "Its resource's calendar". None: the select is not shown.
+    /// <see cref="BzSchedulerChrome.Calendars"/> sets it.
+    /// </summary>
+    public IReadOnlyList<(string Name, WorkCalendar Calendar)>? Calendars { get; set; }
 
     /// <summary>
     /// Pixels at the top of the screen that the page's sticky header covers: the popover stays below them
@@ -58,6 +71,7 @@ public sealed class BzSchedulerEventEditor : Component
         var cap = MaxResourceOptions;
         var inset = TopInset;
         var screen = ScreenHeight;
+        var calendars = Calendars;
         // Resource names, made unique once (a timeline keeps its resources).
         string[]? keys = null;
         string[] Keys() => keys ??= SchedulerFormat.UniqueKeys(m.Schedule.Resources.Select(r => r.Name).ToArray());
@@ -83,7 +97,7 @@ public sealed class BzSchedulerEventEditor : Component
             Each(
                 () => shown.Value is { } h ? [h] : Array.Empty<Shown>(),
                 h => h,
-                h => Editor(m, h, args, shown, refocus, Keys, cap, inset, screen?.Invoke() ?? 0)));
+                h => Editor(m, h, args, shown, refocus, Keys, cap, calendars, inset, screen?.Invoke() ?? 0)));
     }
 
     /// <summary>One opening of the editor (compared by reference: two equal requests are two openings).</summary>
@@ -95,7 +109,8 @@ public sealed class BzSchedulerEventEditor : Component
         public Action? Close { get; set; }
     }
 
-    private static Node Editor(TimelineModel m, Shown h, Signal<EditRequestArgs?> args, Signal<Shown?> shown, Action refocus, Func<string[]> keysOf, int cap, double inset, double screen)
+    private static Node Editor(TimelineModel m, Shown h, Signal<EditRequestArgs?> args, Signal<Shown?> shown, Action refocus, Func<string[]> keysOf, int cap,
+        IReadOnlyList<(string Name, WorkCalendar Calendar)>? calendars, double inset, double screen)
     {
         var a = h.Args;
         var s = m.Schedule;
@@ -103,34 +118,36 @@ public sealed class BzSchedulerEventEditor : Component
         var e = s.Events[id];
         var keys = keysOf();
         var wide = BrowserReadings.MatchMedia?.Invoke(WideQuery) ?? true;
+        var draft = new SchedulerEventDraft(m, id, keys, calendars);
 
         // Opened once it is on the page, not while it is built: the surface's portal then exists before
         // the ones its own popups (the resource list, the calendar) make, so they stack above it.
         var open = new Signal<bool>(false);
         var closed = false;
+        BzInputText? nameInput = null;
+        var touched = false;
+        var tab = new Signal<string?>("general");
         Timers.After(1, () =>
         {
             if (ReferenceEquals(shown.Peek(), h) && !closed)
             {
                 open.Value = true;
+                // The name takes the focus once the surface is placed and visible (the popover first
+                // focuses its first control, and a hidden input cannot take it): asked again a few times
+                // while the surface settles, until a key or a press inside says the person has begun.
+                foreach (var delay in new[] { 60, 150, 350, 700 })
+                {
+                    Timers.After(delay, () =>
+                    {
+                        if (!closed && !touched && tab.Peek() == "general")
+                        {
+                            nameInput?.Focus();
+                        }
+                    });
+                }
             }
         });
-        var name = new Signal<string>(e.Name);
-        var resource = new Signal<string?>(keys[e.ResourceId]);
-        var date = new Signal<DateTime?>(e.NotBefore?.Date);
-        var time = new Signal<TimeSpan?>(e.NotBefore?.TimeOfDay);
-        // A milestone opens with an hour ready for when the switch is turned off.
-        var hours = new Signal<double>(e.IsMilestone ? 1 : Math.Round(e.Work.TotalHours, 2));
-        var milestone = new Signal<bool>(e.IsMilestone);
-        var progress = new Signal<double>(SchedulerFormat.PercentStep(e.PercentDone));
-        var zero = new Signal<double>(0);
         var refused = new Signal<string?>(null);
-        var found = new Signal<IReadOnlyList<string>>(SchedulerFormat.Matches(keys, null, cap, keys[e.ResourceId]));
-        var shownOf = new Signal<int>(keys.Length);
-
-        string? NameError() => SchedulerFormat.NameError(name.Value);
-        string? WorkError() => milestone.Value ? null : SchedulerFormat.WorkError(hours.Value);
-        bool Valid() => NameError() is null && WorkError() is null;
 
         // Closing: the request is let go at once, the surface animates out, then it is removed.
         void Close(bool focus)
@@ -174,7 +191,9 @@ public sealed class BzSchedulerEventEditor : Component
                     EditKind.Rename => $"Not allowed: rename “{e.Name}”.",
                     EditKind.Resize => $"Not allowed: change the work of “{e.Name}”.",
                     EditKind.Progress => $"Not allowed: change how much of “{e.Name}” is done.",
-                    _ => $"Not allowed: move “{e.Name}” to {s.Resources[resourceId].Name}.",
+                    EditKind.Link => $"Not allowed: change the links of “{e.Name}”.",
+                    EditKind.Unlink => $"Not allowed: remove a link of “{e.Name}”.",
+                    _ => resourceId == e.ResourceId ? $"Not allowed: change when “{e.Name}” runs." : $"Not allowed: move “{e.Name}” to {s.Resources[resourceId].Name}.",
                 };
                 return false;
             }
@@ -197,35 +216,27 @@ public sealed class BzSchedulerEventEditor : Component
 
         void Save()
         {
-            if (!Valid() || ReadOnlyRefusal())
+            if (!draft.Valid() || ReadOnlyRefusal())
             {
                 return;
             }
 
-            var newName = name.Peek().Trim();
-            var resourceId = Array.IndexOf(keys, resource.Peek() ?? "");
-            resourceId = resourceId < 0 ? e.ResourceId : resourceId;
-            DateTime? notBefore = date.Peek() is { } d ? d.Date + (time.Peek() ?? TimeSpan.Zero) : null;
-            var isMilestone = milestone.Peek();
-            var work = isMilestone ? TimeSpan.Zero : SchedulerFormat.WorkFromHours(hours.Peek());
-            double? done = isMilestone ? null : progress.Peek() / 100;
-            var moves = resourceId != e.ResourceId || notBefore != e.NotBefore;
-            var resizes = work != e.Work;
-            var renames = newName != e.Name;
-            var progresses = done is double p && Math.Abs(p - e.PercentDone) > 1e-9;
+            var c = draft.Changes();
 
             // Every change is asked about before any is made: all of it, or none.
-            if ((moves && !Allowed(EditKind.Move, resourceId, notBefore ?? e.Start, e.Work, e.Name))
-                || (resizes && !Allowed(EditKind.Resize, resourceId, e.Start, work, e.Name))
-                || (renames && !Allowed(EditKind.Rename, e.ResourceId, e.Start, e.Work, newName))
-                || (progresses && !Allowed(EditKind.Progress, e.ResourceId, e.Start, e.Work, e.Name, done)))
+            if ((c.Moves && !Allowed(EditKind.Move, c.ResourceId, e.Start, e.Work, e.Name))
+                || (c.Resizes && !Allowed(EditKind.Resize, c.ResourceId, e.Start, c.Work, e.Name))
+                || (c.Renames && !Allowed(EditKind.Rename, e.ResourceId, e.Start, e.Work, c.Name))
+                || (c.Progresses && !Allowed(EditKind.Progress, e.ResourceId, e.Start, e.Work, e.Name, c.Done))
+                || (c.Links && !Allowed(EditKind.Link, e.ResourceId, e.Start, e.Work, e.Name))
+                || (c.Unlinks && !Allowed(EditKind.Unlink, e.ResourceId, e.Start, e.Work, e.Name)))
             {
                 refused.Value = m.LastAction.Peek();
                 return;
             }
 
-            // One edit, one undo step. No "not before" means as soon as what it waits for allows.
-            m.Edit(id, name: newName, notBefore: notBefore, resourceId: resourceId, work: work, percentDone: done, asSoonAsPossible: notBefore is null);
+            // One undo step for all of it.
+            draft.Apply();
             Close(focus: true);
         }
 
@@ -246,154 +257,81 @@ public sealed class BzSchedulerEventEditor : Component
             m.Delete(id);
         }
 
-        var nameId = UseId("bz-scheduler-name");
-        var resourceLabelId = UseId("bz-scheduler-resource");
-        var startLabelId = UseId("bz-scheduler-start");
-        var workId = UseId("bz-scheduler-work");
-        var milestoneId = UseId("bz-scheduler-milestone");
-        var progressId = UseId("bz-scheduler-progress");
+        // A tab, with a dot while something on it needs a fix (or a rule there is broken).
+        Content Trigger(string value, string label) => new BzTabsTrigger
+        {
+            Value = value,
+            Attributes = [Attr("data-scheduler", "editor-tab-" + value), Attr("data-mark", () => draft.Mark(value))],
+            ChildContent = new Slot(() => new Content[]
+            {
+                Span(label),
+                Span(Class("bz-scheduler-tab-dot"), Attr("aria-hidden", "true"), Attr("data-mark", () => draft.Mark(value)), Attr("hidden", () => draft.Mark(value) is null ? "" : null)),
+                Span(Class("bz-scheduler-sr"), Text(() => draft.Mark(value) switch
+                {
+                    "error" => " (needs a fix)",
+                    "warn" => " (a rule is not met)",
+                    _ => "",
+                })),
+            }),
+        };
+
+        // The name takes the focus when the editor opens, not each time General is shown again.
+        var first = true;
+        Content Panel(string value, Func<Node> body) => new BzTabsContent
+        {
+            Value = value,
+            Attributes = [Class("bz-scheduler-panel"), Attr("data-scheduler", "editor-panel-" + value)],
+            ChildContent = new Slot(() => body()),
+        };
 
         Node Body() => Form(
             Class("bz-scheduler-editor"),
             Attr("data-scheduler", "editor"),
             Attr("novalidate", ""),
             OnSubmit(_ => Save()),
-            new BzField
+            On("pointerdown", () => touched = true),
+            On("keydown", () => touched = true),
+            new BzTabs
             {
-                Error = new Prop<string?>(NameError),
+                Value = tab,
+                PanelFocusable = false,
+                Attributes = [Class("bz-scheduler-tabs"), Attr("data-scheduler", "editor-tabs")],
                 ChildContent = new Slot(() => new Content[]
                 {
-                    new BzFieldLabel { ChildContent = new Slot(() => "Name") },
-                    new BzFieldControl
+                    new BzTabsList
                     {
-                        ChildContent = new Slot<BzRenderProps>(p => new BzInputText
+                        AriaLabel = "Event details",
+                        Attributes = [Class("bz-scheduler-tabs-list")],
+                        ChildContent = new Slot(() => new Content[]
                         {
-                            Value = name,
-                            AutoFocus = true,
-                            AutoSelect = true,
-                            Attributes = [Id(nameId), Attr("data-scheduler", "editor-name"), Attr("autocomplete", "off"), Splat(p.Attributes)],
+                            Trigger("general", "General"),
+                            Trigger("schedule", "Schedule"),
+                            Trigger("resources", "Resources"),
+                            Trigger("links", "Links"),
                         }),
                     },
-                    new BzFieldError(),
+                    Panel("general", () =>
+                    {
+                        var focus = first;
+                        first = false;
+                        return SchedulerEditorTabs.General(draft, keys, cap, focus, focus ? i => nameInput = i : null);
+                    }),
+                    Panel("schedule", () => SchedulerEditorTabs.Schedule(m, draft)),
+                    Panel("resources", () => SchedulerEditorTabs.Resources(draft, keys, cap)),
+                    Panel("links", () => SchedulerEditorTabs.Links(m, draft, cap)),
                 }),
             },
-            Div(
-                Class("bz-scheduler-field"),
-                new BzLabel { Attributes = [Id(resourceLabelId)], ChildContent = new Slot(() => "Resource") },
-                new BzCombobox<string>
-                {
-                    Items = found,
-                    Value = resource,
-                    ShouldFilter = false,
-                    Label = "Resource",
-                    OnSearchChange = q =>
-                    {
-                        found.Value = SchedulerFormat.Matches(keys, q, cap, resource.Peek());
-                        shownOf.Value = SchedulerFormat.CountMatches(keys, q, resource.Peek());
-                    },
-                    ChildContent = new Slot(() => new Content[]
-                    {
-                        new BzComboboxInput { Placeholder = "Find a resource", Attributes = [Attr("data-scheduler", "editor-resource")] },
-                        new BzComboboxContent
-                        {
-                            Attributes = [Attr("data-scheduler", "editor-resources")],
-                            ChildContent = new Slot(() => new Content[]
-                            {
-                                new BzComboboxEmpty { ChildContent = new Slot(() => "No resource matches.") },
-                                new BzComboboxList<string>
-                                {
-                                    ChildContent = new Slot<string>(k => new BzComboboxItem<string> { Value = k, ChildContent = new Slot(() => k) }),
-                                },
-                                Div(
-                                    Class("bz-scheduler-more"),
-                                    Attr("hidden", () => shownOf.Value > found.Value.Count ? null : ""),
-                                    Text(() => string.Create(CultureInfo.InvariantCulture, $"{found.Value.Count} of {shownOf.Value:N0}: type to narrow them down"))),
-                            }),
-                        },
-                    }),
-                }),
-            Div(
-                Class("bz-scheduler-field"),
-                new BzLabel { Attributes = [Id(startLabelId)], ChildContent = new Slot(() => "Start no earlier than") },
-                Div(
-                    Class("bz-scheduler-start"),
-                    new BzInputDate
-                    {
-                        Value = date,
-                        ShowCalendar = true,
-                        InputAttributes = [Attr("aria-labelledby", startLabelId), Attr("data-scheduler", "editor-date")],
-                    },
-                    new BzInputTime
-                    {
-                        Value = time,
-                        HourCycle = InputTimeHourCycle.TwentyFourHour,
-                        MinuteStep = 15,
-                        InputAttributes = [Attr("data-scheduler", "editor-time")],
-                    }),
-                P(Class("bz-scheduler-hint"), Text(() => date.Value is null
-                    ? "Empty: as soon as what it waits for allows."
-                    : "It starts then, or later if what it waits for ends later."))),
-            // The work, and beside it whether the event is a milestone (no work: a diamond on the timeline).
-            Div(
-                Class("bz-scheduler-work"),
-                new BzField
-                {
-                    Error = new Prop<string?>(WorkError),
-                    ChildContent = new Slot(() => new Content[]
-                    {
-                        new BzFieldLabel { For = workId, ChildContent = new Slot(() => "Work (hours)") },
-                        new BzFieldControl
-                        {
-                            // A milestone shows 0, disabled; the hours typed before come back with the switch off.
-                            ChildContent = new Slot<BzRenderProps>(p => Div(
-                                Style("display:contents"),
-                                Each(() => new[] { milestone.Value }, on => on, on => new BzInputNumber<double>
-                                {
-                                    Value = on ? zero : hours,
-                                    Min = on ? 0 : 0.25,
-                                    Step = 0.25,
-                                    LargeStep = 1,
-                                    Disabled = on,
-                                    InputAttributes = [Splat(p.Attributes), Id(workId), Attr("data-scheduler", "editor-work")],
-                                }.Render()))),
-                        },
-                        new BzFieldError(),
-                    }),
-                },
-                Div(
-                    Class("bz-scheduler-milestone"),
-                    Span(Id(milestoneId), Class("bz-scheduler-milestone-label"), "Milestone"),
-                    new BzSwitch
-                    {
-                        Checked = milestone,
-                        AriaLabelledBy = milestoneId,
-                        Attributes = [Attr("data-scheduler", "editor-milestone")],
-                    })),
-            Div(
-                Class("bz-scheduler-progress-row"),
-                new BzLabel { Attributes = [Id(progressId)], ChildContent = new Slot(() => "Progress") },
-                Div(
-                    Class("bz-scheduler-progress"),
-                    new BzSlider
-                    {
-                        Value = progress,
-                        Min = 0,
-                        Max = 100,
-                        Step = 5,
-                        AriaLabel = "Progress",
-                        Disabled = new Prop<bool>(() => milestone.Value),
-                        Attributes = [Attr("data-scheduler", "editor-progress")],
-                    },
-                    Span(
-                        Class("bz-scheduler-progress-value"),
-                        Attr("data-scheduler", "editor-progress-value"),
-                        Text(() => milestone.Value ? "–" : SchedulerFormat.Percent(progress.Value / 100))))),
             Summary(m, id),
             P(
                 Class("bz-scheduler-refused"),
                 Attr("role", "alert"),
                 Attr("hidden", () => refused.Value is null ? "" : null),
                 Text(() => refused.Value ?? "")),
+            P(
+                Class("bz-scheduler-hint bz-scheduler-blocked"),
+                Attr("data-scheduler", "editor-blocked"),
+                Attr("aria-live", "polite"),
+                Text(() => draft.Valid() ? "" : "Save waits until the tab with a red dot is fixed.")),
             Div(
                 Class("bz-scheduler-editor-footer"),
                 new BzButton
@@ -417,7 +355,7 @@ public sealed class BzSchedulerEventEditor : Component
                 {
                     Size = ButtonSize.Sm,
                     Type = "submit",
-                    Disabled = new Prop<bool>(() => !Valid()),
+                    Disabled = new Prop<bool>(() => !draft.Valid()),
                     Attributes = [Attr("data-scheduler", "editor-save")],
                     ChildContent = new Slot(() => "Save"),
                 }));
@@ -426,8 +364,8 @@ public sealed class BzSchedulerEventEditor : Component
         {
             if (!isOpen)
             {
-                // Escape or a press outside: nothing is changed.
-                Close(focus: true);
+                // Escape or a press outside: nothing is changed, and the selection stays.
+                BzSchedulerMenu.Dismissed(m, () => Close(focus: true));
             }
         }
 
@@ -509,7 +447,7 @@ public sealed class BzSchedulerEventEditor : Component
             Each(() => Badges(m, id), b => b, b => new BzBadge
             {
                 Variant = b.StartsWith("Critical", StringComparison.Ordinal) ? BadgeVariant.Warning
-                    : b.StartsWith("Overlaps", StringComparison.Ordinal) ? BadgeVariant.Destructive
+                    : b.StartsWith("Overlaps", StringComparison.Ordinal) || b.StartsWith("Rule not met", StringComparison.Ordinal) || b.StartsWith("Misses", StringComparison.Ordinal) ? BadgeVariant.Destructive
                     : BadgeVariant.Secondary,
                 ChildContent = new Slot(() => b),
             }.Render()));
@@ -540,6 +478,31 @@ public sealed class BzSchedulerEventEditor : Component
         if (overlaps > 0)
         {
             badges.Add("Overlaps " + overlaps.ToString(CultureInfo.InvariantCulture));
+        }
+
+        if (e.ConstraintViolated)
+        {
+            badges.Add("Rule not met");
+        }
+
+        if (e.MissesDeadline)
+        {
+            badges.Add("Misses its deadline");
+        }
+
+        if (e.IsPinned)
+        {
+            badges.Add("Pinned");
+        }
+
+        if (e.SegmentCount > 1)
+        {
+            badges.Add(e.SegmentCount.ToString(CultureInfo.InvariantCulture) + " parts");
+        }
+
+        if (e.AssignmentCount > 1)
+        {
+            badges.Add(e.AssignmentCount.ToString(CultureInfo.InvariantCulture) + " resources");
         }
 
         var waits = s.PredecessorsOf(id).Count;

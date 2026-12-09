@@ -27,8 +27,8 @@ at `/scheduler`: its timeline component, live and in this theme. It is a git sub
 `git submodule update --init` in an existing clone) before building the site or the solution.
 
 **Feature demos.** [`/scheduler/demos`](https://james-j-li.github.io/blaizio-netwasm/scheduler/demos)
-lists every demo of the scheduler's `Scheduling.Demos` catalog (36, in seven groups: Editing, Look,
-Links, Rich events, Engine, Grid, Navigation), and `/scheduler/demos/<id>` shows one: a small
+lists every demo of the scheduler's `Scheduling.Demos` catalog (55, in ten groups: Editing, Look,
+Links, Rules, Rich events, Work, Engine, Grid, Navigation, Touch), and `/scheduler/demos/<id>` shows one: a small
 schedule where the feature is in plain sight, the things to try (they tick themselves, from
 `DemoInstance.IsDone`), the demo's controls as Blaizio components, its notes and log, the C# that
 sets it up, and Reset, Previous and Next. The pages are `site/Pages/SchedulerDemosPage.cs` and
@@ -37,7 +37,9 @@ with `new DemoContext(today, wrap)`, where `wrap` runs its options through `BzSc
 so it shows the toolbar, the menu, the editors and the toasts in the site's theme. How much chrome a
 demo gets is one table, `SchedulerDemoChrome.Modes`: `Full` for most; `Overlays` (no toolbar) for
 read-only and vetoes; `None` for the demos about the raw hooks, their own popup (`link-select`), raw
-`--tl-*` theming and the card without a timeline. A new demo in the catalog gets `Full` until it is
+`--tl-*` theming and the card without a timeline, and two whose steps tick only through their own
+popup (`conflict-prompts`, `row-menu`). The demos run with `ConflictPrompts = false`, so an edit there
+does what the demo describes rather than asking first. A new demo in the catalog gets `Full` until it is
 listed. Every scheduler feature has its own demo page; a new chrome feature needs its demo wired on the site and a line in `tests/e2e/scheduler-demos.mjs`.
 
 **The two are kept in step.** The scheduler's CI builds this site against every scheduler change,
@@ -61,12 +63,14 @@ stops NetWasm.UI's prerendering.
 ## Scheduler chrome
 
 `src/BlaizioNw.Scheduler` (namespace `BlaizioNw.Scheduler`) puts BlaizioNw around the family's
-[scheduler](https://github.com/james-j-li/netwasm-scheduler) timeline (0.5.0): a toolbar, a context
-menu, an event editor, a link editor, toasts with Undo, ready-made grid columns, a loading skeleton
+[scheduler](https://github.com/james-j-li/netwasm-scheduler) timeline (0.6.0): a toolbar, a context
+menu, a row menu, an event editor, a link editor, a conflict dialog, toasts with Undo, ready-made grid columns, a loading skeleton
 and an empty state, made of Blaizio components and wired through the timeline's hooks. Live at
 [`/scheduler`](https://james-j-li.github.io/blaizio-netwasm/scheduler) (`?loading=1` shows the
 skeleton, `?empty=1` the empty state, `?group=0` starts ungrouped), and as a read-only card on the
-[example dashboard](https://james-j-li.github.io/blaizio-netwasm/examples/dashboard).
+[example dashboard](https://james-j-li.github.io/blaizio-netwasm/examples/dashboard). The opening week
+of `/scheduler` holds one of each rule (a deadline, a pinned event, a start-to-start pair, an event on
+two resources, a split event and a holiday), with a legend above the timeline that jumps to each.
 
 ```csharp
 var chrome = new BzSchedulerChrome { TopInset = 57 };       // the page's sticky header, if any
@@ -84,13 +88,14 @@ toolbar.GroupOptions = [("Department", byDepartment), ("Role", byRole)];
 
 Div(toolbar,                                                 // BzSchedulerToolbar
     Div(Class("flex h-[34rem] flex-col"), chrome.View(model)), // the TimelineView and its empty state
-    chrome.Overlays(model),                                   // menu, event editor, link editor, toasts
+    chrome.Overlays(model),                                   // menus, editors, conflict dialog, toasts
     new BzToastProvider());                                   // the toasts need one on the page
 ```
 
 - **`BzSchedulerToolbar`**: Earlier / Today / Later (a page is 80% of the time on screen, at any
   scale), the zoom, find (Enter for the next match), **Filter rows**, Undo and Redo named after the
-  edit, Level, and a View popover.
+  edit, Level (a split button: the main half levels everything, the arrow opens its options), and a
+  View popover.
   - **Zoom**: on a screen 1024 px or wider, −, a 120 px slider and +, then a button naming the preset
     ("Days", or "Custom" between presets) that opens the presets (Hours, Days, Weeks, Months,
     Quarters), **Fit project** (Ctrl+0) and **Fit selection**; narrower, that button alone. The slider
@@ -106,6 +111,11 @@ Div(toolbar,                                                 // BzSchedulerToolb
     Pack / Overlap, with a line on what it does), Density, Zebra rows; Footer: Summary (Off / Events /
     Hours), Minimap, Histograms (every row); Bars: Style (Soft / Solid), Critical path. It scrolls when
     taller than the screen.
+  - **Level options** (`SchedulerLevelControl`): Events that start From / Until (empty: no limit on
+    that side), Only the selected events, Resources (a multi-select; none picked means all), Respect
+    priority, Allow splits, and Longest delay in hours; Cancel and Level. It calls
+    `Level(LevelOptions)` and says what moved in a toast with Undo and Details; Details lists the
+    moves (up to 200), and each brings its bar into view.
   - With two or more events selected an "N selected" badge with a clear button (`ShowSelection`).
     `Show*` hides a part, `Trailing` takes your own controls, `IdPrefix` gives the controls ids. Undo,
     Redo and Level hide while read-only.
@@ -119,18 +129,42 @@ Div(toolbar,                                                 // BzSchedulerToolb
   Rename, Mark as done / not done, Copy, Cut, previous / next on its resource, Delete; on one of several
   selected events: Copy, Cut and Delete N events; on empty space: Paste here (when something is
   copied), New event here (four hours, then its name), New milestone here, Go to today, Zoom to fit
-  (Ctrl+0), and Zoom to selection while something is selected (an event's menu has it too). Edits go
-  the keyboard's way, so `CanEdit` is asked (Cut excepted, as on the keyboard). The timeline offers no
-  right-click on grid rows or group headers, so the menu has no row items.
+  (Ctrl+0), and Zoom to selection while something is selected (an event's menu has it too). An event's
+  menu also has Pin here / Unpin, Split here (where the pointer is, a two-hour pause, while that is
+  inside the event) and Add deadline here (while it has none). Edits go the keyboard's way, so
+  `CanEdit` is asked (Cut excepted, as on the keyboard; Pin and Split as a move).
+- **`BzSchedulerRowMenu`**: right-click, long-press or the Menu key on a grid row or a group header
+  (`OnRowContextMenu`, `chrome.RowMenu`): Show / Hide histogram, Collapse / Expand (a group or a tree
+  parent), and Level this row.
 - **`BzSchedulerEventEditor`**: Shift+Enter, Enter twice, or Edit… in the menu. A popover at the bar
   (a dialog below 640 px), below it or, with more room there, above it, never over the top
-  `chrome.TopInset` pixels (a sticky header) and never taller than the room it has (it scrolls):
-  name, resource (a combobox that lists at most 50 matches, for thousands of resources), start no earlier than (empty means as soon as possible), work in hours, Milestone,
-  progress (a slider), what the schedule made of it, and Delete, Cancel, Save. Save asks `CanEdit` for
-  each kind of change, then makes one `Edit`: one undo step, animated.
+  `chrome.TopInset` pixels (a sticky header) and never taller than the room it has (it scrolls).
+  What the schedule made of it (dates and badges: Critical, Overlaps, Rule not met, Misses its
+  deadline, Pinned, Waits for) stays above four tabs (`SchedulerEditorTabs`, values kept in a
+  `SchedulerEventDraft` while you switch):
+  - **General**: name, resource (a combobox that lists at most 50 matches, for thousands of
+    resources), work in hours, Milestone, progress (a slider).
+  - **Schedule**: Date rule (as soon or as late as possible, start or finish no earlier / no later
+    than, must start or finish on) and its date and time, Deadline (with Clear), Pinned, Calendar
+    (its resource's or one of `chrome.Calendars`), Priority, Buffer before and after.
+  - **Resources**: every resource on the event with its units (percent of full time), Add a
+    resource, Take it off, and Effort-driven.
+  - **Links**: Waits for and Followed by, each link with its type, its lag (below 0: a lead), a Broken
+    badge and Remove; add one by finding an event.
+
+  Delete, Cancel, Save. Save asks `CanEdit` for each kind of change, then makes one undo step,
+  animated, named after the event.
 - **`BzSchedulerLinkEditor`**: double-click a dependency line, or Enter on a selected one. A popover
-  with the two events (each brings its bar into view), the lag in working hours, and Remove, Cancel,
-  Save. `chrome.Link` holds the request.
+  with the two events (each brings its bar into view), the type (finish to start, start to start,
+  finish to finish, start to finish, with a line on what it means), the lag in working hours (below 0
+  it is a lead, and the field says so), and Remove, Cancel, Save. A type and lag changed together are
+  one undo step. `chrome.Link` holds the request.
+- **`BzSchedulerConflictDialog`**: when an edit breaks a rule (`OnConflict`: an overlap, a link it
+  breaks, a missed deadline, a loop), a popover under the bar (a dialog on a phone, or when the bar is
+  off screen) names what happened and offers the timeline's fixes as radios, with Keep as it is,
+  Take it back (Don’t link, for a loop) and Apply; Escape keeps it as it is. A fix applied says so in a toast with Undo.
+  `chrome.Conflict` holds the request; `chrome.ConflictPrompts = false` turns it off. An edit inside a
+  `History.Batch` is not asked about: the fixes cannot run until the batch ends.
 - **`BzSchedulerToasts`**: a toast after a delete, Level, paste or unlink, with Undo for that edit
   (only while it is still the next undo), and an error toast when an edit is refused. Set
   `chrome.Toasts = false` to turn them off, or `chrome.ToastService` for your own provider.
@@ -138,7 +172,8 @@ Div(toolbar,                                                 // BzSchedulerToolb
   shimmer under reduced motion. `chrome.View` shows "Drag on a row to add the first event." over a
   schedule with no events.
 
-The chrome's hooks only set three signals (`chrome.Menu`, `chrome.Editor`, `chrome.Link`); the components can be used
+The chrome's hooks only set five signals (`chrome.Menu`, `chrome.RowMenu`, `chrome.Editor`, `chrome.Link`,
+`chrome.Conflict`); the components can be used
 on their own with your own signals. It is not on NuGet yet (`IsPackable=false`), because the scheduler
 is not: reference the project, with the scheduler as a submodule. It targets `net10.0-netwasm`, as the
 timeline does. One snag: in code whose namespace is under `BlaizioNw` (say `BlaizioNw.MyApp`), the

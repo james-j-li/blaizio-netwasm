@@ -36,9 +36,244 @@ public static class SchedulerFormat
     public static double PercentStep(double done) =>
         Math.Round(Math.Clamp(double.IsNaN(done) ? 0 : done, 0, 1) * 20, MidpointRounding.AwayFromZero) * 5;
 
-    /// <summary>Hours typed as a dependency's lag: whole quarter hours, never negative.</summary>
+    /// <summary>Hours typed as a dependency's lag: whole quarter hours; below zero, a lead (the two overlap).</summary>
     public static TimeSpan LagFromHours(double hours) =>
+        double.IsNaN(hours) || double.IsInfinity(hours) ? TimeSpan.Zero : TimeSpan.FromMinutes(Math.Round(hours * 4, MidpointRounding.AwayFromZero) * 15);
+
+    /// <summary>
+    /// What a lag of <paramref name="hours"/> means, under its field: "No lag: one follows the other at once.",
+    /// "2.5 h of lag: working time between the two.", "2 h of lead: the two overlap by that much."
+    /// </summary>
+    public static string LagHint(double hours)
+    {
+        var lag = LagFromHours(hours);
+        if (lag == TimeSpan.Zero)
+        {
+            return "No lag: one follows the other at once.";
+        }
+
+        var h = Hours(Math.Abs(lag.TotalHours));
+        return lag > TimeSpan.Zero
+            ? h + " of lag: working time between the two."
+            : h + " of lead: the two overlap by that much.";
+    }
+
+    /// <summary>"Lag" for zero or more, "Lead" below zero: the word beside a link's hours.</summary>
+    public static string LagWord(double hours) => LagFromHours(hours) < TimeSpan.Zero ? "Lead" : "Lag";
+
+    /// <summary>Hours as the editors write them: "2 h", "1.5 h", "0.25 h".</summary>
+    public static string Hours(double hours) =>
+        Math.Round(hours, 2).ToString("0.##", CultureInfo.InvariantCulture) + " h";
+
+    /// <summary>A working-time span as the editors write it: "8 h", "1 h 30 min", "45 min", "0 h".</summary>
+    public static string Duration(TimeSpan span)
+    {
+        var minutes = (long)Math.Round(Math.Abs(span.TotalMinutes));
+        var h = minutes / 60;
+        var m = minutes % 60;
+        var text = h == 0 && m > 0 ? m.ToString(CultureInfo.InvariantCulture) + " min"
+            : m == 0 ? h.ToString("N0", CultureInfo.InvariantCulture) + " h"
+            : h.ToString("N0", CultureInfo.InvariantCulture) + " h " + m.ToString(CultureInfo.InvariantCulture) + " min";
+        return span < TimeSpan.Zero ? "−" + text : text;
+    }
+
+    /// <summary>
+    /// How long an event takes from its work: the work itself, or (effort-driven) the work shared by its
+    /// resources' units together (two full-time resources halve it), to the minute. As the engine does.
+    /// </summary>
+    public static TimeSpan DurationOf(TimeSpan work, bool effortDriven, double totalUnits) =>
+        !effortDriven || !(totalUnits > 0) ? work : TimeSpan.FromMinutes(Math.Round(work.TotalMinutes / totalUnits));
+
+    /// <summary>A time to the nearest quarter hour (a point on the timeline, for a deadline or a split).</summary>
+    public static DateTime QuarterHour(DateTime t) =>
+        new DateTime((long)Math.Round(t.Ticks / (double)TimeSpan.TicksPerMinute / 15, MidpointRounding.AwayFromZero) * 15 * TimeSpan.TicksPerMinute, t.Kind);
+
+    // ---- link types --------------------------------------------------------------------------------------
+
+    /// <summary>A link type's name by its number (the order of the scheduler's DependencyType): "Finish to start", ...</summary>
+    public static string LinkTypeName(int type) => type switch
+    {
+        1 => "Start to start",
+        2 => "Finish to finish",
+        3 => "Start to finish",
+        _ => "Finish to start",
+    };
+
+    /// <summary>
+    /// One line on what a link type means, with the two events' names: "Start to start: Pour cannot start
+    /// before Dig starts." (<paramref name="to"/> waits for <paramref name="from"/>).
+    /// </summary>
+    public static string LinkTypeExplanation(int type, string from, string to) => type switch
+    {
+        1 => "Start to start: " + to + " cannot start before " + from + " starts.",
+        2 => "Finish to finish: " + to + " cannot finish before " + from + " finishes.",
+        3 => "Start to finish: " + to + " cannot finish before " + from + " starts.",
+        _ => "Finish to start: " + to + " cannot start before " + from + " finishes.",
+    };
+
+    // ---- rules -------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// The editor's name for a date rule by its number (the order of the scheduler's ConstraintType): "As
+    /// soon as possible", "Start no earlier than", ..., "As late as possible".
+    /// </summary>
+    public static string RuleName(int rule) => rule switch
+    {
+        1 => "Start no earlier than",
+        2 => "Start no later than",
+        3 => "Finish no earlier than",
+        4 => "Finish no later than",
+        5 => "Must start on",
+        6 => "Must finish on",
+        7 => "As late as possible",
+        _ => "As soon as possible",
+    };
+
+    /// <summary>The rules in the order the editor lists them: the two without a date first.</summary>
+    public static readonly int[] RuleOrder = [0, 7, 1, 2, 3, 4, 5, 6];
+
+    /// <summary>Whether a rule has a date (all but as soon and as late as possible).</summary>
+    public static bool RuleHasDate(int rule) => rule is >= 1 and <= 6;
+
+    /// <summary>The message under a rule's date, or null when it is fine.</summary>
+    public static string? RuleDateError(int rule, DateTime? date) =>
+        RuleHasDate(rule) && date is null ? "Pick a date for “" + RuleName(rule).ToLowerInvariant() + "”." : null;
+
+    /// <summary>One line on what a rule does, under the select.</summary>
+    public static string RuleHint(int rule) => rule switch
+    {
+        1 => "It starts then, or later if what it waits for ends later.",
+        2 => "It starts by then at the latest; a link that pushes it later breaks the rule.",
+        3 => "It finishes then at the earliest.",
+        4 => "It finishes by then at the latest; a link that pushes it later breaks the rule.",
+        5 => "It starts on that date, unless a link puts it later.",
+        6 => "It finishes on that date, unless a link puts it later.",
+        7 => "It uses its slack: as late as what waits for it allows, delaying nothing.",
+        _ => "As soon as what it waits for allows.",
+    };
+
+    /// <summary>The message for a priority, or null when it is a whole number from 0 to 1,000.</summary>
+    public static string? PriorityError(double priority) =>
+        double.IsNaN(priority) || priority < 0 || priority > 1000 || Math.Abs(priority - Math.Round(priority)) > 1e-9
+            ? "Priority is a whole number from 0 to 1,000."
+            : null;
+
+    /// <summary>The message for a buffer in hours, or null when it is fine (0 or more).</summary>
+    public static string? BufferError(double hours) =>
+        double.IsNaN(hours) || hours < 0 ? "A buffer cannot be less than 0 hours." : null;
+
+    /// <summary>Hours typed as a buffer: whole quarter hours, never negative.</summary>
+    public static TimeSpan BufferFromHours(double hours) =>
         double.IsNaN(hours) || hours <= 0 ? TimeSpan.Zero : TimeSpan.FromMinutes(Math.Round(hours * 4, MidpointRounding.AwayFromZero) * 15);
+
+    // ---- assignments -------------------------------------------------------------------------------------
+
+    /// <summary>The message for a resource's units as a percentage, or null when it is fine (above 0, up to 10,000%).</summary>
+    public static string? UnitsError(double percent) =>
+        double.IsNaN(percent) || percent <= 0 || percent > 10000 ? "Units are more than 0% and at most 10,000%." : null;
+
+    /// <summary>A percentage typed as units: 100 is 1 (full time); whole percents.</summary>
+    public static double UnitsFromPercent(double percent) => Math.Round(percent) / 100;
+
+    /// <summary>Units as the percentage the editor shows: 0.5 is 50.</summary>
+    public static double PercentOfUnits(double units) => Math.Round(units * 100);
+
+    /// <summary>The message when a resource is in an event's list twice, or null: "Paint 002 is listed twice."</summary>
+    public static string? DuplicateError(IReadOnlyList<string?> resources)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var r in resources)
+        {
+            if (r is not null && !seen.Add(r))
+            {
+                return r + " is listed twice.";
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The Resources tab's line on how long the event takes: "Takes 8 h (16 h of work shared by 2
+    /// resources)." when effort-driven with more than one, else "Takes 16 h on each resource.".
+    /// </summary>
+    public static string DurationLine(TimeSpan work, bool effortDriven, double totalUnits, int resources)
+    {
+        if (work == TimeSpan.Zero)
+        {
+            return "A milestone takes no time.";
+        }
+
+        var duration = DurationOf(work, effortDriven, totalUnits);
+        if (!effortDriven)
+        {
+            return "Takes " + Duration(duration) + (resources > 1 ? " on each resource." : ".");
+        }
+
+        return "Takes " + Duration(duration) + " (" + Duration(work) + " of work shared by " +
+            (resources == 1 ? "1 resource" : resources.ToString(CultureInfo.InvariantCulture) + " resources") + ").";
+    }
+
+    // ---- levelling ---------------------------------------------------------------------------------------
+
+    /// <summary>A delay as the levelling details write it: "+3 h", "+1 d 4 h", "+15 min" (calendar time).</summary>
+    public static string Delay(TimeSpan delay)
+    {
+        var minutes = (long)Math.Round(Math.Abs(delay.TotalMinutes));
+        var d = minutes / (24 * 60);
+        var h = minutes / 60 % 24;
+        var m = minutes % 60;
+        var parts = new List<string>(3);
+        if (d > 0)
+        {
+            parts.Add(d.ToString("N0", CultureInfo.InvariantCulture) + " d");
+        }
+
+        if (h > 0)
+        {
+            parts.Add(h.ToString(CultureInfo.InvariantCulture) + " h");
+        }
+
+        if (m > 0 || parts.Count == 0)
+        {
+            parts.Add(m.ToString(CultureInfo.InvariantCulture) + " min");
+        }
+
+        return (delay < TimeSpan.Zero ? "−" : "+") + string.Join(" ", parts);
+    }
+
+    /// <summary>One line of the levelling details: "Weld frame: Mon 4 Jan 08:00 to Tue 5 Jan 13:00 (+1 d 5 h, split)".</summary>
+    public static string LevelMove(string name, DateTime from, DateTime to, bool split) =>
+        name + ": " + from.ToString("ddd d MMM HH:mm", CultureInfo.InvariantCulture) + " to " + to.ToString("ddd d MMM HH:mm", CultureInfo.InvariantCulture)
+        + " (" + Delay(to - from) + (split ? ", split" : "") + ")";
+
+    /// <summary>The toast after levelling: "Levelled: 12 events moved", "…, 2 split", or "Nothing needed to move".</summary>
+    public static string LevelToast(int moved, int split) =>
+        moved == 0 ? "Nothing needed to move"
+        : "Levelled: " + Events(moved) + " moved" + (split > 0 ? ", " + split.ToString("N0", CultureInfo.InvariantCulture) + " split" : "");
+
+    /// <summary>The message for the levelling options' longest delay in hours (empty: none), or null when it is fine.</summary>
+    public static string? MaxDelayError(double? hours) =>
+        hours is double h && (double.IsNaN(h) || h <= 0) ? "The longest delay must be more than 0 hours, or empty for none." : null;
+
+    /// <summary>The message for the levelling options' dates, or null when they are fine.</summary>
+    public static string? RangeError(DateTime? from, DateTime? to) =>
+        from is { } f && to is { } t && t <= f ? "“Until” must be after “From”." : null;
+
+    // ---- conflicts ---------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// The toast after a conflict's fix was applied: what it did, in the fix's own words ("Remove the
+    /// constraint" becomes "Removed the constraint"), and the edit it went with.
+    /// </summary>
+    public static string FixToast(string label) => label switch
+    {
+        _ when label.StartsWith("Remove ", StringComparison.Ordinal) => "Removed " + label.Substring(7),
+        _ when label.StartsWith("Pin ", StringComparison.Ordinal) => "Pinned " + label.Substring(4),
+        _ when label.StartsWith("Drop ", StringComparison.Ordinal) => "Dropped " + label.Substring(5),
+        _ when label.StartsWith("Level ", StringComparison.Ordinal) => "Levelled " + label.Substring(6),
+        _ => label,
+    };
 
     /// <summary>"1 event", "5 events" (with a thousands separator).</summary>
     public static string Events(int count) =>

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Linq;
 using BlaizioNw.Ui;
 using NetWasm.UI;
 using NetWasm.UI.Reactive;
@@ -11,8 +12,9 @@ namespace BlaizioNw.Scheduler;
 /// <summary>
 /// The timeline's context menu, a Blaizio context menu opened at the pointer from the timeline's
 /// <c>OnContextMenu</c> hook (right-click, long-press, the Menu key or Shift+F10). On an event: its name,
-/// Edit…, Rename, Mark as done (or not done), Copy, Cut, the previous and next event on its resource,
-/// Delete. On one of several selected events: "5 events", Copy, Cut and "Delete 5 events". On empty
+/// Edit…, Rename, Mark as done (or not done), Pin here (or Unpin), Split here (inside its work, a pause
+/// of <see cref="SplitGap"/>), Add deadline here (when it has none), Copy, Cut, the previous and next event
+/// on its resource, Delete. On one of several selected events: "5 events", Copy, Cut and "Delete 5 events". On empty
 /// space: Paste here (when something was copied), New event here (four hours at the time under the
 /// pointer, then its name to type), New milestone here, Go to today, Zoom to fit, and Zoom to selection
 /// while something is selected (an event's menu has it too). What would edit is left out
@@ -23,6 +25,9 @@ public sealed class BzSchedulerMenu : Component
 {
     /// <summary>How long a new event from the menu is.</summary>
     public static readonly TimeSpan NewEventWork = TimeSpan.FromHours(4);
+
+    /// <summary>How long an event split from the menu pauses (working time).</summary>
+    public static readonly TimeSpan SplitGap = TimeSpan.FromHours(2);
 
     public TimelineModel Model { get; set; } = null!;
 
@@ -97,6 +102,37 @@ public sealed class BzSchedulerMenu : Component
     /// </summary>
     internal static void AfterKey(Action action) => Timers.After(1, action);
 
+    /// <summary>
+    /// Runs <paramref name="close"/> after an Escape or outside press dismissed a surface, keeping the
+    /// timeline's selection: the surface hands the focus back while the Escape is still on its way to
+    /// the window, where the timeline takes it as "let go of the selection" (it does not look at
+    /// whether the key was already used).
+    /// </summary>
+    internal static void Dismissed(TimelineModel m, Action close)
+    {
+        var primary = m.Selected.Peek();
+        var kept = m.Selection.Value.Where(id => id != primary).ToList();
+        if (primary is int p)
+        {
+            kept.Add(p);
+        }
+
+        var line = m.SelectedDependency.Peek();
+        AfterKey(() =>
+        {
+            close();
+            if (kept.Count > 0 && m.Selected.Peek() is null)
+            {
+                m.SelectMany(kept);
+            }
+
+            if (line is not null && m.SelectedDependency.Peek() is null && m.Schedule.DependencyOf(line.Value.From, line.Value.To) is not null)
+            {
+                m.SelectedDependency.Value = line;
+            }
+        });
+    }
+
     private static Node Items(TimelineModel m, ContextMenuArgs a, Action<Action> close)
     {
         var s = m.Schedule;
@@ -125,6 +161,18 @@ public sealed class BzSchedulerMenu : Component
         if (a.EventId is int id && !s.Events[id].IsRemoved)
         {
             var e = s.Events[id];
+            // Asked as the timeline would ask about a move: pinning and splitting place the event.
+            bool MayMove()
+            {
+                if (m.Options.CanEdit is { } canEdit && !canEdit(new EditRequest(EditKind.Move, id, e.ResourceId, e.Start, e.Work, e.Name)))
+                {
+                    m.LastAction.Value = "Not allowed: move “" + e.Name + "”.";
+                    return false;
+                }
+
+                return true;
+            }
+
             // The timeline made the event the primary one of the selection (or selected it alone).
             var count = m.Selected.Peek() == id ? Math.Max(1, m.SelectionCount) : 1;
             if (count > 1)
@@ -164,6 +212,38 @@ public sealed class BzSchedulerMenu : Component
                     var done = e.PercentDone >= 1;
                     items.Add(Item(done ? "not-done" : "done", done ? "Mark as not done" : "Mark as done", null,
                         () => m.Command(string.Create(CultureInfo.InvariantCulture, $"progress:{id}:{(done ? 0 : 1)}"))));
+                }
+            }
+
+            if (!readOnly)
+            {
+                // Where it stays, where it pauses, when it is due: at the point the menu was opened at.
+                var at = SchedulerFormat.QuarterHour(a.Time);
+                var splitHere = !e.IsMilestone && at > e.Start && at < e.End;
+                items.Add(new BzContextMenuSeparator());
+                items.Add(e.IsPinned
+                    ? Item("unpin", "Unpin", null, () => m.Unpin(id))
+                    : Item("pin", "Pin here", null, () =>
+                    {
+                        if (MayMove())
+                        {
+                            m.Pin(id);
+                        }
+                    }));
+                if (splitHere)
+                {
+                    items.Add(Item("split", "Split here", null, () =>
+                    {
+                        if (MayMove())
+                        {
+                            m.Split(id, at, SplitGap);
+                        }
+                    }));
+                }
+
+                if (e.Deadline is null)
+                {
+                    items.Add(Item("deadline", "Add deadline here", null, () => m.SetDeadline(id, at)));
                 }
             }
 

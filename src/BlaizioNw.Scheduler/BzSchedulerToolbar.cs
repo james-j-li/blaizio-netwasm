@@ -13,7 +13,8 @@ namespace BlaizioNw.Scheduler;
 /// Later, the zoom (on a screen 1024 px or wider: −, a logarithmic slider, + and a menu of the presets
 /// and fits; narrower, the menu alone), find (with a "5 selected" badge beside it while several events
 /// are selected, whose x clears them), a row filter with the count of rows it leaves, then (at the end)
-/// Undo, Redo, Level and a View popover: the dependency lines, the time ranges (all of them, and each
+/// Undo, Redo, Level (a split button: its arrow opens the levelling options; after it, a toast with
+/// Undo and Details) and a View popover: the dependency lines, the time ranges (all of them, and each
 /// tone that has one), what an event filter does to the events it filters out, the rows (group by,
 /// layout, density, zebra), the footer (summary row, minimap, histograms) and the bars (style, critical
 /// path). Every part can be hidden; Undo, Redo and Level hide themselves while the timeline is
@@ -79,6 +80,12 @@ public sealed class BzSchedulerToolbar : Component
     /// <summary>The host's own controls, at the end of the row.</summary>
     public Slot? Trailing { get; set; }
 
+    /// <summary>
+    /// Where the toast after Level goes (how many moved, with Undo and Details); null: none (the timeline's
+    /// status line still says it). <see cref="BzSchedulerChrome.Toolbar"/> sets it when its toasts are on.
+    /// </summary>
+    public IToastService? Toasts { get; set; }
+
     protected override Node Build()
     {
         var m = Model;
@@ -122,7 +129,7 @@ public sealed class BzSchedulerToolbar : Component
                 Attr("data-part", "edit"),
                 Attr("hidden", () => m.ReadOnly.Value ? "" : null),
                 ShowHistory ? History(m, IdOf) : Spread(),
-                ShowLevel ? Level(m, IdOf) : Spread()));
+                ShowLevel ? SchedulerLevelControl.Build(m, IdOf, Toasts, TimeSpan.FromSeconds(8), () => viewport?.Invoke()?.Focus()) : Spread()));
         }
 
         if (ShowView)
@@ -552,15 +559,6 @@ public sealed class BzSchedulerToolbar : Component
             }),
         }.Render();
     }
-
-    private static Node Level(TimelineModel m, Func<string, Content> idOf) => Tip(new BzButton
-    {
-        Variant = ButtonVariant.Outline,
-        Size = ButtonSize.Sm,
-        OnClick = m.Level,
-        Attributes = [idOf("level"), Attr("data-scheduler", "level")],
-        ChildContent = new Slot(() => "Level"),
-    }, "Delays events until none overlaps another on its resource, keeping every dependency and calendar; one undo takes it back.");
 
     // ---- the View popover -----------------------------------------------------------------------------
 

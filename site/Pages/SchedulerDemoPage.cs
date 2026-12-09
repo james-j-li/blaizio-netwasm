@@ -32,7 +32,7 @@ public static class SchedulerDemoPage
     {
         SiteJs.SetTitle($"{demo.Title} - Scheduler demos - BlaizioNw");
         var all = DemoCatalog.All;
-        var index = IndexOf(demo);
+        var index = DemoCatalog.IndexOf(demo);
         var previous = DemoCatalog.Step(demo, -1);
         var next = DemoCatalog.Step(demo, +1);
         // Reset builds the demo again: a new instance, a new timeline, nothing ticked.
@@ -71,20 +71,6 @@ public static class SchedulerDemoPage
                     previous is null ? Div() : Neighbour(previous, "Previous", "demo-prev", alignEnd: false),
                     next is null ? Div() : Neighbour(next, "Next", "demo-next", alignEnd: true))),
             new BzToastProvider { Attributes = [Id("demo-toasts")] });
-    }
-
-    private static int IndexOf(FeatureDemo demo)
-    {
-        var all = DemoCatalog.All;
-        for (var i = 0; i < all.Count; i++)
-        {
-            if (all[i] == demo)
-            {
-                return i;
-            }
-        }
-
-        return -1;
     }
 
     /// <summary>The demo itself: steps, controls, the box (with the chrome around the timeline), notes, log, popup.</summary>

@@ -46,8 +46,13 @@ const watch = (page) => {
   page.on('pageerror', (e) => errors.push(`${e.message} ${(e.stack ?? '').split('\n')[1]?.trim() ?? ''}`));
 };
 const shot = async (page, name) => { if (shots) await page.screenshot({ path: join(shots, `scheduler-${name}.png`) }); };
+// The editor scrolled back to its top (its tabs) for a picture of the whole tab.
+const editorTop = (page) => page.evaluate(() => new Promise((r) => {
+  for (let e = document.querySelector('[role=tablist][aria-label="Event details"]'); e && e !== document.body; e = e.parentElement) e.scrollTop = 0;
+  requestAnimationFrame(() => requestAnimationFrame(r));
+}));
 const detail = (e) => (e?.message ?? String(e)).split('\n').slice(1).filter((l) => l.trim()).map((l) => '\n    ' + l).join('');
-const step = async (name, run) => { try { await run(); } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}${detail(e)}`); } };
+const step = async (name, run) => { try { await run(); } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}${detail(e)} @${(e.stack.match(/scheduler.mjs:(\d+)/g) ?? []).join(',')}`); } };
 
 // Where bars can be seen on the timeline (client pixels): right of the grid, under the header, above
 // the summary row and the minimap. Defined in every page before it loads.
@@ -248,9 +253,11 @@ await step('editor', async () => {
   await page.waitForFunction(() => document.activeElement?.dataset.scheduler === 'editor-name');
   check(await page.evaluate(() => { const i = document.activeElement; return i.selectionStart === 0 && i.selectionEnd === i.value.length && i.value.length > 0; }), 'editor: the name is not selected');
   check(/Scheduled \w{3} \d+ \w{3} \d\d:\d\d – /.test(await page.textContent('[data-scheduler=editor-summary]')), 'editor: no schedule summary');
-  // The popover sits under the bar, 320 px wide.
+  // The popover sits under the bar, 384 px wide, with four tabs.
   const box = await page.$eval('[data-scheduler=editor-surface]', (e) => e.getBoundingClientRect().toJSON());
-  check(Math.abs(box.width - 320) < 2, 'editor: width ' + box.width);
+  check(Math.abs(box.width - 384) < 2, 'editor: width ' + box.width);
+  const tabs = await page.$$eval('[data-scheduler=editor-tabs] [role=tab]', (t) => t.map((x) => x.textContent.trim()));
+  check(tabs.join() === 'General,Schedule,Resources,Links', 'editor: tabs ' + tabs);
   await shot(page, 'editor');
 
   // An empty name disables Save and says why.
@@ -331,32 +338,43 @@ await step('editor: one undo, as soon as possible, progress, milestone', async (
     return b && b.getAttribute('aria-label') === name && Math.abs(b.getBoundingClientRect().width - w) < 2;
   }, [bar.id, bar.name, before]);
 
-  // An empty start saves as "as soon as possible": a date typed and saved, then cleared and saved,
-  // opens empty again (it used to fall back to the project start).
-  const segments = page.locator('[data-scheduler=editor-date] input');
-  const hint = () => page.textContent('[data-scheduler=editor-surface] .bz-scheduler-hint');
+  // A date rule saves on the Schedule tab; "as soon as possible" takes it away again.
+  const start = await undoLabel(page);
+  const segments = page.locator('[data-scheduler=editor-rule-date] input');
+  const ruleText = () => page.textContent('[data-scheduler=editor-rule]');
   await openEditor();
+  await page.click('[data-scheduler=editor-tab-schedule]');
+  await page.click('[data-scheduler=editor-rule]');
+  await page.click('[data-scheduler=editor-rules] [data-value="1"]');
   await segments.nth(0).fill(String(new Date().getFullYear() + 1));
   await segments.nth(1).fill('01');
   await segments.nth(2).fill('05');
-  await page.waitForFunction(() => /It starts then/.test(document.querySelector('[data-scheduler=editor-surface] .bz-scheduler-hint').textContent));
+  await page.waitForFunction(() => /It starts then/.test(document.querySelector('[data-scheduler=editor-panel-schedule]').textContent));
   await page.click('[data-scheduler=editor-save]');
   await closed();
   await focused();
   await openEditor();
-  check(/It starts then/.test(await hint()), 'editor+: the typed start was not kept: ' + (await hint()));
-  for (let i = 0; i < 3; i++) await segments.nth(i).fill('');
-  await page.waitForFunction(() => /as soon as/.test(document.querySelector('[data-scheduler=editor-surface] .bz-scheduler-hint').textContent));
+  await page.click('[data-scheduler=editor-tab-schedule]');
+  check(/Start no earlier than/.test(await ruleText()), 'editor+: the rule was not kept: ' + (await ruleText()));
+  await page.click('[data-scheduler=editor-rule]');
+  await page.click('[data-scheduler=editor-rules] [data-value="0"]');
   await page.click('[data-scheduler=editor-save]');
   await closed();
   await focused();
   await openEditor();
-  check(/as soon as/.test(await hint()), 'editor+: an empty start did not save as as soon as possible: ' + (await hint()));
+  await page.click('[data-scheduler=editor-tab-schedule]');
+  check(/As soon as possible/.test(await ruleText()), 'editor+: as soon as possible did not save: ' + (await ruleText()));
   await page.keyboard.press('Escape');
   await closed();
   await focused();
   await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+z');
+  await page.waitForFunction((l) => document.querySelector('#scheduler-undo').getAttribute('aria-label') === l, start);
+  // The bar glided back: select it again where it landed.
+  await settled(page);
+  const back = await barPoint(page, bar.id);
+  await page.mouse.click(back.x, back.y);
+  await page.waitForSelector(`#scheduler-demo .bar.selected[data-id="${bar.id}"]`);
 
   // Progress: the slider, in steps of 5, shown as a percentage; the bar's done part follows.
   await openEditor();
@@ -389,6 +407,144 @@ await step('editor: one undo, as soon as possible, progress, milestone', async (
   await focused();
   await page.keyboard.press('Control+z');
   await page.waitForSelector(`#scheduler-demo .bar.milestone[data-id="${bar.id}"]`, { state: 'detached' });
+});
+
+await step('editor tabs: each saves as one undo, Cancel changes nothing', async () => {
+  await page.click('#scheduler-today');
+  await settled(page);
+  const bar = await someBar(page);
+  check(bar, 'tabs: no bar on screen');
+  if (!bar) return;
+  await page.mouse.click(bar.x, bar.y);
+  await page.waitForSelector(`#scheduler-demo .bar.selected[data-id="${bar.id}"]`);
+  const openEditor = async (tab) => {
+    await page.keyboard.press('Shift+Enter');
+    await page.waitForSelector('[data-scheduler=editor-surface][role=dialog]');
+    await page.waitForFunction(() => document.activeElement?.dataset.scheduler === 'editor-name');
+    if (tab) {
+      await page.click(`[data-scheduler=editor-tab-${tab}]`);
+      await page.waitForSelector(`[data-scheduler=editor-panel-${tab}]`);
+    }
+  };
+  const save = async () => {
+    await page.click('[data-scheduler=editor-save]');
+    await page.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
+    await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  };
+  const steps = () => page.evaluate(() => document.querySelector('#scheduler-undo').getAttribute('aria-label'));
+  const before = await steps();
+
+  // Cancel changes nothing, whatever was typed on any tab.
+  await openEditor();
+  await page.fill('[data-scheduler=editor-name]', 'Not kept either');
+  await page.click('[data-scheduler=editor-tab-schedule]');
+  await page.fill('[data-scheduler=editor-priority]', '20');
+  await page.click('[data-scheduler=editor-cancel]');
+  await page.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
+  check((await steps()) === before && !(await page.$('#scheduler-demo .bar[aria-label^="Not kept either"]')), 'tabs: Cancel changed something: ' + (await steps()));
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+
+  // A rule without its date: a red dot on Schedule, Save waits, and the message says so in words.
+  await openEditor('schedule');
+  await page.click('[data-scheduler=editor-rule]');
+  await page.click('[data-scheduler=editor-rules] [data-value="5"]');
+  await page.waitForSelector('[data-scheduler=editor-tab-schedule][data-mark=error]');
+  check(await page.isDisabled('[data-scheduler=editor-save]'), 'tabs: Save is enabled with a rule but no date');
+  check(/Pick a date/.test(await page.textContent('[data-scheduler=editor-rule-error]')), 'tabs: no message for the missing date');
+  check(/needs a fix/.test(await page.textContent('[data-scheduler=editor-tab-schedule]')), 'tabs: the dot says nothing to a screen reader');
+  await shot(page, 'editor-schedule-error');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+
+  // Schedule: a deadline, pinned, a priority and buffers in one save; one Ctrl+Z takes them all back.
+  await openEditor('schedule');
+  const year = String(new Date().getFullYear() + 1);
+  const dl = page.locator('[data-scheduler=editor-deadline-date] input');
+  await dl.nth(0).fill(year);
+  await dl.nth(1).fill('02');
+  await dl.nth(2).fill('01');
+  await page.click('[data-scheduler=editor-pinned]');
+  await page.fill('[data-scheduler=editor-priority]', '900');
+  await page.press('[data-scheduler=editor-priority]', 'Tab');
+  await page.fill('[data-scheduler=editor-buffer-before]', '1');
+  await page.press('[data-scheduler=editor-buffer-before]', 'Tab');
+  await editorTop(page);
+  await shot(page, 'editor-schedule');
+  await save();
+  check(/^Undo “Edit /.test(await steps()), 'tabs: the Schedule save is not one Edit step: ' + (await steps()));
+  await page.waitForSelector(`#scheduler-demo .bar[data-id="${bar.id}"] .bar-pin`);
+  await openEditor('schedule');
+  check((await page.inputValue('[data-scheduler=editor-priority]')) === '900' && (await page.getAttribute('[data-scheduler=editor-pinned]', 'aria-checked')) === 'true',
+    'tabs: the Schedule tab did not keep priority and pinned');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  await page.keyboard.press('Control+z');
+  await page.waitForSelector(`#scheduler-demo .bar[data-id="${bar.id}"] .bar-pin`, { state: 'detached' });
+  check((await steps()) === before, 'tabs: one Ctrl+Z did not take the whole Schedule save back: ' + (await steps()));
+
+  // Resources: a second resource at half time, effort-driven: a bar on its row too; one Ctrl+Z.
+  const bars = () => page.$$eval(`#scheduler-demo .bar[data-id="${bar.id}"]`, (b) => b.length);
+  await openEditor('resources');
+  await page.click('[data-scheduler=editor-add-assignment]');
+  await page.waitForFunction(() => document.querySelectorAll('[data-scheduler=editor-assignment]').length === 2);
+  await page.locator('[data-scheduler=editor-units]').nth(1).fill('50');
+  await page.locator('[data-scheduler=editor-units]').nth(1).press('Tab');
+  await page.click('[data-scheduler=editor-effort]');
+  await page.waitForFunction(() => /shared by 2 resources/.test(document.querySelector('[data-scheduler=editor-duration]').textContent));
+  await shot(page, 'editor-resources');
+  await save();
+  check(/^Undo “Edit /.test(await steps()), 'tabs: the Resources save is not one Edit step');
+  await openEditor('resources');
+  const rows = await page.$$eval('[data-scheduler=editor-assignment]', (r) => r.length);
+  const units = await page.locator('[data-scheduler=editor-units]').nth(1).inputValue();
+  check(rows === 2 && units === '50', `tabs: Resources reopened with ${rows} rows, units ${units}`);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction(() => document.querySelector('#scheduler-undo').disabled || !/^Undo “Edit /.test(document.querySelector('#scheduler-undo').getAttribute('aria-label')));
+  check((await steps()) === before, 'tabs: one Ctrl+Z did not take the Resources save back');
+  await openEditor('resources');
+  check((await page.$$eval('[data-scheduler=editor-assignment]', (r) => r.length)) === 1, 'tabs: the second resource is still on after Ctrl+Z');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+
+  // Links: the first link becomes start to start with a 2 h lead, and a new one is added; one Ctrl+Z.
+  await openEditor('links');
+  const links = () => page.$$eval('[data-scheduler=editor-preds] [data-scheduler=editor-link]', (r) => r.length);
+  const had = await links();
+  if (had > 0) {
+    await page.locator('[data-scheduler=editor-preds] [data-scheduler=editor-link-type]').first().click();
+    await page.click('[role=listbox] [data-value="1"]');
+    await page.waitForFunction(() => /Start to start: .+ cannot start before .+ starts\./.test(document.querySelector('[data-scheduler=editor-preds] [data-scheduler=editor-link]').textContent));
+    await page.locator('[data-scheduler=editor-preds] [data-scheduler=editor-link-lag]').first().fill('-2');
+    await page.locator('[data-scheduler=editor-preds] [data-scheduler=editor-link-lag]').first().press('Tab');
+    check(/lead/.test(await page.locator('[data-scheduler=editor-preds] [data-scheduler=editor-link-lag-word]').first().textContent()), 'tabs: a negative lag is not called a lead');
+  }
+  await page.click('[data-scheduler=editor-add-preds]');
+  await page.keyboard.type('Job 2 · Prepare');
+  await page.click('[data-scheduler=editor-preds-options] [role=option]');
+  await page.waitForFunction((n) => document.querySelectorAll('[data-scheduler=editor-preds] [data-scheduler=editor-link]').length === n + 1, had);
+  await editorTop(page);
+  await shot(page, 'editor-links');
+  await save();
+  check(/^Undo “Edit /.test(await steps()), 'tabs: the Links save is not one Edit step');
+  await openEditor('links');
+  check((await links()) === had + 1, 'tabs: the new link was not made');
+  if (had > 0) check(/Start to start/.test(await page.locator('[data-scheduler=editor-preds] [data-scheduler=editor-link-type]').first().textContent()), 'tabs: the type change was not kept');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction((b) => (document.querySelector('#scheduler-undo').getAttribute('aria-label')) === b, before);
+  await openEditor('links');
+  check((await links()) === had, 'tabs: one Ctrl+Z did not take the links back');
+  if (had > 0) check(/Finish to start/.test(await page.locator('[data-scheduler=editor-preds] [data-scheduler=editor-link-type]').first().textContent()), 'tabs: the type is not back to finish to start');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
 });
 
 // A point on a dependency line of the selected event, on screen and clear of every bar (client pixels).
@@ -441,7 +597,7 @@ await step('link editor', async () => {
   check(Math.abs(surface.width - 280) < 2, 'link editor: width ' + surface.width);
   check(Math.abs(surface.left + surface.width / 2 - line.x) < 160, 'link editor: not at the line');
   const text = await page.textContent('[data-scheduler=link-surface]');
-  check(/Link/.test(text) && /From/.test(text) && /To/.test(text) && /Working time between the two\./.test(text), 'link editor: text ' + text);
+  check(/Link/.test(text) && /From/.test(text) && /To/.test(text) && /Type/.test(text) && /cannot (start|finish) before .+ (starts|finishes)\./.test(text), 'link editor: text ' + text);
   await page.waitForFunction(() => document.activeElement?.dataset.scheduler === 'link-lag');
   await page.waitForTimeout(200);
   await shot(page, 'link-editor');
@@ -458,6 +614,33 @@ await step('link editor', async () => {
   await page.waitForSelector('[data-scheduler=link-surface][role=dialog]');
   await page.waitForFunction(() => document.activeElement?.dataset.scheduler === 'link-lag');
   check((await page.inputValue('[data-scheduler=link-lag]')) === '2.5', 'link editor: the lag reads ' + (await page.inputValue('[data-scheduler=link-lag]')));
+  // Start to start with a 2 h lead: the line says what it means, and both are one undo step.
+  const typeBefore = (await page.textContent('[data-scheduler=link-type]')).trim();
+  await page.click('[data-scheduler=link-type]');
+  await page.click('[data-scheduler=link-types] [data-value="1"]');
+  await page.waitForFunction(() => /^Start to start: .+ cannot start before .+ starts\.$/.test(document.querySelector('[data-scheduler=link-type-hint]').textContent));
+  await page.fill('[data-scheduler=link-lag]', '-2');
+  await page.press('[data-scheduler=link-lag]', 'Tab');
+  await page.waitForFunction(() => document.querySelector('[data-scheduler=link-lag-word]').textContent === 'h lead');
+  check(/2 h of lead: the two overlap/.test(await page.textContent('[data-scheduler=link-surface]')), 'link editor: a lead is not said in words');
+  await shot(page, 'link-editor-lead');
+  await page.click('[data-scheduler=link-save]');
+  await page.waitForSelector('[data-scheduler=link-surface]', { state: 'detached' });
+  check(/^Undo “Edit the link to /.test(await undoLabel(page)), 'link editor: type and lag are not one step: ' + (await undoLabel(page)));
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('[data-scheduler=link-surface][role=dialog]');
+  check((await page.inputValue('[data-scheduler=link-lag]')) === '-2' && /Start to start/.test(await page.textContent('[data-scheduler=link-type]')),
+    'link editor: type and lead were not kept');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=link-surface]', { state: 'detached' });
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction(() => /^Undo “Lag /.test(document.querySelector('#scheduler-undo').getAttribute('aria-label')));
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('[data-scheduler=link-surface][role=dialog]');
+  check((await page.inputValue('[data-scheduler=link-lag]')) === '2.5' && (await page.textContent('[data-scheduler=link-type]')).trim() === typeBefore,
+    'link editor: one Ctrl+Z did not bring back the type and the lag');
   await page.keyboard.press('Escape');
   await page.waitForSelector('[data-scheduler=link-surface]', { state: 'detached' });
   await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
@@ -470,8 +653,305 @@ await step('link editor', async () => {
   await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
   await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+z');
-  await page.waitForFunction(() => !/^Undo “(Lag|Unlink) /.test(document.querySelector('#scheduler-undo').getAttribute('aria-label')));
+  await page.waitForFunction(() => !/^Undo “(Lag|Unlink|Edit the link) /.test(document.querySelector('#scheduler-undo').getAttribute('aria-label')));
   check(links > 0, 'link editor: no line counted');
+});
+
+// Two bars on one row, the first ending before the second starts, both well on screen: dragging the
+// first onto the second makes an overlap, which asks what to do.
+const overlapPair = (p, room = 280, side = 360) => p.$eval('#scheduler-demo .tl-viewport', (v, [room, side]) => {
+  const r = window.__tlBox(v);
+  const bars = [...v.querySelectorAll('.bar:not(.milestone)')].map((b) => ({ id: b.dataset.id, ok: !b.classList.contains('conflict'), row: (b.dataset.tip ?? '').split('\n')[1], q: b.getBoundingClientRect() }))
+    .filter(({ q }) => q.width > 12 && q.left > r.left + 4 && q.right < r.right - 4 && q.top > r.top + 4 && q.bottom < r.bottom - 4);
+  for (const a of bars) {
+    if (!a.ok || a.q.width < 24 || a.q.top < 60 || a.q.bottom > innerHeight - room || a.q.left > r.right - side) continue;
+    for (const b of bars) {
+      if (b !== a && b.row && b.row === a.row && b.q.left > a.q.right + 4 && b.q.left - a.q.left < 400) {
+        return { a: { id: a.id, x: a.q.left + 8, y: a.q.top + a.q.height / 2, left: a.q.left }, b: { id: b.id, x: b.q.left + 8 } };
+      }
+    }
+  }
+  return null;
+}, [room, side]);
+const dragOnto = async (p, pair) => {
+  await p.mouse.move(pair.a.x, pair.a.y);
+  await p.mouse.down();
+  const dx = pair.b.x - pair.a.x + 6;
+  for (let i = 1; i <= 10; i++) await p.mouse.move(pair.a.x + (dx * i) / 10, pair.a.y);
+  await p.mouse.up();
+};
+const barLeft = (p, id) => p.$eval(`#scheduler-demo .bar[data-id="${id}"]`, (b) => b.getBoundingClientRect().left);
+
+await step('conflict dialog', async () => {
+  await page.click('#scheduler-today');
+  await settled(page);
+  const pair = await overlapPair(page);
+  check(pair, 'conflict: no two bars on one row to overlap');
+  if (!pair) return;
+  const before = await undoLabel(page);
+  const surface = '[data-scheduler=conflict-surface]';
+
+  // Dropped on its neighbour: the dialog says so, just under the bar, with a way out ticked and Apply.
+  await dragOnto(page, pair);
+  await page.waitForSelector(`${surface}[role=alertdialog]`);
+  const title = await page.textContent('[data-scheduler=conflict-title]');
+  check(/now overlaps .+ on .+\./.test(title), 'conflict: title ' + title);
+  const fixes = await page.$$eval('[data-scheduler=conflict-fix]', (f) => f.map((x) => x.dataset.kind));
+  check(fixes.join() === 'LevelResource', 'conflict: fixes ' + fixes);
+  check((await page.getAttribute('[data-scheduler=conflict-radio]', 'aria-checked')) === 'true', 'conflict: no way out is ticked');
+  check(/delayed until nothing does/.test(await page.textContent(surface)), 'conflict: a fix does not say what it does');
+  const box = await page.$eval(surface, (e) => e.getBoundingClientRect().toJSON());
+  const bar = await page.$eval(`#scheduler-demo .bar[data-id="${pair.a.id}"]`, (b) => b.getBoundingClientRect().toJSON());
+  check(box.top > bar.bottom - 2 && box.top < bar.bottom + 40 && Math.abs(box.left - bar.left) < 60, `conflict: not under the bar (${Math.round(box.left)},${Math.round(box.top)} vs ${Math.round(bar.left)},${Math.round(bar.bottom)})`);
+  await page.waitForFunction(() => document.activeElement?.dataset.scheduler === 'conflict-radio');
+  await shot(page, 'conflict');
+
+  // Apply: the overlap is levelled; a toast names it, and its Undo takes the move and the fix back together.
+  await page.click('[data-scheduler=conflict-apply]');
+  await page.waitForSelector(surface, { state: 'detached' });
+  check(/^Undo “Move .+ \(level .+\)”/.test(await undoLabel(page)), 'conflict: the fix is not one step with the move: ' + (await undoLabel(page)));
+  const toast = await page.waitForSelector('[data-bz-toast]:has-text("Levelled ")', { timeout: 5000 });
+  check(/With “Move /.test(await toast.textContent()), 'conflict: the toast does not name the edit: ' + (await toast.textContent()));
+  await shot(page, 'conflict-toast');
+  await toast.$eval('[data-action]', (b) => b.click());
+  await page.waitForFunction((l) => document.querySelector('#scheduler-undo').getAttribute('aria-label') === l, before);
+  await settled(page);
+  check(Math.abs((await barLeft(page, pair.a.id)) - pair.a.left) < 2, 'conflict: Undo did not put the bar back');
+
+  // Take the change back: the move is undone, and there is nothing to redo.
+  await dragOnto(page, pair);
+  await page.waitForSelector(`${surface}[role=alertdialog]`);
+  await page.click('[data-scheduler=conflict-cancel]');
+  await page.waitForSelector(surface, { state: 'detached' });
+  await page.waitForFunction((l) => document.querySelector('#scheduler-undo').getAttribute('aria-label') === l, before);
+  check(await page.isDisabled('#scheduler-redo'), 'conflict: taking it back left something to redo');
+  await settled(page);
+  check(Math.abs((await barLeft(page, pair.a.id)) - pair.a.left) < 2, 'conflict: taking it back did not put the bar back');
+
+  // Escape keeps the move as it is, and the selection as it was.
+  await dragOnto(page, pair);
+  await page.waitForSelector(`${surface}[role=alertdialog]`);
+  await page.waitForFunction(() => document.activeElement?.dataset.scheduler === 'conflict-radio');
+  const selected = await page.$$eval('#scheduler-demo .bar.selected', (b) => b.map((x) => x.dataset.id).join());
+  await page.keyboard.press('Escape');
+  await page.waitForSelector(surface, { state: 'detached' });
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  check(/^Undo “Move /.test(await undoLabel(page)), 'conflict: Escape did not keep the move');
+  const after = await page.$$eval('#scheduler-demo .bar.selected', (b) => b.map((x) => x.dataset.id).join());
+  check(after === selected, `conflict: Escape changed the selection (${selected} to ${after})`);
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction((l) => document.querySelector('#scheduler-undo').getAttribute('aria-label') === l, before);
+});
+
+await step('level: split button, options, toast with details', async () => {
+  await page.click('#scheduler-today');
+  await settled(page);
+  const before = await undoLabel(page);
+  const toastOf = (text) => page.waitForSelector(`[data-bz-toast]:has-text("${text}")`, { timeout: 5000 });
+
+  // Only the selected event: one that overlaps, picked on the timeline.
+  const hit = await page.$eval('#scheduler-demo .tl-viewport', (v) => {
+    const r = window.__tlBox(v);
+    const b = [...v.querySelectorAll('.bar.conflict:not(.milestone)')].map((b) => ({ id: b.dataset.id, name: b.getAttribute('aria-label'), q: b.getBoundingClientRect() }))
+      .find(({ q }) => q.width > 20 && q.left > r.left + 10 && q.right < r.right - 10 && q.top > r.top + 8 && q.bottom < r.bottom - 8);
+    return b && { id: b.id, name: b.name, x: b.q.left + Math.min(10, b.q.width / 2), y: b.q.top + b.q.height / 2 };
+  });
+  check(hit, 'level: no overlapping bar on screen');
+  if (!hit) return;
+  await page.mouse.click(hit.x, hit.y);
+  await page.waitForSelector(`#scheduler-demo .bar.selected[data-id="${hit.id}"]`);
+  await page.click('[data-scheduler=level-options]');
+  await page.waitForSelector('[data-scheduler=level-panel]');
+  check(/1 is selected/.test(await page.textContent('[data-scheduler=level-panel]')), 'level: the panel does not count the selection');
+  check((await page.getAttribute('[data-scheduler=level-priority]', 'aria-checked')) === 'true', 'level: priority is not respected by default');
+  await page.click('[data-scheduler=level-selected]');
+  await page.waitForSelector('[data-scheduler=level-selected][aria-checked=true]');
+  // A range that ends before it starts says so and holds the button back; a wide one lets it go.
+  const year = new Date().getFullYear();
+  const segs = async (part, y, mo, d) => {
+    const i = page.locator(`[data-scheduler=${part}] input`);
+    await i.nth(0).fill(String(y)); await i.nth(1).fill(mo); await i.nth(2).fill(d);
+  };
+  await segs('level-from', year - 1, '01', '01');
+  await segs('level-to', year - 2, '12', '31');
+  await page.waitForSelector('[data-scheduler=level-range-error]:not([hidden])');
+  check(await page.isDisabled('[data-scheduler=level-run]'), 'level: Level is enabled with a range that ends first');
+  await shot(page, 'level-options');
+  await page.locator('[data-scheduler=level-to] input').nth(0).fill(String(year + 1));
+  await page.waitForSelector('[data-scheduler=level-range-error][hidden]', { state: 'attached' });
+  await page.click('[data-scheduler=level-run]');
+  await page.waitForSelector('[data-scheduler=level-panel]', { state: 'detached' });
+  check((await undoLabel(page)) === 'Undo “Level resources”', 'level: not one undo step: ' + (await undoLabel(page)));
+  const only = await toastOf('Levelled: ');
+  const onlyText = await only.textContent();
+  const moved = Number((/Levelled: ([\d,]+) events? moved/.exec(onlyText)?.[1] ?? '0').replace(/,/g, ''));
+  check(moved >= 1 && moved < 40, 'level: only the selected event moved ' + moved + ': ' + onlyText);
+  // Its Undo takes the levelling back.
+  await only.$eval('[data-action]', (b) => b.click());
+  await page.waitForFunction((l) => document.querySelector('#scheduler-undo').getAttribute('aria-label') === l, before);
+
+  // The main part levels everything; Details lists each move by name, from and to.
+  await page.waitForSelector('[data-bz-toast]:has-text("Levelled: ")', { state: 'detached', timeout: 10000 }).catch(() => {});
+  await page.click('[data-scheduler=level]');
+  const all = await toastOf('Levelled: ');
+  check(/Undo/.test(await all.textContent()) && /Details/.test(await all.textContent()), 'level: the toast has no Undo or Details: ' + (await all.textContent()));
+  await shot(page, 'level-toast');
+  await all.$eval('[data-cancel]', (b) => b.click());
+  await page.waitForSelector('[data-scheduler=level-details]');
+  const first = await page.textContent('[data-scheduler=level-move]');
+  check(/^.+: \w{3} \d+ \w{3} \d\d:\d\d to \w{3} \d+ \w{3} \d\d:\d\d \(\+[^)]+\)$/.test(first.trim()), 'level: a move reads ' + first);
+  check((await page.textContent('#scheduler-status')).includes('· 0 overlapping'), 'level: overlaps left after Level');
+  // Settled: its opening animation over, then a frame painted.
+  await page.waitForFunction(() => { const d = document.querySelector('[data-scheduler=level-details]'); return document.getAnimations().every((a) => a.playState !== 'running' || !(a.effect?.target && d.closest('[data-slot], [role=dialog]')?.contains(a.effect.target))); });
+  await shot(page, 'level-details');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-scheduler=level-details]', { state: 'detached' });
+  await page.focus('#scheduler-demo .tl-viewport');
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction((l) => document.querySelector('#scheduler-undo').getAttribute('aria-label') === l, before);
+});
+
+await step('row menu, and pin, split and deadline from the bar menu', async () => {
+  await page.click('#scheduler-today');
+  await settled(page);
+  const before = await undoLabel(page);
+  const rowMenu = '[data-scheduler=row-menu][role=menu]';
+  const label = await page.$eval('#scheduler-demo .tl-viewport', (v) => {
+    const top = v.getBoundingClientRect().top + 60;
+    const r = [...v.querySelectorAll('.tl-labels > .tl-row-label')].map((x) => ({ x, q: x.getBoundingClientRect() })).find(({ q }) => q.top > top && q.bottom < innerHeight - 200);
+    return r && { key: r.x.dataset.key, name: r.x.textContent, x: r.q.left + 40, y: r.q.top + Math.min(14, r.q.height / 2), h: r.q.height };
+  });
+  check(label, 'row menu: no row on screen');
+  if (!label) return;
+  const rowHeight = () => page.$eval(`#scheduler-demo .tl-labels > [data-key="${label.key}"]`, (r) => r.getBoundingClientRect().height);
+  // Right-click a row of the grid: its name, its histogram, Level this resource.
+  await page.mouse.click(label.x, label.y, { button: 'right' });
+  await page.waitForSelector(rowMenu);
+  const items = await page.$$eval(`${rowMenu} [role=menuitem]`, (els) => els.map((e) => e.dataset.scheduler));
+  check(items.includes('row-show-histogram') && items.includes('row-level'), 'row menu: items ' + items);
+  check(label.name.includes(await page.textContent(`${rowMenu} .bz-scheduler-menu-title`)), 'row menu: does not name the row');
+  await shot(page, 'row-menu');
+  const h = await rowHeight();
+  await page.click(`${rowMenu} [data-scheduler=row-show-histogram]`);
+  await page.waitForSelector(rowMenu, { state: 'detached' });
+  await page.waitForFunction(([k, h]) => document.querySelector(`#scheduler-demo .tl-labels > [data-key="${k}"]`).getBoundingClientRect().height > h + 4, [label.key, h]);
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  await page.mouse.click(label.x, label.y, { button: 'right' });
+  await page.waitForSelector(`${rowMenu} [data-scheduler=row-hide-histogram]`);
+  await page.click(`${rowMenu} [data-scheduler=row-hide-histogram]`);
+  await page.waitForFunction(([k, h]) => Math.abs(document.querySelector(`#scheduler-demo .tl-labels > [data-key="${k}"]`).getBoundingClientRect().height - h) < 2, [label.key, h]);
+  // Level this resource: one undo step, and a toast.
+  await page.mouse.click(label.x, label.y, { button: 'right' });
+  await page.waitForSelector(rowMenu);
+  await page.click(`${rowMenu} [data-scheduler=row-level]`);
+  const toast = await page.waitForSelector('[data-bz-toast]:has-text("Levelled: "), [data-bz-toast]:has-text("Nothing needed to move")', { timeout: 5000 });
+  if (/Levelled: /.test(await toast.textContent())) {
+    check((await undoLabel(page)) === 'Undo “Level resources”', 'row menu: Level this resource is not one step: ' + (await undoLabel(page)));
+    await page.keyboard.press('Control+z');
+  }
+  await page.waitForFunction((l) => document.querySelector('#scheduler-undo').getAttribute('aria-label') === l, before);
+  // Escape closes it, and the focus goes back to the timeline.
+  await page.mouse.click(label.x, label.y, { button: 'right' });
+  await page.waitForSelector(rowMenu);
+  await page.waitForFunction(() => document.activeElement?.closest('[data-scheduler=row-menu]'));
+  await page.keyboard.press('Escape');
+  await page.waitForSelector(rowMenu, { state: 'detached' });
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+
+  // The bar menu: Pin here, Split here (in the middle of its work) and Add deadline here, each one undo step.
+  const bar = await page.$eval('#scheduler-demo .tl-viewport', (v) => {
+    const r = window.__tlBox(v);
+    const b = [...v.querySelectorAll('.bar:not(.milestone)')].map((b) => ({ id: b.dataset.id, q: b.getBoundingClientRect(), b }))
+      .find(({ q, b }) => q.width > 120 && !b.querySelector('.bar-pin, .bar-deadline') && q.left > r.left + 10 && q.right < r.right - 10 && q.top > r.top + 8 && q.bottom < innerHeight - 380);
+    return b && { id: b.id, x: b.q.left + b.q.width / 2, y: b.q.top + b.q.height / 2 };
+  });
+  check(bar, 'bar menu: no wide bar on screen');
+  if (!bar) return;
+  const menu = '[data-scheduler=menu][role=menu]';
+  const choose = async (part) => {
+    const at = await barPoint(page, bar.id).catch(() => null);
+    const point = at ? { x: (await page.$eval(`#scheduler-demo .bar[data-id="${bar.id}"]`, (b) => { const q = b.getBoundingClientRect(); return q.left + q.width / 2; })), y: at.y } : bar;
+    await page.mouse.click(point.x, point.y, { button: 'right' });
+    await page.waitForSelector(`${menu} [data-scheduler=${part}]`);
+    await page.click(`${menu} [data-scheduler=${part}]`);
+    await page.waitForSelector(menu, { state: 'detached' });
+  };
+  await page.mouse.click(bar.x, bar.y, { button: 'right' });
+  await page.waitForSelector(menu);
+  const barItems = await page.$$eval(`${menu} [role=menuitem]`, (els) => els.map((e) => e.dataset.scheduler));
+  check(['pin', 'split', 'deadline'].every((i) => barItems.includes(i)), 'bar menu: items ' + barItems);
+  await shot(page, 'menu-pin-split');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector(menu, { state: 'detached' });
+  await choose('pin');
+  await page.waitForSelector(`#scheduler-demo .bar[data-id="${bar.id}"] .bar-pin`);
+  check(/^Undo “Pin /.test(await undoLabel(page)), 'bar menu: Pin is not one step: ' + (await undoLabel(page)));
+  await choose('unpin');
+  await page.waitForSelector(`#scheduler-demo .bar[data-id="${bar.id}"] .bar-pin`, { state: 'detached' });
+  await choose('deadline');
+  await page.waitForSelector(`#scheduler-demo .bar[data-id="${bar.id}"] .bar-deadline`);
+  await settled(page);
+  const parts = () => page.$$eval(`#scheduler-demo .bar[data-id="${bar.id}"]`, (b) => b.length);
+  const had = await parts();
+  await choose('split');
+  await page.waitForFunction(([id, n]) => document.querySelectorAll(`#scheduler-demo .bar[data-id="${id}"]`).length > n || /^Undo “Split /.test(document.querySelector('#scheduler-undo').getAttribute('aria-label')), [bar.id, had]);
+  check(/^Undo “Split /.test(await undoLabel(page)), 'bar menu: Split is not one step: ' + (await undoLabel(page)));
+  await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Control+z');
+  await page.waitForFunction((l) => document.querySelector('#scheduler-undo').getAttribute('aria-label') === l, before);
+});
+
+await step('row menu: a group header', async () => {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  watch(p);
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await open(p, '');
+  await p.$eval('#scheduler-demo', (e) => e.scrollIntoView({ block: 'start' }));
+  await p.evaluate(() => window.scrollBy(0, -70));
+  const head = await p.$eval('#scheduler-demo .tl-viewport', (v) => {
+    const top = v.getBoundingClientRect().top + 40;
+    const g = [...v.querySelectorAll('.tl-labels > .tl-group-label')].map((x) => ({ x, q: x.getBoundingClientRect() })).find(({ q }) => q.top > top && q.bottom < innerHeight - 160 && q.width > 0);
+    return g && { x: g.q.left + 60, y: g.q.top + g.q.height / 2 };
+  });
+  check(head, 'row menu: no group header on screen');
+  if (head) {
+    await p.mouse.click(head.x, head.y, { button: 'right' });
+    await p.waitForSelector('[data-scheduler=row-menu] [data-scheduler=row-collapse]');
+    const rows = await p.$$eval('#scheduler-demo .tl-labels > .tl-row-label', (r) => r.length);
+    await p.click('[data-scheduler=row-menu] [data-scheduler=row-collapse]');
+    await p.waitForFunction((n) => document.querySelectorAll('#scheduler-demo .tl-labels > .tl-row-label').length !== n, rows);
+    await p.mouse.click(head.x, head.y, { button: 'right' });
+    await p.waitForSelector('[data-scheduler=row-menu] [data-scheduler=row-expand]');
+    await p.click('[data-scheduler=row-menu] [data-scheduler=row-expand]');
+    await p.waitForFunction((n) => document.querySelectorAll('#scheduler-demo .tl-labels > .tl-row-label').length === n, rows);
+  }
+  await p.close();
+});
+
+await step('this week: one of each rule, named under the timeline', async () => {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  watch(p);
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await open(p, '');
+  await p.waitForSelector('#scheduler-legend [data-showcase=holiday]');
+  const parts = await p.$$eval('#scheduler-legend [data-showcase]', (b) => b.map((x) => x.dataset.showcase));
+  // The examples come from the events of the week the page opens on: each is there when such an event is.
+  check(parts.length >= 4, 'legend: only ' + parts);
+  await p.$eval('#scheduler-toolbar', (e) => e.scrollIntoView({ block: 'start' }));
+  await p.evaluate(() => window.scrollBy(0, -70));
+  await settled(p);
+  check(await p.$('#scheduler-demo .tl-header :text("Holiday"), #scheduler-demo :text-is("Holiday")'), 'legend: the holiday is not marked on the timeline');
+  await shot(p, 'page');
+  const marks = { deadline: '.bar-deadline', pinned: '.bar-pin' };
+  for (const part of parts.filter((x) => x !== 'holiday')) {
+    await p.click(`#scheduler-legend [data-showcase=${part}]`);
+    const id = await p.waitForFunction(() => document.querySelector('#scheduler-demo .bar.selected')?.dataset.id).then((h) => h.jsonValue());
+    if (marks[part]) check(await p.$(`#scheduler-demo .bar[data-id="${id}"] ${marks[part]}`), `legend: ${part} has no mark`);
+    if (part === 'shared') {
+      await p.waitForFunction((i) => document.querySelectorAll(`#scheduler-demo .bar[data-id="${i}"]`).length >= 2, id).catch(() => fail('legend: the event on two crews has one bar'));
+    }
+  }
+  await p.close();
 });
 
 // Empty space on screen, clear of every bar (client pixels), or null.
@@ -1011,6 +1491,54 @@ await step('phone', async () => {
   await shot(phone, 'phone-editor');
   await phone.keyboard.press('Escape');
   await phone.waitForSelector('[data-scheduler=editor-surface]', { state: 'detached' });
+});
+
+await step('phone: conflict dialog', async () => {
+  // A phone: the keyboard moves a bar later, step by step, until it overlaps its neighbour; the
+  // question comes as a dialog in the middle of the screen, its buttons stacked.
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  watch(p);
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await open(p);
+  await p.$eval('#scheduler-demo', (e) => e.scrollIntoView({ block: 'start' }));
+  await p.focus('#scheduler-demo .tl-viewport');
+  await p.keyboard.press('ArrowRight'); // selects the first event on screen
+  await p.waitForSelector('#scheduler-demo .bar.selected');
+  // One that overlaps nothing yet: ] goes to the next on its row.
+  for (let k = 0; k < 12 && (await p.$('#scheduler-demo .bar.selected.conflict')); k++) {
+    const was = await p.$eval('#scheduler-demo .bar.selected', (b) => b.dataset.id);
+    await p.keyboard.press(']');
+    await p.waitForFunction((w) => document.querySelector('#scheduler-demo .bar.selected')?.dataset.id !== w, was);
+  }
+  let asked = false;
+  for (let i = 0; i < 60 && !asked; i++) {
+    // Each step changes the bar's times (its tip), or asks.
+    const tip = await p.evaluate(() => document.querySelector('#scheduler-demo .bar.selected')?.dataset.tip ?? '');
+    await p.keyboard.press('ArrowRight');
+    await p.waitForFunction((t) => document.querySelector('[data-scheduler=conflict-surface]') || (document.querySelector('#scheduler-demo .bar.selected')?.dataset.tip ?? '') !== t, tip);
+    asked = !!(await p.$('[data-scheduler=conflict-surface]'));
+  }
+  check(asked, 'phone conflict: moving a bar along its row never overlapped');
+  if (asked) {
+    await p.waitForSelector('[data-scheduler=conflict-surface].bz-scheduler-conflict-dialog[role=dialog]');
+    // Measured once the dialog has stopped opening; a failure names what reaches past the edge.
+    await p.waitForFunction(() => !document.querySelector('[data-scheduler=conflict-surface]').getAnimations({ subtree: true }).some((a) => a.playState === 'running'));
+    const { over, who } = await p.evaluate(() => {
+      const edge = document.documentElement.clientWidth;
+      const who = [...document.querySelectorAll('body *')]
+        .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > edge + 0.5 && !e.closest('.tl-viewport, pre, [data-slot=code-block]'); })
+        .slice(0, 4)
+        .map((e) => `${e.tagName.toLowerCase()}${e.dataset.scheduler ? '[' + e.dataset.scheduler + ']' : ''}${e.dataset.slot ? '{' + e.dataset.slot + '}' : ''}.${String(e.className.baseVal ?? e.className).slice(0, 40)} right ${e.getBoundingClientRect().right.toFixed(1)}`);
+      return { over: document.documentElement.scrollWidth - innerWidth, who: `inner ${innerWidth}, client ${edge}: ${who.join('; ')}` };
+    });
+    check(over <= 0, `phone conflict: the dialog makes the page scroll ${over} px sideways (${who})`);
+    const right = await p.$eval('[data-scheduler=conflict-surface]', (d) => Math.max(...[...d.querySelectorAll('button')].map((b) => b.getBoundingClientRect().right)));
+    check(right <= 390, 'phone conflict: a button reaches ' + right);
+    await shot(p, 'phone-conflict');
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('[data-scheduler=conflict-surface]', { state: 'detached' });
+  }
+  await p.close();
 });
 
 

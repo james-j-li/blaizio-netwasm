@@ -177,11 +177,147 @@ public class SchedulerFormatTests
     [InlineData(0.1, 0)]
     [InlineData(0.2, 15)]
     [InlineData(0, 0)]
-    [InlineData(-3, 0)]
+    [InlineData(-3, -180)]
+    [InlineData(-0.6, -30)]
     [InlineData(double.NaN, 0)]
-    public void Lag_is_whole_quarter_hours_and_never_negative(double hours, double minutes)
+    [InlineData(double.PositiveInfinity, 0)]
+    public void Lag_is_whole_quarter_hours_and_below_zero_a_lead(double hours, double minutes)
     {
         Assert.Equal(TimeSpan.FromMinutes(minutes), SchedulerFormat.LagFromHours(hours));
+    }
+
+    [Theory]
+    [InlineData(0, "Lag", "No lag: one follows the other at once.")]
+    [InlineData(2.5, "Lag", "2.5 h of lag: working time between the two.")]
+    [InlineData(-2, "Lead", "2 h of lead: the two overlap by that much.")]
+    [InlineData(-0.1, "Lag", "No lag: one follows the other at once.")]
+    public void Lag_and_lead_read_in_words(double hours, string word, string hint)
+    {
+        Assert.Equal(word, SchedulerFormat.LagWord(hours));
+        Assert.Equal(hint, SchedulerFormat.LagHint(hours));
+    }
+
+    [Theory]
+    [InlineData(0, "Finish to start: Pour cannot start before Dig finishes.")]
+    [InlineData(1, "Start to start: Pour cannot start before Dig starts.")]
+    [InlineData(2, "Finish to finish: Pour cannot finish before Dig finishes.")]
+    [InlineData(3, "Start to finish: Pour cannot finish before Dig starts.")]
+    public void Link_types_explain_themselves_with_both_names(int type, string line)
+    {
+        Assert.Equal(line, SchedulerFormat.LinkTypeExplanation(type, "Dig", "Pour"));
+        Assert.StartsWith(SchedulerFormat.LinkTypeName(type) + ":", line);
+    }
+
+    [Theory]
+    [InlineData(480, "8 h")]
+    [InlineData(90, "1 h 30 min")]
+    [InlineData(45, "45 min")]
+    [InlineData(0, "0 h")]
+    [InlineData(-90, "−1 h 30 min")]
+    public void Durations_read_in_hours_and_minutes(double minutes, string text)
+    {
+        Assert.Equal(text, SchedulerFormat.Duration(TimeSpan.FromMinutes(minutes)));
+    }
+
+    [Fact]
+    public void Effort_driven_work_is_shared_by_the_units()
+    {
+        var work = TimeSpan.FromHours(16);
+        Assert.Equal(TimeSpan.FromHours(8), SchedulerFormat.DurationOf(work, true, 2));
+        Assert.Equal(work, SchedulerFormat.DurationOf(work, false, 2));
+        Assert.Equal(work, SchedulerFormat.DurationOf(work, true, 0));
+        Assert.Equal("Takes 8 h (16 h of work shared by 2 resources).", SchedulerFormat.DurationLine(work, true, 2, 2));
+        Assert.Equal("Takes 16 h on each resource.", SchedulerFormat.DurationLine(work, false, 2, 2));
+        Assert.Equal("Takes 16 h.", SchedulerFormat.DurationLine(work, false, 1, 1));
+        Assert.Equal("A milestone takes no time.", SchedulerFormat.DurationLine(TimeSpan.Zero, true, 1, 1));
+    }
+
+    [Fact]
+    public void Rules_list_the_dateless_two_first_and_ask_for_a_date()
+    {
+        Assert.Equal(new[] { 0, 7, 1, 2, 3, 4, 5, 6 }, SchedulerFormat.RuleOrder);
+        Assert.Equal("As late as possible", SchedulerFormat.RuleName(7));
+        Assert.False(SchedulerFormat.RuleHasDate(0));
+        Assert.False(SchedulerFormat.RuleHasDate(7));
+        Assert.True(SchedulerFormat.RuleHasDate(5));
+        Assert.Null(SchedulerFormat.RuleDateError(0, null));
+        Assert.Null(SchedulerFormat.RuleDateError(5, new DateTime(2027, 1, 4)));
+        Assert.Equal("Pick a date for “must start on”.", SchedulerFormat.RuleDateError(5, null));
+        foreach (var rule in SchedulerFormat.RuleOrder)
+        {
+            Assert.EndsWith(".", SchedulerFormat.RuleHint(rule));
+        }
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1000, true)]
+    [InlineData(500, true)]
+    [InlineData(-1, false)]
+    [InlineData(1001, false)]
+    [InlineData(2.5, false)]
+    [InlineData(double.NaN, false)]
+    public void Priority_is_a_whole_number_up_to_a_thousand(double priority, bool ok)
+    {
+        Assert.Equal(ok, SchedulerFormat.PriorityError(priority) is null);
+    }
+
+    [Fact]
+    public void Buffers_and_units_check_their_ranges()
+    {
+        Assert.Null(SchedulerFormat.BufferError(0));
+        Assert.NotNull(SchedulerFormat.BufferError(-1));
+        Assert.Equal(TimeSpan.FromMinutes(75), SchedulerFormat.BufferFromHours(1.2));
+        Assert.Equal(TimeSpan.Zero, SchedulerFormat.BufferFromHours(-2));
+        Assert.Null(SchedulerFormat.UnitsError(50));
+        Assert.Null(SchedulerFormat.UnitsError(10000));
+        Assert.NotNull(SchedulerFormat.UnitsError(0));
+        Assert.NotNull(SchedulerFormat.UnitsError(10001));
+        Assert.Equal(0.5, SchedulerFormat.UnitsFromPercent(50));
+        Assert.Equal(150, SchedulerFormat.PercentOfUnits(1.5));
+    }
+
+    [Fact]
+    public void A_resource_listed_twice_is_named()
+    {
+        Assert.Null(SchedulerFormat.DuplicateError(new[] { "A", "B", null, null }));
+        Assert.Equal("B is listed twice.", SchedulerFormat.DuplicateError(new[] { "A", "B", "B" }));
+    }
+
+    [Theory]
+    [InlineData(180, "+3 h")]
+    [InlineData(1680, "+1 d 4 h")]
+    [InlineData(15, "+15 min")]
+    [InlineData(0, "+0 min")]
+    public void Delays_read_in_days_hours_and_minutes(double minutes, string text)
+    {
+        Assert.Equal(text, SchedulerFormat.Delay(TimeSpan.FromMinutes(minutes)));
+    }
+
+    [Fact]
+    public void Levelling_reads_as_moves_and_a_count()
+    {
+        Assert.Equal("Weld frame: Mon 4 Jan 08:00 to Tue 5 Jan 13:00 (+1 d 5 h, split)",
+            SchedulerFormat.LevelMove("Weld frame", new DateTime(2027, 1, 4, 8, 0, 0), new DateTime(2027, 1, 5, 13, 0, 0), true));
+        Assert.Equal("Levelled: 12 events moved, 2 split", SchedulerFormat.LevelToast(12, 2));
+        Assert.Equal("Levelled: 1 event moved", SchedulerFormat.LevelToast(1, 0));
+        Assert.Equal("Nothing needed to move", SchedulerFormat.LevelToast(0, 0));
+        Assert.Null(SchedulerFormat.MaxDelayError(null));
+        Assert.Null(SchedulerFormat.MaxDelayError(8));
+        Assert.NotNull(SchedulerFormat.MaxDelayError(0));
+        Assert.Null(SchedulerFormat.RangeError(new DateTime(2027, 1, 4), null));
+        Assert.NotNull(SchedulerFormat.RangeError(new DateTime(2027, 1, 4), new DateTime(2027, 1, 4)));
+    }
+
+    [Theory]
+    [InlineData("Remove the constraint", "Removed the constraint")]
+    [InlineData("Pin it there", "Pinned it there")]
+    [InlineData("Drop the link", "Dropped the link")]
+    [InlineData("Level Paint 002", "Levelled Paint 002")]
+    [InlineData("Keep it", "Keep it")]
+    public void A_fix_reads_as_done(string label, string text)
+    {
+        Assert.Equal(text, SchedulerFormat.FixToast(label));
     }
 
     [Fact]
@@ -236,5 +372,17 @@ public class SchedulerFormatTests
     {
         Assert.Equal(name, SchedulerFormat.ToneName(tone));
         Assert.Equal(label, SchedulerFormat.ToneLabel(tone));
+    }
+
+    [Theory]
+    [InlineData("2026-03-02T09:07:00", "2026-03-02T09:00:00")]
+    [InlineData("2026-03-02T09:08:00", "2026-03-02T09:15:00")]
+    [InlineData("2026-03-02T09:07:30", "2026-03-02T09:15:00")]
+    [InlineData("2026-03-02T23:53:00", "2026-03-03T00:00:00")]
+    [InlineData("2026-03-02T10:45:00", "2026-03-02T10:45:00")]
+    public void A_pointer_time_snaps_to_the_nearest_quarter_hour(string at, string expected)
+    {
+        Assert.Equal(DateTime.Parse(expected, System.Globalization.CultureInfo.InvariantCulture),
+            SchedulerFormat.QuarterHour(DateTime.Parse(at, System.Globalization.CultureInfo.InvariantCulture)));
     }
 }

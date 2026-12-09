@@ -52,18 +52,34 @@ internal sealed class SchedulerDemoChrome
         ["bar-content"] = DemoChromeMode.Full,
         // Links
         ["link-drag"] = DemoChromeMode.Full,
+        ["link-types"] = DemoChromeMode.Full,         // the link editor names the type and changes it
         ["link-select"] = DemoChromeMode.None,        // its own lag editor (OnDependencyRequest and Popup)
         ["loop-refusal"] = DemoChromeMode.Full,
         ["critical-path"] = DemoChromeMode.Full,
+        // Rules: the event editor's Schedule tab sets the same rules the demos' buttons do
+        ["constraints"] = DemoChromeMode.Full,
+        ["deadlines"] = DemoChromeMode.Full,
+        ["pinned"] = DemoChromeMode.Full,             // the bar menu's Unpin, and one undo for move and pin
+        ["backward"] = DemoChromeMode.Full,
+        ["alap"] = DemoChromeMode.Full,
+        ["conflict-prompts"] = DemoChromeMode.None,   // its steps tick from its own chooser (Popup), so the conflict dialog stays out
         // Rich events
         ["time-ranges"] = DemoChromeMode.Full,
         ["progress"] = DemoChromeMode.Full,
         ["milestones"] = DemoChromeMode.Full,
         ["multi-select"] = DemoChromeMode.Full,
         ["clipboard"] = DemoChromeMode.Full,
+        // Work: the editor's Resources tab shows the assignments, units and effort-driven switch
+        ["assignments"] = DemoChromeMode.Full,
+        ["effort-driven"] = DemoChromeMode.Full,
+        ["split-events"] = DemoChromeMode.Full,       // the bar menu's Split here
+        ["buffers"] = DemoChromeMode.Full,
         // Engine
         ["calendars"] = DemoChromeMode.Full,
+        ["work-hours"] = DemoChromeMode.Full,
+        ["holidays"] = DemoChromeMode.Full,
         ["levelling"] = DemoChromeMode.Full,
+        ["level-options"] = DemoChromeMode.Full,      // the toolbar's Level options beside the demo's own
         ["change-log"] = DemoChromeMode.Full,
         ["server"] = DemoChromeMode.Full,
         // Grid
@@ -71,6 +87,7 @@ internal sealed class SchedulerDemoChrome
         ["filter"] = DemoChromeMode.Full,
         ["groups"] = DemoChromeMode.Full,
         ["tree"] = DemoChromeMode.Full,
+        ["row-menu"] = DemoChromeMode.None,           // its third step ticks only from its own row menu (Popup)
         ["layouts"] = DemoChromeMode.Full,
         // Navigation
         ["zoom"] = DemoChromeMode.Full,
@@ -86,8 +103,9 @@ internal sealed class SchedulerDemoChrome
     private SchedulerDemoChrome(DemoChromeMode mode)
     {
         Mode = mode;
-        // Below the site's sticky header (h-14 and its border), as on /scheduler.
-        _chrome = mode == DemoChromeMode.None ? null : new BzSchedulerChrome { TopInset = 57 };
+        // Below the site's sticky header (h-14 and its border), as on /scheduler. No conflict dialog: a
+        // demo's edits behave as the demo describes them (a loop refused, a broken rule shown).
+        _chrome = mode == DemoChromeMode.None ? null : new BzSchedulerChrome { TopInset = 57, ConflictPrompts = false };
     }
 
     public static DemoChromeMode ModeOf(FeatureDemo demo) =>

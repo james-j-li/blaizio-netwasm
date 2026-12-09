@@ -10,6 +10,21 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ## [Unreleased]
 
+### Added
+
+- **Scheduler chrome for Timeline 0.6.0** (`BlaizioNw.Scheduler`): the event editor has four tabs
+  (General; Schedule: date rule, deadline, pinned, calendar, priority, buffers; Resources: several
+  resources with units, effort-driven; Links: waits for / followed by with type and lag); the link
+  editor picks the link type and takes a lead (negative lag); a new `BzSchedulerConflictDialog` asks
+  what to do when an edit breaks a rule (`chrome.Conflict`, `chrome.ConflictPrompts`); Level is a
+  split button with options (`SchedulerLevelControl`: dates, selected only, resources, priority,
+  splits, longest delay) and a Details list of the moves; a new `BzSchedulerRowMenu` on grid rows and
+  group headers (histogram, collapse / expand, level this row); the bar menu adds Pin here / Unpin,
+  Split here and Add deadline here. `chrome.Calendars` names the calendars the editor offers. The
+  timeline's new tokens (broken links, rules, deadlines, pins, holidays, buffers) are themed for Nova
+  and Nova Calm, light and dark. The `/scheduler` page's first week shows one of each rule, with a
+  legend.
+
 ## [0.1.0] - 2026-12-08
 
 The first stable release on NuGet. `0.1.0-preview.1` came before it; everything under "Since
@@ -37,7 +52,7 @@ The first stable release on NuGet. `0.1.0-preview.1` came before it; everything 
 ### Since 0.1.0-preview.1
 
 - **Scheduler feature demos on the website**: [`/scheduler/demos`](https://james-j-li.github.io/blaizio-netwasm/scheduler/demos)
-  lists the scheduler's 36 feature demos (its `Scheduling.Demos` catalog) by group, and
+  lists the scheduler's 55 feature demos (its `Scheduling.Demos` catalog) by group, and
   `/scheduler/demos/<id>` shows each one with `BlaizioNw.Scheduler`'s chrome around the live timeline
   (toolbar, menu, editors, toasts; bare where the demo is about the raw hooks or theming), its things to
   try ticking themselves, its controls as Blaizio components, its code, and Reset, Previous and Next.

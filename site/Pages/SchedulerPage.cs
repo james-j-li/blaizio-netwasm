@@ -165,6 +165,8 @@ public static class SchedulerPage
             r.Tag = CrewInfo.For(r);
         }
 
+        // One of each of the scheduler's rules this week, on the first rows, from events already there.
+        var showcase = empty ? null : Showcase.Add(schedule, monday);
         var shipBy = empty ? monday.AddDays(60) : AddProgressAndMilestones(schedule);
         // Below the site's sticky header (h-14 and its border).
         var chrome = new BzSchedulerChrome { TopInset = 57 };
@@ -225,6 +227,10 @@ public static class SchedulerPage
                     Key("Del"), " deletes it, and a toast offers Undo. Drag the dot at a bar's end onto another to link them; click a line to select it, ",
                     "double-click it (or press ", Key("Enter"), ") to set its lag."),
                 P(Class("m-0 text-muted-foreground"),
+                    "The editor has tabs for the schedule (a date rule, a deadline, pinned, priority, buffers), the resources and the links. ",
+                    "An edit that breaks a rule asks what to do; ", Strong(Class("text-foreground"), "Level"),
+                    "'s arrow has its options, and a right-click on a crew offers its histogram and Level this resource."),
+                P(Class("m-0 text-muted-foreground"),
                     "The crews are grouped by department: click a column header to sort, type in ", Strong(Class("text-foreground"), "Filter rows"),
                     " to narrow them down, and drag the zoom slider (or ", Key("Ctrl"), " + wheel) from hours to quarters; the menu beside it has the presets and ",
                     Strong(Class("text-foreground"), "Fit"), ". ", Strong(Class("text-foreground"), "View"),
@@ -254,10 +260,140 @@ public static class SchedulerPage
             // A new span per message, so each one slides in.
             P(Id("scheduler-status"), Class("mt-2 min-h-6 text-sm text-muted-foreground"), Attr("aria-live", "polite"),
                 Each(() => new[] { Status(m) }, s => s, s => Span(Class("inline-block animate-in fade-in-0 slide-in-from-bottom-1 duration-300"), s))),
+            showcase is null || loading ? Spread() : Legend(m, showcase),
             KeyboardHint(),
             FeatureDemos(),
             Features(),
             UsageBlock());
+    }
+
+    /// <summary>
+    /// The row under the timeline that names this week's examples, each a button that shows it: a
+    /// deadline, a pinned event, a start-to-start pair, an event on two crews, a split one, a holiday.
+    /// </summary>
+    private static Node Legend(TimelineModel m, Showcase c)
+    {
+        var s = m.Schedule;
+        var items = new List<Content>();
+        void Add(string part, string what, int? id, string? name = null)
+        {
+            if (id is not int e)
+            {
+                return;
+            }
+
+            items.Add(new BzButton
+            {
+                Variant = ButtonVariant.Outline,
+                Size = ButtonSize.Sm,
+                OnClick = () => m.Reveal(e),
+                // A long pair of names is cut short instead of pushing the page wider than a phone.
+                Attributes = [Class("max-w-full"), Attr("data-showcase", part), Attr("title", "Show it on the timeline")],
+                ChildContent = new Slot(() => new Content[]
+                {
+                    Span(Class("text-muted-foreground"), what + ":"),
+                    Span(Class("min-w-0 truncate"), name ?? s.Events[e].Name),
+                }),
+            }.Render());
+        }
+
+        Add("deadline", "Deadline flag", c.Deadline);
+        Add("pinned", "Pinned", c.Pinned);
+        if (c.StartToStart is var (from, to))
+        {
+            Add("start-to-start", "Start to start", to, s.Events[from].Name + " → " + s.Events[to].Name);
+        }
+
+        Add("shared", "On two crews", c.Shared);
+        Add("split", "Split", c.Split);
+        items.Add(new BzButton
+        {
+            Variant = ButtonVariant.Outline,
+            Size = ButtonSize.Sm,
+            OnClick = () => m.GoTo(c.Holiday.AddHours(8)),
+            Attributes = [Attr("data-showcase", "holiday"), Attr("title", "Go to that day")],
+            ChildContent = new Slot(() => new Content[]
+            {
+                Span(Class("text-muted-foreground"), "Holiday:"),
+                Span(c.Holiday.ToString("ddd d MMM", CultureInfo.InvariantCulture)),
+            }),
+        }.Render());
+        return Div(
+            Id("scheduler-legend"),
+            Class("mt-1 mb-4 flex flex-wrap items-center gap-2"),
+            Attr("aria-label", "This week's examples"),
+            Span(Class("text-sm text-muted-foreground"), "This week:"),
+            Div([Class("contents"), .. items]));
+    }
+
+    /// <summary>
+    /// One of each rule on the first rows this week, made from events already there (the page stays
+    /// at its size): a deadline, a pinned event, two events tied start to start, one on two crews, a split
+    /// one, and a holiday on the standard calendar (every crew but the early shift and the six-day one).
+    /// </summary>
+    private sealed record Showcase(int? Deadline, int? Pinned, (int From, int To)? StartToStart, int? Shared, int? Split, DateTime Holiday)
+    {
+        public static Showcase Add(Schedule schedule, DateTime monday)
+        {
+            // Friday: in view when the page opens on this week.
+            var holiday = monday.Date.AddDays(4);
+            schedule.Calendar.AddHoliday(holiday);
+            schedule.ScheduleAll();
+
+            // The first rows when grouped by department: Assembly 001, 002, 003, ... (every eighth crew).
+            var rows = Enumerable.Range(0, 8).Select(i => i * 8).Where(r => r < schedule.Resources.Count).ToArray();
+            var used = new HashSet<int>();
+            ScheduledEvent? Pick(Func<ScheduledEvent, bool>? ok = null, int from = 0)
+            {
+                foreach (var r in rows.Skip(from))
+                {
+                    foreach (var e in schedule.EventsOn(r))
+                    {
+                        if (!e.IsMilestone && e.Start >= monday && e.Start < monday.AddDays(4) && !used.Contains(e.Id) && (ok is null || ok(e)))
+                        {
+                            used.Add(e.Id);
+                            return e;
+                        }
+                    }
+                }
+
+                return null;
+            }
+
+            var deadline = Pick();
+            if (deadline is not null)
+            {
+                schedule.SetDeadline(deadline.Id, deadline.End.Date.AddDays(1).AddHours(17));
+            }
+
+            var pinned = Pick(from: 1);
+            if (pinned is not null)
+            {
+                schedule.Pin(pinned.Id);
+            }
+
+            (int, int)? pair = null;
+            if (Pick(from: 2) is { } a && Pick(e => e.ResourceId != a.ResourceId && e.Start > a.Start && schedule.CycleIfLinked(a.Id, e.Id).Length == 0, 2) is { } b)
+            {
+                schedule.AddDependency(a.Id, b.Id, TimeSpan.Zero, DependencyType.StartToStart);
+                pair = (a.Id, b.Id);
+            }
+
+            var shared = Pick(from: 3);
+            if (shared is not null && rows.FirstOrDefault(r => r != shared.ResourceId) is var other)
+            {
+                schedule.AddAssignment(shared.Id, other, 0.5);
+            }
+
+            var split = Pick(e => e.Work >= TimeSpan.FromHours(6));
+            if (split is not null)
+            {
+                var at = schedule.CalendarOf(split).AddWork(split.Start, TimeSpan.FromTicks(split.Work.Ticks / 2));
+                schedule.Split(split.Id, new DateTime(at.Ticks / TimeSpan.TicksPerHour * TimeSpan.TicksPerHour), TimeSpan.FromHours(4));
+            }
+
+            return new Showcase(deadline?.Id, pinned?.Id, pair, shared?.Id, split?.Id, holiday);
+        }
     }
 
     /// <summary>

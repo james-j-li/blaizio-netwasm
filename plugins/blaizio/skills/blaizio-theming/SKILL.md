@@ -150,6 +150,8 @@ so it follows a Blaizio theme with nothing to set. **Dark mode is in the timelin
 | `--tl-conflict` `--tl-critical` `--tl-now` `--tl-bar-text` `--tl-card` | overlaps, the critical path, the now line, solid bars' labels, the hover card |
 | `--tl-shadow` | the colour of the shadows (dragged bar, hover, hover card) |
 | `--tl-bar-radius` | bar corners |
+| `--tl-link-broken` `--tl-constraint` `--tl-constraint-violated` `--tl-deadline` `--tl-deadline-missed` `--tl-pin` | a broken link, a date rule's mark met and not, a deadline flag met and missed, a pin |
+| `--tl-holiday` `--tl-holiday-hatch` `--tl-worked-edge` `--tl-buffer` `--tl-sibling` | holidays, a worked day's edge, buffer tails, an event's bars on other rows |
 
 `--tl-row-height` and `--tl-bar-height` come from the model's density: never set them.
 
@@ -163,7 +165,7 @@ light and dark, with bar labels at 4.5:1 or more.
 Write plain colours in these tokens, not `color-mix()` or relative colours: the timeline reads them
 per row and per bar while dragging, and `color-mix()` there made dragging slow in Chromium.
 
-The scheduler chrome (`BlaizioNw.Scheduler`: toolbar, menu, editors, toasts, skeleton) is Blaizio
+The scheduler chrome (`BlaizioNw.Scheduler`: toolbar, menus, editors, conflict dialog, toasts, skeleton) is Blaizio
 components and `bz-scheduler.css`, layout on the theme's variables, so it needs no theming of its own.
 `styles/scheduler.css` darkens the timeline's `--tl-neutral`, `--tl-accent` and `--tl-danger` on Nova
 and Nova Calm (light and dark) so time-range labels keep 4.5:1 over their tints and hatching. It also

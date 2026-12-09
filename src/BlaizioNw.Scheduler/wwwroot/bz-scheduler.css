@@ -112,7 +112,7 @@
 
 /* ---- the editor ------------------------------------------------------------------------------ */
 
-.bz-scheduler-editor-popover { width: 20rem; max-width: calc(100vw - 1rem); }
+.bz-scheduler-editor-popover { width: 24rem; max-width: calc(100vw - 1rem); }
 /* Taller than the room under a bar low on the screen: it scrolls inside instead of running off it. */
 .bz-scheduler-editor-popover,
 .bz-scheduler-link-popover { max-height: var(--bz-available-height, calc(100vh - 1rem)); overflow-y: auto; }
@@ -121,6 +121,7 @@
 .bz-scheduler-start { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .bz-scheduler-start > * { min-width: 0; }
 .bz-scheduler-hint { margin: 0; font-size: 0.75rem; color: var(--muted-foreground); }
+.bz-scheduler-editor [data-slot=field-description] { font-size: 0.75rem; }
 .bz-scheduler-more { padding: 0.375rem 0.5rem; font-size: 0.75rem; color: var(--muted-foreground); border-top: 1px solid var(--border); }
 .bz-scheduler-more[hidden] { display: none; }
 .bz-scheduler-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; font-size: 0.75rem; color: var(--muted-foreground); }
@@ -138,6 +139,47 @@
 .bz-scheduler-progress { display: flex; align-items: center; gap: 0.75rem; min-height: 1.25rem; }
 .bz-scheduler-progress > [data-slot="slider"] { flex: 1 1 auto; min-width: 0; }
 .bz-scheduler-progress-value { width: 2.75rem; text-align: end; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.bz-scheduler-editor [hidden] { display: none !important; }
+.bz-scheduler-blocked:empty { display: none; }
+
+/* The editor's tabs: the strip across the surface, a dot on a tab that needs a fix (red) or where a rule
+   is broken (amber), and each panel's fields. */
+.bz-scheduler-tabs { gap: 0.75rem; min-width: 0; }
+.bz-scheduler-tabs-list[data-slot="tabs-list"] { display: flex; width: 100%; }
+.bz-scheduler-tabs-list [data-slot="tabs-trigger"] { gap: 0.375rem; min-width: 0; padding-inline: 0.5rem; }
+.bz-scheduler-tab-dot { flex: none; width: 0.4375rem; height: 0.4375rem; border-radius: 999px; background: var(--destructive); }
+.bz-scheduler-tab-dot[data-mark="warn"] { background: var(--warning, #b45309); }
+.bz-scheduler-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.bz-scheduler-panel-body { display: flex; flex-direction: column; gap: 0.875rem; min-width: 0; }
+.bz-scheduler-field-error { margin: 0; font-size: 0.8125rem; color: var(--destructive); }
+.bz-scheduler-warn { margin: 0; font-size: 0.75rem; font-weight: 500; color: var(--destructive); }
+.bz-scheduler-label-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 1.5rem; }
+.bz-scheduler-select[data-slot] { width: 100%; }
+.bz-scheduler-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.bz-scheduler-switch-text { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+.bz-scheduler-switch-label { font-size: 0.875rem; font-weight: 500; }
+.bz-scheduler-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0.75rem; }
+.bz-scheduler-pair-hint { align-self: end; padding-bottom: 0.5rem; }
+.bz-scheduler-duration { margin: 0; padding: 0.5rem 0.625rem; border-radius: calc(var(--radius, 0.625rem) * 0.8); background: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+
+/* Resources: a row per resource (the resource, its units, take it off). */
+.bz-scheduler-assign-head,
+.bz-scheduler-assign-row { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem 2rem; align-items: center; gap: 0.5rem; }
+.bz-scheduler-assign-head { font-size: 0.75rem; font-weight: 500; color: var(--muted-foreground); }
+.bz-scheduler-assign-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.bz-scheduler-assign { display: flex; flex-direction: column; gap: 0.25rem; }
+.bz-scheduler-units { position: relative; display: flex; align-items: center; }
+.bz-scheduler-units input { padding-inline-end: 1.5rem; text-align: end; }
+.bz-scheduler-units-sign { position: absolute; inset-inline-end: 0.625rem; font-size: 0.875rem; color: var(--muted-foreground); pointer-events: none; }
+
+/* Links: each link a small card (the other event, its type, its lag or lead, what the type means). */
+.bz-scheduler-link-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.bz-scheduler-link-item { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem 0.625rem; border: 1px solid var(--border); border-radius: calc(var(--radius, 0.625rem) * 0.8); }
+.bz-scheduler-link-item-head { display: flex; align-items: center; gap: 0.375rem; min-width: 0; font-size: 0.875rem; font-weight: 500; }
+.bz-scheduler-link-item-row { display: grid; grid-template-columns: minmax(0, 1fr) 7rem; align-items: center; gap: 0.5rem; }
+.bz-scheduler-lag { display: flex; align-items: center; gap: 0.375rem; }
+.bz-scheduler-lag input { text-align: end; }
+.bz-scheduler-lag-word { flex: none; font-size: 0.75rem; color: var(--muted-foreground); white-space: nowrap; }
 
 /* ---- the link editor ------------------------------------------------------------------------- */
 
@@ -206,3 +248,40 @@
 .bz-scheduler-skeleton-label { width: min(220px, 40%); flex: none; display: flex; align-items: center; padding-inline: 0.75rem; border-inline-end: 1px solid var(--border); box-sizing: border-box; }
 .bz-scheduler-skeleton-lane { position: relative; flex: 1 1 auto; min-width: 0; }
 .bz-scheduler-skeleton-bar { position: absolute; top: 50%; height: 1.25rem; transform: translateY(-50%); }
+
+/* The conflict dialog: what happened as its title, the ways out as radio rows, each with what it does. */
+.bz-scheduler-conflict-popover { width: 22rem; max-width: calc(100vw - 1rem); overflow-y: auto; }
+.bz-scheduler-conflict { display: flex; flex-direction: column; gap: 0.75rem; }
+.bz-scheduler-fixes { display: flex; flex-direction: column; gap: 0.5rem; }
+.bz-scheduler-fix {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.625rem; align-items: start;
+  padding: 0.625rem 0.75rem; border: 1px solid var(--border); border-radius: calc(var(--radius, 0.625rem) * 0.8);
+  transition: border-color 120ms, background-color 120ms;
+}
+.bz-scheduler-fix[data-checked] { border-color: var(--primary); background: var(--accent); }
+.bz-scheduler-fix > [role=radio] { margin-top: 0.125rem; }
+.bz-scheduler-fix-text { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+.bz-scheduler-fix-label { font-size: 0.875rem; font-weight: 500; line-height: 1.25rem; cursor: pointer; }
+.bz-scheduler-conflict-dialog [data-scheduler=conflict-title],
+.bz-scheduler-conflict-popover [data-scheduler=conflict-title] { line-height: 1.35; }
+/* In the dialog, a long title wraps before the close button rather than under it. */
+.bz-scheduler-conflict-dialog [data-scheduler=conflict-title] { display: block; padding-right: 1.75rem; }
+@media (prefers-reduced-motion: reduce) { .bz-scheduler-fix { transition: none; } }
+/* The buttons wrap rather than overflow; on a phone they stack, the one that applies on top. */
+.bz-scheduler-conflict-footer { flex-wrap: wrap; }
+@media (max-width: 639.98px) {
+  .bz-scheduler-conflict-footer { flex-direction: column-reverse; align-items: stretch; gap: 0.5rem; }
+  .bz-scheduler-conflict-footer > .bz-scheduler-spacer { display: none; }
+}
+
+/* ---- Level: a split button, its options, and the details of what it moved ------------------- */
+.bz-scheduler-level-anchor { display: inline-flex; }
+.bz-scheduler-level { width: 20rem; }
+.bz-scheduler-level-details { width: 24rem; }
+.bz-scheduler-level-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.125rem; max-height: 18rem; overflow-y: auto; overscroll-behavior: contain; }
+.bz-scheduler-level-move[data-slot] {
+  width: 100%; height: auto; min-height: 2rem; justify-content: flex-start; text-align: start;
+  white-space: normal; font-weight: 400; font-variant-numeric: tabular-nums; padding-block: 0.375rem;
+}
+.bz-scheduler-level-dates { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+.bz-scheduler-level-dates > .bz-scheduler-field { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); align-items: center; gap: 0.5rem; }
