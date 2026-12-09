@@ -18,7 +18,8 @@ Built on [NetWasm.UI](https://github.com/matengo/NetWasm.UI): no Blazor, no Razo
 [Data grid](https://james-j-li.github.io/blaizio-netwasm/grid) ·
 [Scheduler](https://james-j-li.github.io/blaizio-netwasm/scheduler) ·
 [Scheduler demos](https://james-j-li.github.io/blaizio-netwasm/scheduler/demos) ·
-[Example app](https://james-j-li.github.io/blaizio-netwasm/examples/dashboard)
+[Example app](https://james-j-li.github.io/blaizio-netwasm/examples/dashboard) ·
+[ERP example](https://james-j-li.github.io/blaizio-netwasm/examples/erp)
 
 </div>
 

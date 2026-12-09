@@ -12,6 +12,11 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ### Added
 
+- **ERP example on the website** (`/examples/erp`, `site/Pages/Examples/Erp/`): a second example app,
+  an ERP for a made-up wholesaler (overview, general ledger, profit and loss, balance sheet, cash flow,
+  invoices, budget vs actual, statistics on up to a million postings with charts and grid filtering each
+  other, settings), with its data generated in the browser and a phone layout with a bottom bar and More.
+  Checked by `tests/e2e/erp.mjs`.
 - **Scheduler chrome for Timeline 0.6.0** (`BlaizioNw.Scheduler`): the event editor has four tabs
   (General; Schedule: date rule, deadline, pinned, calendar, priority, buffers; Resources: several
   resources with units, effort-driven; Links: waits for / followed by with type and lag); the link
