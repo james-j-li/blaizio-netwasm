@@ -28,6 +28,14 @@ public enum ChatRunStepKind
 
     /// <summary>Anything else the responder reports.</summary>
     Custom,
+
+    /// <summary>
+    /// A check on the input or output (a policy, a prompt-injection filter), reported with
+    /// <see cref="ChatUpdate.GuardrailStarted"/> and <see cref="ChatUpdate.GuardrailEnded"/>. One that
+    /// passed ends <see cref="ChatRunStepStatus.Done"/>; one that blocked ends
+    /// <see cref="ChatRunStepStatus.Blocked"/>, never <see cref="ChatRunStepStatus.Error"/>, which stays for a check that crashed.
+    /// </summary>
+    Guardrail,
 }
 
 /// <summary>Where a <see cref="ChatRunStep"/> is.</summary>
@@ -53,6 +61,12 @@ public enum ChatRunStepStatus
 
     /// <summary>A tool that never ran: its approval was rejected, or the responder sent <see cref="ChatUpdate.ToolSkipped"/>.</summary>
     Skipped,
+
+    /// <summary>
+    /// A <see cref="ChatRunStepKind.Guardrail"/> that blocked: the check worked and said no (its
+    /// <see cref="ChatRunStep.Output"/> says why). A guardrail that crashed is <see cref="Error"/>.
+    /// </summary>
+    Blocked,
 }
 
 /// <summary>How a <see cref="ChatRun"/> ended (<see cref="ChatRun.Outcome"/>).</summary>
@@ -114,7 +128,7 @@ public sealed class ChatRunStep
     /// <summary>How long it took (tracked); null while it runs.</summary>
     public TimeSpan? Duration => EndedAt is { } end ? end - StartedAt : null;
 
-    /// <summary>Running, done, failed, cancelled, rejected or skipped (tracked).</summary>
+    /// <summary>Running, done, failed, cancelled, rejected, skipped or blocked (tracked).</summary>
     public ChatRunStepStatus Status => _status.Value;
 
     /// <summary>What went in: a tool's arguments, a prompt (tracked).</summary>

@@ -242,5 +242,9 @@ public sealed record ChatUsage(string? Model, long? InputTokens, long? OutputTok
 /// <summary>See <see cref="ChatUpdate.StepStarted"/>.</summary>
 public sealed record ChatStepStarted(string Id, ChatRunStepKind Kind, string Name, string? Input, string? ParentId) : ChatEvent;
 
-/// <summary>See <see cref="ChatUpdate.StepEnded"/>.</summary>
-public sealed record ChatStepEnded(string Id, string? Output, bool IsError, long? InputTokens, long? OutputTokens) : ChatEvent;
+/// <summary>See <see cref="ChatUpdate.StepEnded"/> and <see cref="ChatUpdate.GuardrailEnded"/>.</summary>
+public sealed record ChatStepEnded(string Id, string? Output, bool IsError, long? InputTokens, long? OutputTokens) : ChatEvent
+{
+    /// <summary>The step (a guardrail) worked and said no: it ends <see cref="ChatRunStepStatus.Blocked"/>. Ignored when <see cref="IsError"/>.</summary>
+    public bool Blocked { get; init; }
+}

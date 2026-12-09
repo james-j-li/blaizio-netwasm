@@ -21,8 +21,9 @@ public enum ChatUsageDetail
 
 /// <summary>
 /// A quiet one-line summary of a finished reply: "Stopped" when the person stopped it, tokens in and
-/// out ("1.8k in · 320 out"), how long it took, the number of tool calls, and what it cost when a <see cref="Pricing"/> table knows the
-/// model. Each figure shows only when the run has it. With <see cref="OnOpen"/> it is a button.
+/// out ("1.8k in · 320 out"), how long it took, the number of tool calls, the guardrails (a shield
+/// and "passed", or "blocked" when one said no), and what it cost when a <see cref="Pricing"/> table
+/// knows the model. Each figure shows only when the run has it. With <see cref="OnOpen"/> it is a button.
 /// </summary>
 public sealed class BzRunSummary : Component
 {
@@ -44,6 +45,15 @@ public sealed class BzRunSummary : Component
     /// <summary>Leads the line of a run the person stopped (<see cref="ChatRun.Stopped"/>). Defaults to "Stopped".</summary>
     public string StoppedLabel { get; set; } = "Stopped";
 
+    /// <summary>Beside the shield when every <see cref="ChatRunStepKind.Guardrail"/> step passed. Defaults to "passed".</summary>
+    public string GuardrailPassedLabel { get; set; } = "passed";
+
+    /// <summary>Beside the shield when a guardrail blocked (<see cref="ChatRunStepStatus.Blocked"/>). Defaults to "blocked".</summary>
+    public string GuardrailBlockedLabel { get; set; } = "blocked";
+
+    /// <summary>What screen readers hear before the guardrail word. Defaults to "Guardrails".</summary>
+    public string GuardrailsLabel { get; set; } = "Guardrails";
+
     internal const string BaseClasses =
         "bz-run-summary inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-normal " +
         "tabular-nums text-muted-foreground";
@@ -56,6 +66,7 @@ public sealed class BzRunSummary : Component
     {
         var run = Run ?? throw new InvalidOperationException("BzRunSummary needs a Run.");
         var (pricing, showModel, onOpen, openLabel, stoppedLabel) = (Pricing, ShowModel, OnOpen, OpenLabel, StoppedLabel);
+        var (passedLabel, blockedLabel, guardrailsLabel) = (GuardrailPassedLabel, GuardrailBlockedLabel, GuardrailsLabel);
 
         // The figures, in reading order; each is (slot, text).
         IReadOnlyList<(string Slot, string Text)> Items()
@@ -87,12 +98,40 @@ public sealed class BzRunSummary : Component
                 items.Add(("run-summary-tools", tools == 1 ? "1 tool" : tools.ToString(System.Globalization.CultureInfo.InvariantCulture) + " tools"));
             }
 
+            if (Guardrails() is { } verdict)
+            {
+                items.Add(("run-summary-guardrails", verdict));
+            }
+
             if (pricing?.Cost(run) is { } cost)
             {
                 items.Add(("run-summary-cost", pricing.Format(cost)));
             }
 
             return items;
+        }
+
+        // "blocked" when a guardrail said no, "passed" when every one ended and passed, null otherwise.
+        string? Guardrails()
+        {
+            var (any, passed) = (false, true);
+            foreach (var step in run.Steps)
+            {
+                if (step.Kind != ChatRunStepKind.Guardrail)
+                {
+                    continue;
+                }
+
+                any = true;
+                if (step.Status == ChatRunStepStatus.Blocked)
+                {
+                    return blockedLabel;
+                }
+
+                passed &= step.Status == ChatRunStepStatus.Done;
+            }
+
+            return any && passed ? passedLabel : null;
         }
 
         string Detail()
@@ -133,7 +172,13 @@ public sealed class BzRunSummary : Component
             item => item.Index + "|" + item.Slot + "|" + item.Text,
             item => Span(Class("contents"),
                 item.Index > 0 ? Span(Attr("aria-hidden", "true"), Class("text-muted-foreground/60"), "·") : Spread(),
-                Span(Attr("data-slot", item.Slot), Class("whitespace-nowrap"), item.Text)));
+                item.Slot == "run-summary-guardrails"
+                    ? Span(Attr("data-slot", item.Slot), Attr("data-state", item.Text == blockedLabel ? "blocked" : "passed"),
+                        Class("inline-flex items-center gap-1 whitespace-nowrap data-[state=blocked]:font-medium data-[state=blocked]:text-foreground"),
+                        new BzIcon { Icon = BzGlyphs.Shield, Attributes = [Class("size-3.5 shrink-0"), Attr("aria-hidden", "true")] },
+                        Span(Class("sr-only"), guardrailsLabel + " "),
+                        item.Text)
+                    : Span(Attr("data-slot", item.Slot), Class("whitespace-nowrap"), item.Text)));
 
         return onOpen is null
             ? Div(
@@ -144,17 +189,17 @@ public sealed class BzRunSummary : Component
             : Button(
                 Attr("type", "button"),
                 Attr("data-slot", "run-summary"),
-                Attr("aria-label", () => openLabel + ": " + string.Join(", ", Map(Items()))),
+                Attr("aria-label", () => openLabel + ": " + string.Join(", ", Map(Items(), guardrailsLabel))),
                 Attr("title", () => Detail() is { Length: > 0 } d ? d : null),
                 Primitive.Splat(Attributes, BaseClasses + " " + ButtonClasses),
                 OnClick(onOpen),
                 Body());
 
-        static IEnumerable<string> Map(IReadOnlyList<(string Slot, string Text)> items)
+        static IEnumerable<string> Map(IReadOnlyList<(string Slot, string Text)> items, string guardrails)
         {
             foreach (var item in items)
             {
-                yield return item.Text;
+                yield return item.Slot == "run-summary-guardrails" ? guardrails + " " + item.Text : item.Text;
             }
         }
     }

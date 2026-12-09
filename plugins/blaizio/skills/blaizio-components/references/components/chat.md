@@ -21,16 +21,16 @@ Enums and records:
 - `record ChatViewShown(string ViewKind, object Spec, string? Title) : ChatEvent`: See `ChatUpdate.View`.
 - `record ChatUsage(string? Model, long? InputTokens, long? OutputTokens, long? CachedInputTokens) : ChatEvent`: See `ChatUpdate.Usage`.
 - `record ChatStepStarted(string Id, ChatRunStepKind Kind, string Name, string? Input, string? ParentId) : ChatEvent`: See `ChatUpdate.StepStarted`.
-- `record ChatStepEnded(string Id, string? Output, bool IsError, long? InputTokens, long? OutputTokens) : ChatEvent`: See `ChatUpdate.StepEnded`.
-- `enum ChatRunStepKind`: Model, Tool, Agent, Approval, Custom. What a `ChatRunStep` was.
-- `enum ChatRunStepStatus`: Running, Done, Error, Cancelled, Rejected, Skipped. Where a `ChatRunStep` is.
+- `record ChatStepEnded(string Id, string? Output, bool IsError, long? InputTokens, long? OutputTokens) : ChatEvent`: See `ChatUpdate.StepEnded` and `ChatUpdate.GuardrailEnded`.
+- `enum ChatRunStepKind`: Model, Tool, Agent, Approval, Custom, Guardrail. What a `ChatRunStep` was.
+- `enum ChatRunStepStatus`: Running, Done, Error, Cancelled, Rejected, Skipped, Blocked. Where a `ChatRunStep` is.
 - `enum ChatRunOutcome`: Running, Done, Stopped, Error. How a `ChatRun` ended (`ChatRun.Outcome`).
 - `record ChatPrice(decimal InputPerMillion, decimal OutputPerMillion, decimal? CachedInputPerMillion = null)`: The price of a model, per million tokens, in the app's currency.
 - `enum ChatRole`: User, Assistant, System. Who wrote a chat message.
 - `enum ChatMessageState`: Pending, Streaming, Done, Stopped, Error. Where a message is in its life.
 - `record ChatAttachment(string Name, long Size, string ContentType, BzFile? File = null)`: A file sent with a message: its name, size and type for the transcript, and the picked `File` (null for history loaded from elsewhere) for the responder to read.
 - `record ChatPrompt(string Text, IReadOnlyList<ChatAttachment> Attachments)`: What the person submitted from a `BzPromptInput`: the text and the files.
-- `record ChatUpdate(string? Text = null, string? Thinking = null, string? Status = null)`: One piece of a streamed reply. `Text` is appended to the answer, `Thinking` to the model's visible reasoning, and `Status` replaces the activity line the thinking indicator shows ("Searching the docs", "Reading report.pdf"). A plain string converts to text, so a responder can `yield return "word ";`. The static factories make the other kinds of update: tool calls (`ToolStarted`, `ToolArgs`, `ToolEnded`), an approval (`ApprovalAsked(string, string, string?)`), a tool that will not run (`ToolSkipped`), a rich result (`View`), token counts (`Usage`) and steps of the run (`StepStarted`, `StepEnded`).
+- `record ChatUpdate(string? Text = null, string? Thinking = null, string? Status = null)`: One piece of a streamed reply. `Text` is appended to the answer, `Thinking` to the model's visible reasoning, and `Status` replaces the activity line the thinking indicator shows ("Searching the docs", "Reading report.pdf"). A plain string converts to text, so a responder can `yield return "word ";`. The static factories make the other kinds of update: tool calls (`ToolStarted`, `ToolArgs`, `ToolEnded`), an approval (`ApprovalAsked(string, string, string?)`), a tool that will not run (`ToolSkipped`), a rich result (`View`), token counts (`Usage`) and steps of the run (`StepStarted`, `StepEnded`, and guardrails with `GuardrailStarted` and `GuardrailEnded`).
 - `delegate IAsyncEnumerable<ChatUpdate> ChatResponder(ChatRequest request, CancellationToken cancellationToken)`: Streams the reply to `request`. Wire it to your model; stop early when `cancellationToken` is cancelled (the person pressed Stop). Throwing shows the exception's message on the reply, with a Retry button. Never put a model key in browser code: call your own server, which holds it.
 
 ### BzApproval
@@ -91,7 +91,7 @@ class in `src/BlaizioNw.Ui/Components/Chat/BzChatView.cs`. The card a `ViewPart`
 
 ### BzRunSummary
 
-class in `src/BlaizioNw.Ui/Components/Chat/BzRunSummary.cs`. A quiet one-line summary of a finished reply: "Stopped" when the person stopped it, tokens in and out ("1.8k in · 320 out"), how long it took, the number of tool calls, and what it cost when a `Pricing` table knows the model. Each figure shows only when the run has it. With `OnOpen` it is a button.
+class in `src/BlaizioNw.Ui/Components/Chat/BzRunSummary.cs`. A quiet one-line summary of a finished reply: "Stopped" when the person stopped it, tokens in and out ("1.8k in · 320 out"), how long it took, the number of tool calls, the guardrails (a shield and "passed", or "blocked" when one said no), and what it cost when a `Pricing` table knows the model. Each figure shows only when the run has it. With `OnOpen` it is a button.
 
 - `ChatRun? Run`: The run to sum up. Required.
 - `ChatPricing? Pricing`: The app's price list. Without it, or when it does not know the model, no cost shows.
@@ -99,6 +99,9 @@ class in `src/BlaizioNw.Ui/Components/Chat/BzRunSummary.cs`. A quiet one-line su
 - `Action? OnOpen`: Makes the line a button that calls this (open a run inspector, say).
 - `string OpenLabel` = `"Run details"`: The open button's name for screen readers. Defaults to "Run details".
 - `string StoppedLabel` = `"Stopped"`: Leads the line of a run the person stopped (`ChatRun.Stopped`). Defaults to "Stopped".
+- `string GuardrailPassedLabel` = `"passed"`: Beside the shield when every `ChatRunStepKind.Guardrail` step passed. Defaults to "passed".
+- `string GuardrailBlockedLabel` = `"blocked"`: Beside the shield when a guardrail blocked (`ChatRunStepStatus.Blocked`). Defaults to "blocked".
+- `string GuardrailsLabel` = `"Guardrails"`: What screen readers hear before the guardrail word. Defaults to "Guardrails".
 
 ### BzStreamingText
 

@@ -70,7 +70,8 @@ public sealed record ChatPrompt(string Text, IReadOnlyList<ChatAttachment> Attac
 /// responder can <c>yield return "word ";</c>. The static factories make the other kinds of update:
 /// tool calls (<see cref="ToolStarted"/>, <see cref="ToolArgs"/>, <see cref="ToolEnded"/>), an
 /// approval (<see cref="ApprovalAsked(string, string, string?)"/>), a tool that will not run (<see cref="ToolSkipped"/>), a rich result (<see cref="View"/>), token counts
-/// (<see cref="Usage"/>) and steps of the run (<see cref="StepStarted"/>, <see cref="StepEnded"/>).
+/// (<see cref="Usage"/>) and steps of the run (<see cref="StepStarted"/>, <see cref="StepEnded"/>, and
+/// guardrails with <see cref="GuardrailStarted"/> and <see cref="GuardrailEnded"/>).
 /// </summary>
 public sealed record ChatUpdate(string? Text = null, string? Thinking = null, string? Status = null)
 {
@@ -130,6 +131,21 @@ public sealed record ChatUpdate(string? Text = null, string? Thinking = null, st
     /// <summary>Ends a step started with <see cref="StepStarted"/>.</summary>
     public static ChatUpdate StepEnded(string id, string? output = null, bool isError = false, long? inputTokens = null, long? outputTokens = null) =>
         new() { Event = new ChatStepEnded(id, output, isError, inputTokens, outputTokens) };
+
+    /// <summary>
+    /// Starts a guardrail (a policy or safety check on the input or the output): a
+    /// <see cref="ChatRunStepKind.Guardrail"/> step named <paramref name="name"/>. End it with <see cref="GuardrailEnded"/>.
+    /// </summary>
+    public static ChatUpdate GuardrailStarted(string id, string name, string? input = null, string? parentId = null) =>
+        StepStarted(id, ChatRunStepKind.Guardrail, name, input, parentId);
+
+    /// <summary>
+    /// Ends a guardrail: <paramref name="passed"/> ends it <see cref="ChatRunStepStatus.Done"/>, otherwise
+    /// <see cref="ChatRunStepStatus.Blocked"/>, with <paramref name="output"/> saying why. A check that
+    /// crashed is an error instead: end it with <see cref="StepEnded"/> and <c>isError: true</c>.
+    /// </summary>
+    public static ChatUpdate GuardrailEnded(string id, bool passed, string? output = null) =>
+        new() { Event = new ChatStepEnded(id, output, false, null, null) { Blocked = !passed } };
 }
 
 /// <summary>What a <see cref="ChatResponder"/> answers: the conversation so far, oldest first, ending with the person's latest message.</summary>
@@ -556,8 +572,11 @@ public sealed class ChatSession
                 break;
 
             case ChatStepEnded step:
-                run?.FindStep(step.Id)?.End(Clock(), step.IsError ? ChatRunStepStatus.Error : ChatRunStepStatus.Done, step.Output, step.InputTokens, step.OutputTokens);
+            {
+                var status = step.IsError ? ChatRunStepStatus.Error : step.Blocked ? ChatRunStepStatus.Blocked : ChatRunStepStatus.Done;
+                run?.FindStep(step.Id)?.End(Clock(), status, step.Output, step.InputTokens, step.OutputTokens);
                 break;
+            }
         }
     }
 

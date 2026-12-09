@@ -391,6 +391,53 @@ public class ChatPartsTests
     }
 
     [Fact]
+    public async Task Guardrails_record_passed_blocked_and_crashed_apart()
+    {
+        async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            await Task.Yield();
+            yield return ChatUpdate.StepStarted("agent", ChatRunStepKind.Agent, "support");
+            yield return ChatUpdate.GuardrailStarted("g1", "PII filter", input: "the prompt", parentId: "agent");
+            yield return ChatUpdate.GuardrailEnded("g1", passed: true);
+            yield return ChatUpdate.GuardrailStarted("g2", "Prompt-injection check");
+            yield return ChatUpdate.GuardrailEnded("g2", passed: false, output: "Hidden instructions found");
+            yield return ChatUpdate.GuardrailStarted("g3", "Toxicity");
+            yield return ChatUpdate.StepEnded("g3", "classifier timed out", isError: true);
+            yield return ChatUpdate.StepEnded("agent", "ok");
+        }
+
+        var (session, _) = Session(Respond);
+        await session.SendAsync("hi");
+        var steps = session.Messages.Peek()[1].Run!.Steps;
+        Assert.All(steps.Skip(1), s => Assert.Equal(ChatRunStepKind.Guardrail, s.Kind));
+        Assert.Equal(("PII filter", "the prompt", "agent"), (steps[1].Name, steps[1].Input, steps[1].ParentId));
+        Assert.Equal(
+            [ChatRunStepStatus.Done, ChatRunStepStatus.Done, ChatRunStepStatus.Blocked, ChatRunStepStatus.Error],
+            steps.Select(s => s.Status));
+        Assert.Equal("Hidden instructions found", steps[2].Output);
+    }
+
+    [Fact]
+    public void The_run_summary_shows_the_guardrails_with_a_shield()
+    {
+        var run = new ChatRun(T0);
+        using var r = Render(new BzRunSummary { Run = run, OnOpen = () => { } });
+        Assert.Empty(r.FindAll("[data-slot=run-summary-guardrails]"));
+
+        var g1 = run.StartStep("g1", null, ChatRunStepKind.Guardrail, "PII", null, T0);
+        Assert.Empty(r.FindAll("[data-slot=run-summary-guardrails]"));   // still running
+        g1.End(T0.AddSeconds(1), ChatRunStepStatus.Done, null);
+        var item = r.Find("[data-slot=run-summary-guardrails]");
+        Assert.Equal(("passed", "Guardrails passed"), (item.GetAttribute("data-state"), item.Text));
+        Assert.Single(r.FindAll("[data-slot=run-summary-guardrails] svg"));
+        Assert.Contains("Guardrails passed", r.Find("[data-slot=run-summary]").GetAttribute("aria-label"));
+
+        run.StartStep("g2", null, ChatRunStepKind.Guardrail, "Injection", null, T0).End(T0.AddSeconds(2), ChatRunStepStatus.Blocked, "no");
+        item = r.Find("[data-slot=run-summary-guardrails]");
+        Assert.Equal(("blocked", "Guardrails blocked"), (item.GetAttribute("data-state"), item.Text));
+    }
+
+    [Fact]
     public async Task A_failed_run_keeps_its_error_and_a_user_message_has_no_run()
     {
         async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
