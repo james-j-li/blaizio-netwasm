@@ -360,6 +360,13 @@ export async function phoneChecks(device, h) {
     await t.tapOn('[data-scheduler=backlog-open]');
     await p.waitForSelector('[data-scheduler=backlog][data-open=true]');
     await still(p);
+    // The chart's first rows are in view above the drawer (where a job is carried to).
+    const above = await p.evaluate(() => {
+      const row = document.querySelector('#scheduler-demo .tl-labels > .tl-row-label').getBoundingClientRect();
+      const drawer = document.querySelector('[data-scheduler=backlog] .bz-scheduler-backlog-body').getBoundingClientRect();
+      return { row: Math.round(row.bottom), drawer: Math.round(drawer.top), top: Math.round(row.top) };
+    });
+    check(above.top >= 0 && above.row <= above.drawer, `${device}: the first row is not in view above the drawer (row ${above.top}-${above.row}, drawer at ${above.drawer})`);
     const tall = await p.$$eval('[data-scheduler=backlog] .bz-scheduler-backlog-item', (b) => b.slice(0, 4).map((x) => x.getBoundingClientRect().height));
     check(tall.every((h) => h >= 43.5), `${device}: drawer rows under 44 px: ${tall}`);
     await shot(p, `phone-${tag}-unplanned`);
@@ -376,6 +383,10 @@ export async function phoneChecks(device, h) {
     check(placed, `${device}: the long-press carry did not plan the job (${refused})`);
     if (placed) {
       check(!(await p.$('[data-scheduler=backlog] [data-drag-key=fit-guard]')), `${device}: a planned job is still in the list`);
+      // The drawer shut (it covers the toolbar), then Undo.
+      await t.tapOn('[data-scheduler=backlog-close]');
+      await p.waitForSelector('[data-scheduler=backlog][data-open=false]', { state: 'attached' });
+      await still(p);
       await t.tapOn('#scheduler-undo');
       await p.waitForSelector('[data-scheduler=backlog] [data-drag-key=fit-guard]', { state: 'attached' });
     }

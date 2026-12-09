@@ -274,7 +274,12 @@ public sealed class BzSchedulerBacklog : SchedulerChromePart
                 new BzButton
                 {
                     Variant = ButtonVariant.Outline,
-                    OnClick = () => b.Open.Value = true,
+                    OnClick = () =>
+                    {
+                        b.Open.Value = true;
+                        // The drawer covers the bottom of the screen: the chart's first rows go above it, where a job is carried to.
+                        b.Chrome?.RevealTimeline();
+                    },
                     Attributes = [Class("bz-scheduler-backlog-pill"), Attr("data-scheduler", "backlog-open"), Attr("aria-expanded", "false"), Attr("aria-controls", b._uid + "-body")],
                     ChildContent = new Slot(() => new Content[]
                     {

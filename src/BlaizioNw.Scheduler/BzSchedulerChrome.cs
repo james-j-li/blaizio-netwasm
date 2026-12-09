@@ -381,6 +381,27 @@ public sealed class BzSchedulerChrome
     /// <summary>Puts the keyboard focus back on the timeline (rendered with <see cref="View"/>).</summary>
     public void FocusTimeline() => _viewport?.Focus();
 
+    /// <summary>
+    /// Scrolls the page so that the timeline's top sits just under <see cref="TopInset"/> (a phone's drawer over the bottom of
+    /// the screen leaves its first rows in view).
+    /// </summary>
+    internal void RevealTimeline()
+    {
+        if (_viewport is null)
+        {
+            return;
+        }
+
+        try
+        {
+            using var handle = BrowserDom.GetHandle(_viewport);
+            SchedulerJs.RevealTop(handle, TopInset);
+        }
+        catch (InvalidOperationException)
+        {
+        }
+    }
+
     /// <summary>The page's visible height (the document element's clientHeight), read now; null before the timeline is on the page.</summary>
     internal double? ScreenHeight()
     {

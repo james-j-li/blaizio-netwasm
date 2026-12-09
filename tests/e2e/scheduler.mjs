@@ -1729,6 +1729,11 @@ await step('unplanned list: search, a refused place, plan one by keyboard, undo 
   await open(p);
   await p.$eval('#scheduler-demo', (e) => e.scrollIntoView({ block: 'center' }));
   await settled(p);
+  // Shut at first: the toolbar's button (with its count) opens it beside the chart.
+  check((await p.getAttribute('[data-scheduler=backlog-toggle]', 'aria-pressed')) === 'false', 'unplanned: open at first');
+  await p.click('[data-scheduler=backlog-toggle]');
+  await p.waitForSelector('[data-scheduler=backlog][data-open=true]');
+  await settled(p);
   const items = () => p.$$eval('[data-scheduler=backlog] [data-drag-key]', (e) => e.map((i) => i.dataset.dragKey));
   check((await items()).length === 8, 'unplanned: 8 jobs');
   check((await p.textContent('[data-scheduler=backlog-count]')).trim() === '8 to plan', 'unplanned: count');

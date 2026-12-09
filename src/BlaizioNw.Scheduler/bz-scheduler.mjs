@@ -62,6 +62,12 @@ export function sheetDetach(marker) {
   }, 400);
 }
 
+/** Scrolls the page so that element's top sits inset pixels below the top of the screen (under a sticky header). */
+export function revealTop(element, inset) {
+  const top = element.getBoundingClientRect().top - inset;
+  if (Math.abs(top) > 1) window.scrollBy({ top, behavior: 'instant' });
+}
+
 globalThis.addEventListener?.('popstate', () => {
   if (!entry || ours()) return;
   entry = false;

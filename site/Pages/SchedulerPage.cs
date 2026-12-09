@@ -193,6 +193,8 @@ public static class SchedulerPage
             Title = "Unplanned jobs",
             Refuse = Unplanned.Refuse,
         });
+        // Shut at first (its button in the toolbar counts the jobs): the chart keeps the page's whole width.
+        backlog.Open.Value = false;
         TimelineModel? model = null;
         var wide = BrowserReadings.MatchMedia?.Invoke("(min-width: 1024px)") ?? true;
         var narrow = !(BrowserReadings.MatchMedia?.Invoke("(min-width: 768px)") ?? true);
