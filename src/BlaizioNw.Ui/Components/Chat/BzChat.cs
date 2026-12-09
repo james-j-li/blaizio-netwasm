@@ -9,6 +9,19 @@ using static NetWasm.UI.Html;
 
 namespace BlaizioNw.Ui;
 
+/// <summary>Where <see cref="BzChat"/> offers its <see cref="BzChat.Suggestions"/>.</summary>
+public enum ChatSuggestionsMode
+{
+    /// <summary>On the welcome screen only, while the transcript is empty (the default).</summary>
+    Welcome,
+
+    /// <summary>
+    /// On the welcome screen, then, once the conversation has started, as a compact row of chips above
+    /// the prompt box that scrolls sideways. The chips are disabled while a reply is being written.
+    /// </summary>
+    Keep,
+}
+
 /// <summary>
 /// A complete chat panel for a <see cref="ChatSession"/>: an optional header, the transcript (opens at
 /// the newest message and follows a streaming reply while the reader is at the bottom), a welcome
@@ -33,6 +46,18 @@ public sealed class BzChat : Component
 
     /// <summary>Prompts offered while the transcript is empty; a press sends one.</summary>
     public IReadOnlyList<string>? Suggestions { get; set; }
+
+    /// <summary>
+    /// Where the <see cref="Suggestions"/> show. Defaults to <see cref="ChatSuggestionsMode.Welcome"/>;
+    /// <see cref="ChatSuggestionsMode.Keep"/> keeps them reachable above the prompt box after the first message.
+    /// </summary>
+    public ChatSuggestionsMode SuggestionsMode { get; set; }
+
+    /// <summary>
+    /// A band between the transcript and the prompt box, in the prompt's column: a notice, a context
+    /// chip, quick actions. Shown on the welcome screen too.
+    /// </summary>
+    public Slot? AbovePrompt { get; set; }
 
     /// <summary>
     /// Renders a reply's text in place of the default <see cref="BzStreamingText"/>: Markdown, code,
@@ -104,6 +129,7 @@ public sealed class BzChat : Component
     {
         var session = Session ?? throw new InvalidOperationException("BzChat needs a Session.");
         var (replyContent, replyActions, empty, suggestions) = (ReplyContent, ReplyActions, Empty, Suggestions);
+        var (keepSuggestions, abovePrompt) = (SuggestionsMode == ChatSuggestionsMode.Keep, AbovePrompt);
         var (userVariant, assistantVariant, thinkingLabel) = (UserVariant, AssistantVariant, ThinkingLabel);
         var (usageDetail, pricing, onRunOpen) = (UsageDetail, Pricing, OnRunOpen);
         var views = Views ?? ChatViews.Default;
@@ -325,8 +351,36 @@ public sealed class BzChat : Component
                 () => session.Messages.Value.All(m => m.Role == ChatRole.System),
                 Welcome,
                 Transcript),
-            Div(Attr("data-slot", "chat-composer"), Class("mx-auto w-full max-w-3xl shrink-0 p-3 pt-0"), _input));
+            Div(Attr("data-slot", "chat-composer"), Class("mx-auto w-full min-w-0 max-w-3xl shrink-0 p-3 pt-0"),
+                abovePrompt is null ? Spread() : Div(Attr("data-slot", "chat-above-prompt"), Class("mb-2 min-w-0"), abovePrompt),
+                keepSuggestions && suggestions is { Count: > 0 }
+                    ? When(() => !session.Messages.Value.All(m => m.Role == ChatRole.System), () => SuggestionChips(session, suggestions))
+                    : Spread(),
+                _input));
     }
+
+    internal const string ChipRowClasses =
+        "bz-chat-suggestion-chips -mx-3 mb-2 flex min-w-0 snap-x gap-2 overflow-x-auto overscroll-x-contain px-3 " +
+        "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+
+    internal const string ChipClasses =
+        "shrink-0 snap-start rounded-full font-normal text-muted-foreground hover:text-foreground pointer-coarse:h-11 pointer-coarse:px-4";
+
+    // The suggestions kept after the first message: one row of chips that scrolls sideways.
+    private static Node SuggestionChips(ChatSession session, IReadOnlyList<string> suggestions) => Div(
+        Attr("data-slot", "chat-suggestion-chips"),
+        Attr("role", "group"),
+        Attr("aria-label", "Suggestions"),
+        Class(ChipRowClasses),
+        Spread(suggestions.Select(s => (Content)new BzButton
+        {
+            Variant = ButtonVariant.Outline,
+            Size = ButtonSize.Sm,
+            Disabled = new Prop<bool>(() => session.Busy.Value),
+            Attributes = [Class(ChipClasses)],
+            OnClick = () => _ = session.SendAsync(s),
+            ChildContent = new Slot(() => s),
+        }).ToArray()));
 
     private static Node RetryButton(ChatSession session) => new BzButton
     {
