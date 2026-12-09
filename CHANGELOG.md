@@ -36,6 +36,15 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   last one seen, and "Show older"; `BzReleaseNote` gives each release an anchor; `BzChangeTag` labels
   a kind of change; `BzWhatsNew` is a header button with a dot that opens the notes in a sheet. New
   gallery section, Release Notes page and [docs/communication.md](docs/communication.md).
+- **Mail**: `MailboxModel` holds a mailbox's threads, folder, label, search, checked and open
+  threads, with `MarkRead`, `ToggleStar`, `Archive`, `Delete`, `ApplyLabel`, `Send` and `SaveDraft`
+  (plain C#, unit tested). `BzMailbox` lays out a folder rail, `BzMailList` (a listbox with search, a
+  bulk bar, arrow keys, Enter and Space, virtualized past 300 threads) and `BzMailThread` (collapsible
+  `BzMailMessage` cards with Markdown bodies and attachments, Reply / Reply all / Forward and an
+  `Actions` slot) side by side, or in turns with a 44px Back on a phone; its widths follow its own
+  box (container queries). `BzMailComposer` writes a message: address chips that flag bad emails, a
+  subject, a `BzRichTextEditor` body, attachments, Send / Save draft / Discard. New gallery section,
+  Mail page, [docs/communication.md](docs/communication.md#mail) and `tests/e2e/mail.mjs`.
 - **ERP example on the website** (`/examples/erp`, `site/Pages/Examples/Erp/`): a second example app,
   an ERP for a made-up wholesaler (overview, general ledger, profit and loss, balance sheet, cash flow,
   invoices, budget vs actual, statistics on up to a million postings with charts and grid filtering each
