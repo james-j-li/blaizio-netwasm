@@ -6,6 +6,7 @@ using NetWasm.UI;
 using NetWasm.UI.Reactive;
 using Scheduling;
 using Scheduling.Demos;
+using Scheduling.Locales;
 using Scheduling.Recurrence;
 using Scheduling.Sources;
 using Scheduling.Timeline;
@@ -182,6 +183,8 @@ public static class SchedulerPage
         // The chrome's optional parts: Export and Import in the toolbar, the language and the time zones in View, repeating
         // events in the editor, and the unplanned jobs beside the chart.
         chrome.UseExport(new SchedulerExportOptions { FileName = "workshop-plan", Title = "Workshop plan" });
+        // The ten shipped languages besides English (Scheduling.Locales), for View's language picker; ?lang=de opens in one.
+        TimelineLocales.RegisterAll();
         chrome.UseLanguages();
         chrome.UseZones();
         var repeats = chrome.UseRepeats();
@@ -215,6 +218,11 @@ public static class SchedulerPage
             Summary = SummaryMode.Events,
         }));
         m.SetRanges(Ranges(schedule, monday, shipBy));
+        if (SiteJs.Query("lang") is { Length: > 0 } lang && TimelineLocale.Find(lang) is { } locale)
+        {
+            m.SetLocale(locale);
+        }
+
         // One repeating event: a weekly safety walk on the first crew (loaded as it is, so it is no undo step).
         var series = new SeriesSet(schedule, m.History, new SeriesSetOptions { OnRecurringEdit = repeats.Ask });
         repeats.Series = series;

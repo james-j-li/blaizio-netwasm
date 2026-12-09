@@ -319,6 +319,137 @@ export async function phoneChecks(device, h) {
     check(p.url() === url, `${device}: closing sheets left the page (${p.url()})`);
   });
 
+  await step(`${device}: Export from More: the chooser, the spreadsheet sheet, Import as a sheet`, async () => {
+    await open();
+    await p.$eval('#scheduler-toolbar', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await t.tapOn('[data-scheduler=more]');
+    await openSheet('more-panel');
+    await t.tapOn('[data-scheduler=more-export]');
+    await gone('more-panel');
+    await openSheet('export-menu');
+    const rows = await p.$$eval('[data-scheduler=export-menu] button[data-scheduler^=export-], [data-scheduler=export-menu] button[data-scheduler^=import-]', (b) => b.map((x) => [x.dataset.scheduler, x.getBoundingClientRect().height]));
+    check(rows.length >= 5 && rows.every(([, h]) => h >= 43.5), `${device}: Export chooser rows: ${JSON.stringify(rows)}`);
+    await shot(p, `phone-${tag}-export-menu`);
+    await t.tapOn('[data-scheduler=export-menu] [data-scheduler=export-csv]');
+    await gone('export-menu');
+    await openSheet('export-surface');
+    check(await inView(p, '[data-scheduler=export-download]'), `${device}: Download is out of view in the spreadsheet sheet`);
+    await shot(p, `phone-${tag}-export-csv`);
+    await t.tapOn('[data-scheduler=export-cancel]');
+    await gone('export-surface');
+    await t.tapOn('[data-scheduler=more]');
+    await openSheet('more-panel');
+    await t.tapOn('[data-scheduler=more-export]');
+    await openSheet('export-menu');
+    await t.tapOn('[data-scheduler=export-menu] [data-scheduler=import-ics]');
+    await openSheet('export-surface');
+    const size = await p.$eval('[data-scheduler=import-text]', (e) => parseFloat(getComputedStyle(e).fontSize));
+    check(size >= 16, `${device}: the calendar text box is ${size} px (iOS zooms the page under 16)`);
+    check(await inView(p, '[data-scheduler=import-add]'), `${device}: Add is out of view in the import sheet`);
+    await shot(p, `phone-${tag}-import`);
+    await t.tapOn('[data-scheduler=export-cancel]');
+    await gone('export-surface');
+    const w = await sideways(p);
+    check(w.over <= 0, `${device}: the page scrolls ${w.over} px sideways after Export (${w.who})`);
+  });
+
+  await step(`${device}: Unplanned as a drawer: open it, carry a job onto its crew by long press, Undo`, async () => {
+    await open();
+    check(await p.isVisible('[data-scheduler=backlog-open]'), `${device}: no Unplanned button over the timeline`);
+    check(!(await p.isVisible('[data-scheduler=backlog] .bz-scheduler-backlog-body')), `${device}: the drawer is open at first`);
+    await t.tapOn('[data-scheduler=backlog-open]');
+    await p.waitForSelector('[data-scheduler=backlog][data-open=true]');
+    await still(p);
+    const tall = await p.$$eval('[data-scheduler=backlog] .bz-scheduler-backlog-item', (b) => b.slice(0, 4).map((x) => x.getBoundingClientRect().height));
+    check(tall.every((h) => h >= 43.5), `${device}: drawer rows under 44 px: ${tall}`);
+    await shot(p, `phone-${tag}-unplanned`);
+    // "Fit safety guard" is an Assembly job: carried by long press onto the first row (Assembly 001) on a weekday.
+    const from = await t.at('[data-scheduler=backlog] [data-drag-key=fit-guard]');
+    const to = await p.evaluate(() => {
+      const v = document.querySelector('#scheduler-demo .tl-viewport');
+      const label = v.querySelector('.tl-labels > .tl-row-label').getBoundingClientRect();
+      return { x: Math.round(label.right + 30), y: Math.round(label.top + label.height / 2) };
+    });
+    await t.press(from, [[from.x, from.y - 40], [to.x, to.y]]);
+    const placed = await p.waitForSelector('#scheduler-demo .bar[aria-label^="Fit safety guard"]', { timeout: 5000 }).then(() => true, () => false);
+    const refused = await p.textContent('[data-scheduler=backlog-said]');
+    check(placed, `${device}: the long-press carry did not plan the job (${refused})`);
+    if (placed) {
+      check(!(await p.$('[data-scheduler=backlog] [data-drag-key=fit-guard]')), `${device}: a planned job is still in the list`);
+      await t.tapOn('#scheduler-undo');
+      await p.waitForSelector('[data-scheduler=backlog] [data-drag-key=fit-guard]', { state: 'attached' });
+    }
+  });
+
+  await step(`${device}: a repeating event: Edit series in the menu sheet, its rule, which ones as a sheet`, async () => {
+    await open();
+    await t.tapOn('[data-showcase=repeats]');
+    await settled();
+    const walk = '#scheduler-demo .bar[aria-label^="Safety walk"]';
+    await p.waitForSelector(walk);
+    // The walk's on-screen part (right of the names), the timeline in the middle of the screen.
+    const walkAt = async () => {
+      await p.$eval('#scheduler-demo .tl-viewport', (v) => v.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await settled();
+      return p.$eval(walk, (b) => {
+        const v = b.closest('.tl-viewport');
+        const lo = v.querySelector('.tl-labels').getBoundingClientRect().right + 4, hi = Math.min(v.getBoundingClientRect().right, innerWidth) - 4;
+        const r = b.getBoundingClientRect();
+        const l = Math.max(r.left, lo), rr = Math.min(r.right, hi);
+        return { x: Math.round(l + Math.min(14, (rr - l) / 2)), y: Math.round(r.top + r.height / 2), w: rr - l };
+      });
+    };
+    const at = await walkAt();
+    check(at.w > 10, `${device}: the safety walk is not on screen (${at.w}px)`);
+    await t.press(at);
+    await openSheet('menu');
+    await t.tapOn('[data-scheduler=menu] [data-scheduler=edit-series]');
+    await gone('menu');
+    await openSheet('editor-surface');
+    await t.tapOn('[data-scheduler=editor-tab-schedule]');
+    await p.waitForSelector('[data-scheduler=repeat-summary]');
+    const days = await p.$$eval('[data-scheduler=repeat-day]', (b) => b.map((x) => x.getBoundingClientRect().height));
+    check(days.length === 7 && days.every((h) => h >= 43.5), `${device}: repeat day toggles: ${days}`);
+    await p.$eval('[data-scheduler=repeat-summary]', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await shot(p, `phone-${tag}-repeat`);
+    await t.tapOn('[data-scheduler=editor-cancel]');
+    await gone('editor-surface');
+    // A move of one occurrence asks which ones, as a sheet.
+    const bar = await walkAt();
+    await t.press(bar, [[bar.x + 60, bar.y]]);
+    await openSheet('recurring-surface');
+    const choices = await p.$$eval('[data-scheduler=recurring-surface] .bz-scheduler-recurring-choice', (b) => b.map((x) => x.getBoundingClientRect().height));
+    check(choices.length >= 2 && choices.every((h) => h >= 43.5), `${device}: which-ones choices: ${choices}`);
+    await shot(p, `phone-${tag}-recurring`);
+    await t.tapOn('[data-scheduler=recurring-surface] [data-scheduler=recurring-cancel]');
+    await gone('recurring-surface');
+  });
+
+  await step(`${device}: View: language and time zone pickers in the sheet`, async () => {
+    await open();
+    await p.$eval('#scheduler-toolbar', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await t.tapOn('[data-scheduler=more]');
+    await openSheet('more-panel');
+    await t.tapOn('[data-scheduler=more-view]');
+    await gone('more-panel');
+    await openSheet('view-panel');
+    await p.$eval('[data-scheduler=view-zone]', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await t.tapOn('[data-scheduler=view-zone]');
+    await p.waitForSelector('[data-scheduler=view-zone-list] [data-group=common]');
+    await still(p);
+    const size = await p.$eval('[data-scheduler=view-zone-search]', (e) => parseFloat(getComputedStyle(e).fontSize));
+    check(size >= 16, `${device}: the zone search is ${size} px (iOS zooms the page under 16)`);
+    const rows = await p.$$eval('[data-scheduler=view-zone-list] [data-zone]', (b) => b.slice(0, 6).map((x) => x.getBoundingClientRect().height));
+    check(rows.every((h) => h >= 43.5), `${device}: zone rows under 44 px: ${rows}`);
+    await shot(p, `phone-${tag}-view-zone`);
+    await t.tapOn('[data-scheduler=view-zone-list] [data-zone="Asia/Tokyo"]');
+    await p.waitForFunction(() => document.querySelector('[data-scheduler=view-zone]').textContent.includes('Tokyo'));
+    await t.tapOn('[data-scheduler=sheet-close]');
+    await gone('view-panel');
+    const w = await sideways(p);
+    check(w.over <= 0, `${device}: the page scrolls ${w.over} px sideways (${w.who})`);
+  });
+
   await step(`${device}: landscape: the sheet still fits`, async () => {
     await open();
     const bar = await someBar();

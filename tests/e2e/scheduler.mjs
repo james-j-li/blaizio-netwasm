@@ -1762,7 +1762,7 @@ await step('unplanned list: search, a refused place, plan one by keyboard, undo 
   await p.waitForFunction(() => !document.querySelector('[data-scheduler=backlog] [data-drag-key=weld-bracket]'));
   // The toolbar's button hides and shows the list.
   await p.click('[data-scheduler=backlog-toggle]');
-  await p.waitForSelector('[data-scheduler=backlog][data-open=false]');
+  await p.waitForSelector('[data-scheduler=backlog][data-open=false]', { state: 'attached' });
   check(!(await p.isVisible('[data-scheduler=backlog] .bz-scheduler-backlog-body')), 'unplanned: still shown after hiding');
   await p.click('[data-scheduler=backlog-toggle]');
   await p.waitForSelector('[data-scheduler=backlog][data-open=true]');

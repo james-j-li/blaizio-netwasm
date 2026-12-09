@@ -27,6 +27,7 @@
     <ProjectReference Include="../src/BlaizioNw.Scheduler/BlaizioNw.Scheduler.csproj" />
     <!-- Its optional parts: sources, the unplanned list, export and import; repeating events; time zones. -->
     <ProjectReference Include="../src/BlaizioNw.Scheduler.Data/BlaizioNw.Scheduler.Data.csproj" />
+    <ProjectReference Include="../external/netwasm-scheduler/src/Scheduling.Locales/Scheduling.Locales.csproj" />
     <ProjectReference Include="../src/BlaizioNw.Scheduler.Repeat/BlaizioNw.Scheduler.Repeat.csproj" />
     <ProjectReference Include="../src/BlaizioNw.Scheduler.Zones/BlaizioNw.Scheduler.Zones.csproj" />
   </ItemGroup>
