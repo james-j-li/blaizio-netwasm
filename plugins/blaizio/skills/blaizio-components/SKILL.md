@@ -236,8 +236,16 @@ Div(toolbar,
   (dependencies, time ranges per tone named by `ToneLabels`, filtered events Hide / Dim while an
   `EventFilter` is set, Rows: Group by from `GroupOptions` (`(string Label, Func<Resource,string>? By)`
   pairs) with collapse / expand all, Layout, Density, Zebra; Footer: Summary, Minimap, Histograms;
-  Bars: Style, Critical path), and an "N selected" badge with a clear button for two or more selected
-  events. Every part has a `Show*` bool.
+  Bars: Style, Critical path; with `ShowHideWeekends` / `ShowWorkingHours` also Hide weekends and
+  Working hours only, From / To), and an "N selected" badge with a clear button for two or more selected
+  events; in selection mode a selection bar ("N selected", Delete, Copy, Done) instead. Every part has a
+  `Show*` bool. On a phone the toolbar is one row that scrolls sideways, and More holds find, the row
+  filter, Level options and View.
+- **Phones**: below 640 px (and on a short touch screen in landscape) every surface is a bottom sheet
+  (`BzSchedulerSheet`: handle, title, close button with the focus, scrolling body, footer in view,
+  closes by swipe, backdrop, Escape or Back); 44 px controls under `(pointer: coarse)`, 16 px inputs.
+  **A chrome feature is not done until it passes on a phone by touch** (`tests/e2e/lib/scheduler-phone.mjs`,
+  iPhone 13 and Pixel 7, CDP touch).
 - `SchedulerColumns`: `Name`, `Text`, `Number` (sorts by the number), `Badge` (text and `RangeTone`),
   `Avatar` (name with initials and a detail line) and `Load`, each returning a `TimelineColumn`. On a
   phone use one narrow column.
@@ -245,21 +253,28 @@ Div(toolbar,
   Event: Edit, Rename, Mark as done, Copy, Cut, previous / next, Zoom to selection, Delete (Delete N
   events for a selection); empty space: Paste here, New event here, New milestone here, Go to today,
   Zoom to fit, Zoom to selection (with a selection). An event also gets Pin here / Unpin, Split here
-  (a two-hour pause at the pointer) and Add deadline here (while it has none).
+  (a two-hour pause at the pointer) and Add deadline here (while it has none). After a long press
+  (`Args.Touch`) the key-only items come from `Args.Actions` through `RunTouchAction`, once each:
+  Edit, Rename, Select several, Pin here / Unpin, Move all parts, Make milestone, Paste, Copy, Cut,
+  Delete.
 - `BzSchedulerRowMenu` (`Model`, `Args`, `ReturnFocus`): on a grid row or group header
   (`OnRowContextMenu`): Show / Hide histogram, Collapse / Expand (groups and tree parents), Level this row.
 - `BzSchedulerEventEditor` (`Model`, `Args`, `ReturnFocus`, `MaxResourceOptions` = 50): a popover at the
-  bar (below or above it, whichever has more room, never under `chrome.TopInset`), a dialog below 640
-px. Four tabs (`SchedulerEditorTabs`, values held in a `SchedulerEventDraft`): General (name,
+  bar (below or above it, whichever has more room, never under `chrome.TopInset`), a bottom sheet on a
+  phone; its footer stays in view. Four tabs (`SchedulerEditorTabs`, values held in a `SchedulerEventDraft`): General (name,
   resource, work, Milestone, progress), Schedule (date rule and date, deadline, Pinned, calendar from
   `chrome.Calendars`, priority, buffers), Resources (resources with units, Effort-driven), Links (waits
   for / followed by, each with type, lag or lead, Remove). Save asks `CanEdit` for each kind of
-  change, then makes one undo step; a refusal shows inline and keeps it open.
+  change, then makes one undo step; a refusal shows inline and keeps it open. `chrome.EditRules = true`
+  adds Locks (`SetEditFlags`) and Only between (`SetConstrainTo`) to Schedule, and the title says
+  Locked / Partly locked.
+- `BzSchedulerQuickCreate`: with `chrome.SelectMode = SelectMode.Report` a drag on empty space reports a
+  range (`chrome.Range`) and a short New event form (name, resource) opens by it; Cancel clears it.
 - `BzSchedulerLinkEditor` (`Model`, `Args`, `ReturnFocus`): a popover for a dependency (double-click a
   line, or Enter on a selected one): its two events, the type (with a line on what it means), the lag
   in working hours (below 0 a lead), Remove, Cancel, Save; type and lag together are one undo step.
 - `BzSchedulerConflictDialog` (`Model`, `Args`, `ReturnFocus`): when an edit breaks a rule
-  (`OnConflict`), a popover under the bar (a dialog on a phone) with the timeline's fixes as radios,
+  (`OnConflict`), a popover under the bar (a sheet on a phone) with the timeline's fixes as radios,
   Keep as it is (Escape), Take it back and Apply; a fix says so in a toast with Undo.
   `chrome.ConflictPrompts = false` turns it off; edits inside `History.Batch` are not asked about.
 - `BzSchedulerToasts` (`Model`, `Service`, `Duration` = 6 s): a toast with Undo after a delete, Level,

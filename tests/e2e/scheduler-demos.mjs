@@ -1,7 +1,7 @@
 // The website's scheduler feature demos (/scheduler/demos): the index (a card for each of the catalog's
 // demos, in src/Scheduling.Demos of the scheduler submodule), every demo's own page (no console or page
 // errors, its box, its bars, its controls, its code, its rail entry, no step done at the start, the
-// chrome its table gives it), one step played in each of the ten groups and its tick, Blaizio's menu
+// chrome its table gives it), one step played in each group and its tick, Blaizio's menu
 // on a demo with the chrome and the demo's own popup on one without, Reset, Previous and Next, an unknown
 // id, dark mode, and a phone's width (the rail becomes a select, no sideways scrolling).
 // Usage (from the repo root):
@@ -12,6 +12,8 @@ import { readFile, readdir, stat } from 'node:fs/promises';
 import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { pinClock } from './lib/fixed-clock.mjs';
+import { touchOn, devices, PHONES, sideways } from './lib/phone.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -56,9 +58,13 @@ const catalogSource = await readFile(join(demosDir, '..', 'DemoCatalog.cs'), 'ut
 const catalog = [...catalogSource.matchAll(/\.\. (\w+)\.All\(\)/g)].flatMap((m) => expand(m[1]));
 const groupCount = new Set(catalog.map((d) => d.group)).size;
 // The chrome each demo should have (site/Pages/SchedulerDemoChrome.cs); every other demo has the full chrome.
-const chromeOf = { 'read-only-veto': 'overlays', hooks: 'none', theming: 'none', 'link-select': 'none', 'big-data': 'none', 'conflict-prompts': 'none', 'row-menu': 'none' };
+const chromeOf = {
+  'read-only-veto': 'overlays', hooks: 'none', theming: 'none', 'link-select': 'none', 'big-data': 'none', 'conflict-prompts': 'none', 'row-menu': 'none',
+  'click-hover': 'none', 'date-click': 'overlays', 'range-select': 'none', 'drag-lifecycle': 'overlays', 'selection-range': 'none',
+};
+const DEMOS = 67, GROUPS = 12;
 
-const browser = await chromium.launch();
+const browser = pinClock(await chromium.launch());
 const errors = [];
 const fail = (msg) => { console.error('FAIL', msg); process.exitCode = 1; };
 const check = (ok, msg) => { if (!ok) fail(msg); };
@@ -118,7 +124,7 @@ const bar = (p, name) => p.evaluate((name) => {
 
 await step('index', async () => {
   const mark = errors.length;
-  check(catalog.length === 55 && groupCount === 10 && new Set(catalog.map((d) => d.id)).size === catalog.length, `the catalog source lists ${catalog.length} demos in ${groupCount} groups (55 in 10 expected), each id once`);
+  check(catalog.length === DEMOS && groupCount === GROUPS && new Set(catalog.map((d) => d.id)).size === catalog.length, `the catalog source lists ${catalog.length} demos in ${groupCount} groups (${DEMOS} in ${GROUPS} expected), each id once`);
   await page.goto(base + '/scheduler/demos');
   await page.waitForSelector('[data-demo-card]');
   const index = await page.evaluate(() => ({
@@ -127,11 +133,11 @@ await step('index', async () => {
     h1: document.querySelector('h1')?.textContent,
     title: document.title,
   }));
-  check(index.cards.length === 55, `index: ${index.cards.length} cards, 55 expected`);
+  check(index.cards.length === DEMOS, `index: ${index.cards.length} cards, ${DEMOS} expected`);
   const missing = catalog.filter((d) => !index.cards.includes(d.id)).map((d) => d.id);
   check(missing.length === 0, 'index: no card for ' + missing.join(', '));
   check(index.cards.join() === catalog.map((d) => d.id).join(), 'index: the cards are not in the catalog\'s order');
-  check(index.groups === 10, `index: ${index.groups} group sections, 10 expected`);
+  check(index.groups === GROUPS, `index: ${index.groups} group sections, ${GROUPS} expected`);
   check(index.h1 === 'Scheduler demos' && /Scheduler demos/.test(index.title), `index: heading “${index.h1}”, title “${index.title}”`);
   check(since(mark).length === 0, 'index: errors: ' + since(mark).join(' | '));
   await shot(page, 'index', true);
@@ -146,7 +152,7 @@ await step('index', async () => {
   await page.goto(base + '/scheduler?group=0');
   await page.waitForSelector('#scheduler-feature-demos');
   const links = await page.$$eval('#scheduler-demos a[href*="/scheduler/demos/"]', (a) => a.length);
-  check(links === 55, `scheduler page: ${links} demo links in its Feature demos section, 55 expected`);
+  check(links === DEMOS, `scheduler page: ${links} demo links in its Feature demos section, ${DEMOS} expected`);
   await page.click('#scheduler-feature-demos');
   await page.waitForSelector('[data-demos-index] [data-demo-card]');
 });
@@ -391,6 +397,86 @@ await step('phone', async () => {
   check(overflow <= 0, `phone (index): the page scrolls sideways by ${overflow}px`);
   await p.close();
 });
+
+// ---- phones, by touch: every demo on an iPhone and a Pixel, and one step per group played with a finger ----
+// The middle of the part of a named bar that is on screen (inside the timeline's body, right of the grid).
+const barOnScreen = (p, name) => p.evaluate((name) => {
+  const b = [...document.querySelectorAll('[data-demo-box] .bar')].find((b) => b.getAttribute('aria-label') === name);
+  const v = document.querySelector('[data-demo-box] .tl-viewport');
+  if (!b || !v) return null;
+  b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+  const r = b.getBoundingClientRect(), vr = v.getBoundingClientRect();
+  const lo = Math.max(vr.left, (v.querySelector('.tl-labels')?.getBoundingClientRect().right ?? vr.left) + 2), hi = Math.min(vr.right, innerWidth) - 2;
+  const l = Math.max(r.left, lo), rr = Math.min(r.right, hi);
+  return rr - l < 12 ? null : { x: Math.round((l + rr) / 2), y: Math.round(r.top + r.height / 2) };
+}, name);
+// One step per group (DemoCatalog's constant names), played by touch: [group, demo, step, what to do].
+const touchPlays = [
+  ['Editing', 'create-delete', 2, async (p, t) => { await t.press(await barOnScreen(p, 'Cut panels')); await t.tapOn('[data-scheduler=menu] [data-scheduler=delete]'); }],
+  ['Look', 'bar-styles', 1, async (p, t) => t.tapOn('[data-control="bars"] [data-value="Solid"]')],
+  ['Links', 'critical-path', 1, async (p, t) => t.tapOn('[data-control="critical-path"]')],
+  ['Rules', 'deadlines', 3, async (p, t) => t.tapOn('#demo-controls [data-control="trim-s-deadline-a-day-later"]')],
+  ['RichEvents', 'time-ranges', 1, async (p, t) => t.tapOn('[data-control="warning"]')],
+  ['Work', 'effort-driven', 1, async (p, t) => t.tapOn('[data-control="jon-helps"]')],
+  ['Engine', 'levelling', 1, async (p, t) => t.tapOn('#demo-controls [data-control="level"]')],
+  ['Grid', 'layouts', 1, async (p, t) => t.tapOn('#demo-controls [data-value="Pack"]')],
+  ['Navigation', 'zoom', 2, async (p, t) => t.tapOn('[data-control="preset"] [data-value="Months"]')],
+  ['Touch', 'multi-select-mode', 1, async (p, t) => { await t.press(await barOnScreen(p, await p.$eval('[data-demo-box] .bar', (b) => b.getAttribute('aria-label')))); }],
+  ['Callbacks', 'click-hover', 1, async (p, t) => t.tap(await barOnScreen(p, await p.$eval('[data-demo-box] .bar', (b) => b.getAttribute('aria-label'))))],
+  ['Limits', 'edit-flags', 1, async (p, t) => t.tap(await barOnScreen(p, 'Audit'))],
+];
+for (const phone of PHONES) {
+  await step(`phone pass (${phone})`, async () => {
+    const context = await browser.newContext({ ...devices[phone], reducedMotion: 'reduce' });
+    const p = await context.newPage();
+    watch(p);
+    const t = await touchOn(context, p);
+    const bad = [];
+    for (const demo of catalog) {
+      const mark = errors.length;
+      await open(p, demo.id);
+      const w = await sideways(p);
+      const m = await p.evaluate(() => {
+        const v = document.querySelector('[data-demo-box] .tl-viewport')?.getBoundingClientRect();
+        const steps = [...document.querySelectorAll('#demo-steps [data-step-touch]')];
+        return {
+          timeline: !!v && v.width > 100 && v.height > 60 && v.left >= -0.5 && v.right <= document.documentElement.clientWidth + 0.5,
+          touchWords: steps.length,
+          touchShown: steps.filter((e) => getComputedStyle(e).display !== 'none').length,
+          // What a finger can hit: the control, or its ::after hit area; a switch keeps its own size.
+          small: [...document.querySelectorAll('#demo-controls :is(button, [role=switch], [role=radio], [data-slot=select-trigger], input:not([type=checkbox]):not([type=radio])), #demo-reset, #demo-picker, main a[aria-label^=Previous], main a[aria-label^=Next]')]
+            .filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden')
+            .filter((e) => {
+              const r = e.getBoundingClientRect(), a = getComputedStyle(e, '::after');
+              const hit = a.content !== 'none' && a.position === 'absolute';
+              const w = Math.max(r.width, hit ? parseFloat(a.width) || 0 : 0), h = Math.max(r.height, hit ? parseFloat(a.height) || 0 : 0);
+              return w < 43.5 || h < 43.5 || (e.getAttribute('role') === 'switch' && r.height > 30);
+            })
+            .map((e) => `${e.id || e.dataset.control || e.getAttribute('role') || e.tagName.toLowerCase()} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`),
+        };
+      });
+      const what = [];
+      if (since(mark).length) what.push('errors: ' + since(mark).join(' | '));
+      if (w.over > 0) what.push(`the page scrolls ${w.over} px sideways (${w.who})`);
+      if (!noTimeline.has(demo.id) && !m.timeline) what.push('the timeline is not on screen whole');
+      if (m.small.length) what.push(`controls a finger can miss (under 44 px, or a stretched switch): ${m.small.join(', ')}`);
+      if (m.touchShown !== m.touchWords) what.push(`${m.touchShown} of ${m.touchWords} steps show their touch words`);
+      if (what.length) bad.push(`${demo.id}: ${what.join('; ')}`);
+    }
+    check(bad.length === 0, `${phone}: ${bad.length} of ${catalog.length} demos:\n  ${bad.join('\n  ')}`);
+    const groups = new Set(touchPlays.map((x) => x[0]));
+    check(groups.size === GROUPS && catalog.every((d) => groups.has(d.group)), `${phone}: the touch plays cover ${groups.size} groups of ${GROUPS}`);
+    for (const [group, id, n, play] of touchPlays) {
+      const mark = errors.length;
+      await open(p, id);
+      await play(p, t);
+      check(await tick(p, n), `${phone} ${group} (${id}): step ${n} does not tick by touch`);
+      check(since(mark).length === 0, `${phone} ${group} (${id}): errors: ` + since(mark).join(' | '));
+      if (id === 'create-delete' && phone === PHONES[0]) await shot(p, 'phone-touch-delete');
+    }
+    await context.close();
+  });
+}
 
 if (errors.length) fail('console errors:\n' + [...new Set(errors)].join('\n'));
 await browser.close();

@@ -24,5 +24,6 @@
     <ProjectReference Include="../BlaizioNw.Ui/BlaizioNw.Ui.csproj" />
     <ProjectReference Include="../../external/netwasm-scheduler/src/Scheduling.Timeline/Scheduling.Timeline.csproj" />
     <NwUiAsset Include="wwwroot/bz-scheduler.css" />
+    <NwUiAsset Include="bz-scheduler.mjs" Module="bz-scheduler" />
   </ItemGroup>
 </Project>
