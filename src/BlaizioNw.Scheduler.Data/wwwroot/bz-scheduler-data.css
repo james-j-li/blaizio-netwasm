@@ -121,6 +121,7 @@
 .bz-scheduler-backlog-head .bz-scheduler-hint { flex: 1; }
 .bz-scheduler-backlog-list { display: flex; flex-direction: column; gap: 0.375rem; margin: 0; padding: 0.125rem; list-style: none; overflow-y: auto; overscroll-behavior: contain; min-height: 0; flex: 1; }
 .bz-scheduler-backlog-item {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -135,7 +136,7 @@
 }
 .bz-scheduler-backlog-item:hover { border-color: color-mix(in oklab, var(--primary) 35%, var(--border)); }
 .bz-scheduler-backlog-item.carried { border-style: dashed; }
-.bz-scheduler-backlog-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.bz-scheduler-backlog-text { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
 .bz-scheduler-backlog-name { font-weight: 500; overflow-wrap: anywhere; }
 .bz-scheduler-backlog-work { flex: none; font-variant-numeric: tabular-nums; }
 .bz-scheduler-backlog-grip { flex: none; display: inline-flex; color: var(--muted-foreground); }

@@ -64,18 +64,18 @@ public static class SchedulerDataPage
         };
         var loader = new SourceLoader(schedule, sources.Hook(new SourceLoaderOptions { End = monday.AddDays(120) }));
 
-        // Jobs: two working days each, per crew, from a slow server.
+        // Jobs: a working day each, per crew, from a slow server.
         loader.Add(new FunctionSource("jobs", async (range, cancel) =>
         {
             await Task.Delay(delay, cancel);
             return new SourceResult(JobsIn(range, monday));
         }) { Colour = 1 });
 
-        // Maintenance: a slot a week per crew, read-only.
+        // Maintenance: tool checks on days off, read-only.
         loader.Add(new FunctionSource("maintenance", async (range, cancel) =>
         {
             await Task.Delay(delay / 2, cancel);
-            return new SourceResult(MaintenanceIn(range));
+            return new SourceResult(MaintenanceIn(range, monday));
         }) { Colour = 6, EditFlags = new EventEditFlags { Editable = false } });
 
         // Supplier deliveries: the first answer is an error; Retry (or Load again) gets them.
@@ -87,7 +87,7 @@ public static class SchedulerDataPage
                 throw new HttpRequestException("the supplier's server did not answer (503)");
             }
 
-            return new SourceResult(DeliveriesIn(range));
+            return new SourceResult(DeliveriesIn(range, monday));
         }) { Colour = 3 });
 
         var chrome = new BzSchedulerChrome { TopInset = 57 };
@@ -133,29 +133,40 @@ public static class SchedulerDataPage
                     Text(() => sent.Value.Length == 0 ? "Nothing yet." : sent.Value))));
     }
 
-    // Per crew, a job of two working days, then a day off, again and again: the same each time a stretch is asked for.
+    // Working days from the origin's Monday (Monday to Friday), or -1 for a weekend day.
+    private static int WorkingDay(DateTime day, DateTime origin)
+    {
+        if (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+        {
+            return -1;
+        }
+
+        var n = (int)((day.Date - origin.Date).Ticks / TimeSpan.TicksPerDay);
+        var weeks = n >= 0 ? n / 7 : -((6 - n) / 7);
+        return weeks * 5 + (int)day.DayOfWeek - 1;
+    }
+
+    // Each crew works two days of three; the third is its day off (the deliveries and tool checks land on it).
+    private static bool Off(int workingDay, int crew) => ((workingDay + crew) % 3 + 3) % 3 == 2;
+
+    // Per crew, a job of a working day (08:00-17:00) on each of its working days: the same each time a stretch is asked for.
     private static List<SourceEvent> JobsIn(SourceRange range, DateTime origin)
     {
         var list = new List<SourceEvent>();
-        for (var day = range.Start.Date.AddDays(-3); day < range.End; day = day.AddDays(1))
+        for (var day = range.Start.Date; day < range.End; day = day.AddDays(1))
         {
-            if (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+            var w = WorkingDay(day, origin);
+            if (w < 0)
             {
                 continue;
             }
 
-            var n = (int)((day - origin.Date).Ticks / TimeSpan.TicksPerDay);
             for (var c = 0; c < Crews.Length; c++)
             {
-                if (((n + c) % 3 + 3) % 3 != 0)
+                if (!Off(w, c))
                 {
-                    continue;
-                }
-
-                var start = day.AddHours(8);
-                if (start >= range.Start.AddDays(-3) && start < range.End)
-                {
-                    list.Add(new SourceEvent("job-" + c + "-" + n, Jobs[((n * 7 + c) % Jobs.Length + Jobs.Length) % Jobs.Length] + " " + (n + 100), c.ToString(CultureInfo.InvariantCulture), start, TimeSpan.FromHours(12)));
+                    var name = Jobs[((w * 7 + c * 3) % Jobs.Length + Jobs.Length) % Jobs.Length] + " " + (w + 100).ToString(CultureInfo.InvariantCulture);
+                    list.Add(new SourceEvent("job-" + c + "-" + w, name, c.ToString(CultureInfo.InvariantCulture), day.AddHours(8), TimeSpan.FromHours(9)));
                 }
             }
         }
@@ -163,35 +174,35 @@ public static class SchedulerDataPage
         return list;
     }
 
-    // A two-hour slot each Friday morning per crew.
-    private static List<SourceEvent> MaintenanceIn(SourceRange range)
+    // A tool check on the even crews' Friday off, 14:00-16:00.
+    private static List<SourceEvent> MaintenanceIn(SourceRange range, DateTime origin)
     {
         var list = new List<SourceEvent>();
         for (var day = range.Start.Date; day < range.End; day = day.AddDays(1))
         {
-            if (day.DayOfWeek != DayOfWeek.Friday)
+            var w = WorkingDay(day, origin);
+            for (var c = 0; c < Crews.Length && w >= 0; c += 2)
             {
-                continue;
-            }
-
-            for (var c = 0; c < Crews.Length; c += 2)
-            {
-                list.Add(new SourceEvent("check-" + c + "-" + day.ToString("yyyyMMdd", CultureInfo.InvariantCulture), "Tool check", c.ToString(CultureInfo.InvariantCulture), day.AddHours(15), TimeSpan.FromHours(2)));
+                if (Off(w, c))
+                {
+                    list.Add(new SourceEvent("check-" + c + "-" + w, "Tool check", c.ToString(CultureInfo.InvariantCulture), day.AddHours(14), TimeSpan.FromHours(2)));
+                }
             }
         }
 
         return list;
     }
 
-    // A delivery on Mondays and Wednesdays to the fitters.
-    private static List<SourceEvent> DeliveriesIn(SourceRange range)
+    // A delivery to the fitters on their days off, 08:00-10:00.
+    private static List<SourceEvent> DeliveriesIn(SourceRange range, DateTime origin)
     {
         var list = new List<SourceEvent>();
         for (var day = range.Start.Date; day < range.End; day = day.AddDays(1))
         {
-            if (day.DayOfWeek is DayOfWeek.Monday or DayOfWeek.Wednesday)
+            var w = WorkingDay(day, origin);
+            if (w >= 0 && Off(w, 3))
             {
-                list.Add(new SourceEvent("delivery-" + day.ToString("yyyyMMdd", CultureInfo.InvariantCulture), "Delivery", "3", day.AddHours(7), TimeSpan.FromHours(1)));
+                list.Add(new SourceEvent("delivery-" + w, "Delivery", "3", day.AddHours(8), TimeSpan.FromHours(2)));
             }
         }
 

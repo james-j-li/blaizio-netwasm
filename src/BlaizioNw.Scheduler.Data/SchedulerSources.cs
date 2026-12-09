@@ -20,7 +20,7 @@ public sealed class SchedulerSourcesOptions
 {
     private readonly List<SourceFailedArgs> _early = [];
     private Action<SourceFailedArgs>? _failed;
-    private Action<string>? _loaded;
+    private Action<SourceLoadedArgs>? _loaded;
 
     /// <summary>The name each source shows (by its id); a source without one shows its id.</summary>
     public Dictionary<string, string> Names { get; init; } = new(StringComparer.Ordinal);
@@ -60,7 +60,7 @@ public sealed class SchedulerSourcesOptions
             OnSourceLoaded = a =>
             {
                 loaded?.Invoke(a);
-                _loaded?.Invoke(a.SourceId);
+                _loaded?.Invoke(a);
             },
             OnSourceFailed = a =>
             {
@@ -77,7 +77,7 @@ public sealed class SchedulerSourcesOptions
         };
     }
 
-    internal void Listen(Action<SourceFailedArgs> failed, Action<string> loaded)
+    internal void Listen(Action<SourceFailedArgs> failed, Action<SourceLoadedArgs> loaded)
     {
         _failed = failed;
         _loaded = loaded;
@@ -296,9 +296,11 @@ public sealed class BzSchedulerSources : SchedulerChromePart
         }));
     }
 
-    private void Loaded(string id)
+    // A stretch that failed has loaded since (a Retry, or Load again): the failure is over.
+    private void Loaded(SourceLoadedArgs a)
     {
-        if (_failed.Remove(id))
+        var id = a.SourceId;
+        if (_failed.TryGetValue(id, out var f) && f.Range.Start < a.Range.End && a.Range.Start < f.Range.End && _failed.Remove(id))
         {
             _failures.Value++;
             Chrome?.ToastsOrNull?.Dismiss("bz-scheduler-source-" + id);

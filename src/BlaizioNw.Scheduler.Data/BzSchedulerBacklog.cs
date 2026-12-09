@@ -90,7 +90,7 @@ public sealed class BzSchedulerBacklog : SchedulerChromePart
     /// <summary>The selector of the list's items (for <see cref="ExternalDrag"/>).</summary>
     public string ItemSelector => "[data-backlog=\"" + _uid + "\"] [data-drag-key]";
 
-    public override SchedulerToolbarItem? ToolbarItem(TimelineModel m) => new(new BzButton
+    public override SchedulerToolbarItem? ToolbarItem(TimelineModel m) => new(BzSchedulerToolbar.Tip(m, new BzButton
     {
         Variant = ButtonVariant.Outline,
         Size = ButtonSize.Sm,
@@ -100,14 +100,14 @@ public sealed class BzSchedulerBacklog : SchedulerChromePart
             Attr("data-scheduler", "backlog-toggle"),
             Attr("aria-pressed", () => Open.Value ? "true" : "false"),
             Attr("aria-controls", _uid),
+            Attr("aria-label", () => TitleOf(m) + " · " + m.F(ChromeText.ToPlan, Num(Unplanned.Count))),
         ],
         ChildContent = new Slot(() => new Content[]
         {
             new BzIcon { Icon = SchedulerIcons.List },
-            Text(() => TitleOf(m)),
             Span(Class("bz-scheduler-count bz-scheduler-count-quiet"), Attr("hidden", () => Unplanned.Count > 0 ? null : ""), Text(() => Num(Unplanned.Count))),
         }),
-    }.Render(), WideOnly: true);
+    }, () => Open.Value ? m.T(ChromeText.HideList) : m.T(ChromeText.ShowList)), WideOnly: true);
 
     public override Node? Overlay(TimelineModel m) => Div(
         Class("bz-scheduler-refusal"),

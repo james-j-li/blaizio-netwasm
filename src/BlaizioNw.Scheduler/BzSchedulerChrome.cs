@@ -300,6 +300,16 @@ public sealed class BzSchedulerChrome
         _model = model;
         var node = new TimelineView(model).Render();
         _viewport = node as Element;
+        // Events that come in without an edit (a source loading them) move no revision: the schedule's own change does.
+        var count = new Signal<int>(model.Schedule.EventCount);
+        model.Schedule.Changed += _ =>
+        {
+            var n = model.Schedule.EventCount;
+            if ((n == 0) != (count.Peek() == 0))
+            {
+                Timers.After(1, () => count.Value = model.Schedule.EventCount);
+            }
+        };
         return Div(
             Class("bz-scheduler-stage"),
             Attr("data-slot", "scheduler-view"),
@@ -312,6 +322,7 @@ public sealed class BzSchedulerChrome
                 Attr("hidden", () =>
                 {
                     _ = model.Revision.Value;
+                    _ = count.Value;
                     return model.Schedule.EventCount == 0 ? null : "";
                 }),
                 Div(
