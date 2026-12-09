@@ -12,6 +12,7 @@ import { readFile, readdir, stat } from 'node:fs/promises';
 import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { pinClock } from './lib/fixed-clock.mjs';
 import { touchOn, devices, PHONES, sideways } from './lib/phone.mjs';
 
 const require = createRequire(import.meta.url);
@@ -63,7 +64,7 @@ const chromeOf = {
 };
 const DEMOS = 67, GROUPS = 12;
 
-const browser = await chromium.launch();
+const browser = pinClock(await chromium.launch());
 const errors = [];
 const fail = (msg) => { console.error('FAIL', msg); process.exitCode = 1; };
 const check = (ok, msg) => { if (!ok) fail(msg); };

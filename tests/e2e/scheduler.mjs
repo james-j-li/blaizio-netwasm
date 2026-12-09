@@ -16,6 +16,7 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { createRequire } from 'node:module';
+import { pinClock } from './lib/fixed-clock.mjs';
 import { touchOn, PHONES } from './lib/phone.mjs';
 import { phoneChecks } from './lib/scheduler-phone.mjs';
 
@@ -38,7 +39,7 @@ const server = createServer(async (req, res) => {
 }).listen(0);
 const base = `http://127.0.0.1:${server.address().port}`;
 
-const browser = await chromium.launch();
+const browser = pinClock(await chromium.launch());
 const errors = [];
 const fail = (msg) => { console.error('FAIL', msg); process.exitCode = 1; };
 const check = (ok, msg) => { if (!ok) fail(msg); };
