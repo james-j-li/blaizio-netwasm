@@ -22,6 +22,7 @@ and the steps after porting. This skill is the checklist around it.
 | `site/` | The website; `site/Catalog.cs` lists every component page. |
 | `tests/BlaizioNw.Tests/`, `tests/e2e/` | Unit tests (NwUi.Testing) and Playwright checks. |
 | `external/netwasm-scheduler` | The scheduler, a submodule (`git submodule update --init`). |
+| `external/pawtrace` | Pawtrace, the AI agent UI kit, a submodule; the site shows its demos (`tools/pawtrace-sync.mjs`). |
 | `src/BlaizioNw.Scheduler` | The scheduler's toolbar, bar and row menus, event and link editors, conflict dialog, toasts and skeleton, from Blaizio components. |
 | `plugins/blaizio/` | This plugin. `references/` is generated. |
 

@@ -12,6 +12,9 @@
   harmless: the same rules, earlier.
 */
 @import "./input.css";
+/* Pawtrace (external/pawtrace): its rules, and @source lines for its components, views and demos,
+   shown at /components/agent-flow and /components/ask-your-data. */
+@import "../external/pawtrace/styles/pawtrace.source.css";
 
 @source "../site/**/*.cs";
 @source "../samples/Gallery/Sections/*.cs";

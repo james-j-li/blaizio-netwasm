@@ -45,6 +45,8 @@ jobs:
       # run `node plugins/blaizio/scripts/gen-reference.mjs`).
       # The family's scheduler (a submodule) must use this repository's SDK, NetWasm.Sdk and NetWasm.UI.
       - run: node tools/scheduler-sync.mjs check
+      # Pawtrace (a submodule, external/pawtrace) likewise, and it has the demos library the site shows.
+      - run: node tools/pawtrace-sync.mjs check
       - run: node --test tests/js/*.test.mjs
       - run: node plugins/blaizio/scripts/gen-reference.mjs --check
 

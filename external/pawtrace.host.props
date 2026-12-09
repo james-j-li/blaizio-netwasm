@@ -1,0 +1,12 @@
+<Project>
+  <!--
+    Pawtrace (the submodule in external/pawtrace) is built against this repository's BlaizioNw, not the
+    BlaizioNw packages from NuGet nor its own BlaizioNw submodule (which is not checked out here):
+    Pawtrace's Directory.Build.props imports the first pawtrace.host.props it finds above its folder.
+    One BlaizioNw is compiled into the site. See Pawtrace's CONTRIBUTING.md, "The demos in another site".
+  -->
+  <PropertyGroup>
+    <UseBlaizioSource>true</UseBlaizioSource>
+    <BlaizioSourceRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../'))</BlaizioSourceRoot>
+  </PropertyGroup>
+</Project>
