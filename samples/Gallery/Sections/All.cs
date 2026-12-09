@@ -57,6 +57,7 @@ internal static class All
         (PaginationSection.Title, PaginationSection.Build),
         (PanelSection.Title, PanelSection.Build),
         (QrCodeSection.Title, QrCodeSection.Build),
+        (ReleaseNotesSection.Title, ReleaseNotesSection.Build),
         (SeparatorSection.Title, SeparatorSection.Build),
         (SkeletonSection.Title, SkeletonSection.Build),
         (TableSection.Title, TableSection.Build),

@@ -184,6 +184,8 @@ SDK: an app passes a `ChatResponder` that streams the reply. Their checks: `Chat
 is new too: hand-written, no JavaScript. Its checks: `MarkdownParserTests`, `MarkdownWriterTests`,
 `MarkdownTests` (unit) and the Markdown steps of `tests/e2e/display.mjs`. `BzRichTextEditor`
 (`Components/RichText`, script `ts/richText.ts`) edits Markdown on that core; its checks are
-`RichTextEditorTests` and `tests/e2e/editor.mjs`. `src/BlaizioNw.Mcp` is not a component but an MCP server for coding
+`RichTextEditorTests` and `tests/e2e/editor.mjs`. The release notes (`Components/ReleaseNotes`,
+[docs/communication.md](docs/communication.md)) render on the same core: `ReleaseNotesTests` and
+the release-notes steps of `tests/e2e/display.mjs`. `src/BlaizioNw.Mcp` is not a component but an MCP server for coding
 assistants; it embeds the skills' generated reference, so regenerate it before a release
 (`McpServerTests` checks every page is there and runs the server over stdio).

@@ -31,6 +31,11 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   small script (`richText.js`, about 7 KB gzipped); the Markdown is C#'s, so the editor saves
   canonical Markdown. New gallery section and Rich Text Editor page; `tests/e2e/editor.mjs` checks it
   on desktop and on phones.
+- **Release notes**: `ReleaseNotesParser` reads a Keep a Changelog file; `BzReleaseNotes` shows it
+  as a timeline or cards with filter chips by kind of change, search, "New" on releases since the
+  last one seen, and "Show older"; `BzReleaseNote` gives each release an anchor; `BzChangeTag` labels
+  a kind of change; `BzWhatsNew` is a header button with a dot that opens the notes in a sheet. New
+  gallery section, Release Notes page and [docs/communication.md](docs/communication.md).
 - **Scheduler chrome for Timeline 0.6.0** (`BlaizioNw.Scheduler`): the event editor has four tabs
   (General; Schedule: date rule, deadline, pinned, calendar, priority, buffers; Resources: several
   resources with units, effort-driven; Links: waits for / followed by with type and lag); the link
