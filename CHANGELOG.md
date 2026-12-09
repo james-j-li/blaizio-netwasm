@@ -55,6 +55,17 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   to drop. Demo pages show touch wording on touch screens, have 44 px controls and no sideways scroll
   at 360 px. `/scheduler` gains a locked event in its legend and `?select=report`.
 
+- **Website: Pawtrace's demos** (site only, no package changes): the AI category lists three demos
+  of [Pawtrace](https://github.com/james-j-li/Pawtrace), the family's AI agent UI kit: Agent Flow (a
+  scripted support agent beside its live flow, waterfall, replay, approval and guardrails), Ask Your
+  Data (an analyst answering with a chart over 1,000,000 rows, a bar chart and a table, figures and a
+  timeline) and AI Usage (tokens, cost, errors and latency over 100,000 runs). They run on Pawtrace's
+  own site; nothing of Pawtrace is built into this one. In the components index, the sidebar and the
+  phone menu, search (a click or Enter) and the landing page each is a link that opens the live demo in
+  a new tab, marked with an external-link glyph and "opens in a new tab" for screen readers.
+  `/components/agent-flow`, `/components/ask-your-data` and `/components/ai-usage` are short pages
+  about each demo: a picture, "Open the live demo", its guide, things to try and the code.
+
 ### Changed
 
 - On touch screens the chat's Copy and Retry buttons and BzApproval's Approve and Reject are 44px tall.
@@ -68,14 +79,6 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   now leaves the page; its backdrop used to stay and take every press. NetWasm.UI's `AnimateExit`
   waits for every animation in the closing subtree, so `blaizio.css` stops the descendants' animations
   of a surface that is leaving (`[data-state=closed][inert]`).
-
-- **Website: Pawtrace's demos** (site only, no package changes): two pages in the AI category from
-  [Pawtrace](https://github.com/james-j-li/Pawtrace), the family's AI agent UI kit, now a submodule in
-  `external/pawtrace`: `/components/agent-flow` (a scripted support agent beside its live flow,
-  waterfall, replay, approval and guardrails) and `/components/ask-your-data` (a scripted analyst
-  answering with a chart over 1,000,000 rows, a bar chart and a table, figures and a timeline). They
-  are in the components index, the sidebar, search and the landing page, marked as from Pawtrace.
-  `tools/pawtrace-sync.mjs` checks the toolchain matches (CI) and moves the pin.
 
 ## [0.1.0] - 2026-12-08
 
