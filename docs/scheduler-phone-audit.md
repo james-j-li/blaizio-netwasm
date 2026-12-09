@@ -1,0 +1,127 @@
+# Scheduler chrome on phones: audit
+
+The website's scheduler pages (`/scheduler`, the demos index and all 67 demo pages) with BlaizioNw.Scheduler's
+chrome (toolbar, menus, editors, link editor, level options, View, conflict dialog, row menu, toasts), opened
+on two emulated phones in Playwright's Chromium: `devices['iPhone 13']` (390 x 664) and `devices['Pixel 7']`
+(412 x 839), both with touch, portrait. Gestures were played by touch through CDP (`Input.dispatchTouchEvent`,
+so pointer events say `pointerType: 'touch'`), never with a mouse. Timeline 0.7.0 part 1 (6c1612d), chrome
+as of the step-1 commit (every option passed through). The scheduler's own audit is
+[external/netwasm-scheduler/docs/phone-audit.md](../external/netwasm-scheduler/docs/phone-audit.md): this one
+is about what the chrome and the site put around the timeline.
+
+## Before the fixes
+
+### Layout, measured on both phones
+
+| Check | Before |
+|---|---|
+| Sideways page scroll | None at 390 and 412 px on any page (the scheduler's 0.6.1 fixes held); 360 px was not checked by any test. |
+| Toolbar | Wraps to three rows (112 px) of ten controls, every one 32 px tall (Earlier, Today, Later, the zoom menu, Find, Undo, Redo, Level, Level options, View): none reaches 44 px. |
+| Demo page controls | 4 to 13 controls per page under 44 px (Reset, Previous, Next, the demo select, switches, segmented choices, buttons). |
+| Timeline | On screen on every page: 316 px wide in the demo box, 142 to 430 px tall; `/scheduler` 356 x 542. |
+| Code block | Scrolls inside itself (no overflow). |
+| Console | No errors on any page. |
+
+### The chrome's surfaces by touch (`/scheduler`, iPhone 13)
+
+| Surface | What fails | Fix |
+|---|---|---|
+| Toolbar | Three wrapped rows of 32 px controls; the row filter, find and zoom crowd the bars off the first screen. | One row that scrolls sideways with a fade at its edge; Undo, Redo, Level and a "More" button stay; Level options, View, the filter, find and the zoom presets live in a "More" sheet; 44 px under `(pointer: coarse)`. |
+| Zoom menu | A point menu with 32 px rows (388-629 px). | Presets as 44 px rows in the More sheet. |
+| View popover | Opens above the toolbar, 8-296 x 9-348 px: a 339 px tall scroll box; switches 20 px tall. | View sheet: drag handle, title, scrolling body. |
+| Level options | Opens above (9-348 px); its Level button lies at 659-691 px on a 664 px screen: out of view until the popover is scrolled. | Level sheet; Cancel and Level in a footer that is always in view (sticky footer on desktop too). |
+| Event editor | A centred dialog (16-374 x 82-582 px). On the Schedule tab Save is at 663-695 px of 664: out of view. Inputs are 14 px, so iOS zooms the page when one takes the focus. Tabs fit only because each is squeezed. | Editor sheet with its footer pinned; inputs 16 px on phones; the tab strip scrolls sideways. |
+| Link editor | A 280 px popover at the line; with the lag field focused, the on-screen keyboard covers its Save. Only reachable by a double tap on a 12 px line. | Link editor sheet that follows `visualViewport`, footer pinned. |
+| Conflict dialog | A centred dialog; its buttons stack (fine), but the dialog can be taller than the screen when several fixes are offered; Apply scrolls with the rest. | Conflict sheet, Apply pinned. |
+| Context menu | A point menu (62-307 x 195-642 px) of twelve 32 px items; no "Select several", no next-drop pin, no "Move all parts": what `ContextMenuArgs.Actions` offers a finger is not in it. | Menu sheet of 44 px rows, one item per flag in `Actions` (plain words), merged with the items it had. |
+| Row menu | Long press on a row's name: a point menu with 32 px items. | Row menu sheet. |
+| Selection mode | A long press released on a bar starts selection mode; the chrome shows nothing ("5 selected" appears only from two, with an x), so there is no Done. | Selection bar: "N selected", Delete, Copy, Done; at the bottom above the safe area on phones, in the toolbar on desktop. |
+| Toasts | At the bottom (640 px), several stacked; they would sit over a bottom bar or a sheet's footer. | One at a time on phones, above the selection bar and the safe area; none over a sheet's footer. |
+| Compact grid | The timeline's own › handle (44 px) opens it: enough, no chrome toggle needed. | - |
+| Hover-only | The toolbar's tooltips (names and keys) only on hover; every button also has a visible label or an `aria-label`, so nothing depends on them. | - |
+| Right-click-only | Nothing in the chrome once the long press opens the menu; the row menu is a long press on a row's name. | - |
+| Keyboard-only | Delete, Copy, Cut, Paste, F2 and Shift+Enter had no touch route in the chrome but the point menu. Undo and Redo are buttons. | Menu sheet and selection bar. |
+| Safe areas | The site's viewport tag has no `viewport-fit=cover`, and no surface pads for the home indicator or a landscape notch. | `viewport-fit=cover` and `env(safe-area-inset-bottom)` on sheets, the selection bar and toasts. |
+| Page text | `/scheduler`'s instructions speak of right-click, keys and the wheel only. | A short touch paragraph under `(hover: none) and (pointer: coarse)`. |
+
+### Every demo page (both phones)
+
+Codes used in the table: **T** the toolbar wraps to three rows of 32 px controls; **M** the context and row menus
+are point menus with 32 px items and without the touch actions; **E** the editors, level options, View and
+conflict dialog are popovers or centred dialogs whose Save can be out of view and whose inputs make iOS zoom;
+**W (n of m)** the steps show their desktop wording although n of the demo's m steps have touch wording
+(`DemoStep.Touch`); **C n** n controls on the page under 44 px. The box is the timeline's size on an
+iPhone 13. "By code" means the fixes of those codes and nothing else.
+
+| Demo | Chrome | Sideways | Timeline | What fails | Fix |
+|---|---|---|---|---|---|
+| create-delete | Full | none | 316 x 214 | T, M, E, W (3 of 3), C 6 | By code (below) |
+| rename | Full | none | 316 x 178 | T, M, E, W (3 of 3), C 7 | By code (below) |
+| move-resize | Full | none | 316 x 214 | T, M, E, W (3 of 3), C 8 | By code (below) |
+| keyboard | Full | none | 316 x 178 | T, M, E, W (3 of 3), C 9; Steps name keys; the demo's own key buttons work, but its steps read "press →" | Touch wording |
+| undo-redo | Full | none | 316 x 142 | T, M, E, W (3 of 3), C 6 | By code (below) |
+| read-only-veto | Overlays | none | 316 x 178 | M, E, W (2 of 2), C 6; Menu is a point menu with 32 px items | Menu sheet |
+| hooks | None | none | 316 x 142 | W (2 of 3), C 4; (chrome off) its own popup: fine | - |
+| bar-styles | Full | none | 316 x 358 | T, M, E, C 6 | By code (below) |
+| density | Full | none | 316 x 358 | T, M, E, C 8 | By code (below) |
+| dependency-modes | Full | none | 316 x 214 | T, M, E, W (1 of 3), C 7 | By code (below) |
+| theming | None | none | 316 x 178 | C 13; (chrome off) dark box: the timeline's lines took the light page's --border (fixed in step 1) | Dark island tokens |
+| bar-content | Full | none | 316 x 206 | T, M, E, W (1 of 2), C 8 | By code (below) |
+| link-drag | Full | none | 316 x 178 | T, M, E, W (3 of 3), C 9; Link editor popover (as above) | Link editor sheet |
+| link-types | Full | none | 316 x 206 | T, M, E, W (3 of 3), C 8; Link editor: a 280 px popover at the line; its Save under the keyboard when the lag field takes the focus | Link editor sheet |
+| link-select | None | none | 316 x 142 | W (3 of 3), C 7 | By code (below) |
+| loop-refusal | Full | none | 316 x 178 | T, M, E, W (2 of 3), C 8 | By code (below) |
+| critical-path | Full | none | 316 x 214 | T, M, E, W (2 of 3), C 7 | By code (below) |
+| conflict-prompts | None | none | 316 x 142 | W (3 of 3), C 6 | By code (below) |
+| constraints | Full | none | 316 x 178 | T, M, E, W (2 of 3), C 10; Editor: on the Schedule tab Save sits at 663-695 px of 664 (out of view) | Editor sheet, footer pinned |
+| deadlines | Full | none | 316 x 142 | T, M, E, W (2 of 3), C 7; Editor Schedule tab: Save out of view | Editor sheet |
+| pinned | Full | none | 316 x 178 | T, M, E, W (2 of 3), C 8; Alt-drag pin: the chrome's menu offers only "Pin here" (pins where it is), not the next-drop pin | "Pin here" (`TouchActions.PinHere`) in the menu sheet; the old item reads "Pin where it is" |
+| backward | Full | none | 316 x 178 | T, M, E, W (1 of 2), C 8 | By code (below) |
+| alap | Full | none | 316 x 142 | T, M, E, W (1 of 2), C 8 | By code (below) |
+| time-ranges | Full | none | 316 x 178 | T, M, E, C 8 | By code (below) |
+| progress | Full | none | 316 x 178 | T, M, E, W (2 of 2), C 7 | By code (below) |
+| milestones | Full | none | 316 x 142 | T, M, E, W (3 of 3), C 7; Two menus at once on a long press (the demo's own and the chrome's) | The chrome's menu sheet only (`OwnMenuReplaced`); "Make milestone" |
+| multi-select | Full | none | 316 x 214 | T, M, E, W (3 of 3), C 10; Selection mode has no "N selected · Done" in the chrome (the badge shows from two, with an x only) | Selection bar |
+| clipboard | Full | none | 316 x 142 | T, M, E, W (3 of 3), C 9; Two menus at once on a long press | The chrome's menu sheet only; Copy, Cut, Paste in it |
+| assignments | Full | none | 316 x 242 | T, M, E, W (3 of 3), C 9; Editor Resources tab: Save scrolls with the body | Editor sheet |
+| effort-driven | Full | none | 316 x 178 | T, M, E, C 10 | By code (below) |
+| split-events | Full | none | 316 x 142 | T, M, E, W (3 of 3), C 9; Shift-drag: no "move all parts" in the chrome's menu | "Move all parts" (`TouchActions.MoveWhole`) |
+| buffers | Full | none | 316 x 170 | T, M, E, C 10 | By code (below) |
+| work-hours | Full | none | 316 x 142 | T, M, E, W (2 of 3), C 9 | By code (below) |
+| holidays | Full | none | 316 x 178 | T, M, E, W (1 of 3), C 8 | By code (below) |
+| calendars | Full | none | 316 x 178 | T, M, E, W (2 of 2), C 6 | By code (below) |
+| levelling | Full | none | 316 x 262 | T, M, E, C 7; Level options out of view (as above) | Level sheet |
+| change-log | Full | none | 316 x 142 | T, M, E, W (2 of 3), C 6 | By code (below) |
+| server | Full | none | 316 x 142 | T, M, E, W (1 of 2), C 5 | By code (below) |
+| level-options | Full | none | 316 x 226 | T, M, E, C 12; Level options: the Level button 659-691 px on a 664 px screen (out of view) | Level sheet with its footer pinned |
+| columns | Full | none | 316 x 314 | T, M, E, W (2 of 3), C 5 | By code (below) |
+| filter | Full | none | 316 x 314 | T, M, E, C 10; Row filter in the View popover (opens above the toolbar, 339 px tall) | View in the More sheet |
+| groups | Full | none | 316 x 398 | T, M, E, W (1 of 2), C 9; Row menu (long press on a group header) is a point menu, 32 px items | Row menu sheet |
+| tree | Full | none | 316 x 430 | T, M, E, W (1 of 2), C 6; Row menu, as above | Row menu sheet |
+| row-menu | None | none | 316 x 398 | W (2 of 3), C 4; (chrome off) its own popup | - |
+| layouts | Full | none | 316 x 346 | T, M, E, C 7 | By code (below) |
+| zoom | Full | none | 316 x 250 | T, M, E, W (1 of 3), C 10; Zoom menu items 32 px; slider hidden under 1024 px | More sheet; presets as 44 px rows |
+| minimap | Full | none | 316 x 342 | T, M, E, C 5 | By code (below) |
+| summary | Full | none | 316 x 272 | T, M, E, W (1 of 2), C 9 | By code (below) |
+| histograms | Full | none | 316 x 238 | T, M, E, W (1 of 2), C 8; Row menu, as above | Row menu sheet |
+| find | Full | none | 316 x 250 | T, M, E, C 7; Find field 32 px tall in a wrapped toolbar | Find in the More sheet, 44 px |
+| big-data | None | none | - | C 4; (no timeline) links only | - |
+| touch-gestures | Full | none | 316 x 242 | T, M, E, W (3 of 3), C 6; Two menus at once on a long press; selection mode with no way out but a tap on empty space | Menu sheet only; selection bar |
+| long-press-settings | Full | none | 316 x 206 | T, M, E, W (1 of 3), C 12; The chrome dropped the long press delays (fixed in step 1) | Options copied |
+| compact-grid | Full | none | 316 x 242 | T, M, E, W (1 of 3), C 6 | A "Grid" toggle is not needed: the timeline's own › handle is 44 px |
+| multi-select-mode | Full | none | 316 x 242 | T, M, E, W (3 of 3), C 9; No "N selected · Done" from the chrome (the demo's own Done only) | Selection bar |
+| click-hover | None | none | 316 x 178 | W (3 of 3), C 5 | By code (below) |
+| date-click | Overlays | none | 316 x 178 | M, E, W (3 of 3), C 5 | By code (below) |
+| range-select | None | none | 316 x 178 | W (2 of 3), C 4 | By code (below) |
+| drag-lifecycle | Overlays | none | 316 x 178 | M, E, W (2 of 3), C 5 | By code (below) |
+| selection-range | None | none | 316 x 178 | W (3 of 3), C 4 | By code (below) |
+| resources | Full | none | 316 x 178 | T, M, E, W (1 of 3), C 8 | By code (below) |
+| edit-flags | Full | none | 316 x 142 | T, M, E, W (3 of 3), C 5; No lock in the editor: a locked event's editor still offers every field; Save is refused with no reason shown | Locks group and a lock badge in the editor title |
+| no-overlap | Full | none | 316 x 142 | T, M, E, W (3 of 3), C 5; The chrome dropped `AllowOverlap` defaults (fixed in step 1) | Options copied |
+| constrain-to | Full | none | 316 x 178 | T, M, E, W (2 of 3), C 5; No "Only between" in the editor | "Only between" dates in the editor's Schedule tab |
+| valid-range | Full | none | 316 x 178 | T, M, E, W (1 of 3), C 7; The chrome dropped `ValidRange` (fixed in step 1) | Options copied |
+| hidden-days | Full | none | 316 x 142 | T, M, E, W (2 of 3), C 7; Opened with the weekend shown: the chrome dropped `HiddenDays` (fixed in step 1) | Options copied; "Hide weekends" in the View sheet |
+| visible-hours | Full | none | 316 x 142 | T, M, E, W (2 of 3), C 10; The chrome dropped `VisibleHours` (fixed in step 1) | Options copied; "Working hours only" in the View sheet |
+
+The demos index: no sideways scroll, one card per demo; nothing under 44 px but the breadcrumb links (text
+links in a sentence, left as they are).
