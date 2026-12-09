@@ -12,6 +12,30 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ### Added
 
+- **Markdown** (`BlaizioNw.Base`): a hand-written parser and writer with no dependency
+  (`Markdown.Parse`, `Write`, `Normalize`, `ToPlainText`), CommonMark blocks and inlines plus GFM
+  tables, task lists, strikethrough and bare URLs. `Parse` never throws and handles text cut off
+  anywhere (streaming replies); raw HTML and link definitions are kept as `MdRaw` and shown as text.
+  `MdUrl.IsSafe` is the link allow-list; `MdJson` writes the tree as compact JSON.
+- **`BzMarkdown`** renders Markdown with the theme's typography: syntax-highlighted code with Copy,
+  tables that scroll on their own, task lists, a streaming caret with `aria-busy`, and links that are
+  checked (unsafe ones show as text). Each block is keyed by its content, so a streaming reply
+  re-renders only its last block. `ChatMessage.TextStreaming` says whether a reply's text part is still
+  being written, for a `ReplyContent` slot's caret. The gallery's chat demos now render replies as
+  Markdown.
+- **`BzRichTextEditor`**: write formatted text, keep Markdown. Markdown input rules (`# `, `- `,
+  `**bold**`...), shortcuts, a toolbar that scrolls on phones and keeps the keyboard up, a link
+  popover, HTML and Markdown paste, task boxes, and the browser's own undo and IME. `Source` and
+  `Split` views edit the Markdown itself. `AppendText` streams an AI draft in, `InsertMarkdown` and
+  `Exec` drive it from code, and `State` tracks the caret for a custom toolbar. The surface is a
+  small script (`richText.js`, about 7 KB gzipped); the Markdown is C#'s, so the editor saves
+  canonical Markdown. New gallery section and Rich Text Editor page; `tests/e2e/editor.mjs` checks it
+  on desktop and on phones.
+- **Release notes**: `ReleaseNotesParser` reads a Keep a Changelog file; `BzReleaseNotes` shows it
+  as a timeline or cards with filter chips by kind of change, search, "New" on releases since the
+  last one seen, and "Show older"; `BzReleaseNote` gives each release an anchor; `BzChangeTag` labels
+  a kind of change; `BzWhatsNew` is a header button with a dot that opens the notes in a sheet. New
+  gallery section, Release Notes page and [docs/communication.md](docs/communication.md).
 - **ERP example on the website** (`/examples/erp`, `site/Pages/Examples/Erp/`): a second example app,
   an ERP for a made-up wholesaler (overview, general ledger, profit and loss, balance sheet, cash flow,
   invoices, budget vs actual, statistics on up to a million postings with charts and grid filtering each

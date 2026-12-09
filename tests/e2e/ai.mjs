@@ -102,7 +102,9 @@ if (await has('Chat')) {
   await page.waitForSelector(`${c} [data-role=user]`);
   await page.waitForSelector(`${c} [data-role=assistant] [data-slot=thinking]`);
   await page.waitForSelector(`${c} [data-role=assistant][data-state=done]`, { timeout: 15000 });
-  check((await page.textContent(`${c} [data-role=assistant] [data-slot=streaming-text]`)).includes('BzChat renders a ChatSession'), 'chat: reply text');
+  check((await page.textContent(`${c} [data-role=assistant] [data-slot=markdown]`)).includes('BzChat renders a ChatSession'), 'chat: reply text');
+  check((await page.$$(`${c} [data-role=assistant] [data-slot=markdown] li`)).length === 2, 'chat: the reply renders as Markdown (a list of two)');
+  check((await page.$(`${c} [data-role=assistant] [data-slot=markdown] strong`)) !== null, 'chat: Markdown bold');
   check((await page.$(`${c} [data-role=assistant] [data-slot=reasoning]`)) !== null, 'chat: no reasoning');
   check((await page.$(`${c} [data-role=assistant] [aria-label="Copy reply"]`)) !== null, 'chat: no Copy');
   await shot('chat', c);
@@ -165,7 +167,7 @@ if (await has('Agent run')) {
   await page.waitForSelector(`${c} [data-role=assistant][data-state=done]`, { timeout: 15000 });
   check((await page.$$(`${c} [data-slot=tool-call][data-status=done]`)).length === 2, 'agent: two finished tool calls');
   check(await page.$$eval(chips, (bs) => bs.every((b) => !b.disabled)), 'agent: the chips should be enabled once the reply ends');
-  const texts = await page.$$eval(`${c} [data-role=assistant] [data-slot=streaming-text]`, (es) => es.map((e) => e.textContent));
+  const texts = await page.$$eval(`${c} [data-role=assistant] [data-slot=markdown]`, (es) => es.map((e) => e.textContent));
   check(texts.length === 3 && texts[2].includes("team's inbox"), 'agent: text parts ' + JSON.stringify(texts));
   const summary = await page.textContent(`${c} [data-slot=run-summary]`);
   check(/in · .* out/.test(summary) && summary.includes('2 tools') && summary.includes('$') && summary.includes('Guardrails passed'), 'agent: run summary ' + summary);

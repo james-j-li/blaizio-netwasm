@@ -6,7 +6,7 @@ body {
   color: var(--foreground);
 }
 .gallery { max-width: 56rem; margin: 0 auto; padding: 2rem 1.5rem 6rem; }
-.gallery h1 { font-size: 1.5rem; font-weight: 600; margin: 0 0 1.5rem; }
+.gallery h1:not([data-slot], [contenteditable] *) { font-size: 1.5rem; font-weight: 600; margin: 0 0 1.5rem; }
 .gallery section { border-top: 1px solid var(--border); padding: 1.5rem 0; }
-.gallery h2 { font-size: 0.8125rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted-foreground); margin: 0 0 1rem; }
+.gallery h2:not([data-slot], [contenteditable] *) { font-size: 0.8125rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted-foreground); margin: 0 0 1rem; }
 .gallery .row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }

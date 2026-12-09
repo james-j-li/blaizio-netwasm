@@ -24,6 +24,7 @@
 @import "./preset-calm.css";
 /* The scheduler's timeline under these themes (its --tl-* tokens). */
 @import "./scheduler.css";
+@import "./rich-text.css";
 @import "./generated/shared.css" layer(components);
 @import "./generated/style-ember.css" layer(components);
 @import "./theme-map.css";
