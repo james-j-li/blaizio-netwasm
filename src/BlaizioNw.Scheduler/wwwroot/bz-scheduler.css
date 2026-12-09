@@ -387,6 +387,20 @@
 .bz-scheduler-view-body { display: flex; flex-direction: column; gap: 0.875rem; }
 .bz-scheduler-level-sheet .bz-scheduler-level-list { max-height: none; }
 
+/* Selection mode: how many, Delete, Copy, Done. In the toolbar here; at the bottom of a phone's screen (below). */
+.bz-scheduler-selection-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.125rem 0.125rem 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+}
+.bz-scheduler-selection-bar[hidden] { display: none; }
+.bz-scheduler-selection-count { margin-inline-end: 0.25rem; font-size: 0.875rem; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bz-scheduler-selection-bar .bz-scheduler-selection-delete { color: var(--destructive); }
+
 @media (max-width: 639.98px), (pointer: coarse) and (max-height: 520px) {
   /* The toolbar: one row that scrolls sideways (a fade at its end says there is more), More pinned after it. */
   .bz-scheduler-toolbar { flex-wrap: nowrap; gap: 0.375rem; }
@@ -410,6 +424,26 @@
   /* Undo, Redo and Level first, so they are on screen before any scrolling. */
   .bz-scheduler-toolbar-row > .bz-scheduler-edit { order: -1; }
   .bz-scheduler-more-tools { display: flex; flex: none; }
+  /* The selection bar: at the bottom of the screen, above the safe area. */
+  .bz-scheduler-selection-bar {
+    position: fixed;
+    z-index: 40;
+    left: calc(0.75rem + env(safe-area-inset-left));
+    right: calc(0.75rem + env(safe-area-inset-right));
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    padding: 0.375rem 0.375rem 0.375rem 1rem;
+    border-radius: calc(var(--radius) + 0.25rem);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.16);
+  }
+  .bz-scheduler-selection-bar .bz-scheduler-selection-count { margin-inline-end: auto; }
+  /* Toasts: one at a time, above the safe area and the selection bar, and never over a sheet's footer (they go to the top
+     while a sheet is open). */
+  html:has(.bz-scheduler-toolbar) [data-bz-toaster][data-y-position="bottom"] { bottom: calc(var(--bz-toast-mobile-offset, 16px) + env(safe-area-inset-bottom)); }
+  html:has(.bz-scheduler-selection-bar:not([hidden])) [data-bz-toaster][data-y-position="bottom"] { bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
+  html:has([data-scheduler-sheet][data-state="open"]) [data-bz-toaster][data-y-position="bottom"] { bottom: auto; top: calc(0.75rem + env(safe-area-inset-top)); }
+  html:has(.bz-scheduler-toolbar) [data-bz-toaster] [data-bz-toast][data-front="false"] { visibility: hidden; }
   .bz-scheduler-wide-only,
   .bz-scheduler-toolbar .bz-scheduler-filter-wide,
   .bz-scheduler-toolbar [data-scheduler="level-options"] { display: none !important; }
@@ -455,4 +489,10 @@
   .bz-scheduler-sheet .bz-scheduler-tone { min-height: 2.75rem; }
   .bz-scheduler-sheet .bz-scheduler-tabs-list[data-slot="tabs-list"] { height: auto; min-height: 2.75rem; }
   .bz-scheduler-sheet .bz-scheduler-tabs-list [data-slot="tabs-trigger"] { min-height: 2.5rem; }
+}
+
+/* A sheet hands its close button the focus when it opens (so that no field raises the keyboard): under a finger that is
+   not a place the person moved to, so it shows no ring. */
+@media (pointer: coarse) {
+  .bz-scheduler-sheet .bz-scheduler-sheet-close:focus-visible { box-shadow: none; outline: none; }
 }

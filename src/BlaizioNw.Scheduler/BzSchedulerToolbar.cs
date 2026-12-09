@@ -156,6 +156,7 @@ public sealed class BzSchedulerToolbar : Component
             // On a phone the controls are one row that scrolls sideways; on a wide screen this wrapper is not there (display: contents).
             Div([Class("bz-scheduler-toolbar-row"), Attr("data-scheduler", "toolbar-row"), .. parts]),
             more,
+            ShowSelection ? SelectionBar(m, IdOf) : Spread(),
             // The sheets a phone gets: they portal to the page, so where they sit here does not matter.
             Div(
                 Style("display:contents"),
@@ -920,7 +921,8 @@ public sealed class BzSchedulerToolbar : Component
     private static Node SelectionBadge(TimelineModel m, Func<string, Content> idOf) => Div(
         Class("bz-scheduler-selection"),
         Attr("data-scheduler", "selection"),
-        Attr("hidden", () => m.Selection.Value.Count > 1 ? null : ""),
+        // In selection mode the selection bar says it (with Done) instead.
+        Attr("hidden", () => m.Selection.Value.Count > 1 && !m.SelectionMode.Value ? null : ""),
         new BzBadge
         {
             Variant = BadgeVariant.Secondary,
@@ -935,6 +937,58 @@ public sealed class BzSchedulerToolbar : Component
             Attributes = [idOf("clear-selection"), Attr("data-scheduler", "clear-selection"), Attr("aria-label", "Clear the selection"), Attr("title", "Clear the selection")],
             ChildContent = new Slot(() => new BzIcon { Icon = BzGlyphs.X }),
         });
+
+    /// <summary>
+    /// While the timeline is in selection mode (a long press, or "Select several"): how many are selected, Delete, Copy and
+    /// Done. In the toolbar on a wide screen; on a phone a bar at the bottom of the screen, above the safe area.
+    /// </summary>
+    private static Node SelectionBar(TimelineModel m, Func<string, Content> idOf)
+    {
+        var none = new Prop<bool>(() => m.Selection.Value.Count == 0);
+        return Div(
+            Class("bz-scheduler-selection-bar"),
+            Attr("data-scheduler", "selection-bar"),
+            Attr("role", "toolbar"),
+            Attr("aria-label", "Selection"),
+            Attr("hidden", () => m.SelectionMode.Value ? null : ""),
+            Span(
+                Class("bz-scheduler-selection-count"),
+                Attr("data-scheduler", "selection-count"),
+                Attr("aria-live", "polite"),
+                Text(() => SchedulerFormat.Selected(m.Selection.Value.Count))),
+            Div(
+                Class("bz-scheduler-contents"),
+                Attr("hidden", () => m.ReadOnly.Value ? "" : null),
+                new BzButton
+                {
+                    Variant = ButtonVariant.Ghost,
+                    Size = ButtonSize.Sm,
+                    Disabled = none,
+                    OnClick = () => m.RunTouchAction(TouchActions.Delete),
+                    Attributes = [idOf("selection-delete"), Class("bz-scheduler-selection-delete"), Attr("data-scheduler", "selection-delete")],
+                    ChildContent = new Slot(() => "Delete"),
+                }),
+            new BzButton
+            {
+                Variant = ButtonVariant.Ghost,
+                Size = ButtonSize.Sm,
+                Disabled = none,
+                OnClick = () => m.RunTouchAction(TouchActions.Copy),
+                Attributes = [idOf("selection-copy"), Attr("data-scheduler", "selection-copy")],
+                ChildContent = new Slot(() => new Content[] { new BzIcon { Icon = BzGlyphs.Copy }, "Copy" }),
+            },
+            new BzButton
+            {
+                Size = ButtonSize.Sm,
+                OnClick = () =>
+                {
+                    m.SetSelectionMode(false);
+                    m.ClearSelection();
+                },
+                Attributes = [idOf("selection-done"), Attr("data-scheduler", "selection-done")],
+                ChildContent = new Slot(() => new Content[] { new BzIcon { Icon = BzGlyphs.Check }, "Done" }),
+            });
+    }
 
     /// <summary>A labelled radio group of the model's choices; picking one applies it at once.</summary>
     private static Node Choice(string title, string part, Signal<string?> value, (string Value, string Label)[] options, Action<string> apply)

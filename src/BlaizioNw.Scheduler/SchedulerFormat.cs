@@ -562,4 +562,39 @@ public static class SchedulerFormat
 
         return keys;
     }
+
+    // ---- Touch ----------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// The menu's touch actions (the timeline's TouchActions flags, by value), in the order a menu shows them, each with its
+    /// data-scheduler part and its words.
+    /// </summary>
+    public static readonly IReadOnlyList<(int Flag, string Part, string Label)> TouchActionItems =
+    [
+        (128, "edit", "Edit"),
+        (64, "rename", "Rename"),
+        (1, "select-several", "Select several"),
+        (2, "pin", "Pin here"),
+        (4, "unpin", "Unpin"),
+        (8, "move-whole", "Move all parts"),
+        (16, "milestone", "Make milestone"),
+        (32, "paste", "Paste"),
+        (512, "copy", "Copy"),
+        (1024, "cut", "Cut"),
+        (256, "delete", "Delete"),
+    ];
+
+    /// <summary>The one touch action item for <paramref name="flag"/> when <paramref name="actions"/> has it, else null.</summary>
+    public static (int Flag, string Part, string Label)? TouchActionItem(int actions, int flag)
+    {
+        foreach (var item in TouchActionItems)
+        {
+            if (item.Flag == flag)
+            {
+                return (actions & flag) != 0 ? item : null;
+            }
+        }
+
+        return null;
+    }
 }

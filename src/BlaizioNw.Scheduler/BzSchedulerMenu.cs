@@ -228,6 +228,27 @@ public sealed class BzSchedulerMenu : Component
         static SchedulerMenuEntry Item(string part, string label, string? keys, Action run, bool destructive = false, bool disabled = false) =>
             new(part, label, run, keys, destructive, disabled);
 
+        // A long press: the timeline's touch actions (ContextMenuArgs.Actions) stand in for the items that would need a
+        // key or a modifier, each once, through RunTouchAction. A mouse keeps the items as they were.
+        var touch = a.Touch;
+        void Swap(TouchActions flag, Func<SchedulerMenuEntry>? desktop)
+        {
+            if (!touch)
+            {
+                if (desktop is not null)
+                {
+                    items.Add(desktop());
+                }
+
+                return;
+            }
+
+            if (SchedulerFormat.TouchActionItem((int)a.Actions, (int)flag) is { } t)
+            {
+                items.Add(new(t.Part, t.Label, () => m.RunTouchAction(flag, a), null, Destructive: flag == TouchActions.Delete));
+            }
+        }
+
         if (a.EventId is int id && !s.Events[id].IsRemoved)
         {
             var e = s.Events[id];
@@ -250,24 +271,25 @@ public sealed class BzSchedulerMenu : Component
                 // One of several selected: what applies to all of them, the way the keys do it.
                 var title = SchedulerFormat.Events(count);
                 items.Add(SchedulerMenuEntry.Title(title));
-                items.Add(Item("copy", "Copy", "Ctrl+C", () => m.Command("copy")));
+                Swap(TouchActions.Copy, () => Item("copy", "Copy", "Ctrl+C", () => m.Command("copy")));
                 items.Add(Item("zoom-selection", "Zoom to selection", null, () => m.ZoomToSelection()));
+                Swap(TouchActions.Cut, readOnly ? null : () => Item("cut", "Cut", "Ctrl+X", () => m.Command("cut")));
                 if (!readOnly)
                 {
-                    items.Add(Item("cut", "Cut", "Ctrl+X", () => m.Command("cut")));
                     items.Add(SchedulerMenuEntry.Separator);
-                    items.Add(Item("delete", "Delete " + title, "Del", () => m.Command("key:Delete:"), destructive: true));
                 }
+
+                Swap(TouchActions.Delete, readOnly ? null : () => Item("delete", "Delete " + title, "Del", () => m.Command("key:Delete:"), destructive: true));
 
                 return items;
             }
 
             var (before, after) = Neighbours(s, e);
             items.Add(SchedulerMenuEntry.Title(e.Name));
+            Swap(TouchActions.Edit, readOnly ? null : () => Item("edit", "Edit…", "Enter Enter", () => m.RequestEdit(id)));
+            Swap(TouchActions.Rename, readOnly ? null : () => Item("rename", "Rename", "F2", () => m.StartRename(id)));
             if (!readOnly)
             {
-                items.Add(Item("edit", "Edit…", "Enter Enter", () => m.RequestEdit(id)));
-                items.Add(Item("rename", "Rename", "F2", () => m.StartRename(id)));
                 if (!e.IsMilestone)
                 {
                     // The progress grip's own path: CanEdit is asked about it.
@@ -277,21 +299,31 @@ public sealed class BzSchedulerMenu : Component
                 }
             }
 
+            Swap(TouchActions.SelectSeveral, null);
+
             if (!readOnly)
             {
                 // Where it stays, where it pauses, when it is due: at the point the menu was opened at.
                 var at = SchedulerFormat.QuarterHour(a.Time);
                 var splitHere = !e.IsMilestone && at > e.Start && at < e.End;
                 items.Add(SchedulerMenuEntry.Separator);
-                items.Add(e.IsPinned
-                    ? Item("unpin", "Unpin", null, () => m.Unpin(id))
-                    : Item("pin", "Pin here", null, () =>
+                if (e.IsPinned)
+                {
+                    Swap(TouchActions.Unpin, () => Item("unpin", "Unpin", null, () => m.Unpin(id)));
+                }
+                else
+                {
+                    // On touch "Pin here" pins the event where the next drag drops it (the Alt-drag's stand-in).
+                    Swap(TouchActions.PinHere, () => Item("pin", "Pin here", null, () =>
                     {
                         if (MayMove())
                         {
                             m.Pin(id);
                         }
                     }));
+                }
+
+                Swap(TouchActions.MoveWhole, null);
                 if (splitHere)
                 {
                     items.Add(Item("split", "Split here", null, () =>
@@ -310,11 +342,8 @@ public sealed class BzSchedulerMenu : Component
             }
 
             items.Add(SchedulerMenuEntry.Separator);
-            items.Add(Item("copy", "Copy", "Ctrl+C", () => Select(m, id, () => m.Command("copy"))));
-            if (!readOnly)
-            {
-                items.Add(Item("cut", "Cut", "Ctrl+X", () => Select(m, id, () => m.Command("cut"))));
-            }
+            Swap(TouchActions.Copy, () => Item("copy", "Copy", "Ctrl+C", () => Select(m, id, () => m.Command("copy"))));
+            Swap(TouchActions.Cut, readOnly ? null : () => Item("cut", "Cut", "Ctrl+X", () => Select(m, id, () => m.Command("cut"))));
 
             // The [ and ] keys' own path: select the event, then the key.
             items.Add(Item("previous", "Go to previous on this resource", "[", () => Key(m, id, "["), disabled: before is null));
@@ -323,24 +352,22 @@ public sealed class BzSchedulerMenu : Component
             if (!readOnly)
             {
                 items.Add(SchedulerMenuEntry.Separator);
-                items.Add(Item("delete", "Delete", "Del", () => Key(m, id, "Delete"), destructive: true));
             }
+
+            Swap(TouchActions.Delete, readOnly ? null : () => Item("delete", "Delete", "Del", () => Key(m, id, "Delete"), destructive: true));
         }
         else
         {
             items.Add(SchedulerMenuEntry.Title(s.Resources[a.ResourceId].Name + ", " + a.Time.ToString("ddd d MMM HH:mm", CultureInfo.InvariantCulture)));
+            // Ctrl+V's own path, at the point the menu was opened at.
+            Swap(TouchActions.Paste, readOnly || !m.CanPaste ? null : () => Item("paste", "Paste here", "Ctrl+V", () => m.Command(string.Create(CultureInfo.InvariantCulture,
+                $"paste:{m.X(a.Time):0.##}:{m.RowTop(a.ResourceId) + 2}"))));
             if (!readOnly)
             {
-                if (m.CanPaste)
-                {
-                    // Ctrl+V's own path, at the point the menu was opened at.
-                    items.Add(Item("paste", "Paste here", "Ctrl+V", () => m.Command(string.Create(CultureInfo.InvariantCulture,
-                        $"paste:{m.X(a.Time):0.##}:{m.RowTop(a.ResourceId) + 2}"))));
-                }
-
                 items.Add(Item("new", "New event here", null, () => Create(m, a, NewEventWork, "New event")));
-                items.Add(Item("new-milestone", "New milestone here", null, () => Create(m, a, TimeSpan.Zero, "Milestone")));
             }
+
+            Swap(TouchActions.Milestone, readOnly ? null : () => Item("new-milestone", "New milestone here", null, () => Create(m, a, TimeSpan.Zero, "Milestone")));
 
             items.Add(Item("today", "Go to today", null, m.GoToToday));
             items.Add(Item("zoom-fit", "Zoom to fit", "Ctrl+0", () => m.ZoomToFit()));
