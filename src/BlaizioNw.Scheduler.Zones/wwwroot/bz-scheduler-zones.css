@@ -1,0 +1,24 @@
+/* BlaizioNw.Scheduler.Zones: the time zone picker (a button, and a search with a list that opens in place). */
+.bz-scheduler-zones { display: flex; flex-direction: column; gap: 0.75rem; }
+.bz-scheduler-zone { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; }
+.bz-scheduler-zone-button { justify-content: flex-start; width: 100%; min-width: 0; }
+.bz-scheduler-zone-button > svg:last-child { margin-inline-start: auto; }
+.bz-scheduler-zone-button[aria-expanded="true"] > svg:last-child { transform: rotate(180deg); }
+.bz-scheduler-zone-current { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bz-scheduler-zone-panel { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem; border: 1px solid var(--border); border-radius: var(--radius-md, calc(var(--radius, 0.625rem) - 2px)); background: var(--background); }
+.bz-scheduler-zone-panel[hidden] { display: none; }
+.bz-scheduler-zone-list { display: flex; flex-direction: column; max-height: 15rem; overflow-y: auto; overscroll-behavior: contain; }
+.bz-scheduler-zone-row { display: flex; flex-direction: column; }
+.bz-scheduler-zone-heading { padding: 0.375rem 0.5rem 0.125rem; font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted-foreground); }
+:lang(ja) .bz-scheduler-zone-heading, :lang(zh-Hans) .bz-scheduler-zone-heading, :lang(ar) .bz-scheduler-zone-heading { text-transform: none; letter-spacing: 0; font-size: 0.75rem; }
+.bz-scheduler-zone-option { justify-content: flex-start; width: 100%; gap: 0.5rem; font-weight: 400; }
+.bz-scheduler-zone-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bz-scheduler-zone-offset { margin-inline-start: auto; color: var(--muted-foreground); font-variant-numeric: tabular-nums; font-size: 0.75rem; direction: ltr; unicode-bidi: isolate; }
+.bz-scheduler-zone-check { display: inline-flex; color: var(--primary); }
+.bz-scheduler-zone-check[hidden] { display: none; }
+.bz-scheduler-zone-option[aria-selected="true"] { background: var(--accent); }
+.bz-scheduler-zone-panel .bz-scheduler-hint[hidden] { display: none; }
+@media (pointer: coarse) {
+  .bz-scheduler-zone-option, .bz-scheduler-zone-button { min-height: 2.75rem; }
+  .bz-scheduler-zone-panel [data-slot="input-group"] { min-height: 2.75rem; }
+}
