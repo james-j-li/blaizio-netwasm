@@ -323,8 +323,10 @@ public sealed class BzSchedulerChrome
         return Div(
             Class("bz-scheduler-stage"),
             Attr("data-slot", "scheduler-view"),
-            // The grid's width, for the empty state to sit clear of it.
-            Style(() => "--bz-scheduler-grid:" + model.GridWidth.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px"),
+            // The grid's width, for the empty state to sit clear of it; the page's sticky header, for a phone's drawer to leave
+            // the chart the room above it.
+            Style(() => "--bz-scheduler-grid:" + model.GridWidth.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px;--bz-scheduler-top:"
+                + TopInset.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px"),
             node,
             Div(
                 Class("bz-scheduler-empty"),

@@ -225,11 +225,12 @@ public static class SchedulerPage
             m.SetLocale(locale);
         }
 
-        // One repeating event: a weekly safety walk on the first crew (loaded as it is, so it is no undo step).
+        // One repeating event: a weekly safety walk on the first crew until the ship date (loaded as it is, so it is no undo
+        // step). It ends: the project's end counts the occurrences held, so an endless series would carry it away from Fit.
         var series = new SeriesSet(schedule, m.History, new SeriesSetOptions { OnRecurringEdit = repeats.Ask });
         repeats.Series = series;
         var walk = empty ? null : new RecurringSeries("safety-walk", "Safety walk", 0, monday.Date.AddDays(1).AddHours(8), TimeSpan.FromHours(1),
-            RecurrenceRule.Weekly([DayOfWeek.Tuesday]));
+            RecurrenceRule.Weekly([DayOfWeek.Tuesday], until: shipBy.Date));
         if (walk is not null)
         {
             series.LoadSeries(walk);
@@ -548,7 +549,7 @@ public static class SchedulerPage
                 return "nothing is planned on a weekend";
             }
 
-            return row.Tag is CrewInfo crew && crew.Department != (string)job.Tag! ? "“" + job.Name + "” needs a " + job.Tag + " crew" : null;
+            return row.Tag is CrewInfo crew && crew.Department != (string)job.Tag! ? "“" + job.Name + "” needs " + ("AEIOU".Contains(((string)job.Tag!)[0]) ? "an " : "a ") + job.Tag + " crew" : null;
         }
     }
 

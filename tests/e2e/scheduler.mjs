@@ -1583,10 +1583,20 @@ await step('quick New event (?select=report)', async () => {
   await p.click('[data-scheduler=quick-save]');
   await p.waitForSelector('[data-scheduler=quick-surface]', { state: 'detached' });
   await p.waitForSelector('#scheduler-demo .bar[aria-label="Site visit"]');
-  // Cancel clears the range and makes nothing.
-  await p.mouse.move(spot.x, spot.y + 2);
+  // Drawn over a day off (a holiday), the event starts on the next working day: the chart brings it on screen.
+  await settled(p);
+  const seen = await p.$eval('#scheduler-demo .tl-viewport', (v) => {
+    const r = window.__tlBox(v), q = v.querySelector('.bar[aria-label="Site visit"]').getBoundingClientRect();
+    return q.right > r.left && q.left < r.right && q.bottom > r.top && q.top < r.bottom;
+  });
+  check(seen, 'quick: the new event is not on screen');
+  // Cancel clears the range and makes nothing (on empty space as the chart is now).
+  const spot2 = await emptySpot(p);
+  check(spot2, 'quick: no empty space for Cancel');
+  if (!spot2) { await p.close(); return; }
+  await p.mouse.move(spot2.x, spot2.y);
   await p.mouse.down();
-  for (let i = 1; i <= 10; i++) await p.mouse.move(spot.x + 200 + i * 6, spot.y + 2);
+  for (let i = 1; i <= 10; i++) await p.mouse.move(spot2.x + i * 12, spot2.y);
   await p.mouse.up();
   await p.waitForSelector('[data-scheduler=quick-surface]');
   await p.click('[data-scheduler=quick-cancel]');

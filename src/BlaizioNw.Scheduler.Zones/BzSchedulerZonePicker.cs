@@ -65,6 +65,9 @@ public sealed class BzSchedulerZonePicker : Component
         return slash < 0 ? id.Replace('_', ' ') : id[(slash + 1)..].Replace('_', ' ') + " · " + id[..slash].Replace('_', ' ');
     }
 
+    /// <summary>"America/New_York" as "New York": the place alone (a button's short name; the list names the region too).</summary>
+    public static string City(string id) => id[(id.LastIndexOf('/') + 1)..].Replace('_', ' ');
+
     private static IReadOnlyList<string> All()
     {
         if (_all is null)
@@ -96,7 +99,7 @@ public sealed class BzSchedulerZonePicker : Component
             return second ? m.SecondaryTimeZone?.Id : m.DisplayZone?.Id ?? "UTC";
         }
 
-        string Shown(string? id) => id is null ? m.T(ChromeText.None) : Readable(id) + " · " + OffsetText(OffsetNow(id));
+        string Shown(string? id) => id is null ? m.T(ChromeText.None) : City(id) + " · " + OffsetText(OffsetNow(id));
 
         void Choose(string? id)
         {

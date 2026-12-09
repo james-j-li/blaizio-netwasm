@@ -211,6 +211,9 @@
   .bz-scheduler-backlog-search [data-slot="input-group"], .bz-scheduler-backlog-search { min-height: 2.75rem; }
   html:has(.bz-scheduler-selection-bar:not([hidden])) .bz-scheduler-backlog-pill { bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
   html:has(.bz-scheduler-backlog .carried) .bz-scheduler-backlog { transform: translateY(105%); opacity: 0; }
+  /* Open, the drawer takes up to the lower half of the screen: the chart keeps to the room above it (under the page's
+     sticky header), so a finger that lifts a job in the drawer is not at the chart's edge, where the chart would scroll. */
+  html:has(.bz-scheduler-backlog[data-open="true"]) .bz-scheduler-stage { max-height: calc(50dvh - var(--bz-scheduler-top, 0px)); }
 }
 @media (max-width: 639.98px) and (prefers-reduced-motion: reduce) {
   .bz-scheduler-backlog { transition: none; }
