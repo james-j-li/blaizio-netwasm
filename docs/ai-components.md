@@ -12,10 +12,10 @@ and wire that function to any model.
 | `BzThinking` | Pulsing dots and a label ("Thinking", "Searching the docs") in a polite status region. |
 | `BzReasoning` | The model's visible reasoning, folded under a trigger. |
 | `BzStreamingText` | Text that arrives a piece at a time, with a caret and `aria-busy` until it ends. |
-| `BzToolCall` | A tool call as one compact row (name, status, duration) that opens to its arguments and result. |
+| `BzToolCall` | A tool call as one compact row (name, status, duration) that opens to its arguments and result. Running, done, failed, stopped, skipped, or awaiting approval. |
 | `BzApproval` | A question before the model acts, with Approve and Reject; then a quiet line with the outcome. |
 | `BzChatView` | The card a rich result (a chart, a table) is drawn in, with an Expand button that opens a sheet. |
-| `BzRunSummary` | A quiet one-line summary of a finished reply: tokens, duration, tool calls, cost. |
+| `BzRunSummary` | A quiet one-line summary of a finished reply: "Stopped", tokens, duration, tool calls, guardrails, cost. |
 
 They build on the ported conversation parts (`BzMessageScroller`, `BzMessage`, `BzBubble`,
 `BzAttachment`), so a custom transcript can mix both. Live demos: the
@@ -52,7 +52,8 @@ async IAsyncEnumerable<ChatUpdate> Reply(ChatRequest request, [EnumeratorCancell
 A `ChatUpdate` carries any of three things: `Text` (appended to the answer), `Thinking` (appended
 to the folded reasoning) and `Status` (replaces the activity line beside the dots); its factories
 add tool calls, approvals, views and usage (see [Agents](#agents-tools-approvals-views-and-usage)). Throw to show
-the exception's message on the reply with a Retry button. Stop cancels the token; what arrived stays.
+the exception's message on the reply with a Retry button. Stop cancels the token; what arrived stays
+(see [How a run ends](#how-a-run-ends-stopped-rejected-skipped-blocked)).
 
 ## Wiring a model
 
@@ -104,7 +105,11 @@ from elsewhere has no `File`.
   once per text part, with a message whose `Text` is that part's text.
 - `ReplyActions` adds buttons under a finished reply, after Copy (feedback, Share).
 - `Header`, `Empty` and `Toolbar` are slots for a title bar, the welcome screen and controls in the
-  prompt box (a model picker, say).
+  prompt box (a model picker, say). `AbovePrompt` is a band between the transcript and the prompt box,
+  in the prompt's column (a notice, the files in context, quick actions).
+- `SuggestionsMode = ChatSuggestionsMode.Keep` keeps the `Suggestions` after the first message, as one
+  row of chips above the prompt box that scrolls sideways; they are disabled while a reply is written
+  and 44px tall on touch screens. The default, `Welcome`, shows them on the welcome screen only.
 - `UserVariant` and `AssistantVariant` pick the bubble looks (`Secondary` and the frameless `Ghost`
   by default).
 - `session.Add(ChatRole.System, "...")` adds instructions the responder sees and the transcript hides.
@@ -137,10 +142,12 @@ async IAsyncEnumerable<ChatUpdate> Agent(ChatRequest request, [EnumeratorCancell
     yield return "Sign-ups rose 18% last week.";
     yield return ChatUpdate.View("signups", days, "Sign-ups by day");
 
-    yield return ChatUpdate.ApprovalAsked("send", "Email this summary to the team?", "To: team@example.com");
+    yield return ChatUpdate.ToolStarted("call-2", "send_email", "{\"to\": \"team@example.com\"}");
+    yield return ChatUpdate.ApprovalAsked("send", "Email this summary to the team?", "To: team@example.com",
+        callId: "call-2");                                           // the call it gates
     if (await request.WaitForApprovalAsync("send", ct))             // true for Approve, false for Reject
-        yield return ChatUpdate.ToolStarted("call-2", "send_email");
-    // ...
+        yield return ChatUpdate.ToolEnded("call-2", await MyServer.SendAsync(ct));
+    // On Reject, do not run the tool and send nothing for it: the session ends call-2 as Skipped.
 }
 ```
 
@@ -150,7 +157,13 @@ async IAsyncEnumerable<ChatUpdate> Agent(ChatRequest request, [EnumeratorCancell
 - **Approvals** (`ApprovalAsked`) draw a `BzApproval`. The responder waits with
   `request.WaitForApprovalAsync(id, ct)`; the buttons call `session.Approve(id)` or
   `session.Reject(id)`, which you can also call yourself. Stop cancels a waiting approval (the wait
-  throws `OperationCanceledException`) and ends running tool calls as errors.
+  throws `OperationCanceledException`) and ends running tool calls as Cancelled ("Stopped").
+- **A tool that waits for approval**: start it, then ask with `ApprovalAsked(id, title, detail, callId)`.
+  While the approval waits, `BzChat` shows the call as "Awaiting approval" (no shimmer). If the person
+  rejects, do not run the tool and send no `ToolEnded` for it: the session ends the call as
+  `ToolCallStatus.Skipped` ("Skipped", "Not run"), so it never shows as done. A tool you decide not to
+  run for another reason ends with `ChatUpdate.ToolSkipped(callId, reason)`. Without a `callId`, ask
+  first and start the tool only when approved, as before.
 - **Views** (`View(kind, spec, title)`) draw the renderer registered for `kind`, in a
   `BzChatView` card 20rem high with an Expand button that opens it in a sheet. Register renderers on
   `ChatViews.Default` or on your own `ChatViews` given to `BzChat.Views`. BlaizioNw.Ui has no chart or
@@ -173,6 +186,42 @@ model wins; cached input tokens are counted apart from `InputTokens`). Report st
 through `parentId`, with `ChatUpdate.StepStarted(id, ChatRunStepKind.Model, "planner")` and
 `ChatUpdate.StepEnded(id, output, isError, inputTokens, outputTokens)`; tool calls take a `parentId` too.
 `session.RunEnded += (reply, run) => ...` hands the finished run over, to log or bill.
+
+**Guardrails** are steps too: `ChatUpdate.GuardrailStarted(id, name, input, parentId)` starts a
+`ChatRunStepKind.Guardrail` step, and `ChatUpdate.GuardrailEnded(id, passed, output)` ends it as `Done`
+when it passed or `Blocked` when it said no, with `output` saying why. A guardrail that crashed is not
+blocked: end it with `StepEnded(id, message, isError: true)`, which records `Error`. The run summary
+shows the guardrails with a shield: "passed", or "blocked" when one blocked.
+
+```csharp
+yield return ChatUpdate.GuardrailStarted("pii", "PII filter", input: prompt);
+if (await MyServer.ContainsPersonalDataAsync(prompt, ct))
+{
+    yield return ChatUpdate.GuardrailEnded("pii", passed: false, "The prompt contains a card number.");
+    yield return "I can't work with card numbers here.";
+    yield break;
+}
+yield return ChatUpdate.GuardrailEnded("pii", passed: true);
+```
+
+### How a run ends: stopped, rejected, skipped, blocked
+
+The session records every ending explicitly, so a reader of `ChatRun` (a log, a billing job, a
+flow debugger) never has to guess:
+
+| What happened | `ChatRun.Outcome` | Tool call part | Run step |
+| --- | --- | --- | --- |
+| The responder finished | `Done` | `Done` (a call still running ends Done) | `Done` |
+| The responder threw | `Error`, with `Error` | `Error` | `Error` |
+| The person pressed Stop | `Stopped` (`run.Stopped`) | `Cancelled`, ended at the stop | `Cancelled`, ended at the stop |
+| An approval was rejected | | the call it names: `Skipped` | approval `Rejected` (output "Rejected"); the call `Skipped` |
+| An approval was never answered | | the call it names: `Skipped` (`Cancelled` on Stop) | approval `Cancelled` (output "Cancelled") |
+| `ToolSkipped(callId, reason)` | | `Skipped`, result `reason` | `Skipped`, output `reason` |
+| A guardrail said no | | | `Blocked`, output why |
+
+`ChatRunStepStatus` values after `Error` (`Cancelled`, `Rejected`, `Skipped`, `Blocked`) and
+`ToolCallStatus` values after `Error` (`Cancelled`, `Skipped`) are new in this version; a `switch` over
+them should keep a default branch.
 
 Prices are yours; nothing is built in:
 

@@ -8,8 +8,9 @@ namespace BlaizioNw.Ui;
 
 /// <summary>
 /// One tool call as a compact row: the tool's icon and name, its status (the name shimmers while it
-/// runs, as a running <see cref="BzTraceLine"/> does; a failed call turns destructive) and how long
-/// it took. The row opens to show the arguments and the result in code blocks. <see cref="BzChat"/>
+/// runs, as a running <see cref="BzTraceLine"/> does; a failed call turns destructive; a stopped call
+/// is neutral, with a dashed border and a stop icon; a skipped call, one that never ran because its
+/// approval was rejected, is neutral and says "Skipped") and how long it took. The row opens to show the arguments and the result in code blocks. <see cref="BzChat"/>
 /// draws one for every <see cref="ToolCallPart"/>; on its own, give it a part and update the part's
 /// signals.
 /// </summary>
@@ -21,12 +22,33 @@ public sealed class BzToolCall : Component
     /// <summary>Start open.</summary>
     public bool DefaultOpen { get; set; }
 
+    /// <summary>
+    /// The call waits for the person to approve it (an approval that names its call id is waiting): a
+    /// running call then says <see cref="AwaitingApprovalLabel"/> and does not shimmer.
+    /// <see cref="BzChat"/> sets it.
+    /// </summary>
+    public Prop<bool> AwaitingApproval { get; set; }
+
+    public string AwaitingApprovalLabel { get; set; } = "Awaiting approval";
+
     /// <summary>The status words, for another language: running, done, failed.</summary>
     public string RunningLabel { get; set; } = "Running";
 
     public string DoneLabel { get; set; } = "Done";
 
     public string ErrorLabel { get; set; } = "Failed";
+
+    /// <summary>The status of a call the person stopped (<see cref="ToolCallStatus.Cancelled"/>).</summary>
+    public string StoppedLabel { get; set; } = "Stopped";
+
+    /// <summary>Shown in place of the result of a call that was stopped before it returned.</summary>
+    public string StoppedResultLabel { get; set; } = "Stopped before it returned";
+
+    /// <summary>The status of a call that never ran (<see cref="ToolCallStatus.Skipped"/>).</summary>
+    public string SkippedLabel { get; set; } = "Skipped";
+
+    /// <summary>Shown in place of the result of a call that never ran, when no reason was given.</summary>
+    public string SkippedResultLabel { get; set; } = "Not run";
 
     public string ArgumentsLabel { get; set; } = "Arguments";
 
@@ -37,7 +59,7 @@ public sealed class BzToolCall : Component
 
     internal const string BaseClasses =
         "bz-tool-call w-full min-w-0 rounded-lg border bg-background text-sm " +
-        "data-[status=error]:border-destructive/30";
+        "data-[status=error]:border-destructive/30 data-[status=cancelled]:border-dashed data-[status=skipped]:border-dashed";
 
     internal const string TriggerClasses =
         "bz-tool-call-trigger group/tool-call flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-[inherit] px-3 py-2 " +
@@ -46,7 +68,8 @@ public sealed class BzToolCall : Component
 
     internal const string NameClasses =
         "bz-tool-call-name min-w-0 truncate font-mono text-xs font-medium text-foreground " +
-        "group-data-[status=running]/tool-call-root:shimmer group-data-[status=error]/tool-call-root:text-destructive";
+        "group-data-[status=running]/tool-call-root:shimmer group-data-[status=error]/tool-call-root:text-destructive " +
+        "group-data-[status=cancelled]/tool-call-root:text-muted-foreground group-data-[status=skipped]/tool-call-root:text-muted-foreground";
 
     internal const string StatusClasses =
         "bz-tool-call-status inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground " +
@@ -55,14 +78,28 @@ public sealed class BzToolCall : Component
     protected override Node Build()
     {
         var part = Part ?? throw new InvalidOperationException("BzToolCall needs a Part.");
-        var (running, done, failed) = (RunningLabel, DoneLabel, ErrorLabel);
-        var (argumentsLabel, resultLabel, waiting) = (ArgumentsLabel, ResultLabel, WaitingLabel);
+        var (running, done, failed, stopped) = (RunningLabel, DoneLabel, ErrorLabel, StoppedLabel);
+        var (argumentsLabel, resultLabel, waiting, stoppedResult) = (ArgumentsLabel, ResultLabel, WaitingLabel, StoppedResultLabel);
+        var (skipped, skippedResult) = (SkippedLabel, SkippedResultLabel);
+        var (awaiting, awaitingLabel) = (AwaitingApproval, AwaitingApprovalLabel);
+        bool Awaiting() => part.Status.Value == ToolCallStatus.Running && awaiting.Value;
 
         string StatusText() => part.Status.Value switch
         {
-            ToolCallStatus.Running => running,
+            ToolCallStatus.Running => Awaiting() ? awaitingLabel : running,
             ToolCallStatus.Error => failed,
+            ToolCallStatus.Cancelled => stopped,
+            ToolCallStatus.Skipped => skipped,
             _ => done,
+        };
+
+        // Tracked: the line follows the call (Waiting, then Stopped or Not run).
+        string NoResult() => part.Status.Value switch
+        {
+            ToolCallStatus.Running => awaiting.Value ? awaitingLabel : waiting,
+            ToolCallStatus.Cancelled => stoppedResult,
+            ToolCallStatus.Skipped => skippedResult,
+            _ => "None",
         };
 
         Node Section(string label, Func<string?> code, bool result) => Div(
@@ -88,12 +125,12 @@ public sealed class BzToolCall : Component
                         }),
                     }.Render();
                 },
-                () => Div(Class("text-xs text-muted-foreground"), result && part.Status.Peek() == ToolCallStatus.Running ? waiting : "None")));
+                () => Div(Class("text-xs text-muted-foreground"), result ? Text(NoResult) : Text("None"))));
 
         return Div(
             Attr("data-slot", "tool-call"),
             Attr("data-name", part.Name),
-            Attr("data-status", () => BzButton.Kebab(part.Status.Value)),
+            Attr("data-status", () => Awaiting() ? "awaiting-approval" : BzButton.Kebab(part.Status.Value)),
             Primitive.Splat(Attributes, BaseClasses + " group/tool-call-root"),
             new BzCollapsible
             {
@@ -108,7 +145,9 @@ public sealed class BzToolCall : Component
                             new BzIcon { Icon = BzGlyphs.Tool, Attributes = [Class("size-4 shrink-0"), Attr("aria-hidden", "true")] },
                             Span(Attr("data-slot", "tool-call-name"), Class(NameClasses), part.Name),
                             Span(Attr("data-slot", "tool-call-status"), Class(StatusClasses),
-                                When(() => part.Status.Value == ToolCallStatus.Error, () => new BzIcon { Icon = BzGlyphs.AlertCircle, Attributes = [Class("size-3.5")] }.Render()),
+                                When(() => part.Status.Value == ToolCallStatus.Error, () => new BzIcon { Icon = BzGlyphs.AlertCircle, Attributes = [Class("size-3.5"), Attr("aria-hidden", "true")] }.Render()),
+                                When(() => part.Status.Value == ToolCallStatus.Cancelled, () => new BzIcon { Icon = BzGlyphs.Stop, Attributes = [Class("size-3"), Attr("aria-hidden", "true")] }.Render()),
+                                When(() => part.Status.Value == ToolCallStatus.Skipped, () => new BzIcon { Icon = BzGlyphs.CircleDashed, Attributes = [Class("size-3.5"), Attr("aria-hidden", "true")] }.Render()),
                                 Text(StatusText)),
                             Span(Attr("data-slot", "tool-call-duration"), Class("ms-auto shrink-0 text-xs tabular-nums text-muted-foreground"),
                                 Text(() => part.Duration is { } d ? ChatFormat.Duration(d) : "")),

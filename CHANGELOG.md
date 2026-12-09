@@ -24,6 +24,22 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   timeline's new tokens (broken links, rules, deadlines, pins, holidays, buffers) are themed for Nova
   and Nova Calm, light and dark. The `/scheduler` page's first week shows one of each rule, with a
   legend.
+- **Chat run states** (issue 30), all additive: a stopped reply ends its running tool calls and run
+  steps as the new `ToolCallStatus.Cancelled` / `ChatRunStepStatus.Cancelled` (no longer as errors) at
+  the stop time, and `ChatRun.Outcome` (`ChatRunOutcome`: Running, Done, Stopped, Error) and
+  `ChatRun.Stopped` say how the run ended. A rejected approval's step is `ChatRunStepStatus.Rejected`
+  (output still "Rejected"); `ChatUpdate.ApprovalAsked(id, title, detail, callId)` names the tool call
+  it gates, which a Reject ends as `ToolCallStatus.Skipped` / `ChatRunStepStatus.Skipped`, and
+  `ChatUpdate.ToolSkipped(callId, reason)` says the same from the responder. A new
+  `ChatRunStepKind.Guardrail` with `ChatUpdate.GuardrailStarted` / `GuardrailEnded` records a check that
+  passed (Done) or blocked (`ChatRunStepStatus.Blocked`), apart from one that crashed (Error).
+- **BzToolCall** shows a stopped call neutral with a stop icon and "Stopped", a skipped one "Skipped",
+  and a call gated by a waiting approval "Awaiting approval" (`AwaitingApproval`, set by `BzChat`).
+  **BzRunSummary** leads with "Stopped" and shows the guardrails with a shield, "passed" or "blocked".
+- **BzChat**: an `AbovePrompt` slot between the transcript and the prompt box, and
+  `SuggestionsMode = ChatSuggestionsMode.Keep`, which keeps the suggestions after the first message as
+  a row of chips above the prompt that scrolls sideways (disabled while a reply streams).
+- **BzSlider** / **BaseSlider**: `LargeStep`, what PageUp and PageDown move by (ten steps by default).
 - **Scheduler chrome on phones, for Timeline 0.7.0** (`BlaizioNw.Scheduler`): below 640 px (and on a
   short touch screen in landscape) the editors, Level options, View, the conflict question and both
   menus are bottom sheets (`BzSchedulerSheet`) with a pinned footer, a close button that takes the
@@ -38,6 +54,20 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   chrome copies the long press, overlap, valid range, hidden days and visible hours options it used
   to drop. Demo pages show touch wording on touch screens, have 44 px controls and no sideways scroll
   at 360 px. `/scheduler` gains a locked event in its legend and `?select=report`.
+
+### Changed
+
+- On touch screens the chat's Copy and Retry buttons and BzApproval's Approve and Reject are 44px tall.
+- The Chat page's Agent run demo shows a guardrail (passed and blocked), a tool that waits for
+  approval (Skipped on Reject, Stopped on Stop), kept suggestions, the above-prompt slot and a run
+  details sheet.
+
+### Fixed
+
+- A closing BzSheet or BzDrawer that holds a code block (or anything with a scroll-driven animation)
+  now leaves the page; its backdrop used to stay and take every press. NetWasm.UI's `AnimateExit`
+  waits for every animation in the closing subtree, so `blaizio.css` stops the descendants' animations
+  of a surface that is leaving (`[data-state=closed][inert]`).
 
 ## [0.1.0] - 2026-12-08
 

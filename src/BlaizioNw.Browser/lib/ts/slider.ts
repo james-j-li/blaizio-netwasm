@@ -71,6 +71,12 @@ class Slider {
     return step > 0 ? step : 1;
   }
 
+  /** PageUp/PageDown (and Shift+arrow): data-large-step, or ten steps. */
+  private get largeStep(): number {
+    const large = this.attr('data-large-step', this.step * 10);
+    return large > 0 ? large : this.step * 10;
+  }
+
   private get thumbs(): HTMLElement[] {
     return Array.from(this.root.querySelectorAll<HTMLElement>(THUMB_SELECTOR));
   }
@@ -220,10 +226,10 @@ class Slider {
     void invokeDotNet(this.ref, 'OnInput', index, target).then(() => invokeDotNet(this.ref, 'OnCommit'));
   };
 
-  /** The value a key targets, or null if the key isn't a slider key. PageUp/Down + Shift use a big step. */
+  /** The value a key targets, or null if the key isn't a slider key. PageUp/Down + Shift use the large step. */
   private keyToTarget(key: string, shift: boolean, current: number): number | null {
     const { min, max, step } = this;
-    const big = step * 10;
+    const big = this.largeStep;
 
     switch (key) {
       case 'Home':

@@ -129,26 +129,66 @@ public class ChatPartsTests
     }
 
     [Fact]
-    public async Task Stop_ends_running_tools_as_errors()
+    public async Task Stop_cancels_running_tools_and_steps_at_the_stop_time()
     {
         async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
         {
-            yield return ChatUpdate.ToolStarted("c1", "slow");
+            yield return ChatUpdate.StepStarted("plan", ChatRunStepKind.Model, "planner");
+            yield return ChatUpdate.ToolStarted("c1", "slow", parentId: "plan");
             await Task.Delay(Timeout.Infinite, ct);
             yield return "never";
         }
 
-        var (session, _) = Session(Respond);
+        var (session, clock) = Session(Respond);
         var sending = session.SendAsync("go");
         var reply = session.Messages.Peek()[1];
+        clock.Advance(2);
         session.Stop();
+        clock.Advance(5);
         await sending;
 
         var tool = Assert.IsType<ToolCallPart>(Assert.Single(reply.Parts.Peek()));
-        Assert.Equal(ToolCallStatus.Error, tool.Status.Peek());
-        Assert.NotNull(tool.EndedAt.Peek());
+        Assert.Equal(ToolCallStatus.Cancelled, tool.Status.Peek());
+        Assert.Equal(TimeSpan.FromSeconds(2), tool.Duration);
         Assert.Equal(ChatMessageState.Stopped, reply.State.Peek());
-        Assert.Equal(ChatRunStepStatus.Error, Assert.Single(reply.Run!.Steps).Status);
+
+        var run = reply.Run!;
+        Assert.Equal(ChatRunOutcome.Stopped, run.Outcome);
+        Assert.True(run.Stopped);
+        Assert.Null(run.Error);
+        Assert.Equal(TimeSpan.FromSeconds(2), run.Duration);
+        Assert.All(run.Steps, s => Assert.Equal((ChatRunStepStatus.Cancelled, TimeSpan.FromSeconds(2)), (s.Status, s.Duration)));
+    }
+
+    [Fact]
+    public async Task Run_outcome_is_running_then_done_or_error()
+    {
+        var gate = new TaskCompletionSource();
+        async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            yield return ChatUpdate.ToolStarted("c1", "never_ended");
+            await gate.Task;
+            if (request.Prompt?.Content == "fail")
+            {
+                throw new InvalidOperationException("boom");
+            }
+        }
+
+        var (session, _) = Session(Respond);
+        var sending = session.SendAsync("ok");
+        var reply = session.Messages.Peek()[1];
+        Assert.Equal(ChatRunOutcome.Running, reply.Run!.Outcome);
+        gate.SetResult();
+        await sending;
+        Assert.Equal(ChatRunOutcome.Done, reply.Run.Outcome);
+        Assert.False(reply.Run.Stopped);
+        Assert.Equal(ToolCallStatus.Done, ((ToolCallPart)reply.Parts.Peek()[0]).Status.Peek());
+
+        await session.SendAsync("fail");
+        var failed = session.Messages.Peek()[3];
+        Assert.Equal(ChatRunOutcome.Error, failed.Run!.Outcome);
+        Assert.Equal(ToolCallStatus.Error, ((ToolCallPart)failed.Parts.Peek()[0]).Status.Peek());
+        Assert.Equal(ChatRunStepStatus.Error, Assert.Single(failed.Run.Steps).Status);
     }
 
     // Asks for approval, waits for the answer, then says what happened.
@@ -180,7 +220,92 @@ public class ChatPartsTests
         Assert.Equal(text, reply.Content);
         Assert.Equal(ChatMessageState.Done, reply.State.Peek());
         var step = Assert.Single(reply.Run!.Steps);
-        Assert.Equal((ChatRunStepKind.Approval, ChatRunStepStatus.Done, approve ? "Approved" : "Rejected"), (step.Kind, step.Status, step.Output));
+        Assert.Equal((ChatRunStepKind.Approval, approve ? ChatRunStepStatus.Done : ChatRunStepStatus.Rejected, approve ? "Approved" : "Rejected"), (step.Kind, step.Status, step.Output));
+    }
+
+    // Announces a tool, asks before running it (the approval names the call), runs it only when approved.
+    private static async IAsyncEnumerable<ChatUpdate> Gated(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+    {
+        yield return ChatUpdate.ToolStarted("c1", "send_email", "{}");
+        yield return ChatUpdate.ApprovalAsked("a1", "Send the email?", null, callId: "c1");
+        if (await request.WaitForApprovalAsync("a1", ct))
+        {
+            yield return ChatUpdate.ToolEnded("c1", "Sent.");
+        }
+
+        yield return "Finished.";
+    }
+
+    [Theory]
+    [InlineData(true, ToolCallStatus.Done, ChatRunStepStatus.Done)]
+    [InlineData(false, ToolCallStatus.Skipped, ChatRunStepStatus.Skipped)]
+    public async Task Rejecting_an_approval_skips_the_tool_it_gates(bool approve, ToolCallStatus status, ChatRunStepStatus stepStatus)
+    {
+        var (session, clock) = Session(Gated);
+        var sending = session.SendAsync("email it");
+        var reply = session.Messages.Peek()[1];
+        var approval = Assert.IsType<ApprovalPart>(reply.Parts.Peek()[1]);
+        Assert.Equal("c1", approval.CallId);
+
+        clock.Advance(3);
+        Assert.True(approve ? session.Approve("a1") : session.Reject("a1"));
+        await sending;
+
+        var tool = Assert.IsType<ToolCallPart>(reply.Parts.Peek()[0]);
+        Assert.Equal(status, tool.Status.Peek());
+        Assert.Equal(TimeSpan.FromSeconds(3), tool.Duration);
+        Assert.Equal(approve ? "Sent." : null, tool.Result.Peek());
+        var steps = reply.Run!.Steps;
+        Assert.Equal((stepStatus, approve ? "Sent." : "Rejected"), (steps[0].Status, steps[0].Output));
+        Assert.Equal(approve ? ChatRunStepStatus.Done : ChatRunStepStatus.Rejected, steps[1].Status);
+        Assert.Equal(ChatRunOutcome.Done, reply.Run.Outcome);
+    }
+
+    [Fact]
+    public async Task A_gated_tool_whose_approval_is_never_answered_is_skipped_or_cancelled_on_stop()
+    {
+        async IAsyncEnumerable<ChatUpdate> Leaves(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            await Task.Yield();
+            yield return ChatUpdate.ToolStarted("c1", "send_email");
+            yield return ChatUpdate.ApprovalAsked("a1", "Send?", null, "c1");
+        }
+
+        var (session, _) = Session(Leaves);
+        await session.SendAsync("go");
+        var reply = session.Messages.Peek()[1];
+        Assert.Equal(ToolCallStatus.Skipped, ((ToolCallPart)reply.Parts.Peek()[0]).Status.Peek());
+        Assert.Equal(ApprovalState.Cancelled, ((ApprovalPart)reply.Parts.Peek()[1]).State.Peek());
+        Assert.Equal([ChatRunStepStatus.Skipped, ChatRunStepStatus.Cancelled], reply.Run!.Steps.Select(s => s.Status));
+
+        var (stopped, _) = Session(Gated);
+        var sending = stopped.SendAsync("go");
+        stopped.Stop();
+        await sending;
+        var cut = stopped.Messages.Peek()[1];
+        Assert.Equal(ToolCallStatus.Cancelled, ((ToolCallPart)cut.Parts.Peek()[0]).Status.Peek());
+        Assert.Equal([ChatRunStepStatus.Cancelled, ChatRunStepStatus.Cancelled], cut.Run!.Steps.Select(s => s.Status));
+    }
+
+    [Fact]
+    public async Task ToolSkipped_ends_a_started_call_as_skipped_with_its_reason()
+    {
+        async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            await Task.Yield();
+            yield return ChatUpdate.ToolStarted("c1", "delete_files");
+            yield return ChatUpdate.ToolSkipped("c1", "Not allowed in read-only mode");
+            yield return ChatUpdate.ToolEnded("c1", "late");   // ignored: the call already ended
+            yield return ChatUpdate.ToolSkipped("unknown");     // ignored: no such call
+        }
+
+        var (session, _) = Session(Respond);
+        await session.SendAsync("clean up");
+        var reply = session.Messages.Peek()[1];
+        var tool = Assert.IsType<ToolCallPart>(Assert.Single(reply.Parts.Peek()));
+        Assert.Equal((ToolCallStatus.Skipped, "Not allowed in read-only mode"), (tool.Status.Peek(), tool.Result.Peek()));
+        var step = Assert.Single(reply.Run!.Steps);
+        Assert.Equal((ChatRunStepStatus.Skipped, "Not allowed in read-only mode"), (step.Status, step.Output));
     }
 
     [Fact]
@@ -197,6 +322,7 @@ public class ChatPartsTests
         Assert.Equal(ApprovalState.Cancelled, part.State.Peek());
         Assert.Equal(ChatMessageState.Stopped, reply.State.Peek());
         Assert.False(session.Approve("a1"));
+        Assert.Equal((ChatRunStepStatus.Cancelled, "Cancelled"), (reply.Run!.Steps[0].Status, reply.Run.Steps[0].Output));
         Assert.Equal("", reply.Content);
     }
 
@@ -262,6 +388,53 @@ public class ChatPartsTests
         Assert.Equal("plan", run.Steps[1].ParentId);
         Assert.Equal(TimeSpan.FromSeconds(0.25), run.Steps[1].Duration);
         Assert.Equal(1, run.ToolCount);
+    }
+
+    [Fact]
+    public async Task Guardrails_record_passed_blocked_and_crashed_apart()
+    {
+        async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            await Task.Yield();
+            yield return ChatUpdate.StepStarted("agent", ChatRunStepKind.Agent, "support");
+            yield return ChatUpdate.GuardrailStarted("g1", "PII filter", input: "the prompt", parentId: "agent");
+            yield return ChatUpdate.GuardrailEnded("g1", passed: true);
+            yield return ChatUpdate.GuardrailStarted("g2", "Prompt-injection check");
+            yield return ChatUpdate.GuardrailEnded("g2", passed: false, output: "Hidden instructions found");
+            yield return ChatUpdate.GuardrailStarted("g3", "Toxicity");
+            yield return ChatUpdate.StepEnded("g3", "classifier timed out", isError: true);
+            yield return ChatUpdate.StepEnded("agent", "ok");
+        }
+
+        var (session, _) = Session(Respond);
+        await session.SendAsync("hi");
+        var steps = session.Messages.Peek()[1].Run!.Steps;
+        Assert.All(steps.Skip(1), s => Assert.Equal(ChatRunStepKind.Guardrail, s.Kind));
+        Assert.Equal(("PII filter", "the prompt", "agent"), (steps[1].Name, steps[1].Input, steps[1].ParentId));
+        Assert.Equal(
+            [ChatRunStepStatus.Done, ChatRunStepStatus.Done, ChatRunStepStatus.Blocked, ChatRunStepStatus.Error],
+            steps.Select(s => s.Status));
+        Assert.Equal("Hidden instructions found", steps[2].Output);
+    }
+
+    [Fact]
+    public void The_run_summary_shows_the_guardrails_with_a_shield()
+    {
+        var run = new ChatRun(T0);
+        using var r = Render(new BzRunSummary { Run = run, OnOpen = () => { } });
+        Assert.Empty(r.FindAll("[data-slot=run-summary-guardrails]"));
+
+        var g1 = run.StartStep("g1", null, ChatRunStepKind.Guardrail, "PII", null, T0);
+        Assert.Empty(r.FindAll("[data-slot=run-summary-guardrails]"));   // still running
+        g1.End(T0.AddSeconds(1), ChatRunStepStatus.Done, null);
+        var item = r.Find("[data-slot=run-summary-guardrails]");
+        Assert.Equal(("passed", "Guardrails passed"), (item.GetAttribute("data-state"), item.Text));
+        Assert.Single(r.FindAll("[data-slot=run-summary-guardrails] svg"));
+        Assert.Contains("Guardrails passed", r.Find("[data-slot=run-summary]").GetAttribute("aria-label"));
+
+        run.StartStep("g2", null, ChatRunStepKind.Guardrail, "Injection", null, T0).End(T0.AddSeconds(2), ChatRunStepStatus.Blocked, "no");
+        item = r.Find("[data-slot=run-summary-guardrails]");
+        Assert.Equal(("blocked", "Guardrails blocked"), (item.GetAttribute("data-state"), item.Text));
     }
 
     [Fact]
@@ -355,6 +528,53 @@ public class ChatPartsTests
         part.Status.Value = ToolCallStatus.Error;
         Assert.Equal("error", root.GetAttribute("data-status"));
         Assert.Equal("Failed", r.Find("[data-slot=tool-call-status]").Text);
+    }
+
+    [Fact]
+    public async Task A_stopped_reply_shows_its_tool_as_stopped_and_the_summary_says_so()
+    {
+        async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            yield return ChatUpdate.ToolStarted("c1", "slow_lookup", "{}");
+            await Task.Delay(Timeout.Infinite, ct);
+            yield return "never";
+        }
+
+        var (session, clock) = Session(Respond);
+        using var r = Render(new BzChat { Session = session, UsageDetail = ChatUsageDetail.Summary });
+        var sending = session.SendAsync("go");
+        clock.Advance(1.5);
+        session.Stop();
+        await sending;
+
+        var tool = r.Find("[data-role=assistant] [data-slot=tool-call]");
+        Assert.Equal("cancelled", tool.GetAttribute("data-status"));
+        Assert.Equal("Stopped", r.Find("[data-slot=tool-call-status]").Text);
+        Assert.Equal("1.5 s", r.Find("[data-slot=tool-call-duration]").Text);
+        r.Click(r.Find("[data-slot=tool-call-trigger]"));
+        Assert.Contains("Stopped before it returned", r.Find("[data-slot=tool-call-result]").Text);
+
+        Assert.Equal("Stopped", r.Find("[data-slot=run-summary-stopped]").Text);
+        Assert.Empty(r.FindAll("[data-slot=chat-stopped]"));   // the summary says it once
+    }
+
+    [Fact]
+    public async Task Rejecting_in_the_panel_shows_the_gated_tool_as_skipped()
+    {
+        var (session, _) = Session(Gated);
+        using var r = Render(new BzChat { Session = session });
+        var sending = session.SendAsync("email it");
+        Assert.Equal("awaiting-approval", r.Find("[data-role=assistant] [data-slot=tool-call]").GetAttribute("data-status"));
+        Assert.Equal("Awaiting approval", r.Find("[data-slot=tool-call-status]").Text);
+        r.Click(r.Find("[data-slot=approval-reject]"));
+        await sending;
+
+        Assert.Equal("rejected", r.Find("[data-role=assistant] [data-slot=approval]").GetAttribute("data-state"));
+        Assert.Contains("Rejected", r.Find("[data-role=assistant] [data-slot=approval]").Text);
+        Assert.Equal("skipped", r.Find("[data-role=assistant] [data-slot=tool-call]").GetAttribute("data-status"));
+        Assert.Equal("Skipped", r.Find("[data-slot=tool-call-status]").Text);
+        r.Click(r.Find("[data-slot=tool-call-trigger]"));
+        Assert.Contains("Not run", r.Find("[data-slot=tool-call-result]").Text);
     }
 
     [Fact]

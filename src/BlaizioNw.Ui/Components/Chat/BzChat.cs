@@ -9,6 +9,19 @@ using static NetWasm.UI.Html;
 
 namespace BlaizioNw.Ui;
 
+/// <summary>Where <see cref="BzChat"/> offers its <see cref="BzChat.Suggestions"/>.</summary>
+public enum ChatSuggestionsMode
+{
+    /// <summary>On the welcome screen only, while the transcript is empty (the default).</summary>
+    Welcome,
+
+    /// <summary>
+    /// On the welcome screen, then, once the conversation has started, as a compact row of chips above
+    /// the prompt box that scrolls sideways. The chips are disabled while a reply is being written.
+    /// </summary>
+    Keep,
+}
+
 /// <summary>
 /// A complete chat panel for a <see cref="ChatSession"/>: an optional header, the transcript (opens at
 /// the newest message and follows a streaming reply while the reader is at the bottom), a welcome
@@ -33,6 +46,18 @@ public sealed class BzChat : Component
 
     /// <summary>Prompts offered while the transcript is empty; a press sends one.</summary>
     public IReadOnlyList<string>? Suggestions { get; set; }
+
+    /// <summary>
+    /// Where the <see cref="Suggestions"/> show. Defaults to <see cref="ChatSuggestionsMode.Welcome"/>;
+    /// <see cref="ChatSuggestionsMode.Keep"/> keeps them reachable above the prompt box after the first message.
+    /// </summary>
+    public ChatSuggestionsMode SuggestionsMode { get; set; }
+
+    /// <summary>
+    /// A band between the transcript and the prompt box, in the prompt's column: a notice, a context
+    /// chip, quick actions. Shown on the welcome screen too.
+    /// </summary>
+    public Slot? AbovePrompt { get; set; }
 
     /// <summary>
     /// Renders a reply's text in place of the default <see cref="BzStreamingText"/>: Markdown, code,
@@ -104,6 +129,7 @@ public sealed class BzChat : Component
     {
         var session = Session ?? throw new InvalidOperationException("BzChat needs a Session.");
         var (replyContent, replyActions, empty, suggestions) = (ReplyContent, ReplyActions, Empty, Suggestions);
+        var (keepSuggestions, abovePrompt) = (SuggestionsMode == ChatSuggestionsMode.Keep, AbovePrompt);
         var (userVariant, assistantVariant, thinkingLabel) = (UserVariant, AssistantVariant, ThinkingLabel);
         var (usageDetail, pricing, onRunOpen) = (UsageDetail, Pricing, OnRunOpen);
         var views = Views ?? ChatViews.Default;
@@ -159,10 +185,13 @@ public sealed class BzChat : Component
             Attributes = [Class("flex-wrap gap-0.5 text-xs text-muted-foreground")],
             ChildContent = new Slot(() => new Content[]
             {
-                When(() => m.State.Value == ChatMessageState.Stopped, () => Span(Attr("data-slot", "chat-stopped"), Class("me-1"), "Stopped")),
+                // With a run summary, the summary says "Stopped" itself.
+                usageDetail != ChatUsageDetail.None && m.Run is not null
+                    ? Spread()
+                    : When(() => m.State.Value == ChatMessageState.Stopped, () => Span(Attr("data-slot", "chat-stopped"), Class("me-1"), "Stopped")),
                 When(
                     () => m.State.Value is ChatMessageState.Done or ChatMessageState.Stopped && m.Text.Value.Length > 0,
-                    () => new BzCodeBlockCopyButton { Value = m.Text.Peek(), AriaLabel = "Copy reply" }.Render()),
+                    () => new BzCodeBlockCopyButton { Value = m.Text.Peek(), AriaLabel = "Copy reply", Attributes = [Class(TouchIconClasses)] }.Render()),
                 When(() => m.State.Value is ChatMessageState.Stopped or ChatMessageState.Error, () => RetryButton(session)),
                 When(() => m.State.Value == ChatMessageState.Done && replyActions is not null, () => Span(Class("contents"), replyActions!.With(m))),
                 usageDetail != ChatUsageDetail.None && m.Run is { } run
@@ -213,7 +242,7 @@ public sealed class BzChat : Component
                 () => m.State.Value == ChatMessageState.Streaming && m.Parts.Value is { Count: > 0 } parts && ReferenceEquals(parts[parts.Count - 1], text),
                 m.ViewOf(text)))),
             ReasoningPart reasoning => new BzReasoning { Text = new Prop<string>(() => reasoning.Text.Value) }.Render(),
-            ToolCallPart tool => new BzToolCall { Part = tool }.Render(),
+            ToolCallPart tool => new BzToolCall { Part = tool, AwaitingApproval = new Prop<bool>(() => Gated(m, tool)) }.Render(),
             ApprovalPart approval => new BzApproval
             {
                 Part = approval,
@@ -322,17 +351,62 @@ public sealed class BzChat : Component
                 () => session.Messages.Value.All(m => m.Role == ChatRole.System),
                 Welcome,
                 Transcript),
-            Div(Attr("data-slot", "chat-composer"), Class("mx-auto w-full max-w-3xl shrink-0 p-3 pt-0"), _input));
+            Div(Attr("data-slot", "chat-composer"), Class("mx-auto w-full min-w-0 max-w-3xl shrink-0 p-3 pt-0"),
+                abovePrompt is null ? Spread() : Div(Attr("data-slot", "chat-above-prompt"), Class("mb-2 min-w-0"), abovePrompt),
+                keepSuggestions && suggestions is { Count: > 0 }
+                    ? When(() => !session.Messages.Value.All(m => m.Role == ChatRole.System), () => SuggestionChips(session, suggestions))
+                    : Spread(),
+                _input));
     }
+
+    // The reply's icon buttons (Copy, Retry): 44px squares on touch screens, unchanged for a mouse.
+    internal const string TouchIconClasses = "pointer-coarse:size-11";
+
+    internal const string ChipRowClasses =
+        "bz-chat-suggestion-chips mb-2 flex min-w-0 snap-x gap-2 overflow-x-auto overscroll-x-contain " +
+        "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+
+    internal const string ChipClasses =
+        "max-w-72 shrink-0 snap-start rounded-full font-normal text-muted-foreground hover:text-foreground pointer-coarse:h-11 pointer-coarse:px-4";
+
+    // The suggestions kept after the first message: one row of chips that scrolls sideways.
+    private static Node SuggestionChips(ChatSession session, IReadOnlyList<string> suggestions) => Div(
+        Attr("data-slot", "chat-suggestion-chips"),
+        Attr("role", "group"),
+        Attr("aria-label", "Suggestions"),
+        Class(ChipRowClasses),
+        Spread(suggestions.Select(s => (Content)new BzButton
+        {
+            Variant = ButtonVariant.Outline,
+            Size = ButtonSize.Sm,
+            Disabled = new Prop<bool>(() => session.Busy.Value),
+            Attributes = [Class(ChipClasses), Attr("title", s)],
+            OnClick = () => _ = session.SendAsync(s),
+            ChildContent = new Slot(() => Span(Class("min-w-0 truncate"), s)),
+        }).ToArray()));
 
     private static Node RetryButton(ChatSession session) => new BzButton
     {
         Variant = ButtonVariant.Ghost,
         Size = ButtonSize.IconXs,
-        Attributes = [Attr("aria-label", "Retry"), Attr("title", "Retry"), Attr("data-slot", "chat-retry")],
+        Attributes = [Attr("aria-label", "Retry"), Attr("title", "Retry"), Attr("data-slot", "chat-retry"), Class(TouchIconClasses)],
         OnClick = () => _ = session.RetryAsync(),
         ChildContent = new Slot(() => new BzIcon { Icon = BzGlyphs.Refresh }),
     }.Render();
+
+    // A waiting approval in the reply names this call (ChatUpdate.ApprovalAsked with a call id).
+    private static bool Gated(ChatMessage m, ToolCallPart tool)
+    {
+        foreach (var part in m.Parts.Value)
+        {
+            if (part is ApprovalPart approval && approval.CallId == tool.CallId && approval.State.Value == ApprovalState.Waiting)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     // Tool calls, approvals and views draw the reply part by part; text and reasoning alone keep the
     // classic layout.

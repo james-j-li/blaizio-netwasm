@@ -24,6 +24,7 @@ class in `src/BlaizioNw.Ui/Components/Slider/BzSlider.cs`. Styled slider. A sing
 - `double Min`
 - `double Max` = `100`
 - `double Step` = `1`
+- `double? LargeStep`: What PageUp and PageDown (and Shift with an arrow) move by. Defaults to ten `Step`s. Home and End go to `Min` and `Max`.
 - `int MinStepsBetweenThumbs`
 - `Orientation Orientation` = `Orientation.Horizontal`
 - `bool Inverted`
