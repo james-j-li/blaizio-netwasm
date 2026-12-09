@@ -155,6 +155,9 @@ public static class SchedulerPage
         var empty = SiteJs.Query("empty") == "1";
         // ?group=0 starts with the rows ungrouped (the browser checks that need many bars on screen).
         var grouped = SiteJs.Query("group") != "0";
+        // ?select=report: a drag on empty space draws a range and asks for a name and a resource (the chrome's quick
+        // "New event" form) instead of making an event at once.
+        var report = SiteJs.Query("select") == "report";
         // Today has something to show: the project started two weeks ago.
         var today = TimelineModel.LocalNow().Date;
         var monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7)).AddHours(8);
@@ -169,7 +172,7 @@ public static class SchedulerPage
         var showcase = empty ? null : Showcase.Add(schedule, monday);
         var shipBy = empty ? monday.AddDays(60) : AddProgressAndMilestones(schedule);
         // Below the site's sticky header (h-14 and its border).
-        var chrome = new BzSchedulerChrome { TopInset = 57 };
+        var chrome = new BzSchedulerChrome { TopInset = 57, SelectMode = report ? SelectMode.Report : SelectMode.Create };
         TimelineModel? model = null;
         var wide = BrowserReadings.MatchMedia?.Invoke("(min-width: 1024px)") ?? true;
         var narrow = !(BrowserReadings.MatchMedia?.Invoke("(min-width: 768px)") ?? true);
@@ -205,6 +208,9 @@ public static class SchedulerPage
         toolbar.IdPrefix = "scheduler";
         toolbar.Attributes = [Id("scheduler-toolbar"), Class("mb-3")];
         toolbar.GroupOptions = [("Department", CrewInfo.ByDepartment), ("Role", CrewInfo.ByRole)];
+        // 0.7.0: View's Hide weekends and Working hours only (both off until turned on).
+        toolbar.ShowHideWeekends = true;
+        toolbar.ShowWorkingHours = true;
         // The View popover names the tones after what they mean here.
         toolbar.ToneLabels = new Dictionary<RangeTone, string>
         {
@@ -269,7 +275,7 @@ public static class SchedulerPage
 
     /// <summary>
     /// The row under the timeline that names this week's examples, each a button that shows it: a
-    /// deadline, a pinned event, a start-to-start pair, an event on two crews, a split one, a holiday.
+    /// deadline, a pinned event, a start-to-start pair, an event on two crews, a split one, a locked one, a holiday.
     /// </summary>
     private static Node Legend(TimelineModel m, Showcase c)
     {
@@ -306,6 +312,7 @@ public static class SchedulerPage
 
         Add("shared", "On two crews", c.Shared);
         Add("split", "Split", c.Split);
+        Add("locked", "Locked", c.Locked);
         items.Add(new BzButton
         {
             Variant = ButtonVariant.Outline,
@@ -329,9 +336,9 @@ public static class SchedulerPage
     /// <summary>
     /// One of each rule on the first rows this week, made from events already there (the page stays
     /// at its size): a deadline, a pinned event, two events tied start to start, one on two crews, a split
-    /// one, and a holiday on the standard calendar (every crew but the early shift and the six-day one).
+    /// one, a locked one, and a holiday on the standard calendar (every crew but the early shift and the six-day one).
     /// </summary>
-    private sealed record Showcase(int? Deadline, int? Pinned, (int From, int To)? StartToStart, int? Shared, int? Split, DateTime Holiday)
+    private sealed record Showcase(int? Deadline, int? Pinned, (int From, int To)? StartToStart, int? Shared, int? Split, int? Locked, DateTime Holiday)
     {
         public static Showcase Add(Schedule schedule, DateTime monday)
         {
@@ -392,7 +399,15 @@ public static class SchedulerPage
                 schedule.Split(split.Id, new DateTime(at.Ticks / TimeSpan.TicksPerHour * TimeSpan.TicksPerHour), TimeSpan.FromHours(4));
             }
 
-            return new Showcase(deadline?.Id, pinned?.Id, pair, shared?.Id, split?.Id, holiday);
+            // 0.7.0: one that cannot be changed from the timeline (a lock on its bar).
+            // One that overlaps nothing on its row: Level works around it, as around a pinned one.
+            var locked = Pick(e => !schedule.EventsOn(e.ResourceId).Any(o => o.Id != e.Id && o.Start < e.End && e.Start < o.End), 4);
+            if (locked is not null)
+            {
+                schedule.SetEditFlags(locked.Id, new EventEditFlags { Editable = false });
+            }
+
+            return new Showcase(deadline?.Id, pinned?.Id, pair, shared?.Id, split?.Id, locked?.Id, holiday);
         }
     }
 

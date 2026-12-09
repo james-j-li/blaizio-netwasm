@@ -63,6 +63,9 @@ public sealed class BzSchedulerEventEditor : Component
     /// <summary>The screen's height in pixels, read when the popover opens (the chrome reads it from the page); null when unknown.</summary>
     public Func<double?>? ScreenHeight { get; set; }
 
+    /// <summary>0.7.0: the Schedule tab's Locks (can move, resize, change row, overlap) and "Only between" dates. Off by default.</summary>
+    public bool EditRules { get; set; }
+
     protected override Node Build()
     {
         var m = Model;
@@ -72,6 +75,7 @@ public sealed class BzSchedulerEventEditor : Component
         var inset = TopInset;
         var screen = ScreenHeight;
         var calendars = Calendars;
+        var rules = EditRules;
         // Resource names, made unique once (a timeline keeps its resources).
         string[]? keys = null;
         string[] Keys() => keys ??= SchedulerFormat.UniqueKeys(m.Schedule.Resources.Select(r => r.Name).ToArray());
@@ -97,7 +101,7 @@ public sealed class BzSchedulerEventEditor : Component
             Each(
                 () => shown.Value is { } h ? [h] : Array.Empty<Shown>(),
                 h => h,
-                h => Editor(m, h, args, shown, refocus, Keys, cap, calendars, inset, screen?.Invoke() ?? 0)));
+                h => Editor(m, h, args, shown, refocus, Keys, cap, calendars, inset, screen?.Invoke() ?? 0, rules)));
     }
 
     /// <summary>One opening of the editor (compared by reference: two equal requests are two openings).</summary>
@@ -110,7 +114,7 @@ public sealed class BzSchedulerEventEditor : Component
     }
 
     private static Node Editor(TimelineModel m, Shown h, Signal<EditRequestArgs?> args, Signal<Shown?> shown, Action refocus, Func<string[]> keysOf, int cap,
-        IReadOnlyList<(string Name, WorkCalendar Calendar)>? calendars, double inset, double screen)
+        IReadOnlyList<(string Name, WorkCalendar Calendar)>? calendars, double inset, double screen, bool rules)
     {
         var a = h.Args;
         var s = m.Schedule;
@@ -118,7 +122,7 @@ public sealed class BzSchedulerEventEditor : Component
         var e = s.Events[id];
         var keys = keysOf();
         var sheet = SchedulerSurface.UseSheet();
-        var draft = new SchedulerEventDraft(m, id, keys, calendars);
+        var draft = new SchedulerEventDraft(m, id, keys, calendars, rules);
 
         // Opened once it is on the page, not while it is built: the surface's portal then exists before
         // the ones its own popups (the resource list, the calendar) make, so they stack above it.
@@ -379,7 +383,7 @@ public sealed class BzSchedulerEventEditor : Component
                 OnOpenChange = Changed,
                 Part = "editor-surface",
                 Attributes = [Class("bz-scheduler-editor-sheet")],
-                Title = new Slot(() => "Edit event"),
+                Title = new Slot(() => Span(Class("bz-scheduler-editor-title"), "Edit event", SchedulerEditorTabs.LockBadge(m, id))),
                 ChildContent = new Slot(() => Body()),
             }.Render();
         }
@@ -416,7 +420,11 @@ public sealed class BzSchedulerEventEditor : Component
                     {
                         new BzPopoverHeader
                         {
-                            ChildContent = new Slot(() => new BzPopoverTitle { ChildContent = new Slot(() => "Edit event") }),
+                            ChildContent = new Slot(() => new BzPopoverTitle
+                            {
+                                Attributes = [Class("bz-scheduler-editor-title")],
+                                ChildContent = new Slot(() => new Content[] { "Edit event", SchedulerEditorTabs.LockBadge(m, id) }),
+                            }),
                         },
                         Body(),
                     }),

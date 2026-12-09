@@ -123,14 +123,19 @@ internal sealed class SchedulerDemoChrome
     /// </summary>
     public static readonly IReadOnlySet<string> OwnMenuReplaced = new HashSet<string> { "touch-gestures", "milestones", "clipboard" };
 
-    private readonly BzSchedulerChrome? _chrome;
+    /// <summary>The demos whose editor shows the 0.7.0 Locks and "Only between" (<see cref="BzSchedulerChrome.EditRules"/>).</summary>
+    public static readonly IReadOnlySet<string> EditRulesIn = new HashSet<string> { "edit-flags", "no-overlap", "constrain-to", "valid-range" };
 
-    private SchedulerDemoChrome(DemoChromeMode mode)
+    private readonly BzSchedulerChrome? _chrome;
+    private readonly string _id;
+
+    private SchedulerDemoChrome(DemoChromeMode mode, string id)
     {
         Mode = mode;
+        _id = id;
         // Below the site's sticky header (h-14 and its border), as on /scheduler. No conflict dialog: a
         // demo's edits behave as the demo describes them (a loop refused, a broken rule shown).
-        _chrome = mode == DemoChromeMode.None ? null : new BzSchedulerChrome { TopInset = 57, ConflictPrompts = false };
+        _chrome = mode == DemoChromeMode.None ? null : new BzSchedulerChrome { TopInset = 57, ConflictPrompts = false, EditRules = EditRulesIn.Contains(id) };
     }
 
     public static DemoChromeMode ModeOf(FeatureDemo demo) =>
@@ -139,7 +144,7 @@ internal sealed class SchedulerDemoChrome
         : DemoChromeMode.Full;
 
     /// <summary>A new chrome for one run of <paramref name="demo"/> (Reset makes another).</summary>
-    public static SchedulerDemoChrome For(FeatureDemo demo) => new(ModeOf(demo));
+    public static SchedulerDemoChrome For(FeatureDemo demo) => new(ModeOf(demo), demo.Id);
 
     public DemoChromeMode Mode { get; }
 
@@ -168,6 +173,9 @@ internal sealed class SchedulerDemoChrome
         var toolbar = _chrome.Toolbar(model);
         toolbar.IdPrefix = "demo-tl";
         toolbar.Attributes = [Id("demo-toolbar")];
+        // The time axis demos: View's own switches for what they show.
+        toolbar.ShowHideWeekends = _id == "hidden-days";
+        toolbar.ShowWorkingHours = _id == "visible-hours";
         return toolbar;
     }
 

@@ -249,7 +249,109 @@ internal static class SchedulerEditorTabs
                 Class("bz-scheduler-pair"),
                 NumberField("Buffer before (h)", beforeId, "editor-buffer-before", d.BufferBefore, d.BufferBeforeError, min: 0, max: null, step: 0.25, largeStep: 1),
                 NumberField("Buffer after (h)", afterId, "editor-buffer-after", d.BufferAfter, d.BufferAfterError, min: 0, max: null, step: 0.25, largeStep: 1)),
-            P(Class("bz-scheduler-hint"), "Buffers keep its rows free before and after it (set-up, clean-up); links ignore them."));
+            P(Class("bz-scheduler-hint"), "Buffers keep its rows free before and after it (set-up, clean-up); links ignore them."),
+            d.Rules ? Rules(d) : Spread());
+    }
+
+    /// <summary>The lock mark (a padlock), for the editor's title badge and the site's legend.</summary>
+    public static readonly Icon LockIcon = new(
+        "<path d=\"M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z\" /><path d=\"M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0\" /><path d=\"M8 11v-4a4 4 0 1 1 8 0v4\" />",
+        IconKind.Outline);
+
+    /// <summary>
+    /// "Locked" or "Partly locked" beside the editor's title while the event (as saved) cannot be changed in some way from the
+    /// timeline; nothing while it can.
+    /// </summary>
+    public static Node LockBadge(TimelineModel m, int id)
+    {
+        string? Text()
+        {
+            _ = m.Revision.Value;
+            var e = m.Schedule.Events[id];
+            var o = m.Options;
+            var editable = e.Editable ?? o.Editable;
+            return SchedulerFormat.LockText(editable, e.StartEditable ?? o.StartEditable, e.DurationEditable ?? o.DurationEditable, e.ResourceEditable ?? o.ResourceEditable);
+        }
+
+        return Span(
+            Class("bz-scheduler-lock"),
+            Attr("data-scheduler", "editor-lock"),
+            Attr("hidden", () => Text() is null ? "" : null),
+            new BzBadge
+            {
+                Variant = BadgeVariant.Outline,
+                ChildContent = new Slot(() => new Content[] { new BzIcon { Icon = LockIcon }, Html.Text(() => Text() ?? "") }),
+            });
+    }
+
+    // 0.7.0, with BzSchedulerChrome.EditRules: what a drag or a key may do to the event, and the days it must stay within.
+    private static Node Rules(SchedulerEventDraft d)
+    {
+        var locksId = UseId("bz-scheduler-locks");
+        var betweenId = UseId("bz-scheduler-between");
+        Node Lock(string label, string hint, Signal<bool> on, string part)
+        {
+            var labelId = UseId("bz-scheduler-" + part);
+            return Div(
+                Class("bz-scheduler-switch-row"),
+                Div(
+                    Class("bz-scheduler-switch-text"),
+                    Span(Id(labelId), Class("bz-scheduler-switch-label"), label),
+                    Span(Class("bz-scheduler-hint"), hint)),
+                new BzSwitch { Checked = on, AriaLabelledBy = labelId, Attributes = [Attr("data-scheduler", part)] });
+        }
+
+        return Div(
+            Class("bz-scheduler-contents"),
+            Div(
+                Class("bz-scheduler-section bz-scheduler-locks"),
+                Attr("role", "group"),
+                Attr("aria-labelledby", locksId),
+                Attr("data-scheduler", "editor-locks"),
+                Div(Id(locksId), Class("bz-scheduler-section-title"), "Locks"),
+                Lock("Can move", "Its start, by a drag or the arrow keys.", d.CanMove, "editor-lock-move"),
+                Lock("Can resize", "Its length, by the end edge.", d.CanResize, "editor-lock-resize"),
+                Lock("Can change row", "Dragged onto another resource.", d.CanChangeRow, "editor-lock-row"),
+                Lock("May overlap", "Dropped over another event on its row.", d.MayOverlap, "editor-lock-overlap")),
+            Div(
+                Class("bz-scheduler-field"),
+                Attr("data-scheduler", "editor-only-between"),
+                Div(
+                    Class("bz-scheduler-label-row"),
+                    new BzLabel { Attributes = [Id(betweenId)], ChildContent = new Slot(() => "Only between") },
+                    new BzButton
+                    {
+                        Variant = ButtonVariant.Ghost,
+                        Size = ButtonSize.Xs,
+                        OnClick = () =>
+                        {
+                            d.OnlyFrom.Value = null;
+                            d.OnlyUntil.Value = null;
+                        },
+                        Attributes =
+                        [
+                            Attr("data-scheduler", "editor-only-clear"),
+                            Attr("aria-label", "Clear the dates it must stay between"),
+                            Attr("hidden", () => d.OnlyFrom.Value is null && d.OnlyUntil.Value is null ? "" : null),
+                        ],
+                        ChildContent = new Slot(() => "Clear"),
+                    }),
+                Div(
+                    Class("bz-scheduler-start"),
+                    new BzInputDate
+                    {
+                        Value = d.OnlyFrom,
+                        ShowCalendar = true,
+                        InputAttributes = [Attr("aria-label", "Only between: from"), Attr("data-scheduler", "editor-only-from")],
+                    },
+                    new BzInputDate
+                    {
+                        Value = d.OnlyUntil,
+                        ShowCalendar = true,
+                        InputAttributes = [Attr("aria-label", "Only between: until"), Attr("data-scheduler", "editor-only-until")],
+                    }),
+                P(Class("bz-scheduler-field-error"), Attr("role", "alert"), Attr("data-scheduler", "editor-only-error"), Attr("hidden", () => d.OnlyBetweenError() is null ? "" : null), Text(() => d.OnlyBetweenError() ?? "")),
+                P(Class("bz-scheduler-hint"), Text(() => SchedulerFormat.OnlyBetweenHint(d.OnlyFrom.Value, d.OnlyUntil.Value)))));
     }
 
     private static Content[] CalendarItems(SchedulerEventDraft d)

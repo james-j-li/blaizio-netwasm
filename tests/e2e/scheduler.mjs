@@ -943,10 +943,12 @@ await step('this week: one of each rule, named under the timeline', async () => 
   check(await p.$('#scheduler-demo .tl-header :text("Holiday"), #scheduler-demo :text-is("Holiday")'), 'legend: the holiday is not marked on the timeline');
   await shot(p, 'page');
   const marks = { deadline: '.bar-deadline', pinned: '.bar-pin' };
+  check(parts.includes('locked'), 'legend: no locked event: ' + parts);
   for (const part of parts.filter((x) => x !== 'holiday')) {
     await p.click(`#scheduler-legend [data-showcase=${part}]`);
     const id = await p.waitForFunction(() => document.querySelector('#scheduler-demo .bar.selected')?.dataset.id).then((h) => h.jsonValue());
     if (marks[part]) check(await p.$(`#scheduler-demo .bar[data-id="${id}"] ${marks[part]}`), `legend: ${part} has no mark`);
+    if (part === 'locked') check(await p.$(`#scheduler-demo .bar.locked[data-id="${id}"]`), 'legend: the locked event has no lock');
     if (part === 'shared') {
       await p.waitForFunction((i) => document.querySelectorAll(`#scheduler-demo .bar[data-id="${i}"]`).length >= 2, id).catch(() => fail('legend: the event on two crews has one bar'));
     }

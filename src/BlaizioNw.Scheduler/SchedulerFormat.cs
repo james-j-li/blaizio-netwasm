@@ -597,4 +597,53 @@ public static class SchedulerFormat
 
         return null;
     }
+
+    // ---- 0.7.0: locks, "Only between", the time axis -------------------------------------------------
+
+    /// <summary>
+    /// The editor title's lock badge: "Locked" when nothing about the event can change from the timeline (not editable, or it
+    /// can neither move, resize nor change row), "Partly locked" when some of it cannot, null when all of it can.
+    /// </summary>
+    public static string? LockText(bool editable, bool canMove, bool canResize, bool canChangeRow)
+    {
+        if (!editable || (!canMove && !canResize && !canChangeRow))
+        {
+            return "Locked";
+        }
+
+        return canMove && canResize && canChangeRow ? null : "Partly locked";
+    }
+
+    /// <summary>"Only between"'s Until, a day (the whole of it counts), as the area's end: midnight after it.</summary>
+    public static DateTime? AreaEnd(DateTime? untilDay) => untilDay is { } d ? d.Date.AddDays(1) : null;
+
+    /// <summary>An area's end as "Only between"'s Until day: the day before a midnight end, else the end's own day.</summary>
+    public static DateTime? UntilDay(DateTime? areaEnd) => areaEnd is { } t ? (t.TimeOfDay == TimeSpan.Zero ? t.Date.AddDays(-1) : t.Date) : null;
+
+    /// <summary>"Only between"'s message: an Until before the From cannot be saved.</summary>
+    public static string? OnlyBetweenError(DateTime? from, DateTime? until) =>
+        from is { } f && until is { } u && u.Date < f.Date ? "“Until” is before “From”." : null;
+
+    /// <summary>"Only between" in words, for its hint.</summary>
+    public static string OnlyBetweenHint(DateTime? from, DateTime? until) => (from, until) switch
+    {
+        (null, null) => "Empty: it may go anywhere in time.",
+        ({ } f, null) => "Not before " + f.ToString("ddd d MMM", CultureInfo.InvariantCulture) + ".",
+        (null, { } u) => "Done by the end of " + u.ToString("ddd d MMM", CultureInfo.InvariantCulture) + ".",
+        ({ } f, { } u) => "From " + f.ToString("ddd d MMM", CultureInfo.InvariantCulture) + " to the end of " + u.ToString("ddd d MMM", CultureInfo.InvariantCulture) + ".",
+    };
+
+    /// <summary>An hour of the day for the working-hours selects: "08:00"; 24 reads "24:00".</summary>
+    public static string Hour(int hour) => hour.ToString("00", CultureInfo.InvariantCulture) + ":00";
+
+    /// <summary>
+    /// Working hours from the two selects ("8" and "18"): null when either is not a whole hour from 0 to 24 or the end is not
+    /// after the start (the timeline refuses such a range).
+    /// </summary>
+    public static (int From, int To)? WorkingHours(string? from, string? to) =>
+        int.TryParse(from, NumberStyles.Integer, CultureInfo.InvariantCulture, out var f)
+        && int.TryParse(to, NumberStyles.Integer, CultureInfo.InvariantCulture, out var t)
+        && f >= 0 && t <= 24 && t > f
+            ? (f, t)
+            : null;
 }

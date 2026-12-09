@@ -77,6 +77,23 @@ public sealed class BzSchedulerChrome
     public bool ConflictPrompts { get; set; } = true;
 
     /// <summary>
+    /// 0.7.0: the event editor's Schedule tab shows Locks (can move, can resize, can change row, may overlap:
+    /// <see cref="TimelineModel.SetEditFlags"/>) and "Only between" dates (<see cref="TimelineModel.SetConstrainTo"/>).
+    /// Off by default.
+    /// </summary>
+    public bool EditRules { get; set; }
+
+    /// <summary>
+    /// 0.7.0: what a drag on empty space does (<see cref="TimelineOptions.SelectMode"/>). <see cref="Scheduling.Timeline.SelectMode.Create"/>
+    /// (the default) keeps the options' own; <see cref="Scheduling.Timeline.SelectMode.Report"/> draws the range and
+    /// <see cref="Overlays"/> asks for a name and a resource in a short "New event" form. Read by <see cref="Options"/>: set it before.
+    /// </summary>
+    public SelectMode SelectMode { get; set; } = SelectMode.Create;
+
+    /// <summary>The range drawn in <see cref="Scheduling.Timeline.SelectMode.Report"/>: set by <c>OnSelect</c>, null once cleared.</summary>
+    public Signal<SelectArgs?> Range { get; } = new(null);
+
+    /// <summary>
     /// <paramref name="options"/> (or the defaults) with <c>OnContextMenu</c>, <c>OnEditRequest</c> and
     /// <c>OnDependencyRequest</c> opening this chrome's menu, editor and link editor (each closes the others),
     /// <c>OnRowContextMenu</c> its row menu,
@@ -92,6 +109,10 @@ public sealed class BzSchedulerChrome
         var hostLink = o.OnDependencyRequest;
         var hostConflict = o.OnConflict;
         var hostRow = o.OnRowContextMenu;
+        // The quick form: only when asked for (the callbacks stay null otherwise, so the timeline builds none of their code).
+        var report = SelectMode == SelectMode.Report || o.SelectMode == SelectMode.Report;
+        var hostSelect = o.OnSelect;
+        var hostUnselect = o.OnUnselect;
         return new TimelineOptions
         {
             ColourOf = o.ColourOf,
@@ -131,10 +152,26 @@ public sealed class BzSchedulerChrome
             OnEventDoubleClick = o.OnEventDoubleClick,
             OnEventHover = o.OnEventHover,
             OnDateClick = o.OnDateClick,
-            SelectMode = o.SelectMode,
+            SelectMode = SelectMode == SelectMode.Create ? o.SelectMode : SelectMode,
             CanSelect = o.CanSelect,
-            OnSelect = o.OnSelect,
-            OnUnselect = o.OnUnselect,
+            // The chrome's own first, then the host's.
+            OnSelect = report
+                ? a =>
+                {
+                    Menu.Value = null;
+                    Editor.Value = null;
+                    Link.Value = null;
+                    Range.Value = a;
+                    hostSelect?.Invoke(a);
+                }
+                : hostSelect,
+            OnUnselect = report
+                ? a =>
+                {
+                    Range.Value = null;
+                    hostUnselect?.Invoke(a);
+                }
+                : hostUnselect,
             OnDragStart = o.OnDragStart,
             OnDragMove = o.OnDragMove,
             OnDragEnd = o.OnDragEnd,
@@ -247,7 +284,7 @@ public sealed class BzSchedulerChrome
         Remember(model),
         new BzSchedulerMenu { Model = model, Args = Menu, ReturnFocus = FocusTimeline },
         new BzSchedulerRowMenu { Model = model, Args = RowMenu, ReturnFocus = FocusTimeline, Toasts = Toasts ? ToastService ?? BlaizioNw.ToastService.Shared : null },
-        new BzSchedulerEventEditor { Model = model, Args = Editor, ReturnFocus = FocusTimeline, TopInset = TopInset, ScreenHeight = ScreenHeight, Calendars = Calendars },
+        new BzSchedulerEventEditor { Model = model, Args = Editor, ReturnFocus = FocusTimeline, TopInset = TopInset, ScreenHeight = ScreenHeight, Calendars = Calendars, EditRules = EditRules },
         new BzSchedulerLinkEditor { Model = model, Args = Link, ReturnFocus = FocusTimeline, TopInset = TopInset, ScreenHeight = ScreenHeight },
         new BzSchedulerConflictDialog
         {
@@ -258,6 +295,9 @@ public sealed class BzSchedulerChrome
             TopInset = TopInset,
             ScreenHeight = ScreenHeight,
         },
+        SelectMode == SelectMode.Report || model.Options.SelectMode == SelectMode.Report
+            ? new BzSchedulerQuickCreate { Model = model, Args = Range, ReturnFocus = FocusTimeline }
+            : Spread(),
         Toasts ? new BzSchedulerToasts { Model = model, Service = ToastService, ReturnFocus = FocusTimeline } : Spread());
 
     private Content Remember(TimelineModel model)

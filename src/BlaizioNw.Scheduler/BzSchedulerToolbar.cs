@@ -1,3 +1,4 @@
+using System.Globalization;
 using BlaizioNw.Ui;
 using NetWasm.UI;
 using NetWasm.UI.Reactive;
@@ -56,6 +57,15 @@ public sealed class BzSchedulerToolbar : Component
     public bool ShowLevel { get; set; } = true;
 
     public bool ShowView { get; set; } = true;
+
+    /// <summary>0.7.0: "Hide weekends" in View (<see cref="TimelineModel.SetHiddenDays"/>: Saturday and Sunday). Off by default.</summary>
+    public bool ShowHideWeekends { get; set; }
+
+    /// <summary>
+    /// 0.7.0: "Working hours only" in View, with from and to (<see cref="TimelineModel.SetVisibleHours"/>; 08:00 to 18:00 at
+    /// first). Off by default.
+    /// </summary>
+    public bool ShowWorkingHours { get; set; }
 
     /// <summary>The "5 selected" badge beside find while several events are selected.</summary>
     public bool ShowSelection { get; set; } = true;
@@ -135,9 +145,10 @@ public sealed class BzSchedulerToolbar : Component
 
         // The View panel's settings: a popover from here on a wide screen, a sheet from More on a phone.
         var viewSheet = new Signal<bool>(false);
+        var time = ShowHideWeekends || ShowWorkingHours ? new TimeAxis(m, ShowHideWeekends, ShowWorkingHours) : null;
         if (ShowView)
         {
-            parts.Add(Div(Class("bz-scheduler-wide-only"), View(m, IdOf, ToneLabels, filter, GroupOptions)));
+            parts.Add(Div(Class("bz-scheduler-wide-only"), View(m, IdOf, ToneLabels, filter, GroupOptions, time)));
         }
 
         if (Trailing is { } trailing)
@@ -161,7 +172,7 @@ public sealed class BzSchedulerToolbar : Component
             Div(
                 Style("display:contents"),
                 level is null ? Spread() : level.Sheets,
-                ShowView ? ViewSheet(m, ToneLabels, GroupOptions, viewSheet) : Spread()),
+                ShowView ? ViewSheet(m, ToneLabels, GroupOptions, viewSheet, time) : Spread()),
         ]);
     }
 
@@ -640,7 +651,8 @@ public sealed class BzSchedulerToolbar : Component
         Func<string, Content> idOf,
         IReadOnlyDictionary<RangeTone, string>? toneLabels,
         Signal<string>? filter,
-        IReadOnlyList<(string Label, Func<Resource, string>? By)>? groupOptions) => new BzPopover
+        IReadOnlyList<(string Label, Func<Resource, string>? By)>? groupOptions,
+        TimeAxis? time) => new BzPopover
         {
             ChildContent = new Slot(() => new Content[]
             {
@@ -665,7 +677,7 @@ public sealed class BzSchedulerToolbar : Component
                         filter is null
                             ? Spread()
                             : Div(Class("bz-scheduler-filter-narrow"), RowFilter(m, filter, idOf("filter-view"), "filter-view")),
-                        Div([Class("bz-scheduler-contents"), .. ViewBody(m, toneLabels, groupOptions)]),
+                        Div([Class("bz-scheduler-contents"), .. ViewBody(m, toneLabels, groupOptions, time)]),
                     }),
                 },
             }),
@@ -676,13 +688,14 @@ public sealed class BzSchedulerToolbar : Component
         TimelineModel m,
         IReadOnlyDictionary<RangeTone, string>? toneLabels,
         IReadOnlyList<(string Label, Func<Resource, string>? By)>? groupOptions,
-        Signal<bool> open) => new BzSchedulerSheet
+        Signal<bool> open,
+        TimeAxis? time) => new BzSchedulerSheet
         {
             Open = open,
             Part = "view-panel",
             Attributes = [Class("bz-scheduler-view-sheet")],
             Title = new Slot(() => "View"),
-            ChildContent = new Slot(() => Div([Class("bz-scheduler-view-body"), .. ViewBody(m, toneLabels, groupOptions)])),
+            ChildContent = new Slot(() => Div([Class("bz-scheduler-view-body"), .. ViewBody(m, toneLabels, groupOptions, time)])),
         }.Render();
 
     /// <summary>
@@ -692,7 +705,8 @@ public sealed class BzSchedulerToolbar : Component
     private static Content[] ViewBody(
         TimelineModel m,
         IReadOnlyDictionary<RangeTone, string>? toneLabels,
-        IReadOnlyList<(string Label, Func<Resource, string>? By)>? groupOptions)
+        IReadOnlyList<(string Label, Func<Resource, string>? By)>? groupOptions,
+        TimeAxis? time)
     {
         var deps = Mirror(m.DependencyMode, d => d.ToString());
         var density = Mirror(m.Density, d => d.ToString());
@@ -733,6 +747,7 @@ public sealed class BzSchedulerToolbar : Component
                 [("Off", "Off"), ("Focus", "Focus"), ("All", "All")],
                 v => m.DependencyMode.Value = Enum.Parse<DependencyMode>(v)),
             Ranges(m, toneLabels),
+            time is null ? Spread() : Time(time),
             // Only while the host has set an event filter.
             Div(
                 Class("bz-scheduler-section"),
@@ -778,6 +793,126 @@ public sealed class BzSchedulerToolbar : Component
                 }
             }),
         ];
+    }
+
+    /// <summary>
+    /// 0.7.0: View's "Hide weekends" and "Working hours only", one state for the popover and the sheet (the timeline's hidden
+    /// days and visible hours, as this toolbar last set them).
+    /// </summary>
+    internal sealed class TimeAxis
+    {
+        private static readonly DayOfWeek[] Weekend = [DayOfWeek.Saturday, DayOfWeek.Sunday];
+
+        public TimeAxis(TimelineModel m, bool weekends, bool hours)
+        {
+            Model = m;
+            Weekends = weekends;
+            Hours = hours;
+            var hidden = m.HiddenDays;
+            HideWeekends = new(hidden is { } h && h.Contains(DayOfWeek.Saturday) && h.Contains(DayOfWeek.Sunday));
+            var visible = m.VisibleHours;
+            WorkingOnly = new(visible is not null);
+            From = new((visible?.From ?? 8).ToString(CultureInfo.InvariantCulture));
+            To = new((visible?.To ?? 18).ToString(CultureInfo.InvariantCulture));
+        }
+
+        public TimelineModel Model { get; }
+
+        public bool Weekends { get; }
+
+        public bool Hours { get; }
+
+        public Signal<bool> HideWeekends { get; }
+
+        public Signal<bool> WorkingOnly { get; }
+
+        public Signal<string?> From { get; }
+
+        public Signal<string?> To { get; }
+
+        public void SetWeekends(bool on)
+        {
+            HideWeekends.Value = on;
+            // The days hidden apart from the weekend (a host's own) stay hidden.
+            var others = (Model.HiddenDays ?? []).Where(d => d is not DayOfWeek.Saturday and not DayOfWeek.Sunday).ToArray();
+            var days = on ? others.Concat(Weekend).ToArray() : others;
+            Model.SetHiddenDays(days.Length == 0 ? null : days);
+        }
+
+        /// <summary>The hours as the switch and the two selects say (a range that is not one leaves them as they are).</summary>
+        public void ApplyHours()
+        {
+            if (!WorkingOnly.Peek())
+            {
+                Model.SetVisibleHours(null);
+            }
+            else if (SchedulerFormat.WorkingHours(From.Peek(), To.Peek()) is { } h)
+            {
+                Model.SetVisibleHours(new HourRange(h.From, h.To));
+            }
+        }
+    }
+
+    private static Node Time(TimeAxis t)
+    {
+        Node HourSelect(string label, string part, Signal<string?> value, int first, int last)
+        {
+            var hours = new List<Content>();
+            for (var h = first; h <= last; h++)
+            {
+                var v = h.ToString(CultureInfo.InvariantCulture);
+                hours.Add(new BzSelectItem { Value = v, Attributes = [Attr("data-value", v)], ChildContent = new Slot(() => SchedulerFormat.Hour(int.Parse(v, CultureInfo.InvariantCulture))) });
+            }
+
+            var labelId = UseId("bz-scheduler-" + part);
+            return Div(
+                Class("bz-scheduler-field bz-scheduler-hour"),
+                new BzLabel { Attributes = [Id(labelId)], ChildContent = new Slot(() => label) },
+                new BzSelect
+                {
+                    Value = value,
+                    OnValueChange = v =>
+                    {
+                        value.Value = v;
+                        t.ApplyHours();
+                    },
+                    Disabled = new Prop<bool>(() => !t.WorkingOnly.Value),
+                    ChildContent = new Slot(() => new Content[]
+                    {
+                        new BzSelectTrigger
+                        {
+                            Size = SelectTriggerSize.Sm,
+                            AriaLabelledBy = labelId,
+                            Attributes = [Class("bz-scheduler-select"), Attr("data-scheduler", part)],
+                            ChildContent = new Slot(() => new BzSelectValue()),
+                        },
+                        new BzSelectContent { ChildContent = new Slot(() => hours.ToArray()) },
+                    }),
+                });
+        }
+
+        return Div(
+            Class("bz-scheduler-contents"),
+            Group("Time"),
+            t.Weekends ? Toggle("Hide weekends", "hide-weekends", t.HideWeekends, t.SetWeekends) : Spread(),
+            t.Hours
+                ? Div(
+                    Class("bz-scheduler-section"),
+                    Toggle("Working hours only", "working-hours", t.WorkingOnly, on =>
+                    {
+                        t.WorkingOnly.Value = on;
+                        t.ApplyHours();
+                    }),
+                    Div(
+                        Class("bz-scheduler-hours"),
+                        HourSelect("From", "working-from", t.From, 0, 23),
+                        HourSelect("To", "working-to", t.To, 1, 24)),
+                    P(
+                        Class("bz-scheduler-field-error"),
+                        Attr("data-scheduler", "working-error"),
+                        Attr("hidden", () => !t.WorkingOnly.Value || SchedulerFormat.WorkingHours(t.From.Value, t.To.Value) is not null ? "" : null),
+                        "“To” must be after “From”."))
+                : Spread());
     }
 
     /// <summary>A separator and a heading over a group of the View popover's settings.</summary>
