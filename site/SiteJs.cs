@@ -29,6 +29,14 @@ internal static partial class SiteJs
     [JSImport("openExternal", Module)]
     public static partial bool OpenExternal(string url);
 
+    /// <summary>A scheduler demo's file picker: <paramref name="done"/> gets the name and the text of the file picked.</summary>
+    [JSImport("pickFile", Module)]
+    public static partial void PickFile(string accept, Action<string, string> done);
+
+    /// <summary>Has the browser download <paramref name="text"/> as <paramref name="fileName"/>.</summary>
+    [JSImport("download", Module)]
+    public static partial void Download(string fileName, string mediaType, string text);
+
     [JSImport("benchHooks", Module)]
     public static partial JSSubscription BenchHooks(Action<string> filter);
 }

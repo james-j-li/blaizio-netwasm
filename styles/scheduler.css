@@ -251,3 +251,45 @@
   --border: oklch(1 0 0 / 0.085);
   --ring: oklch(0.63 0.2 304);
 }
+
+/*
+  Data in and out, repeating events and time zones (Timeline 0.7.0 parts 2 and 3): the shimmer over time
+  still loading, the row an item dragged in from outside would land on (and the same row refused), the
+  dotted foot of an occurrence of a repeating series, and the tag on a daylight saving day in the header.
+  From the theme's own colours as plain values: the shimmer and the foot are the muted text, the drop row
+  a tint of the primary (of --destructive when refused), the daylight saving tag the warning badge's tones.
+*/
+:root .tl-viewport {
+  --tl-loading: rgba(96, 90, 108, 0.14);
+  --tl-drop: rgba(143, 63, 215, 0.1);
+  --tl-drop-refused: rgba(190, 18, 25, 0.1);
+  --tl-repeat: rgba(96, 90, 108, 0.6);
+  --tl-dst: #f2eae5;
+  --tl-dst-text: #7b4400;
+}
+
+:root.dark .tl-viewport,
+:root[data-theme="dark"] .tl-viewport,
+:root .dark .tl-viewport,
+:root [data-theme="dark"] .tl-viewport {
+  --tl-loading: rgba(185, 181, 193, 0.12);
+  --tl-drop: rgba(171, 113, 234, 0.16);
+  --tl-drop-refused: rgba(221, 118, 111, 0.16);
+  --tl-repeat: rgba(185, 181, 193, 0.6);
+  --tl-dst: #3b2c20;
+  --tl-dst-text: #dea143;
+}
+
+/* Nova Calm: its near-neutral greys for the shimmer, the foot and the tag; the same primary and red. */
+:root.preset-calm .tl-viewport {
+  --tl-loading: rgba(99, 98, 106, 0.12);
+  --tl-repeat: rgba(99, 98, 106, 0.55);
+  --tl-dst: #f3ece5;
+}
+
+:root.preset-calm.dark .tl-viewport,
+:root.preset-calm[data-theme="dark"] .tl-viewport {
+  --tl-loading: rgba(164, 164, 171, 0.1);
+  --tl-repeat: rgba(164, 164, 171, 0.55);
+  --tl-dst: #382b1a;
+}

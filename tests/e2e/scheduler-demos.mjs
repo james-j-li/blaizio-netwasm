@@ -62,7 +62,7 @@ const chromeOf = {
   'read-only-veto': 'overlays', hooks: 'none', theming: 'none', 'link-select': 'none', 'big-data': 'none', 'conflict-prompts': 'none', 'row-menu': 'none',
   'click-hover': 'none', 'date-click': 'overlays', 'range-select': 'none', 'drag-lifecycle': 'overlays', 'selection-range': 'none',
 };
-const DEMOS = 67, GROUPS = 12;
+const DEMOS = 90, GROUPS = 17;
 
 const browser = pinClock(await chromium.launch());
 const errors = [];

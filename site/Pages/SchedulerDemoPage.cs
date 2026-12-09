@@ -87,12 +87,16 @@ public static class SchedulerDemoPage
                 : Div(Class(demo.Steps.Count > 0 && run.Controls.Count > 0 ? "grid gap-4 md:grid-cols-2" : "grid gap-4"),
                     demo.Steps.Count > 0 ? Steps(demo, run) : Spread(),
                     run.Controls.Count > 0 ? Controls(run) : Spread()),
+            run.Items is { } items ? Items(run, items) : Spread(),
             Div(Class("flex min-w-0 flex-col gap-3"),
                 chrome.Toolbar(model),
+                run.Titles is { } titles ? H2(Class("m-0 text-sm font-semibold"), Attr("data-demo-box-title", "1"), titles.First) : Spread(),
                 Box(demo, run, chrome),
+                run.Second is { } second ? Second(demo, run, second) : Spread(),
                 run.Notes is { } notes
                     ? P(Id("demo-notes"), Class("m-0 min-h-5 text-sm text-muted-foreground"), Attr("role", "status"), Attr("aria-live", "polite"), Text(notes))
                     : Spread(),
+                run.Preview is { } preview ? new DemoPreviewBox(preview).Render() : Spread(),
                 run.Log is { } log
                     ? El("pre", Id("demo-log"), Class("m-0 max-h-80 overflow-auto rounded-lg border border-border bg-muted/40 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-foreground"), Text(log))
                     : Spread()),
@@ -120,6 +124,35 @@ public static class SchedulerDemoPage
             Style(() => "height:" + BoxHeight(demo, run.Model).ToString(System.Globalization.CultureInfo.InvariantCulture) + "px;" + (run.BoxStyle?.Invoke() ?? "")),
             chrome.View(run.Model));
     }
+
+    /// <summary>
+    /// 0.7.0 part 2: the demo's list of things to drag onto the timeline (<see cref="DemoInstance.Items"/>), each an item with
+    /// <c>data-drag-key</c> inside <c>.g-items</c>, the selector the demo's <c>ExternalDrag.Make</c> listens on. The list
+    /// scrolls sideways on a phone rather than widen the page; a long press on an item lifts it, a swipe scrolls.
+    /// </summary>
+    private static Node Items(DemoInstance run, Func<IReadOnlyList<DemoItem>> items) =>
+        Section(Class("flex min-w-0 flex-col gap-2"), Attr("aria-labelledby", "demo-items-title"),
+            H2(Id("demo-items-title"), Class("m-0 text-sm font-semibold"), run.ItemsTitle ?? "Items"),
+            Ul(
+                Class("g-items m-0 flex list-none gap-2 overflow-x-auto p-0 pb-1"),
+                Attr("data-demo-items", ""),
+                Attr("aria-label", run.ItemsTitle ?? "Items"),
+                Each(items, i => i, i => Li(
+                    Class("bz-scheduler-backlog-item flex shrink-0 cursor-grab flex-col gap-0.5 rounded-lg border border-border bg-card px-3 py-2 text-sm shadow-xs"),
+                    Attr("data-drag-key", i.Key),
+                    Attr("data-drag-label", i.Label),
+                    Attr("tabindex", "0"),
+                    Span(Class("font-medium"), i.Label),
+                    i.Detail.Length > 0 ? Span(Class("text-xs text-muted-foreground"), i.Detail) : Spread()))));
+
+    /// <summary>0.7.0 part 2: the demo's second timeline (<see cref="DemoInstance.Second"/>), bare, in a box of its own.</summary>
+    private static Node Second(FeatureDemo demo, DemoInstance run, TimelineModel second) =>
+        Div(Class("flex min-w-0 flex-col gap-3"),
+            run.Titles is { } t ? H2(Class("m-0 text-sm font-semibold"), Attr("data-demo-box-title", "2"), t.Second) : Spread(),
+            Div(Attr("data-demo-box2", ""),
+                Class("flex flex-col overflow-hidden rounded-xl border border-border bg-background"),
+                Style(() => "height:" + BoxHeight(demo, second).ToString(System.Globalization.CultureInfo.InvariantCulture) + "px"),
+                new TimelineView(second).Render()));
 
     private static Node Steps(FeatureDemo demo, DemoInstance run)
     {
@@ -315,4 +348,19 @@ public static class SchedulerDemoPage
             Span(Class("text-xs text-muted-foreground"), label + " · " + demo.Group),
             Span(Class("font-medium"), demo.Title),
             Span(Class("line-clamp-2 text-sm text-muted-foreground"), demo.Summary));
+}
+
+
+/// <summary>
+/// 0.7.0 part 2: the box a demo draws its picture or its pages into (<see cref="DemoInstance.Preview"/>), once it is on the
+/// page, again whenever a signal it read changes. It scrolls inside itself, so a wide picture never widens the page.
+/// </summary>
+internal sealed class DemoPreviewBox(Action<string> preview) : Component
+{
+    protected override Node Build()
+    {
+        OnMount(() => _ = new Effect(() => preview(DemoInstance.PreviewSelector)));
+        return Div(Id(DemoInstance.PreviewSelector[1..]), Attr("data-demo-preview", ""), Attr("aria-label", "Preview"),
+            Class("max-h-[32rem] max-w-full min-w-0 overflow-auto rounded-xl border border-border bg-muted/30 p-3"));
+    }
 }
