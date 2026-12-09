@@ -447,7 +447,7 @@ public sealed class BzSchedulerRepeats : SchedulerChromePart
                 {
                     _ = _rev.Value;
                     _ = m.LocaleRevision.Value;
-                    return RepeatSummary.Of(f, m.Locale.Name, m.Locale.Days, m.Locale.Months, m.Locale.FirstDayOfWeek);
+                    return RepeatSummary.Of(f, m.Locale.Name, m.Locale.Days, m.Locale.Months, m.Locale.FirstDayOfWeek, m.Locale.DayMonthPattern);
                 })));
         }
     }

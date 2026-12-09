@@ -200,14 +200,17 @@ public static class RepeatSummary
 {
     /// <summary>
     /// <paramref name="form"/> in one line: <paramref name="days"/> are the weekday names from Sunday, <paramref name="months"/>
-    /// the month names from January, <paramref name="weekStart"/> the first day of the week (days are listed from it).
+    /// the month names from January, <paramref name="weekStart"/> the first day of the week (days are listed from it), and
+    /// <paramref name="dayMonth"/> how a date reads ("{d} {m}", German "{d}. {m}", Japanese "{m}{d}日": the locale's own).
     /// </summary>
-    public static string Of(RepeatForm form, string? language, IReadOnlyList<string> days, IReadOnlyList<string> months, DayOfWeek weekStart = DayOfWeek.Monday)
+    public static string Of(RepeatForm form, string? language, IReadOnlyList<string> days, IReadOnlyList<string> months, DayOfWeek weekStart = DayOfWeek.Monday,
+        string dayMonth = "{d} {m}")
     {
         string T(ChromeText key) => SchedulerChromeText.Get(language, key);
         string F(ChromeText key, string a, string b = "", string c = "") => SchedulerChromeText.Format(language, key, a, b, c);
         string Num(int n) => n.ToString(CultureInfo.InvariantCulture);
-        string Date(DateTime d) => Num(d.Day) + " " + months[d.Month - 1];
+        string DayMonth(int day, int month) => dayMonth.Replace("{d}", Num(day)).Replace("{m}", months[Math.Clamp(month, 1, 12) - 1]);
+        string Date(DateTime d) => DayMonth(d.Day, d.Month);
         string Ordinal(int n) => n switch
         {
             1 => T(ChromeText.Ordinal1),
@@ -235,9 +238,9 @@ public static class RepeatSummary
             RepeatKind.Monthly => n == 1 ? F(ChromeText.SumMonthlyDay, Num(form.DayOfMonth)) : F(ChromeText.SumEveryNMonthsDay, Num(n), Num(form.DayOfMonth)),
             _ => n == 1
                 ? F(ChromeText.SumYearly, form.Monthly == RepeatMonthly.WeekdayOfMonth
-                    ? F(ChromeText.OnWeekdayOfMonth, Ordinal(form.Ordinal), days[(int)form.Weekday]) + " · " + months[form.Month - 1]
-                    : Num(form.DayOfMonth) + " " + months[Math.Clamp(form.Month, 1, 12) - 1])
-                : F(ChromeText.SumEveryNYears, Num(n), Num(form.DayOfMonth) + " " + months[Math.Clamp(form.Month, 1, 12) - 1]),
+                    ? F(ChromeText.OnWeekdayOfMonth, Ordinal(form.Ordinal), days[(int)form.Weekday]) + " · " + months[Math.Clamp(form.Month, 1, 12) - 1]
+                    : DayMonth(form.DayOfMonth, form.Month))
+                : F(ChromeText.SumEveryNYears, Num(n), DayMonth(form.DayOfMonth, form.Month)),
         };
         if (form.End == RepeatEnd.OnDate && form.Until is DateTime until)
         {

@@ -21,6 +21,8 @@
     <ProjectReference Include="../../src/BlaizioNw.Grid.Charts/BlaizioNw.Grid.Charts.csproj" />
     <!-- The MCP server: its docs store, and the server itself over stdio (McpServerTests). -->
     <ProjectReference Include="../../src/BlaizioNw.Mcp/BlaizioNw.Mcp.csproj" />
+    <!-- The scheduler's rules (netstandard2.1), for the Repeat form's tests. -->
+    <ProjectReference Include="../../external/netwasm-scheduler/src/Scheduling.Recurrence/Scheduling.Recurrence.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
@@ -28,5 +30,8 @@
          referenced here: its scheduler-free text and list helpers are compiled in on their own.
          tests/e2e/scheduler.mjs checks the components in a browser. -->
     <Compile Include="../../src/BlaizioNw.Scheduler/SchedulerFormat.cs" Link="Scheduler/SchedulerFormat.cs" />
+    <!-- The chrome's words in eleven languages, and the Repeat section's form and one-line summary (both free of UI types). -->
+    <Compile Include="../../src/BlaizioNw.Scheduler/SchedulerChromeText.cs" Link="Scheduler/SchedulerChromeText.cs" />
+    <Compile Include="../../src/BlaizioNw.Scheduler.Repeat/SchedulerRepeatForm.cs" Link="Scheduler/SchedulerRepeatForm.cs" />
   </ItemGroup>
 </Project>
