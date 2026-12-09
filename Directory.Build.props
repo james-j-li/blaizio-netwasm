@@ -5,6 +5,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <Authors>blaizio-netwasm contributors</Authors>
+    <Copyright>Copyright (c) 2026 blaizio-netwasm contributors. Portions copyright (c) 2026 Blaizio and contributors.</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/james-j-li/blaizio-netwasm</RepositoryUrl>
     <PackageProjectUrl>https://james-j-li.github.io/blaizio-netwasm/</PackageProjectUrl>
@@ -19,9 +20,12 @@
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
-  <!-- Every package carries the repository's README (PackageReadmeFile above) and the icon. -->
+  <!-- Every package carries the repository's README (PackageReadmeFile above), the icon, and the
+       licence texts: this library's and Blaizio's, whose notice MIT asks to keep with copies. -->
   <ItemGroup Condition="'$(IsPackable)' != 'false'">
     <None Include="$(MSBuildThisFileDirectory)docs/images/package-icon.png" Pack="true" PackagePath="/icon.png" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)LICENSE.md" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)upstream/LICENSE-blaizio.md" Pack="true" PackagePath="/" Visible="false" />
   </ItemGroup>
 
   <!-- The README as nuget.org shows it: nuget.org does not resolve relative links, so they are made

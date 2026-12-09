@@ -24,6 +24,33 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   timeline's new tokens (broken links, rules, deadlines, pins, holidays, buffers) are themed for Nova
   and Nova Calm, light and dark. The `/scheduler` page's first week shows one of each rule, with a
   legend.
+
+## [0.1.0] - 2026-12-08
+
+The first stable release on NuGet. `0.1.0-preview.1` came before it; everything under "Since
+0.1.0-preview.1" is new since then.
+
+### Added
+
+- **Components**: all 77 of Blaizio's component families ported to NetWasm.UI, headless
+  (`BlaizioNw.Base`) and styled (`BlaizioNw.Ui`, `blaizio.css`), with dark mode. ColorPicker and
+  BzDataTable are partial; [PORTING.md](PORTING.md) names the gaps.
+- **App layer**: `BzAppShell`, routed navigation, `BzCommandPalette`, account and dashboard parts,
+  and the Nova Calm colour preset.
+- **BzPlot** (`BlaizioNw.Plot`): a WebGL2 chart for millions of points, with line, area, scatter and
+  bar series, zoom and pan, a navigator and live appends.
+- **BzDataGrid** (`BlaizioNw.Grid`): a virtualized grid for a million rows, with sorting, filtering,
+  grouping, editing with undo, selection, CSV export and the ARIA grid keyboard model; a charts
+  add-on (`BlaizioNw.Grid.Charts`).
+- **Syntax highlighting** for CodeBlock (`BlaizioNw.Syntax`), 19 languages.
+- **Website** with a page per component, live demos and their source, the scheduler and an
+  example app.
+- **Benchmarks** for the plot (against uPlot, ECharts, Chart.js, Plotly) and the grid (against six
+  grids), and a Claude Code plugin with skills for the library.
+- Contribution guide, code of conduct, security policy, and issue and pull request templates.
+
+### Since 0.1.0-preview.1
+
 - **Scheduler feature demos on the website**: [`/scheduler/demos`](https://james-j-li.github.io/blaizio-netwasm/scheduler/demos)
   lists the scheduler's 51 feature demos (its `Scheduling.Demos` catalog) by group, and
   `/scheduler/demos/<id>` shows each one with `BlaizioNw.Scheduler`'s chrome around the live timeline
@@ -67,45 +94,17 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 - The website's Scheduler page shows the crews with avatars, status badges and load, grouped by
   department, with an event filter (All, Critical, Overlapping, Unfinished), the minimap and the
   summary row; the example dashboard has a read-only schedule card.
-
-### Changed
-
 - The scheduler's range-label colours on Nova and Nova Calm keep 4.5:1 over their tints
   (`styles/scheduler.css`).
 - The timeline's grid, group headers, load bars and minimap take Blaizio's colours on Nova and Nova
   Calm, light and dark (`styles/scheduler.css`); its badges and avatars look like `BzBadge` and
   `BzAvatar`, and every badge keeps 4.5:1 (5.8:1 and up) on its tint.
-
-### Removed
-
-- `SchedulerFormat.PageStep` (the toolbar pages by the visible span now: `SchedulerFormat.PageHours`).
-
-## [0.1.0] - not yet released
-
-The first version: the whole library as it stands, before its first NuGet release.
-
-### Added
-
-- **Components**: all 77 of Blaizio's component families ported to NetWasm.UI, headless
-  (`BlaizioNw.Base`) and styled (`BlaizioNw.Ui`, `blaizio.css`), with dark mode. ColorPicker and
-  BzDataTable are partial; [PORTING.md](PORTING.md) names the gaps.
-- **App layer**: `BzAppShell`, routed navigation, `BzCommandPalette`, account and dashboard parts,
-  and the Nova Calm colour preset.
-- **BzPlot** (`BlaizioNw.Plot`): a WebGL2 chart for millions of points, with line, area, scatter and
-  bar series, zoom and pan, a navigator and live appends.
-- **BzDataGrid** (`BlaizioNw.Grid`): a virtualized grid for a million rows, with sorting, filtering,
-  grouping, editing with undo, selection, CSV export and the ARIA grid keyboard model; a charts
-  add-on (`BlaizioNw.Grid.Charts`).
-- **Syntax highlighting** for CodeBlock (`BlaizioNw.Syntax`), 19 languages.
-- **Website** with a page per component, live demos and their source, the scheduler and an
-  example app.
-- **Benchmarks** for the plot (against uPlot, ECharts, Chart.js, Plotly) and the grid (against six
-  grids), and a Claude Code plugin with skills for the library.
-- Contribution guide, code of conduct, security policy, and issue and pull request templates.
+- Removed since the preview: `SchedulerFormat.PageStep` (the toolbar pages by the visible span now:
+  `SchedulerFormat.PageHours`).
 
 ### Requires
 
 - .NET SDK 10.0.303 or later, NetWasm.Sdk 0.16.0, NetWasm.UI (NwUi) 0.20.x.
 
-[Unreleased]: https://github.com/james-j-li/blaizio-netwasm/commits/claude/charming-dirac-nf3ecn
-[0.1.0]: https://github.com/james-j-li/blaizio-netwasm/commits/claude/charming-dirac-nf3ecn
+[Unreleased]: https://github.com/james-j-li/blaizio-netwasm/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/james-j-li/blaizio-netwasm/releases/tag/v0.1.0

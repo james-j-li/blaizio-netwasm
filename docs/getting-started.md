@@ -19,12 +19,11 @@ Check what the repository pins today before copying versions: `global.json` and
 
 ## Getting the library
 
-The packages are on [nuget.org](https://www.nuget.org/packages?q=BlaizioNw). Releases are
-prereleases for now, so add `--prerelease`, or give the version in the `PackageReference`:
+The packages are on [nuget.org](https://www.nuget.org/packages?q=BlaizioNw):
 
 ```sh
-dotnet add package BlaizioNw.Ui --prerelease
-dotnet add package BlaizioNw.Browser --prerelease
+dotnet add package BlaizioNw.Ui
+dotnet add package BlaizioNw.Browser
 ```
 
 | Package | What it is |
@@ -68,9 +67,9 @@ instead: add the repository as a submodule
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <!-- "*-*" is the newest version, prereleases included; pin one once your app depends on it. -->
-    <PackageReference Include="BlaizioNw.Browser" Version="*-*" />
-    <PackageReference Include="BlaizioNw.Ui" Version="*-*" />
+    <!-- "*" is the newest stable version; pin one once your app depends on it. -->
+    <PackageReference Include="BlaizioNw.Browser" Version="*" />
+    <PackageReference Include="BlaizioNw.Ui" Version="*" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="wwwroot/**" CopyToPublishDirectory="PreserveNewest" Link="%(RecursiveDir)%(Filename)%(Extension)" />
@@ -180,16 +179,16 @@ the theme bridge reads the DOM while the app starts, which the Node prerenderer 
 
 ## Adding the scheduler
 
-`dotnet add package NetWasmScheduler.Timeline --prerelease` (source:
-https://github.com/james-j-li/netwasm-scheduler). Its stylesheet and script
+`dotnet add package NetWasmScheduler.Timeline --prerelease` (the scheduler has its own releases,
+prereleases for now; source: https://github.com/james-j-li/netwasm-scheduler). Its stylesheet and script
 are linked automatically, and its colours follow the Blaizio theme. See the `netwasm-scheduler`
 plugin for the API.
 
 ## Your coding assistant
 
-`dnx BlaizioNw.Mcp --prerelease --yes` runs an MCP server with this library's component reference,
+`dnx BlaizioNw.Mcp --yes` runs an MCP server with this library's component reference,
 demo source and guides, so Claude Code, Cursor or VS Code write code against the real APIs. Add it
-once (Claude Code: `claude mcp add blaizio -- dnx BlaizioNw.Mcp --prerelease --yes`); the other
+once (Claude Code: `claude mcp add blaizio -- dnx BlaizioNw.Mcp --yes`); the other
 assistants' settings are in [ai-components.md](ai-components.md#coding-assistants-the-mcp-server).
 
 ## Troubleshooting

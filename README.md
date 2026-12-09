@@ -8,7 +8,7 @@ Built on [NetWasm.UI](https://github.com/matengo/NetWasm.UI): no Blazor, no Razo
 
 [![CI](https://github.com/james-j-li/blaizio-netwasm/actions/workflows/ci.yml/badge.svg?branch=claude/charming-dirac-nf3ecn)](https://github.com/james-j-li/blaizio-netwasm/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/badge/version-0.1.0-8b5cf6.svg)](CHANGELOG.md)
-[![NuGet](https://img.shields.io/nuget/vpre/BlaizioNw.Ui.svg?label=nuget)](https://www.nuget.org/packages/BlaizioNw.Ui)
+[![NuGet](https://img.shields.io/nuget/v/BlaizioNw.Ui.svg?label=nuget)](https://www.nuget.org/packages/BlaizioNw.Ui)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
@@ -24,17 +24,17 @@ Built on [NetWasm.UI](https://github.com/matengo/NetWasm.UI): no Blazor, no Razo
 
 ## Quick start
 
-BlaizioNw is on NuGet. Its releases are prereleases for now, so add `--prerelease`. You need the
-.NET SDK 10.0.303 or later, and `NetWasm.Sdk` in your `global.json`.
+BlaizioNw is on NuGet. You need the .NET SDK 10.0.303 or later, and `NetWasm.Sdk` in your
+`global.json`. The scheduler has its own releases, prereleases for now, so it takes `--prerelease`.
 
 ```sh
-dotnet add package BlaizioNw.Ui --prerelease
-dotnet add package BlaizioNw.Browser --prerelease
+dotnet add package BlaizioNw.Ui
+dotnet add package BlaizioNw.Browser
 
 # As you need them: BzPlot, BzDataGrid (and its charts), the scheduler
-dotnet add package BlaizioNw.Plot.Browser --prerelease
-dotnet add package BlaizioNw.Grid.Browser --prerelease
-dotnet add package BlaizioNw.Grid.Charts --prerelease
+dotnet add package BlaizioNw.Plot.Browser
+dotnet add package BlaizioNw.Grid.Browser
+dotnet add package BlaizioNw.Grid.Charts
 dotnet add package NetWasmScheduler.Timeline --prerelease
 ```
 
@@ -54,9 +54,9 @@ dotnet add package NetWasmScheduler.Timeline --prerelease
     <OutputType>JsModule</OutputType>
   </PropertyGroup>
   <ItemGroup>
-    <!-- "*-*" is the newest version, prereleases included; pin one once your app depends on it. -->
-    <PackageReference Include="BlaizioNw.Browser" Version="*-*" />
-    <PackageReference Include="BlaizioNw.Ui" Version="*-*" />
+    <!-- "*" is the newest stable version; pin one once your app depends on it. -->
+    <PackageReference Include="BlaizioNw.Browser" Version="*" />
+    <PackageReference Include="BlaizioNw.Ui" Version="*" />
   </ItemGroup>
 </Project>
 ```
@@ -162,7 +162,7 @@ dark mode and two colour presets: [docs/theming.md](docs/theming.md).
 
 ## Documentation
 
-- [Changelog](CHANGELOG.md): what changed in each version (current: 0.1.0, pre-release)
+- [Changelog](CHANGELOG.md): what changed in each version
 - [Getting started](docs/getting-started.md): a new app, step by step
 - [Theming and the app layer](docs/theming.md)
 - [How the plot and the grid are built](docs/architecture.md)
@@ -171,7 +171,7 @@ dark mode and two colour presets: [docs/theming.md](docs/theming.md).
 - [Porting status](PORTING.md): every Blaizio family and its gaps
 
 **Build with AI.** An MCP server gives Claude Code, Cursor, VS Code and other coding assistants the
-real APIs and working demo source, offline: `claude mcp add blaizio -- dnx BlaizioNw.Mcp --prerelease --yes`
+real APIs and working demo source, offline: `claude mcp add blaizio -- dnx BlaizioNw.Mcp --yes`
 (other assistants: [docs/ai-components.md](docs/ai-components.md#coding-assistants-the-mcp-server)).
 A [Claude Code](https://claude.com/claude-code) plugin does the same with skills:
 `/plugin marketplace add james-j-li/blaizio-netwasm`, then `/plugin install blaizio@blaizio-netwasm`.

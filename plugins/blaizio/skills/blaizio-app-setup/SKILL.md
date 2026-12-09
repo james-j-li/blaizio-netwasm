@@ -24,12 +24,11 @@ Check what the repository pins today before copying versions: `global.json` and
 
 ## Getting the library
 
-The packages are on [nuget.org](https://www.nuget.org/packages?q=BlaizioNw). Releases are
-prereleases for now, so add `--prerelease`, or give the version in the `PackageReference`:
+The packages are on [nuget.org](https://www.nuget.org/packages?q=BlaizioNw):
 
 ```sh
-dotnet add package BlaizioNw.Ui --prerelease
-dotnet add package BlaizioNw.Browser --prerelease
+dotnet add package BlaizioNw.Ui
+dotnet add package BlaizioNw.Browser
 ```
 
 | Package | What it is |
@@ -73,9 +72,9 @@ instead: add the repository as a submodule
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <!-- "*-*" is the newest version, prereleases included; pin one once your app depends on it. -->
-    <PackageReference Include="BlaizioNw.Browser" Version="*-*" />
-    <PackageReference Include="BlaizioNw.Ui" Version="*-*" />
+    <!-- "*" is the newest stable version; pin one once your app depends on it. -->
+    <PackageReference Include="BlaizioNw.Browser" Version="*" />
+    <PackageReference Include="BlaizioNw.Ui" Version="*" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="wwwroot/**" CopyToPublishDirectory="PreserveNewest" Link="%(RecursiveDir)%(Filename)%(Extension)" />
@@ -185,8 +184,8 @@ the theme bridge reads the DOM while the app starts, which the Node prerenderer 
 
 ## Adding the scheduler
 
-`dotnet add package NetWasmScheduler.Timeline --prerelease` (source:
-https://github.com/james-j-li/netwasm-scheduler). Its stylesheet and script
+`dotnet add package NetWasmScheduler.Timeline --prerelease` (the scheduler has its own releases,
+prereleases for now; source: https://github.com/james-j-li/netwasm-scheduler). Its stylesheet and script
 are linked automatically, and its colours follow the Blaizio theme. See the `netwasm-scheduler`
 plugin for the API. For a Blaizio toolbar, context menu, editors and toasts around it, also reference
 `external/blaizio-netwasm/src/BlaizioNw.Scheduler/BlaizioNw.Scheduler.csproj` (not on NuGet yet) and
