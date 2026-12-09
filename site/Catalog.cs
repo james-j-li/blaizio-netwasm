@@ -13,6 +13,12 @@ public sealed record Demo(Func<Node> Build, string SourceFile);
 public sealed record Entry(string Slug, string Label, string Blurb, string Category, Demo[] Demos)
 {
     public string Href => "/components/" + Slug;
+
+    /// <summary>The family kit the page comes from ("Pawtrace"), or null for a BlaizioNw component.</summary>
+    public string? Kit { get; init; }
+
+    /// <summary>The page's own builder, for a page that is not a gallery section's (a kit's demo); null: <see cref="ComponentPage"/>.</summary>
+    public Func<Entry, Node>? Page { get; init; }
 }
 
 /// <summary>Every component page, in display order. Add an entry when a gallery section is added.</summary>
@@ -23,12 +29,19 @@ public static class Catalog
 
     private static Demo D(Func<Node> build, string section) => new(build, $"source/{section}Section.cs.txt");
 
+    // A page from Pawtrace (external/pawtrace), the family's AI agent UI kit: its demo on a page of its
+    // own (PawtracePage). Not a BlaizioNw component, so the skills' reference (gen-reference.mjs) leaves it out.
+    private static Entry Pawtrace(string slug, string label, string blurb, Func<Entry, Node> page) =>
+        new(slug, label, blurb, "AI", []) { Kit = "Pawtrace", Page = page };
+
     public static readonly Entry[] All =
     [
         new("accordion", "Accordion", "Vertically stacked, collapsible sections.", "Display", [D(AccordionSection.Build, "Accordion")]),
+        Pawtrace("agent-flow", "Agent Flow", "An agent's run as a live flow: guardrails, tools, approvals, waterfall and replay.", PawtracePage.AgentFlow),
         new("alert", "Alert", "A callout for important messages.", "Feedback", [D(AlertSection.Build, "Alert")]),
         new("alert-dialog", "Alert Dialog", "A modal that interrupts for a response.", "Overlays", [D(AlertDialogSection.Build, "AlertDialog")]),
         new("app-shell", "App Shell", "The app frame: sidebar, top bar, page header and mobile bar.", "Layout", [D(AppShellSection.Build, "AppShell")]),
+        Pawtrace("ask-your-data", "Ask Your Data", "Charts, tables, figures and timelines in chat replies, over a million rows.", PawtracePage.AskYourData),
         new("aspect-ratio", "Aspect Ratio", "Constrain content to a fixed ratio.", "Layout", [D(AspectRatioSection.Build, "AspectRatio")]),
         new("attachment", "Attachment", "File cards with a drag-and-drop zone.", "Forms", [D(AttachmentSection.Build, "Attachment")]),
         new("avatar", "Avatar", "An image with a graceful fallback.", "Display", [D(AvatarSection.Build, "Avatar")]),
@@ -121,6 +134,9 @@ public static class Catalog
         new("tree", "Tree", "A hierarchical tree view with drag and drop.", "Display", [D(TreeSection.Build, "Tree")]),
         new("virtualizer", "Virtualizer", "Render only the items in view.", "Display", [D(VirtualizerSection.Build, "Virtualizer")]),
     ];
+
+    /// <summary>How many BlaizioNw components have a page (a family kit's pages, such as Pawtrace's, are not counted).</summary>
+    public static int ComponentCount => Array.FindAll(All, e => e.Kit is null).Length;
 
     public static Entry? Find(string slug) => Array.Find(All, e => e.Slug == slug);
 }

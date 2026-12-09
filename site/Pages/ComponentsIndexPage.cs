@@ -30,7 +30,8 @@ public static class ComponentsIndexPage
             Div(Class("mb-8 flex flex-col gap-3"),
                 H1(Class("m-0 text-3xl font-bold tracking-tight sm:text-4xl"), "Components"),
                 P(Class("m-0 max-w-2xl text-lg text-muted-foreground"),
-                    $"{Catalog.All.Length} accessible components, each with live demos and the C# that renders them.")),
+                    $"{Catalog.ComponentCount} accessible components, each with live demos and the C# that renders them, " +
+                    "and the demos of Pawtrace, the family's AI agent UI kit.")),
             Div(Class("mb-6 flex flex-col gap-4"),
                 Div(Class("max-w-sm"),
                     new BzInputText
@@ -66,6 +67,6 @@ public static class ComponentsIndexPage
             Class("group flex flex-col gap-2 rounded-xl border border-border bg-card p-4 text-card-foreground transition-colors hover:border-primary/40 hover:bg-accent/40"),
             Div(Class("flex items-center justify-between gap-2"),
                 Span(Class("font-medium"), e.Label),
-                Span(Class("text-xs text-muted-foreground"), e.Category)),
+                Span(Class("text-xs text-muted-foreground"), e.Kit is null ? e.Category : e.Category + " · from " + e.Kit)),
             P(Class("m-0 text-sm text-muted-foreground"), e.Blurb));
 }

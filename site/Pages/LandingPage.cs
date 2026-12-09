@@ -83,7 +83,7 @@ public static class LandingPage
                 Link("/components",
                     Class("inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-3 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground"),
                     Span(Class("size-1.5 rounded-full bg-primary"), Attr("aria-hidden", "true")),
-                    $"{Catalog.All.Length} components, all in C#",
+                    $"{Catalog.ComponentCount} components, all in C#",
                     new BzIcon { Icon = BzGlyphs.ChevronRight, Attributes = [Class("size-3.5")] }),
                 H1(Class("m-0 text-4xl font-bold tracking-tight text-balance sm:text-6xl"),
                     "Accessible components, ", Span(Class("hero-accent"), "written in C#.")),
@@ -445,7 +445,15 @@ public static class LandingPage
                 H3(Class("m-0 text-base font-semibold"), category),
                 Span(Class("text-sm text-muted-foreground"), entries.Length.ToString(System.Globalization.CultureInfo.InvariantCulture))),
             Div([Class("flex flex-wrap gap-x-3 gap-y-1.5 text-sm"),
-                .. entries.Select(e => (Content)Link(e.Href, Class("relative text-muted-foreground underline-offset-4 hover:text-foreground hover:underline after:absolute after:-inset-x-1.5 after:-inset-y-[3px]"), e.Label))]));
+                .. entries.Select(e => (Content)Link(e.Href, Class("relative text-muted-foreground underline-offset-4 hover:text-foreground hover:underline after:absolute after:-inset-x-1.5 after:-inset-y-[3px]"), e.Label))]),
+            // The pages a family kit brings (Pawtrace's demos, in AI) say where they come from.
+            Spread(entries.Where(e => e.Kit is not null).GroupBy(e => e.Kit!).Select(g => (Content)P(
+                Attr("data-slot", "category-kit"), Attr("data-kit", g.Key),
+                Class("m-0 mt-auto border-t border-border pt-3 text-xs text-pretty text-muted-foreground"),
+                string.Join(" and ", g.Select(e => e.Label)) + " come from ",
+                A(Href(g.Key == "Pawtrace" ? Links.Pawtrace : Links.Repository), Attr("target", "_blank"), Attr("rel", "noopener"),
+                    Class("font-medium text-foreground underline-offset-4 hover:underline"), g.Key),
+                ", the family's AI agent UI kit on BlaizioNw.")).ToArray()));
     }
 
     // ---- the family -------------------------------------------------------------------------------
@@ -462,7 +470,10 @@ public static class LandingPage
                     "and a navigator. C# picks what to draw, WebGL2 draws it."),
                 FamilyCard("Data Grid", "/grid",
                     "A virtualized grid for a million rows: sort, filter, group, select, edit with undo, CSV export and " +
-                    "the full keyboard model, with sparkline columns and a chart panel.")));
+                    "the full keyboard model, with sparkline columns and a chart panel."),
+                FamilyCard("Pawtrace", "/components/agent-flow",
+                    "See what your AI agent is doing: a live agent flow with guardrails, tools, approvals and replay, and " +
+                    "replies that show charts and tables over a million rows. A separate kit on BlaizioNw's chat.")));
 
     private static Node FamilyCard(string title, string href, string body) =>
         Div(Class("flex flex-col gap-4 rounded-2xl border border-border p-6 sm:flex-row sm:items-center"),

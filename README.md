@@ -168,6 +168,7 @@ dark mode and two colour presets: [docs/theming.md](docs/theming.md).
 - [How the plot and the grid are built](docs/architecture.md)
 - [The website and the scheduler](docs/website-and-scheduler.md)
 - [AI components and the MCP server](docs/ai-components.md): a chat for any model, and docs for coding assistants
+- [Pawtrace](https://github.com/james-j-li/Pawtrace), the family's AI agent UI kit on BlaizioNw: its agent flow and "Ask your data" demos are on the site's [AI pages](https://james-j-li.github.io/blaizio-netwasm/components/agent-flow)
 - [Porting status](PORTING.md): every Blaizio family and its gaps
 
 **Build with AI.** An MCP server gives Claude Code, Cursor, VS Code and other coding assistants the

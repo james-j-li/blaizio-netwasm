@@ -30,9 +30,12 @@ cd blaizio-netwasm
 dotnet build && dotnet test
 ```
 
-The scheduler is a submodule (`external/netwasm-scheduler`). In an existing clone run
-`git submodule update --init`. Changes to the scheduler itself go to
-[its repository](https://github.com/james-j-li/netwasm-scheduler).
+The scheduler is a submodule (`external/netwasm-scheduler`), and so is Pawtrace, the AI agent UI kit
+whose demos the website shows (`external/pawtrace`). In an existing clone run
+`git submodule update --init` (Pawtrace's own BlaizioNw submodule is not needed: the site builds
+Pawtrace against this repository, see `external/pawtrace.host.props`). Changes to the scheduler itself
+go to [its repository](https://github.com/james-j-li/netwasm-scheduler), changes to Pawtrace to
+[Pawtrace](https://github.com/james-j-li/Pawtrace).
 
 ### Building everything
 

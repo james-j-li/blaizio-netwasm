@@ -16,6 +16,7 @@ node tests/e2e/site.mjs artifacts/site                     # SITE_BASE=/blaizio-
 node tests/e2e/example.mjs artifacts/site                  # the example app
 node tests/e2e/scheduler.mjs artifacts/site                # the scheduler page and its chrome
 node tests/e2e/scheduler-demos.mjs artifacts/site          # the scheduler's feature demos
+node tests/e2e/pawtrace.mjs artifacts/site                 # Pawtrace's two pages, desktop and phones
 ```
 
 `.github/workflows/ci.yml` builds and tests every pull request and `claude/*` branch, and keeps the
@@ -55,6 +56,30 @@ differ, so upgrade them in both together. By hand:
 node tools/scheduler-sync.mjs update        # the scheduler's latest commit (or: update <ref>)
 git add external/netwasm-scheduler && git commit -m "Sync the scheduler"
 ```
+
+## Pawtrace
+
+The site also shows the demos of **[Pawtrace](https://github.com/james-j-li/Pawtrace)**, the family's
+AI agent UI kit (an agent flow view, a run inspector, views in chat), on two pages in the AI category:
+[`/components/agent-flow`](https://james-j-li.github.io/blaizio-netwasm/components/agent-flow) and
+[`/components/ask-your-data`](https://james-j-li.github.io/blaizio-netwasm/components/ask-your-data)
+(`site/Pages/PawtracePage.cs`). Pawtrace is a git submodule in `external/pawtrace`, pinned to a commit
+of its `main`; its scripted demos are a library of its own, `samples/Pawtrace.Demos`, which the site
+references with `src/Pawtrace` and `src/Pawtrace.Views` (`site/BlaizioNw.Site.csproj`). They are
+compiled against this repository's BlaizioNw, not the packages: `external/pawtrace.host.props` sets
+Pawtrace's `UseBlaizioSource` and `BlaizioSourceRoot`, so Pawtrace's own BlaizioNw submodule is never
+needed and one BlaizioNw is built. The site's Tailwind build imports
+`external/pawtrace/styles/pawtrace.source.css` (Pawtrace's rules and its sources to scan).
+
+`node tools/pawtrace-sync.mjs check` (in CI) says whether both repositories use the same SDK,
+NetWasm.Sdk and NetWasm.UI and whether the pinned Pawtrace has the demos library. To move the pin:
+
+```sh
+node tools/pawtrace-sync.mjs update          # Pawtrace's main (or: update <ref>)
+git add external/pawtrace && git commit -m "Sync Pawtrace"
+```
+
+`tests/e2e/pawtrace.mjs` checks both pages on a desktop and on phones.
 
 A new component needs a gallery section (`samples/Gallery/Sections`) and an entry in
 `site/Catalog.cs`. The pages are client-rendered for now; `site/BlaizioNw.Site.csproj` says what

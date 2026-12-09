@@ -2,3 +2,7 @@
 	path = external/netwasm-scheduler
 	url = https://github.com/james-j-li/netwasm-scheduler
 	branch = claude/charming-dirac-nf3ecn
+[submodule "external/pawtrace"]
+	path = external/pawtrace
+	url = https://github.com/james-j-li/Pawtrace
+	branch = main

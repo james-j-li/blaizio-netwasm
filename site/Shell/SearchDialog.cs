@@ -32,7 +32,7 @@ public sealed class SearchDialog(Signal<bool> open) : Component
                                 ChildContent = new Slot(() => entries.Select(e => (Content)new BzCommandItem
                                 {
                                     Value = e.Label,
-                                    Keywords = [e.Slug, e.Category, e.Blurb],
+                                    Keywords = e.Kit is null ? [e.Slug, e.Category, e.Blurb] : [e.Slug, e.Category, e.Blurb, e.Kit],
                                     OnSelect = _ => Go(e),
                                     ChildContent = new Slot(() => new Content[]
                                     {

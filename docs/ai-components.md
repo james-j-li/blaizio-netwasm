@@ -241,6 +241,24 @@ new BzChat
 $0.0076"). `Full` also names the model and makes the line a button that calls
 `BzChat.OnRunOpen(reply)`, to open a run inspector of your own.
 
+## Pawtrace: the agent flow and views in chat
+
+[Pawtrace](https://github.com/james-j-li/Pawtrace) is the family's UI kit for agent-powered apps,
+built on these components: it reads `ChatSession`'s reply parts and run record and follows the theme.
+It adds an agent flow view with live state and replay (`PtAgentFlow`), a run inspector
+(`PtRunInspector`), the debugger that holds both and a workspace that puts it beside `BzChat`
+(`PtAgentDebugger`, `PtAgentWorkspace`), and views in chat replies: charts over millions of rows,
+tables, figures and timelines (`Pawtrace.Views`, on BzPlot and BzDataGrid). It is a separate kit, an
+early preview not yet on NuGet; this site shows its scripted demos:
+
+- [Agent Flow](https://james-j-li.github.io/blaizio-netwasm/components/agent-flow): a support agent
+  with guardrails, tools, a sub-agent and an approval, beside its live flow, waterfall and replay;
+- [Ask Your Data](https://james-j-li.github.io/blaizio-netwasm/components/ask-your-data): an analyst
+  whose replies are views, among them a chart over 1,000,000 rows made in the browser.
+
+More on [Pawtrace's own site](https://james-j-li.github.io/Pawtrace/). How the site includes it (a
+submodule in `external/pawtrace`): [docs/website-and-scheduler.md](website-and-scheduler.md#pawtrace).
+
 ## Coding assistants: the MCP server
 
 `BlaizioNw.Mcp` is an MCP server that gives Claude Code, Cursor, VS Code and other coding

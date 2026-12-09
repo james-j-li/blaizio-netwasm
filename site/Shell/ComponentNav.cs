@@ -19,5 +19,9 @@ public static class ComponentNav
                                 (Router.Current is { } r && r.PathName == e.Href
                                     ? "bg-accent font-medium text-accent-foreground"
                                     : "text-muted-foreground hover:bg-accent/60 hover:text-foreground")),
-                            e.Label)))])))]);
+                            e.Label,
+                            // A page from a family kit (Pawtrace) says so.
+                            e.Kit is { } kit
+                                ? Span(Attr("data-kit", kit), Class("ms-1.5 rounded border border-border px-1 py-px align-[0.0625rem] text-[0.625rem] font-medium tracking-wide text-muted-foreground"), kit)
+                                : Spread())))])))]);
 }
