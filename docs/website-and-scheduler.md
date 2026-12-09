@@ -27,8 +27,8 @@ at `/scheduler`: its timeline component, live and in this theme. It is a git sub
 `git submodule update --init` in an existing clone) before building the site or the solution.
 
 **Feature demos.** [`/scheduler/demos`](https://james-j-li.github.io/blaizio-netwasm/scheduler/demos)
-lists every demo of the scheduler's `Scheduling.Demos` catalog (51, in nine groups: Editing, Look,
-Links, Rules, Rich events, Work, Engine, Grid, Navigation), and `/scheduler/demos/<id>` shows one: a small
+lists every demo of the scheduler's `Scheduling.Demos` catalog (55, in ten groups: Editing, Look,
+Links, Rules, Rich events, Work, Engine, Grid, Navigation, Touch), and `/scheduler/demos/<id>` shows one: a small
 schedule where the feature is in plain sight, the things to try (they tick themselves, from
 `DemoInstance.IsDone`), the demo's controls as Blaizio components, its notes and log, the C# that
 sets it up, and Reset, Previous and Next. The pages are `site/Pages/SchedulerDemosPage.cs` and

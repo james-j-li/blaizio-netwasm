@@ -52,7 +52,7 @@ The first stable release on NuGet. `0.1.0-preview.1` came before it; everything 
 ### Since 0.1.0-preview.1
 
 - **Scheduler feature demos on the website**: [`/scheduler/demos`](https://james-j-li.github.io/blaizio-netwasm/scheduler/demos)
-  lists the scheduler's 51 feature demos (its `Scheduling.Demos` catalog) by group, and
+  lists the scheduler's 55 feature demos (its `Scheduling.Demos` catalog) by group, and
   `/scheduler/demos/<id>` shows each one with `BlaizioNw.Scheduler`'s chrome around the live timeline
   (toolbar, menu, editors, toasts; bare where the demo is about the raw hooks or theming), its things to
   try ticking themselves, its controls as Blaizio components, its code, and Reset, Previous and Next.

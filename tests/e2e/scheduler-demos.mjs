@@ -1,7 +1,7 @@
 // The website's scheduler feature demos (/scheduler/demos): the index (a card for each of the catalog's
 // demos, in src/Scheduling.Demos of the scheduler submodule), every demo's own page (no console or page
 // errors, its box, its bars, its controls, its code, its rail entry, no step done at the start, the
-// chrome its table gives it), one step played in each of the nine groups and its tick, Blaizio's menu
+// chrome its table gives it), one step played in each of the ten groups and its tick, Blaizio's menu
 // on a demo with the chrome and the demo's own popup on one without, Reset, Previous and Next, an unknown
 // id, dark mode, and a phone's width (the rail becomes a select, no sideways scrolling).
 // Usage (from the repo root):
@@ -118,7 +118,7 @@ const bar = (p, name) => p.evaluate((name) => {
 
 await step('index', async () => {
   const mark = errors.length;
-  check(catalog.length === 51 && groupCount === 9 && new Set(catalog.map((d) => d.id)).size === catalog.length, `the catalog source lists ${catalog.length} demos in ${groupCount} groups (51 in 9 expected), each id once`);
+  check(catalog.length === 55 && groupCount === 10 && new Set(catalog.map((d) => d.id)).size === catalog.length, `the catalog source lists ${catalog.length} demos in ${groupCount} groups (55 in 10 expected), each id once`);
   await page.goto(base + '/scheduler/demos');
   await page.waitForSelector('[data-demo-card]');
   const index = await page.evaluate(() => ({
@@ -127,11 +127,11 @@ await step('index', async () => {
     h1: document.querySelector('h1')?.textContent,
     title: document.title,
   }));
-  check(index.cards.length === 51, `index: ${index.cards.length} cards, 51 expected`);
+  check(index.cards.length === 55, `index: ${index.cards.length} cards, 55 expected`);
   const missing = catalog.filter((d) => !index.cards.includes(d.id)).map((d) => d.id);
   check(missing.length === 0, 'index: no card for ' + missing.join(', '));
   check(index.cards.join() === catalog.map((d) => d.id).join(), 'index: the cards are not in the catalog\'s order');
-  check(index.groups === 9, `index: ${index.groups} group sections, 9 expected`);
+  check(index.groups === 10, `index: ${index.groups} group sections, 10 expected`);
   check(index.h1 === 'Scheduler demos' && /Scheduler demos/.test(index.title), `index: heading “${index.h1}”, title “${index.title}”`);
   check(since(mark).length === 0, 'index: errors: ' + since(mark).join(' | '));
   await shot(page, 'index', true);
@@ -146,7 +146,7 @@ await step('index', async () => {
   await page.goto(base + '/scheduler?group=0');
   await page.waitForSelector('#scheduler-feature-demos');
   const links = await page.$$eval('#scheduler-demos a[href*="/scheduler/demos/"]', (a) => a.length);
-  check(links === 51, `scheduler page: ${links} demo links in its Feature demos section, 51 expected`);
+  check(links === 55, `scheduler page: ${links} demo links in its Feature demos section, 55 expected`);
   await page.click('#scheduler-feature-demos');
   await page.waitForSelector('[data-demos-index] [data-demo-card]');
 });
