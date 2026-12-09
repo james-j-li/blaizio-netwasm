@@ -521,6 +521,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 640 }
       .filter((x) => x.r.width > 0 && x.r.height > 0 && (x.r.height < 43.5 || x.r.width < 43.5))
       .map((x) => `${x.n} ${Math.round(x.r.width)}x${Math.round(x.r.height)}`));
     check(small.length === 0, `${at}: controls under 44px: ${small.slice(0, 6).join(', ')}`);
+    const cut = await page.$$eval('[data-slot=usage-range] button', (els) => els.filter((e) => e.scrollWidth > e.clientWidth + 0.5).map((e) => e.textContent.trim()));
+    check(cut.length === 0, `${at}: range buttons cut: ${cut.join(', ')}`);
     if (shots && viewport.width === 390) await page.screenshot({ path: join(shots, 'pawtrace-usage-phone-390.png') });
 
     const runs30 = await usageRange(page, at, true);

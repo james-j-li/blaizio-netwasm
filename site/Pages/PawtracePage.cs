@@ -80,20 +80,22 @@ public static class PawtracePage
         using Pawtrace.Usage;
         using Pawtrace.Views;
 
-        // Where the app builds its services: the charts and the run grid the dashboard draws with.
+        // Where the app builds its services: what the charts and the run grid need.
         new Services().AddBlaizio().AddBlaizioPlot().AddBlaizioGrid();
 
-        // Where the runs live: InMemoryChatRunStore for a demo or a test, your own IChatRunStore over
-        // your database, or HttpChatRunStore(http, "/runs") (Pawtrace.AgUi) against your server.
+        // Where the runs live: InMemoryChatRunStore for a demo or a test, your own
+        // IChatRunStore over your database, or HttpChatRunStore(http, "/runs")
+        // (Pawtrace.AgUi) against your server.
         IChatRunStore store = new InMemoryChatRunStore();
         var pricing = new ChatPricing().Add("gpt-4.1", 2.00m, 8.00m, 0.50m);
 
-        // Each reply the session finishes is saved as a ChatRunRecord: tokens, cost, outcome, steps.
-        // Dispose the result to stop recording.
+        // Each reply the session finishes is saved as a ChatRunRecord: tokens, cost,
+        // outcome, steps. Dispose the result to stop recording.
         var recording = PtRunRecorder.Attach(session, store, pricing, agentName: blueprint.Name);
 
-        // The dashboard: figures, charts by model, notable runs and every run, one press from its
-        // waterfall (and its flow, when Blueprints knows the agent). It reloads when the store changes.
+        // The dashboard: figures, charts by model, notable runs and every run, one press
+        // from its waterfall (and its flow, when Blueprints knows the agent). It reloads
+        // when the store changes.
         new PtAiUsage
         {
             Store = store,
@@ -190,7 +192,9 @@ public static class PawtracePage
                             Class("-mx-4 flex h-[calc(100dvh-5rem)] max-h-[56rem] min-h-[30rem] min-w-0 flex-col overflow-clip border-y border-border bg-background " +
                                   "sm:mx-0 sm:rounded-xl sm:border sm:shadow-sm lg:h-[calc(100dvh-6.5rem)]"),
                             demo)
-                        : Div(Id("pawtrace-demo"), Attr("data-demo", id), Class("flex min-w-0 flex-col border-t border-border pt-6"),
+                        // On a phone it takes 4px of each gutter (12px from the edge, as on Pawtrace's own
+                        // site), so its range control fits a 360px screen.
+                        : Div(Id("pawtrace-demo"), Attr("data-demo", id), Class("-mx-1 flex min-w-0 flex-col border-t border-border pt-6 sm:mx-0"),
                             demo)),
                 Section(Class("mt-10 flex max-w-3xl flex-col gap-3"), Attr("aria-labelledby", "pawtrace-try"),
                     H2(Id("pawtrace-try"), Class("m-0 text-xl font-semibold tracking-tight"), "Things to try"),
