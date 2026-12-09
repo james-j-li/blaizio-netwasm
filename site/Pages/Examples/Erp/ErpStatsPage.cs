@@ -36,6 +36,34 @@ internal static class ErpStatsPage
 
     private const int DebounceMs = 80;
 
+    // "Show in table" from the assistant: filters for the grid, applied now when the page is showing,
+    // else once its rows are made.
+    private static (string Column, string[] Values)[]? _pending;
+    private static Action<(string Column, string[] Values)[]>? _apply;
+
+    /// <summary>Opens the statistics page with these columns filtered (any of the values); the charts follow.</summary>
+    public static void ShowFiltered((string Column, string[] Values)[] filters)
+    {
+        if (_apply is { } apply)
+        {
+            apply(filters);
+        }
+        else
+        {
+            _pending = filters;
+            BzNav.Go(ErpExample.P("stats"));
+        }
+    }
+
+    private static void Apply(GridModel<LedgerRow> model, (string Column, string[] Values)[] filters)
+    {
+        model.ClearFilters();
+        foreach (var (column, values) in filters)
+        {
+            model.SetFilter(column, new GridFilter(column, GridFilterOp.In, values));
+        }
+    }
+
     public static Node Build()
     {
         var coarse = BrowserReadings.MatchMedia?.Invoke("(pointer: coarse)") == true;
@@ -185,7 +213,25 @@ internal static class ErpStatsPage
             rows.Value = n;
             generated.Value = made;
             loading.Value = false;
+            if (_pending is { } pending)
+            {
+                _pending = null;
+                Apply(model, pending);
+            }
         }
+
+        _apply = filters =>
+        {
+            if (loading.Peek())
+            {
+                _pending = filters;
+            }
+            else
+            {
+                Apply(model, filters);
+            }
+        };
+        OnCleanup(() => _apply = null);
 
         _ = Load(size.Peek());
 
@@ -199,13 +245,17 @@ internal static class ErpStatsPage
                 "pass over the rows in view; tap a chip beside the charts and it filters the grid. Choose how many postings to make: even a million " +
                 "rows are made in a fraction of a second, and filtering them stays interactive. Nothing is downloaded; the rows are made " +
                 "in your browser from a fixed seed.",
-                actions: new Slot(() => new BzSegmentedControl
+                actions: new Slot(() => new Content[]
                 {
-                    Value = size,
-                    OnValueChange = v => _ = Load(v),
-                    Label = "Rows",
-                    Options = Sizes,
-                    Attributes = [Id("erp-stats-size"), Class("pointer-coarse:[&_[role=radio]]:h-11 pointer-coarse:[&_[role=radio]]:px-4")],
+                    ErpAssistant.PromptButton("erp-ask-unusual", "Find unusual postings", ErpAi.Unusual),
+                    new BzSegmentedControl
+                    {
+                        Value = size,
+                        OnValueChange = v => _ = Load(v),
+                        Label = "Rows",
+                        Options = Sizes,
+                        Attributes = [Id("erp-stats-size"), Class("pointer-coarse:[&_[role=radio]]:h-11 pointer-coarse:[&_[role=radio]]:px-4")],
+                    },
                 })),
             Div(Class("flex flex-col gap-2"),
                 When(() => loading.Value,

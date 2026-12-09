@@ -1,4 +1,7 @@
 // The website's ERP example (/examples/erp): every page renders inside one shell with no console errors,
+// the scripted assistant runs each workflow to its end (an approval opens the mail composer, the blocked
+// prompt shows its guardrail, Stop stops), mail, notes and what's new work (a note's edit survives a route
+// change, a phone goes list, thread, Back),
 // nested routes (settings tabs, an invoice) keep that shell, the statistics page's chips filter the grid and
 // its figures follow, 100,000 postings are made within a time budget, and on 390 and 360 px phones every page
 // has the bottom bar and no sideways scroll. Usage (from the repo root):
@@ -53,6 +56,11 @@ const PAGES = [
   ['/settings/accounting', '#erp-settings-tabs'],
   ['/settings/notifications', '#erp-settings-tabs'],
   ['/more', '#erp-more a'],
+  ['/mail', '#erp-mailbox [data-slot=mail-row]'],
+  ['/mail/t1', '#erp-mailbox [data-slot=mail-thread-subject]'],
+  ['/notes', '#erp-notes-list a'],
+  ['/notes/board-pack', '#erp-note-editor [data-slot=rich-text-content]'],
+  ['/whats-new', '#erp-release-notes [data-slot=release-note]'],
 ];
 
 // How long 100,000 postings may take to make. They take well under a second on a laptop; CI runners are slower.
@@ -207,6 +215,207 @@ await step('dark, Nova Calm', async () => {
   await page.waitForFunction(() => !document.documentElement.classList.contains('preset-calm'));
 });
 
+// ---- the scripted assistant, mail, notes and what's new --------------------------------------------
+// The assistant's panel is built when it opens, with the whole conversation: a new reply is the last one,
+// still pending or streaming. Returns its index once it shows.
+const newReply = (page) => page.waitForFunction(() => {
+  const all = document.querySelectorAll('#erp-assistant [data-role=assistant]');
+  const last = all[all.length - 1];
+  return last && ['pending', 'streaming'].includes(last.dataset.state) ? all.length : null; // 1-based: 0 would read as false
+}, null, { timeout: 10000 }).then((h) => h.jsonValue()).then((n) => n - 1);
+const reply = (page, n) => page.locator('#erp-assistant [data-role=assistant]').nth(n);
+const ended = (page, n, state = 'done', text = '') => page.waitForFunction(([n, state, text]) => {
+  const r = document.querySelectorAll('#erp-assistant [data-role=assistant]')[n];
+  return r && r.dataset.state === state && r.innerText.includes(text);
+}, [n, state, text], { timeout: 25000 }).catch(async (e) => {
+  const all = await page.$$eval('#erp-assistant [data-role=assistant]', (els) => els.map((r) => `${r.dataset.state}: ${r.innerText.slice(-80).replace(/\s+/g, ' ')}`));
+  throw new Error(`reply ${n} did not end ${state} with "${text}": ${e.message.split('\n')[0]}\n${all.join('\n')}`);
+});
+// Presses a button that asks the assistant, then waits for that new reply to end, done, with `marker` in it.
+const ask = async (page, press, marker, { mid } = {}) => {
+  await press();
+  const n = await newReply(page);
+  if (mid) { await page.waitForTimeout(1500); await shot(page, mid); }
+  await ended(page, n, 'done', marker);
+  return reply(page, n);
+};
+const closeSheet = async (page) => {
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#erp-assistant', { state: 'detached', timeout: 5000 });
+  await page.waitForSelector('[data-slot=sheet-overlay]', { state: 'detached', timeout: 5000 }).catch(() => {});
+};
+const chip = (text) => `#erp-assistant [data-slot=chat-suggestion-chips] button:has-text("${text}")`;
+const dark = async (page, name) => {
+  await page.evaluate(() => document.documentElement.classList.add('dark'));
+  await shot(page, name);
+  await page.evaluate(() => document.documentElement.classList.remove('dark'));
+};
+
+await step('assistant: explain the P&L variance (guardrail, tools, table, chart, usage)', async () => {
+  await page.goto(erp + '/pnl');
+  await page.waitForSelector('#erp-pnl-month');
+  if (!(await page.locator('#erp-ask-ai').count())) fail('no Ask AI button in the top bar');
+  if (!(await page.locator('#erp-whats-new [data-slot=whats-new-dot]').count())) fail("no dot on What's new");
+  const r = await ask(page, () => page.click('#erp-ask-variance'), 'forecast cash', { mid: 'assistant-mid-light' });
+  if (!/scripted/i.test(await page.locator('#erp-assistant-note').innerText())) fail('the assistant does not say it is scripted');
+  if ((await r.locator('[data-slot=tool-call]').count()) !== 2) fail('variance: not two tool calls');
+  if (!(await r.locator('table').count())) fail('variance: no drivers table');
+  if (!(await r.locator('[data-slot=chat-view] svg').count())) fail('variance: no chart view');
+  const summary = await r.locator('[data-slot=run-summary]').innerText();
+  if (!/passed/.test(summary) || !/out/.test(summary)) fail('variance: run summary is ' + summary);
+  await shot(page, 'assistant-done-light');
+  await dark(page, 'assistant-done-dark');
+  await closeSheet(page);
+});
+
+await step('assistant: mid-run, dark', async () => {
+  await page.click('#erp-ask-variance');
+  const n = await newReply(page);
+  await page.waitForTimeout(1500);
+  await dark(page, 'assistant-mid-dark');
+  await ended(page, n);
+  await closeSheet(page);
+});
+
+await step('assistant: budget variance, month close and Save to Notes', async () => {
+  await page.click(row('Budget vs actual'));
+  await page.waitForSelector('#erp-budget-grid [role=grid]');
+  await ask(page, () => page.click('#erp-ask-variance'), 'Marketing against budget');
+  await closeSheet(page);
+  await page.click(row('Overview'));
+  await page.waitForSelector('#erp-kpis');
+  const r = await ask(page, () => page.click('#erp-ask-close'), 'Next step: load the rates');
+  if (!(await r.locator('[data-slot=tool-call][data-status=error]').count())) fail('close: no softly failed step');
+  if ((await r.locator('input[type=checkbox]').count()) < 5) fail('close: no task list');
+  await page.click('#erp-ai-save-note');
+  await page.waitForURL(/\/notes\/note-\d+$/);
+  await page.waitForSelector('#erp-assistant', { state: 'detached', timeout: 5000 });
+  await page.waitForFunction(() => /November close/.test(document.querySelector('#erp-note-editor [data-slot=rich-text-content]')?.innerText ?? ''), null, { timeout: 10000 });
+});
+
+await step('assistant: cash forecast and the blocked prompt', async () => {
+  await page.click(row('Cash flow'));
+  await page.waitForSelector('#erp-forecast');
+  const r = await ask(page, () => page.click('#erp-ask-forecast'), 'as a chart');
+  if (!(await r.locator('[data-slot=chat-view] svg').count())) fail('forecast: no chart view');
+  const blocked = await ask(page, () => page.click(chip('Export all customer bank details')), "can't export customer bank details");
+  if (!/blocked/.test(await blocked.locator('[data-slot=run-summary]').innerText())) fail('blocked: the run summary does not say blocked');
+  if (await blocked.locator('[data-slot=tool-call]').count()) fail('blocked: a tool ran');
+});
+
+await step('assistant: Stop ends a run; an unknown prompt lists the scripted ones', async () => {
+  await page.click(chip('Summarize the November month close'));
+  const n = await newReply(page);
+  await page.waitForTimeout(700);
+  await page.click('#erp-assistant [data-slot=prompt-input-stop]');
+  await ended(page, n, 'stopped');
+  await page.fill('#erp-assistant textarea', 'What is the weather?');
+  await page.keyboard.press('Enter');
+  await ended(page, await newReply(page), 'done', 'only knows these prompts');
+  await closeSheet(page);
+});
+
+await step('assistant: unusual postings, Show in table filters the statistics grid', async () => {
+  await page.click(row('Statistics'));
+  await page.waitForFunction(() => Number(document.querySelector('#erp-stats-cards')?.dataset.count) > 0, null, { timeout: 30000 });
+  const all = await count(page);
+  await ask(page, () => page.click('#erp-ask-unusual'), 'Five unusual postings');
+  await page.click('#erp-ai-show-table');
+  await page.waitForSelector('#erp-assistant', { state: 'detached', timeout: 5000 });
+  await page.waitForFunction(() => ['#erp-chip-dept-marketing', '#erp-chip-region-europe'].every((id) => document.querySelector(id)?.getAttribute('aria-pressed') === 'true'), null, { timeout: 10000 });
+  await page.waitForFunction((b) => { const n = Number(document.querySelector('#erp-stats-cards')?.dataset.count); return n > 0 && n < b; }, all, { timeout: 10000 });
+  await page.click('#erp-stats-clear');
+});
+
+await step('assistant: a dunning email, rejected, then approved into the composer', async () => {
+  await page.click(row('Invoices'));
+  await page.waitForSelector('#erp-invoices tbody tr a');
+  await page.click('#erp-invoices tbody tr a');
+  await page.waitForSelector('#erp-ask-dunning');
+  const approve = '#erp-assistant [data-slot=approval-approve]';
+  await page.click('#erp-ask-dunning');
+  let n = await newReply(page);
+  await reply(page, n).locator('[data-slot=approval-approve]').waitFor({ timeout: 20000 });
+  if (!/Open in composer to/.test(await reply(page, n).locator('[data-slot=approval-title]').innerText())) fail('dunning: no approval title');
+  await shot(page, 'assistant-approval-light');
+  await reply(page, n).locator('[data-slot=approval-reject]').click();
+  await ended(page, n, 'done', 'Skipped: nothing was opened');
+  if (!(await reply(page, n).locator('[data-slot=tool-call][data-status=skipped]').count())) fail('dunning: the rejected call is not skipped');
+  await closeSheet(page);
+  await page.click('#erp-ask-dunning');
+  n = await newReply(page);
+  await reply(page, n).locator('[data-slot=approval-approve]').click({ timeout: 20000 });
+  await page.waitForURL(/\/examples\/erp\/mail$/, { timeout: 10000 });
+  await page.waitForSelector('#erp-mail-composer', { timeout: 10000 });
+  if (!/accounts@/.test(await page.locator('#erp-mail-composer').innerText())) fail('dunning: the composer has no customer address');
+  await page.waitForFunction(() => /Dear accounts team/.test(document.querySelector('#erp-mail-composer [data-slot=rich-text-content]')?.innerText ?? ''), null, { timeout: 10000 });
+  await shot(page, 'mail-dunning-light');
+  await page.click('#erp-mail-composer [data-slot=mail-composer-discard]');
+  await page.waitForSelector('#erp-mail-composer', { state: 'detached', timeout: 5000 });
+});
+
+await step('mail: summarize a thread and draft a reply into the composer', async () => {
+  await page.click('#erp-mailbox [data-slot=mail-row] >> nth=0');
+  await page.waitForURL(/\/mail\/t\d+$/);
+  await page.waitForSelector('#erp-mail-summarize');
+  await shot(page, 'mail-light');
+  await dark(page, 'mail-dark');
+  await ask(page, () => page.click('#erp-mail-summarize'), 'Draft reply on the thread');
+  await closeSheet(page);
+  await page.click('#erp-mail-draft-reply');
+  await page.waitForSelector('#erp-mail-composer');
+  await page.waitForSelector('#erp-mail-drafting', { timeout: 5000 });
+  await page.waitForFunction(() => /Kind regards/.test(document.querySelector('#erp-mail-composer [data-slot=rich-text-content]')?.innerText ?? ''), null, { timeout: 15000 });
+  await page.waitForSelector('#erp-mail-drafting', { state: 'detached', timeout: 5000 });
+  await shot(page, 'mail-reply-light');
+  await page.click('#erp-mail-composer [data-slot=mail-composer-send]');
+  await page.waitForFunction(() => /Sent:/.test(document.querySelector('#erp-mail-status')?.textContent ?? ''), null, { timeout: 5000 });
+});
+
+await step('notes: an edit survives a route change; the table action streams', async () => {
+  await page.click(row('Notes'));
+  await page.waitForSelector('#erp-notes-list a');
+  await page.click('#erp-notes-list a[data-note=board-pack]');
+  await page.waitForURL(/\/notes\/board-pack$/);
+  const content = '#erp-note-editor [data-slot=rich-text-content]';
+  await page.waitForSelector(content);
+  await page.click(content);
+  await page.keyboard.press('Control+End');
+  await page.keyboard.type(' Persisted edit 42');
+  await page.waitForTimeout(500);
+  await page.click(row('Mail'));
+  await page.waitForSelector('#erp-mailbox');
+  await page.click(row('Notes'));
+  await page.click('#erp-notes-list a[data-note=board-pack]');
+  await page.waitForFunction((sel) => /Persisted edit 42/.test(document.querySelector(sel)?.innerText ?? ''), content, { timeout: 10000 });
+  await page.click('#erp-notes-list a[data-note=budget-meeting]');
+  await page.waitForURL(/budget-meeting$/);
+  await page.waitForSelector('#erp-note-table');
+  await page.click('#erp-note-table');
+  await page.waitForSelector('#erp-note-thinking', { timeout: 5000 });
+  await page.waitForSelector('#erp-note-thinking', { state: 'detached', timeout: 15000 });
+  await page.waitForSelector(`${content} table`, { timeout: 5000 });
+  const href = await page.getAttribute('#erp-note-export', 'href');
+  if (!href?.startsWith('data:text/markdown') || !decodeURIComponent(href).includes('Item')) fail('notes: the export is not the table note');
+  await shot(page, 'notes-light');
+  await dark(page, 'notes-dark');
+});
+
+await step("what's new: the notes, the dot, and a drafted release previewed", async () => {
+  await page.click(row("What's new"));
+  await page.waitForSelector('#erp-release-notes [data-slot=release-note]');
+  await page.click('#erp-release-draft');
+  await page.waitForSelector('#erp-release-thinking', { timeout: 5000 });
+  await page.waitForFunction(() => /Close autopilot/.test(document.querySelector('#erp-release-preview [data-slot=release-note]')?.innerText ?? ''), null, { timeout: 15000 });
+  await page.waitForFunction(() => /rounded twice/.test(document.querySelector('#erp-release-preview')?.innerText ?? ''), null, { timeout: 10000 });
+  await shot(page, 'whats-new-light');
+  await dark(page, 'whats-new-dark');
+  await page.click('#erp-whats-new [data-slot=whats-new-trigger]');
+  await page.waitForSelector('[data-slot=whats-new-sheet] [data-slot=release-note]');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#erp-whats-new [data-slot=whats-new-dot]', { state: 'detached', timeout: 5000 });
+});
+
 // ---- phones ---------------------------------------------------------------------------------------
 for (const width of [390, 360]) {
   const phone = await browser.newPage({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
@@ -224,7 +433,7 @@ for (const width of [390, 360]) {
       await phone.waitForTimeout(100);
       const wide = await sideways(phone);
       if (wide) fail(`phone ${width} ${sub}: the page scrolls sideways, ${wide}`);
-      if (width === 390 && ['', '/stats', '/more', '/invoices', '/pnl'].includes(sub)) await shot(phone, `phone-${(sub || '/overview').slice(1).replace(/\//g, '-')}-light`, true);
+      if (width === 390 && ['', '/stats', '/more', '/invoices', '/pnl', '/mail', '/mail/t1', '/notes', '/notes/board-pack', '/whats-new'].includes(sub)) await shot(phone, `phone-${(sub || '/overview').slice(1).replace(/\//g, '-')}-light`, true);
     });
   }
 
@@ -234,12 +443,61 @@ for (const width of [390, 360]) {
     const small = await phone.$$eval('[data-slot=bottom-nav-item]', (els) => els.filter((e) => e.getBoundingClientRect().height < 44).length);
     if (small) fail(`phone ${width}: ${small} bottom-bar items under 44 px`);
     const labels = await phone.$$eval('[data-slot=bottom-nav-item]', (els) => els.map((e) => e.innerText.trim()));
-    if (labels.join('|') !== 'Overview|Ledger|Invoices|Statistics|More') fail(`phone ${width}: bottom bar is ${labels.join(', ')}`);
+    if (labels.join('|') !== 'Overview|Invoices|Statistics|Mail|More') fail(`phone ${width}: bottom bar is ${labels.join(', ')}`);
     await phone.click('[data-slot=bottom-nav-item]:has-text("More")');
     await phone.waitForSelector('#erp-more a');
     await phone.click('#erp-more a:has-text("Cash flow")');
     await phone.waitForSelector('#erp-forecast');
     if (path(phone) !== '/examples/erp/cashflow') fail(`phone ${width}: More went to ${path(phone)}`);
+  });
+
+  await step(`phone ${width}: mail list, thread, Back`, async () => {
+    await phone.goto(erp + '/mail');
+    await phone.waitForSelector('#erp-mailbox [data-slot=mail-row]');
+    await phone.tap('#erp-mailbox [data-slot=mail-row] >> nth=1');
+    await phone.waitForURL(/\/mail\/t\d+$/);
+    await phone.waitForSelector('#erp-mailbox [data-slot=mail-thread-back]', { state: 'visible' });
+    if (await phone.locator('#erp-mailbox [data-slot=mail-row]').first().isVisible()) fail(`phone ${width}: the list shows beside the thread`);
+    const back = await phone.$eval('#erp-mailbox [data-slot=mail-thread-back]', (e) => e.getBoundingClientRect().height);
+    if (back < 44) fail(`phone ${width}: Back is ${back} px tall`);
+    const wide = await sideways(phone);
+    if (wide) fail(`phone ${width} mail thread: the page scrolls sideways, ${wide}`);
+    await phone.tap('#erp-mailbox [data-slot=mail-thread-back]');
+    await phone.waitForURL(/\/mail$/);
+    await phone.waitForSelector('#erp-mailbox [data-slot=mail-row]', { state: 'visible' });
+  });
+
+  await step(`phone ${width}: the assistant fills the screen and runs a prompt`, async () => {
+    await phone.goto(erp + '/cashflow');
+    await phone.waitForSelector('#erp-forecast');
+    const ai = await phone.$eval('#erp-ask-ai', (e) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height }; });
+    if (ai.h < 44 || ai.w < 44) fail(`phone ${width}: Ask AI is ${ai.w}x${ai.h}`);
+    await ask(phone, () => phone.tap('#erp-ask-forecast'), 'as a chart', { mid: width === 390 ? 'phone-assistant-mid-light' : undefined });
+    const box = await phone.$eval('#erp-assistant', (e) => e.getBoundingClientRect().width);
+    if (Math.abs(box - width) > 1) fail(`phone ${width}: the assistant is ${box} px wide`);
+    const wide = await sideways(phone);
+    if (wide) fail(`phone ${width} assistant: the page scrolls sideways, ${wide}`);
+    if (width === 390) {
+      await shot(phone, 'phone-assistant-done-light');
+      await dark(phone, 'phone-assistant-done-dark');
+      await phone.tap(chip('Summarize the November month close'));
+      const n = await newReply(phone);
+      await phone.waitForTimeout(1500);
+      await dark(phone, 'phone-assistant-mid-dark');
+      await ended(phone, n);
+    }
+    await closeSheet(phone);
+    if (width === 390) {
+      for (const [sub, name, selector] of [
+        ['/mail/t1', 'mail', '#erp-mailbox [data-slot=mail-thread-subject]'],
+        ['/notes/board-pack', 'notes', '#erp-note-editor [data-slot=rich-text-content]'],
+        ['/whats-new', 'whats-new', '#erp-release-notes [data-slot=release-note]'],
+      ]) {
+        await phone.goto(erp + sub);
+        await phone.waitForSelector(selector);
+        await dark(phone, `phone-${name}-dark`);
+      }
+    }
   });
 
   await step(`phone ${width}: statistics starts at 100K with the charts first`, async () => {

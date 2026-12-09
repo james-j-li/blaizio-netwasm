@@ -46,19 +46,22 @@ internal static class ErpExample
     public static string P(string page) => page.Length == 0 ? Base : Base + "/" + page;
 
     /// <summary>The sidebar's groups, in order. A page names one of these.</summary>
-    public static readonly string[] Groups = ["Finance", "Reports", "Analysis", "Company"];
+    public static readonly string[] Groups = ["Finance", "Reports", "Analysis", "Workspace", "Company"];
 
     /// <summary>Every page of the example, in sidebar order within its group.</summary>
     public static readonly ErpPage[] Pages =
     [
         new("Overview", "", ErpIcons.Home, "Finance", ErpFinancePages.Overview) { Bottom = true, Summary = "Key figures, revenue against cost and the month-end close." },
-        new("General ledger", "ledger", ErpIcons.Ledger, "Finance", ErpFinancePages.Ledger) { Bottom = true, Summary = "Every posting of the year, grouped, filtered and charted." },
+        new("General ledger", "ledger", ErpIcons.Ledger, "Finance", ErpFinancePages.Ledger) { Summary = "Every posting of the year, grouped, filtered and charted." },
         new("Invoices", "invoices", ErpIcons.Invoice, "Finance", ErpSalesPages.Invoices) { Bottom = true, Nested = true, Badge = "Overdue", Summary = "Customer invoices, their status and how late they are." },
         new("Profit and loss", "pnl", ErpIcons.Report, "Reports", ErpFinancePages.Pnl) { Summary = "The income statement by month, quarter and year to date." },
         new("Balance sheet", "balance", ErpIcons.Scale, "Reports", ErpFinancePages.Balance) { Summary = "Assets, liabilities and equity, with the key ratios." },
         new("Cash flow", "cashflow", ErpIcons.Cash, "Reports", ErpFinancePages.Cashflow) { Summary = "The bank balance by day and the 13-week forecast." },
         new("Statistics", "stats", ErpIcons.Stats, "Analysis", ErpStatsPage.Build) { Bottom = true, Summary = "Up to a million postings, analysed as you filter." },
         new("Budget vs actual", "budget", ErpIcons.Target, "Analysis", ErpSalesPages.Budget) { Summary = "Each department's spend against its budget, editable." },
+        new("Mail", "mail", BzGlyphs.Mail, "Workspace", ErpMailPage.Build) { Bottom = true, Nested = true, Summary = "The finance inbox: customers, vendors, and replies the assistant drafts." },
+        new("Notes", "notes", ErpIcons.Notes, "Workspace", ErpNotesPage.Build) { Nested = true, Summary = "Working notes in Markdown, with a scripted writing assistant." },
+        new("What's new", "whats-new", BzGlyphs.Gift, "Workspace", ErpWhatsNewPage.Build) { Summary = "Northwind ERP's release notes, and the next release drafted." },
         new("Settings", "settings", ErpIcons.Settings, "Company", ErpSalesPages.Settings) { Nested = true, Summary = "Company details, accounting rules and notifications." },
     ];
 
@@ -95,7 +98,8 @@ internal static class ErpExample
                 ChildContent = new Slot(() => Div(Class("mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-6 px-4 py-6 md:px-8 md:py-8"),
                     Routes(NotFound, [.. Pages.Append(More).Select(p => Route(p.Pattern, _ => p.Build()))]))),
             },
-            new BzCommandPalette { Open = palette, Commands = Commands() });
+            new BzCommandPalette { Open = palette, Commands = Commands() },
+            ErpAssistant.Sheet());
     }
 
     /// <summary>A bottom-bar label: the page's name, shortened where it would not fit.</summary>
@@ -183,6 +187,14 @@ internal static class ErpExample
                 new BzSearchTrigger { Open = palette, Attributes = [Id("erp-search"), Class("md:w-56 lg:w-64")] }),
             new BzSearchTrigger { Open = palette, Compact = true, Attributes = [Class("md:hidden")] },
             Div(Class("hidden lg:inline-flex"), new BzPresetSwitcher()),
+            ErpAssistant.TopBarButton(),
+            new BzWhatsNew
+            {
+                Changelog = ErpWhatsNewPage.Changelog,
+                LatestSeen = ErpWhatsNewPage.Seen,
+                Label = "",
+                Attributes = [Id("erp-whats-new")],
+            },
             new BzNotificationCenter { Items = notifications, Attributes = [Id("erp-notifications")] },
             new BzThemeToggle(),
         }),
@@ -200,6 +212,8 @@ internal static class ErpExample
         new("New invoice", "Actions") { Href = P("invoices"), Icon = BzGlyphs.Plus, Hint = "Invoices" },
         new("Analyse a million postings", "Actions") { Href = P("stats"), Icon = ErpIcons.Stats, Hint = "Statistics" },
         new("Close November", "Actions") { Href = P(""), Icon = BzGlyphs.Check, Hint = "Month-end checklist" },
+        new("Ask the assistant", "Actions") { Run = () => ErpAssistant.Open.Value = true, Icon = BzGlyphs.Sparkles, Hint = "Scripted AI" },
+        new("Compose an email", "Actions") { Href = P("mail"), Icon = BzGlyphs.Pencil, Hint = "Mail" },
         new("Accounting settings", "Go to") { Href = P("settings/accounting"), Hint = "Settings" },
         new("Toggle light or dark", "Preferences") { Run = ToggleTheme, Icon = BzGlyphs.Moon },
         new("Use the Nova palette", "Preferences") { Run = () => ThemePresets.Set(ThemePresets.Nova, Scripts) },
