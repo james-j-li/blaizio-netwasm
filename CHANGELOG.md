@@ -83,6 +83,23 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   chrome copies the long press, overlap, valid range, hidden days and visible hours options it used
   to drop. Demo pages show touch wording on touch screens, have 44 px controls and no sideways scroll
   at 360 px. `/scheduler` gains a locked event in its legend and `?select=report`.
+- **Scheduler chrome for Timeline 0.7.0 parts 2 and 3**: optional parts, each in its own project and
+  added with one call, so an app on the base chrome alone pulls in none of their scheduler assemblies.
+  `BlaizioNw.Scheduler.Data`: `UseSources` (a Sources popover with a switch, a count and Load again per
+  source, a loading line under the toolbar, a failed-load toast with Retry, Save changes with a badge of
+  unsaved edits), `UseBacklog` (an Unplanned-work list beside the chart, a drawer on a phone, dragged in
+  by mouse, a long press or the keyboard, with the reason a place is refused and one undo that puts it
+  back) and `UseExport` (an Export menu: CSV, a picture with a preview, print or PDF with a page
+  preview, a calendar file; Import a calendar file with a review of what it found).
+  `BlaizioNw.Scheduler.Repeat`: `UseRepeats` (a Repeat section in the editor with a one-line summary,
+  Edit series and Detach in the menu, and This one / This and following / All of them / Cancel when an
+  occurrence changes, a sheet on a phone). `BlaizioNw.Scheduler.Zones`: `UseZones` (View's time zone and
+  second zone pickers). In the base chrome, `UseLanguages` (View's language picker) and the chrome's words
+  in eleven languages (`SchedulerChromeText`, with a completeness test), mirrored right to left. The new
+  `--tl-*` tokens (loading, drop, refused drop, repeat, daylight saving) are themed for Nova and Nova Calm,
+  light and dark. `/scheduler` gains Export, Import, the unplanned jobs, a weekly safety walk, the language
+  and zone pickers and `?lang=`; `/scheduler/data` shows sources from a server; the feature demos are 90
+  in 17 groups.
 
 - **Website: Pawtrace's demos** (site only, no package changes): the AI category lists three demos
   of [Pawtrace](https://github.com/james-j-li/Pawtrace), the family's AI agent UI kit: Agent Flow (a
@@ -96,6 +113,10 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   about each demo: a picture, "Open the live demo", its guide, things to try and the code.
 
 ### Changed
+
+- Scheduler chrome: choosing another Group by takes the rows back to the top; an event made by Quick
+  New event over time its calendar does not work is brought into view where it starts; the zone button
+  names the place alone; on a phone the open Unplanned drawer keeps the chart to the room above it.
 
 - On touch screens the chat's Copy and Retry buttons and BzApproval's Approve and Reject are 44px tall.
 - The Chat page's Agent run demo shows a guardrail (passed and blocked), a tool that waits for

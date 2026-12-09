@@ -17,6 +17,7 @@ node tests/e2e/example.mjs artifacts/site                  # the example app
 node tests/e2e/erp.mjs artifacts/site                      # the ERP example, desktop and phones
 node tests/e2e/scheduler.mjs artifacts/site                # the scheduler page and its chrome
 node tests/e2e/scheduler-demos.mjs artifacts/site          # the scheduler's feature demos
+node tests/e2e/scheduler-data.mjs artifacts/site           # /scheduler/data: sources, loading, Retry, Save
 node tests/e2e/pawtrace.mjs artifacts/site                 # the links to Pawtrace's demos, desktop and phones
 ```
 
@@ -42,8 +43,9 @@ at `/scheduler`: its timeline component, live and in this theme. It is a git sub
 `git submodule update --init` in an existing clone) before building the site or the solution.
 
 **Feature demos.** [`/scheduler/demos`](https://james-j-li.github.io/blaizio-netwasm/scheduler/demos)
-lists every demo of the scheduler's `Scheduling.Demos` catalog (67, in twelve groups: Editing, Look,
-Links, Rules, Rich events, Work, Engine, Grid, Navigation, Touch, Callbacks, Limits), and `/scheduler/demos/<id>` shows one: a small
+lists every demo of the scheduler's `Scheduling.Demos` catalog (90, in seventeen groups: Editing, Look,
+Links, Rules, Rich events, Work, Engine, Grid, Navigation, Touch, Callbacks, Limits, Sources, Drag in,
+Import and export, Repeating, Time and language), and `/scheduler/demos/<id>` shows one: a small
 schedule where the feature is in plain sight, the things to try (they tick themselves, from
 `DemoInstance.IsDone`), the demo's controls as Blaizio components, its notes and log, the C# that
 sets it up, and Reset, Previous and Next. The pages are `site/Pages/SchedulerDemosPage.cs` and
@@ -232,6 +234,85 @@ Div(toolbar,                                                 // BzSchedulerToolb
   shimmer under reduced motion. `chrome.View` shows "Drag on a row to add the first event." over a
   schedule with no events.
 
+Changing Group by takes the rows back to the top (their order changed). An event drawn with Quick New
+event over time its calendar does not work starts at the next working time, and is brought into view
+when that is off screen.
+
+### Optional parts (Timeline 0.7.0 parts 2 and 3)
+
+The base chrome references `Scheduling.Timeline` alone. Data in and out, repeating events and time zones
+live in their own projects, each added with one `chrome.Use…` call before `chrome.Toolbar`, so an app that
+uses none of them pulls in none of the scheduler's optional assemblies (`tests/js/scheduler-projects.test.mjs`
+checks the references). A part adds its toolbar button (or a row in More on a phone), its settings in View,
+its strip under the toolbar and its overlays through `SchedulerChromePart`.
+
+| Project | Scheduler assemblies | Adds |
+|---|---|---|
+| `BlaizioNw.Scheduler` (base) | `Scheduling.Timeline` | everything above, plus the language picker (`chrome.UseLanguages()`) and the chrome's words in eleven languages |
+| `BlaizioNw.Scheduler.Data` | `Scheduling.Sources`, `.Export`, `.Ics` | `UseSources`, `UseBacklog`, `UseExport` |
+| `BlaizioNw.Scheduler.Repeat` | `Scheduling.Recurrence` | `UseRepeats` |
+| `BlaizioNw.Scheduler.Zones` | `Scheduling.TimeZones` | `UseZones` |
+
+```csharp
+var sources = chrome.UseSources(loader, new SchedulerSourcesOptions { OnSave = SendChanges });
+chrome.UseExport(new SchedulerExportOptions { FileName = "workshop-plan", Title = "Workshop plan" });
+var backlog = chrome.UseBacklog(jobs, new SchedulerBacklogOptions { Refuse = (drop, job) => WhyNot(drop, job) });
+var repeats = chrome.UseRepeats();          // then repeats.Series = new SeriesSet(schedule, model.History, ...)
+chrome.UseZones();                          // a schedule of UTC instants (TimeKind.Utc)
+TimelineLocales.RegisterAll();              // Scheduling.Locales: the ten languages besides English
+chrome.UseLanguages();
+var model = new TimelineModel(schedule, chrome.Options(new TimelineOptions { /* ... */ }));
+```
+
+- **Sources** (`BzSchedulerSources`, `UseSources(SourceLoader, SchedulerSourcesOptions)`): a Sources
+  button opens a popover (a sheet on a phone) with a switch per source (`Names` names them), how many
+  events each holds, Load again for one and Load all again (`Refetch`). A thin line under the toolbar
+  shimmers while any stretch of time loads (still under reduced motion). A source that fails shows a
+  toast with its reason and **Retry** (`FailureToasts`, on by default; `FailedSources` lists them). With
+  `OnSave`, **Save changes** carries a badge of the unsaved edits (`Pending`), sends
+  `SourceLoader.Changes()` and gives new events the ids the server returns (`SaveState`, `SaveError`, a
+  toast with Retry when it fails). `SchedulerSourcesOptions.Hook` wires `OnSourceFailed` into your own
+  `SourceLoaderOptions`. Live at [`/scheduler/data`](https://james-j-li.github.io/blaizio-netwasm/scheduler/data)
+  (`site/Pages/SchedulerDataPage.cs`, checked by `tests/e2e/scheduler-data.mjs`).
+- **Unplanned work** (`BzSchedulerBacklog`, `UseBacklog(items, SchedulerBacklogOptions)`): a list of
+  `SchedulerBacklogItem(Key, Name, Work)` (with `Detail`, `Colour`, `Tag`) beside the chart on a wide screen
+  (the toolbar's button with the count shows and hides it; `Open` holds that), a drawer from the foot of
+  the screen on a phone. An item is dragged onto a row with the mouse, lifted by a long press
+  (`LongPress`, 400 ms) and carried by a finger, or picked up with Enter, placed with the arrow keys and
+  dropped with Enter. The row under it lights up (`--tl-drop`); `Refuse` returns why a place is refused,
+  shown in a pill over the chart and said to screen readers (`--tl-drop-refused`). A planned item leaves
+  the list (`OnPlanned`), one undo step puts it back. Search filters the list (`Search`).
+- **Export and import** (`BzSchedulerExportMenu`, `UseExport(SchedulerExportOptions)`): an Export menu
+  with Spreadsheet (CSV: the events or the rows as shown, with the count of lines it will hold),
+  Picture (PNG: normal or double size, the whole plan or what is on screen, a preview), Print or PDF
+  (paper, orientation, pages wide, a title and a preview of the pages; the browser's print dialog saves a
+  PDF) and Calendar file (.ics). **Import a calendar file** takes a file or pasted text, then lists what it
+  found and the warnings (what it left out) before Add puts them in as one undo step; `ImportRowOf` picks
+  each event's row. `Csv`, `Png`, `Print`, `Ics` and `Import` turn the items off one by one.
+- **Repeating events** (`BzSchedulerRepeats`, `UseRepeats(SeriesSet?)`): the editor's Schedule tab gets a
+  **Repeat** section (none, daily, weekly on chosen days, monthly on a day or a weekday of the month,
+  yearly; every N; ends never, on a date or after N times) with a one-line summary ("Every 2 weeks on Tuesday and Thursday until 7 February") in
+  the chrome's language; no day picked says so and Save waits. An occurrence's menu has Edit series… and
+  Detach from series, its editor a badge. Moving, changing, renaming or deleting an occurrence asks
+  **This one / This and following / All of them / Cancel** (`BzSchedulerRecurringDialog`, a sheet on a
+  phone); the choice is one undo step. Set `repeats.Series` to the `SeriesSet` (its
+  `OnRecurringEdit = repeats.Ask`) and `SeriesTimeline.Attach` it to the model.
+- **Time zones** (`SchedulerZonesPart`, `UseZones(secondZone, common)`): View's **Time zone** picker
+  (`BzSchedulerZonePicker`: your zone and the common ones first, then a search over every IANA zone, each
+  with its offset now) sets `DisplayTimeZone`; **Second zone** adds a row of another zone's hours to the
+  header. The button names the place and offset ("Tokyo · UTC+09:00"). Daylight saving days are tagged in
+  the header (`--tl-dst`, `--tl-dst-text`).
+- **Languages** (`SchedulerLanguagesPart`, `UseLanguages(locales)`, in the base chrome): View's
+  **Language** picker lists the registered `TimelineLocale`s by their own names and calls `SetLocale`; the
+  chrome's own words follow (`SchedulerChromeText`: English, German, French, Spanish, Italian, Portuguese,
+  Dutch, Swedish, Simplified Chinese, Japanese and Arabic; `SchedulerChromeTextTests` checks every key in
+  each, the same placeholders as English and nothing unknown). A right-to-left locale mirrors the chrome
+  (`dir="rtl"` on the toolbar, menus, sheets and the list; arrows and drawers flip). `/scheduler?lang=de`
+  opens in one.
+
+The new tokens (`--tl-loading`, `--tl-drop`, `--tl-drop-refused`, `--tl-repeat`, `--tl-dst`,
+`--tl-dst-text`) are mapped for Nova and Nova Calm, light and dark, in `styles/scheduler.css`.
+
 ### Phones
 
 Below 640 px, and on a short touch screen in landscape (`(pointer: coarse) and (max-height: 520px)`,
@@ -250,6 +331,10 @@ Level's footers stick to the bottom of a popover that scrolls.
 - **Under a finger** (`(pointer: coarse)`): 44 px toolbar controls, menu rows and sheet fields; small
   switches, radios and checkboxes keep their look and get a 44 px hit area.
 - **Selection bar**: fixed at the bottom, above the safe area, while selection mode is on.
+- **Unplanned work**: a pill at the foot of the screen opens the list as a drawer over the lower half;
+  the chart is brought up and kept to the room above it, so lifting a job is not at the chart's edge
+  (where it would scroll). The drawer slides away while a job is carried and comes back when it lands.
+- **Export, import, Sources, the which-ones question**: sheets, with their previews scrolling inside.
 - **Toasts**: one at a time, above the safe area and the selection bar; at the top while a sheet is
   open, so they never cover its footer.
 - **Page**: `viewport-fit=cover` with the body padded by the safe areas; no sideways scroll at 360 px.

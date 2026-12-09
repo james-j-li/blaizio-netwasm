@@ -190,7 +190,9 @@ are linked automatically, and its colours follow the Blaizio theme. See the `net
 plugin for the API. For a Blaizio toolbar, context menu, editors and toasts around it, also reference
 `external/blaizio-netwasm/src/BlaizioNw.Scheduler/BlaizioNw.Scheduler.csproj` (not on NuGet yet) and
 see "The scheduler chrome" in the `blaizio-components` skill (its toasts need a `BzToastProvider` on
-the page).
+the page). Its optional parts are separate projects next to it, referenced only when used:
+`BlaizioNw.Scheduler.Data` (sources, Unplanned work, Export and calendar import),
+`BlaizioNw.Scheduler.Repeat` (repeating events) and `BlaizioNw.Scheduler.Zones` (time zones).
 
 ## Troubleshooting
 

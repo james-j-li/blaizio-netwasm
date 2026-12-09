@@ -282,6 +282,30 @@ Div(toolbar,
   `chrome.ToastService` picks the provider.
 - `BzSchedulerSkeleton` (`Rows` = 10, `Label`): grey rows while the schedule loads.
 - `chrome.Options(...)` copies every option and still calls a hook you set yourself, after its own.
+- **Optional parts** (Timeline 0.7.0 parts 2 and 3), each a `SchedulerChromePart` added with a
+  `chrome.Use…` call before `chrome.Toolbar`, in its own project so an app on the base chrome pulls in none
+  of their scheduler assemblies (`tests/js/scheduler-projects.test.mjs`):
+  - `BlaizioNw.Scheduler.Data` (`Scheduling.Sources`, `.Export`, `.Ics`): `UseSources(loader, new
+    SchedulerSourcesOptions { Names, OnSave, FailureToasts })` gives a Sources popover (a switch, a count,
+    Load again per source; Load all again), a loading line under the toolbar, a failed-load toast with
+    Retry, and Save changes with an unsaved-count badge (`Pending`, `SaveState`); `UseBacklog(items, new
+    SchedulerBacklogOptions { Title, Refuse, OnPlanned, LongPress, Search })` an Unplanned-work list of
+    `SchedulerBacklogItem(Key, Name, Work)` beside the chart (a drawer on a phone) dragged in by mouse, a
+    long press or the keyboard (Enter, the arrows, Enter), with `Refuse`'s reason in a pill and one undo
+    that puts the item back; `UseExport(new SchedulerExportOptions { FileName, Title, Csv, Png, Print,
+    Ics, Import, ImportRowOf })` an Export menu (CSV, picture with preview, Print or PDF with page
+    preview, .ics) and Import a calendar file with a review before Add.
+  - `BlaizioNw.Scheduler.Repeat` (`Scheduling.Recurrence`): `UseRepeats()` returns the part; set its
+    `Series` to a `SeriesSet` made with `OnRecurringEdit = repeats.Ask` and `SeriesTimeline.Attach` it.
+    The editor's Schedule tab gets a Repeat section with a one-line summary; the menu Edit series… and
+    Detach from series; changing an occurrence asks This one / This and following / All of them / Cancel
+    (a sheet on a phone).
+  - `BlaizioNw.Scheduler.Zones` (`Scheduling.TimeZones`): `UseZones(secondZone, common)` adds View's Time
+    zone and Second zone pickers (`BzSchedulerZonePicker`) for a schedule of UTC instants.
+  - In the base chrome: `UseLanguages(locales)` adds View's Language picker (register
+    `Scheduling.Locales` with `TimelineLocales.RegisterAll()`); the chrome's words come in eleven languages
+    (`SchedulerChromeText`) and a right-to-left locale mirrors it.
+  - Live: `/scheduler` (all of them) and `/scheduler/data` (sources from a slow, failing server).
 - In code whose namespace is under `BlaizioNw`, `Scheduler` now means this namespace: write
   `NetWasm.UI.Reactive.Scheduler.Batch(...)` there.
 
