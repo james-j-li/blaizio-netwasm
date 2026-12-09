@@ -34,6 +34,9 @@ public sealed class BzApproval : Component
     internal const string BaseClasses =
         "bz-approval flex w-full min-w-0 flex-col gap-3 rounded-lg border bg-background p-3 text-sm";
 
+    // Approve and Reject: 44px tall on touch screens, unchanged for a mouse.
+    internal const string TouchClasses = "pointer-coarse:h-11 pointer-coarse:px-4";
+
     internal const string OutcomeClasses =
         "bz-approval-outcome flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground";
 
@@ -78,7 +81,7 @@ public sealed class BzApproval : Component
                 new BzButton
                 {
                     Size = ButtonSize.Sm,
-                    Attributes = [Attr("data-slot", "approval-approve")],
+                    Attributes = [Attr("data-slot", "approval-approve"), Class(TouchClasses)],
                     OnClick = () => Answer(true),
                     ChildContent = new Slot(() => approve),
                 },
@@ -86,7 +89,7 @@ public sealed class BzApproval : Component
                 {
                     Variant = ButtonVariant.Outline,
                     Size = ButtonSize.Sm,
-                    Attributes = [Attr("data-slot", "approval-reject")],
+                    Attributes = [Attr("data-slot", "approval-reject"), Class(TouchClasses)],
                     OnClick = () => Answer(false),
                     ChildContent = new Slot(() => reject),
                 }));

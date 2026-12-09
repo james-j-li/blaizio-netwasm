@@ -191,7 +191,7 @@ public sealed class BzChat : Component
                     : When(() => m.State.Value == ChatMessageState.Stopped, () => Span(Attr("data-slot", "chat-stopped"), Class("me-1"), "Stopped")),
                 When(
                     () => m.State.Value is ChatMessageState.Done or ChatMessageState.Stopped && m.Text.Value.Length > 0,
-                    () => new BzCodeBlockCopyButton { Value = m.Text.Peek(), AriaLabel = "Copy reply" }.Render()),
+                    () => new BzCodeBlockCopyButton { Value = m.Text.Peek(), AriaLabel = "Copy reply", Attributes = [Class(TouchIconClasses)] }.Render()),
                 When(() => m.State.Value is ChatMessageState.Stopped or ChatMessageState.Error, () => RetryButton(session)),
                 When(() => m.State.Value == ChatMessageState.Done && replyActions is not null, () => Span(Class("contents"), replyActions!.With(m))),
                 usageDetail != ChatUsageDetail.None && m.Run is { } run
@@ -359,6 +359,9 @@ public sealed class BzChat : Component
                 _input));
     }
 
+    // The reply's icon buttons (Copy, Retry): 44px squares on touch screens, unchanged for a mouse.
+    internal const string TouchIconClasses = "pointer-coarse:size-11";
+
     internal const string ChipRowClasses =
         "bz-chat-suggestion-chips -mx-3 mb-2 flex min-w-0 snap-x gap-2 overflow-x-auto overscroll-x-contain px-3 " +
         "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
@@ -386,7 +389,7 @@ public sealed class BzChat : Component
     {
         Variant = ButtonVariant.Ghost,
         Size = ButtonSize.IconXs,
-        Attributes = [Attr("aria-label", "Retry"), Attr("title", "Retry"), Attr("data-slot", "chat-retry")],
+        Attributes = [Attr("aria-label", "Retry"), Attr("title", "Retry"), Attr("data-slot", "chat-retry"), Class(TouchIconClasses)],
         OnClick = () => _ = session.RetryAsync(),
         ChildContent = new Slot(() => new BzIcon { Icon = BzGlyphs.Refresh }),
     }.Render();
