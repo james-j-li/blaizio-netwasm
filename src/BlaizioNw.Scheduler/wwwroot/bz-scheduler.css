@@ -285,3 +285,174 @@
 }
 .bz-scheduler-level-dates { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 .bz-scheduler-level-dates > .bz-scheduler-field { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); align-items: center; gap: 0.5rem; }
+
+/* ---- phones: one breakpoint, the bottom sheets, the toolbar row, 44 px under coarse pointers -------- */
+
+/* The breakpoint is SchedulerSurface.SheetQuery: under 640 px wide, or a touch screen under 520 px tall (a
+   phone on its side). Keep the copies below equal to it. */
+.bz-scheduler-contents { display: contents; }
+.bz-scheduler-contents[hidden] { display: none; }
+.bz-scheduler-more-tools { display: none; align-items: center; }
+.bz-scheduler-toolbar-row { display: contents; }
+
+/* The primary action is always in view: the footer of a tall popover sticks to its foot while the rest
+   scrolls (the popover's own padding is 1rem). */
+.bz-scheduler-editor-popover .bz-scheduler-editor-footer,
+.bz-scheduler-link-popover .bz-scheduler-editor-footer,
+.bz-scheduler-conflict-popover .bz-scheduler-editor-footer,
+.bz-scheduler-conflict-dialog .bz-scheduler-editor-footer,
+.bz-scheduler-level .bz-scheduler-editor-footer {
+  position: sticky;
+  bottom: -1rem;
+  z-index: 2;
+  margin-bottom: -1rem;
+  padding-bottom: 1rem;
+  padding-top: 0.75rem;
+  background: var(--popover);
+  box-shadow: 0 -1px 0 var(--border);
+}
+.bz-scheduler-level { max-height: var(--bz-available-height, calc(100vh - 1rem)); overflow-y: auto; overscroll-behavior: contain; }
+
+/* The sheet: a handle, the title, a body that scrolls and a footer that stays at its foot, over the
+   keyboard (bz-scheduler.mjs sets --bz-sheet-keyboard and --bz-sheet-room from visualViewport). */
+.bz-scheduler-sheet[data-slot="drawer-content"] {
+  gap: 0;
+  bottom: var(--bz-sheet-keyboard, 0px);
+  max-height: min(88dvh, calc(var(--bz-sheet-room, 100dvh) - 0.75rem));
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  background: var(--popover);
+  color: var(--popover-foreground);
+}
+.bz-scheduler-sheet .bz-scheduler-sheet-header { padding: 0.75rem 3.25rem 0.5rem 1rem; text-align: start; flex: none; }
+.bz-scheduler-sheet .bz-scheduler-sheet-title { display: flex; align-items: center; gap: 0.5rem; min-width: 0; font-size: 1rem; line-height: 1.4; }
+.bz-scheduler-sheet-title-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bz-scheduler-sheet .bz-scheduler-sheet-close { position: absolute; top: 0.625rem; inset-inline-end: 0.625rem; z-index: 3; }
+.bz-scheduler-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 1rem;
+  -webkit-overflow-scrolling: touch;
+}
+.bz-scheduler-sheet-body:not(:has(.bz-scheduler-editor-footer)) { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+.bz-scheduler-sheet-body > .bz-scheduler-editor { margin-top: 0.25rem; }
+.bz-scheduler-sheet [hidden] { display: none !important; }
+.bz-scheduler-sheet .bz-scheduler-editor-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 0 -1rem;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: var(--popover);
+  box-shadow: 0 -1px 0 var(--border);
+}
+.bz-scheduler-sheet .bz-scheduler-conflict-footer { flex-direction: row; flex-wrap: wrap; }
+/* Inputs at 16 px: iOS zooms the page into a smaller one when it takes the focus. */
+.bz-scheduler-sheet :is(input, textarea, select),
+.bz-scheduler-sheet [data-slot="select-trigger"],
+.bz-scheduler-sheet [data-slot="input-group-control"] { font-size: 16px; }
+/* The editor's tabs scroll sideways when they do not fit. */
+.bz-scheduler-sheet .bz-scheduler-tabs-list[data-slot="tabs-list"] {
+  overflow-x: auto;
+  overflow-y: hidden;
+  justify-content: flex-start;
+  scrollbar-width: none;
+}
+.bz-scheduler-sheet .bz-scheduler-tabs-list [data-slot="tabs-trigger"] { flex: 1 0 auto; }
+/* A menu in a sheet: full-width rows, a hint at the end. */
+.bz-scheduler-sheet-menu { display: flex; flex-direction: column; margin: 0 -0.5rem; }
+.bz-scheduler-sheet-item[data-slot="button"] {
+  width: 100%;
+  height: auto;
+  min-height: 2.75rem;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  padding: 0.5rem;
+  font-weight: 400;
+  text-align: start;
+  white-space: normal;
+}
+.bz-scheduler-sheet-item-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bz-scheduler-sheet-item .bz-scheduler-hint { margin-inline-start: auto; text-align: end; }
+.bz-scheduler-sheet-separator { height: 1px; margin: 0.25rem 0.5rem; background: var(--border); }
+.bz-scheduler-more-body { display: flex; flex-direction: column; gap: 1rem; }
+.bz-scheduler-more-body .bz-scheduler-find,
+.bz-scheduler-more-body .bz-scheduler-find:focus-within { width: 100%; }
+.bz-scheduler-more-body .bz-scheduler-filter { display: flex; flex-wrap: wrap; }
+.bz-scheduler-more-body .bz-scheduler-filter [data-slot="input-group"],
+.bz-scheduler-more-body .bz-scheduler-filter:focus-within [data-slot="input-group"],
+.bz-scheduler-more-body .bz-scheduler-filter[data-state="filled"] [data-slot="input-group"] { width: 100%; }
+.bz-scheduler-view-body { display: flex; flex-direction: column; gap: 0.875rem; }
+.bz-scheduler-level-sheet .bz-scheduler-level-list { max-height: none; }
+
+@media (max-width: 639.98px), (pointer: coarse) and (max-height: 520px) {
+  /* The toolbar: one row that scrolls sideways (a fade at its end says there is more), More pinned after it. */
+  .bz-scheduler-toolbar { flex-wrap: nowrap; gap: 0.375rem; }
+  .bz-scheduler-toolbar-row {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 0.375rem;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding-inline-end: 1.25rem;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent);
+  }
+  .bz-scheduler-toolbar-row::-webkit-scrollbar { display: none; }
+  .bz-scheduler-toolbar-row > * { flex: none; }
+  .bz-scheduler-toolbar-row > .bz-scheduler-spacer { display: none; }
+  /* Undo, Redo and Level first, so they are on screen before any scrolling. */
+  .bz-scheduler-toolbar-row > .bz-scheduler-edit { order: -1; }
+  .bz-scheduler-more-tools { display: flex; flex: none; }
+  .bz-scheduler-wide-only,
+  .bz-scheduler-toolbar .bz-scheduler-filter-wide,
+  .bz-scheduler-toolbar [data-scheduler="level-options"] { display: none !important; }
+  /* The Level button alone: its own corners. */
+  .bz-scheduler-toolbar [data-scheduler="level-group"] [data-scheduler="level"] { border-radius: var(--radius-md, calc(var(--radius, 0.625rem) - 2px)); }
+}
+
+/* Under a finger: 44 px controls in the toolbar, the menus, the sheets and the selection bar. */
+@media (pointer: coarse) {
+  .bz-scheduler-toolbar [data-slot="button"],
+  .bz-scheduler-selection-bar [data-slot="button"],
+  .bz-scheduler-sheet [data-slot="button"]:not([data-slot="drawer-close"] *),
+  .bz-scheduler-sheet [data-slot="select-trigger"],
+  .bz-scheduler-sheet [data-slot="input-group"],
+  .bz-scheduler-sheet input[data-slot="input"],
+  .bz-scheduler-sheet [data-bz-input-number-group] {
+    min-height: 2.75rem;
+  }
+  .bz-scheduler-toolbar [data-slot="button"],
+  .bz-scheduler-selection-bar [data-slot="button"] { min-width: 2.75rem; }
+  .bz-scheduler-toolbar [data-slot="input-group"],
+  .bz-scheduler-find [data-slot="input-group"],
+  .bz-scheduler-filter [data-slot="input-group"] { height: 2.75rem; }
+  .bz-scheduler-menu [role="menuitem"],
+  .bz-scheduler-zoom-list [role="menuitemradio"],
+  .bz-scheduler-zoom-list [role="menuitem"] { min-height: 2.75rem; }
+  /* Small switches, radios and checkboxes keep their look; their hit area grows to 44 px. */
+  .bz-scheduler-sheet :is([role="switch"], [role="radio"], [role="checkbox"]),
+  .bz-scheduler-view :is([role="switch"], [role="radio"], [role="checkbox"]) { position: relative; }
+  .bz-scheduler-sheet :is([role="switch"], [role="radio"], [role="checkbox"])::after,
+  .bz-scheduler-view :is([role="switch"], [role="radio"], [role="checkbox"])::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 2.75rem;
+    height: 2.75rem;
+    transform: translate(-50%, -50%);
+  }
+  .bz-scheduler-sheet .bz-scheduler-radio,
+  .bz-scheduler-sheet .bz-scheduler-switch,
+  .bz-scheduler-sheet .bz-scheduler-switch-row,
+  .bz-scheduler-sheet .bz-scheduler-tone { min-height: 2.75rem; }
+  .bz-scheduler-sheet .bz-scheduler-tabs-list[data-slot="tabs-list"] { height: auto; min-height: 2.75rem; }
+  .bz-scheduler-sheet .bz-scheduler-tabs-list [data-slot="tabs-trigger"] { min-height: 2.5rem; }
+}

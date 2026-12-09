@@ -45,56 +45,141 @@ public sealed class BzSchedulerMenu : Component
         var open = new Signal<bool>(false);
         // What the menu shows: the last request, kept while it plays its exit animation.
         var shown = new Signal<ContextMenuArgs?>(null);
-
-        return new BzContextMenu
+        // On a phone: a sheet, one per request (null while none).
+        var sheet = new Signal<SheetShown?>(null);
+        _ = new Effect(() =>
         {
-            Open = open,
+            var a = args.Value;
+            if (a is null)
+            {
+                if (sheet.Peek() is { } h)
+                {
+                    h.Open.Value = false;
+                    Timers.After(300, () =>
+                    {
+                        if (ReferenceEquals(sheet.Peek(), h))
+                        {
+                            sheet.Value = null;
+                        }
+                    });
+                }
+            }
+            else if (SchedulerSurface.UseSheet())
+            {
+                sheet.Value = new SheetShown(a);
+            }
+        });
+
+        void Choose(Action run)
+        {
+            open.Value = false;
+            args.Value = null;
+            AfterKey(() =>
+            {
+                refocus();
+                run();
+            });
+        }
+
+        return Div(
+            Style("display:contents"),
+            new BzContextMenu
+            {
+                Open = open,
+                OnOpenChange = isOpen =>
+                {
+                    if (!isOpen && args.Peek() is not null && sheet.Peek() is null)
+                    {
+                        args.Value = null;
+                    }
+                },
+                ChildContent = new Slot(() => new Content[]
+                {
+                    new Opener { Args = args, Shown = shown, Open = open },
+                    new BzContextMenuContent
+                    {
+                        Attributes =
+                        [
+                            Class("bz-scheduler-menu"),
+                            Attr("data-scheduler", "menu"),
+                            Attr("aria-label", () => shown.Value is { } a ? Title(m, a) : "Timeline"),
+                            OnKeyDown(e =>
+                            {
+                                if (e.Key == "Escape")
+                                {
+                                    AfterKey(refocus);
+                                }
+                            }),
+                        ],
+                        ChildContent = new Slot(() => Each(
+                            () => shown.Value is { } a ? [a] : Array.Empty<ContextMenuArgs>(),
+                            a => a,
+                            a => SchedulerMenuSheet.Items(Entries(m, a), Choose))),
+                    },
+                }),
+            },
+            Each(
+                () => sheet.Value is { } h ? [h] : Array.Empty<SheetShown>(),
+                h => h,
+                h => Sheet(m, h, args, sheet, refocus)));
+    }
+
+    /// <summary>One request shown as a sheet (compared by reference).</summary>
+    internal sealed class SheetShown(ContextMenuArgs args)
+    {
+        public ContextMenuArgs Args { get; } = args;
+
+        public Signal<bool> Open { get; } = new(false);
+    }
+
+    private static Node Sheet(TimelineModel m, SheetShown h, Signal<ContextMenuArgs?> args, Signal<SheetShown?> shown, Action refocus)
+    {
+        var a = h.Args;
+        // Opened once it is on the page (so that it animates in).
+        Timers.After(1, () => h.Open.Value = ReferenceEquals(shown.Peek(), h) && ReferenceEquals(args.Peek(), a));
+
+        // Letting go of the request closes the sheet (the effect in Build).
+        void Gone()
+        {
+            if (ReferenceEquals(args.Peek(), a))
+            {
+                args.Value = null;
+            }
+        }
+
+        void Choose(Action run)
+        {
+            Gone();
+            AfterKey(() =>
+            {
+                refocus();
+                run();
+            });
+        }
+
+        var entries = Entries(m, a);
+        var title = entries.FirstOrDefault(e => e.IsTitle)?.Label ?? Title(m, a);
+        return new BzSchedulerSheet
+        {
+            Open = h.Open,
             OnOpenChange = isOpen =>
             {
-                if (!isOpen && args.Peek() is not null)
+                if (!isOpen)
                 {
-                    args.Value = null;
+                    // A swipe, the backdrop, Escape or Back: nothing is done, and the selection stays.
+                    Dismissed(m, Gone);
                 }
             },
-            ChildContent = new Slot(() => new Content[]
-            {
-                new Opener { Args = args, Shown = shown, Open = open },
-                new BzContextMenuContent
-                {
-                    Attributes =
-                    [
-                        Class("bz-scheduler-menu"),
-                        Attr("data-scheduler", "menu"),
-                        Attr("aria-label", () => shown.Value is { } a ? Title(m, a) : "Timeline"),
-                        OnKeyDown(e =>
-                        {
-                            if (e.Key == "Escape")
-                            {
-                                AfterKey(refocus);
-                            }
-                        }),
-                    ],
-                    ChildContent = new Slot(() => Each(
-                        () => shown.Value is { } a ? [a] : Array.Empty<ContextMenuArgs>(),
-                        a => a,
-                        a => Items(m, a, run =>
-                        {
-                            open.Value = false;
-                            args.Value = null;
-                            AfterKey(() =>
-                            {
-                                refocus();
-                                run();
-                            });
-                        }))),
-                },
-            }),
+            Part = "menu",
+            Attributes = [Class("bz-scheduler-menu-sheet"), Attr("aria-label", title)],
+            Title = new Slot(() => Span(Class("bz-scheduler-sheet-title-text"), title)),
+            ChildContent = new Slot(() => SchedulerMenuSheet.Rows(entries, title, "menu-items", Choose)),
         }.Render();
     }
 
     private static string Title(TimelineModel m, ContextMenuArgs a) => a.EventId is int id
-        ? m.Schedule.Events[id].Name
-        : m.Schedule.Resources[a.ResourceId].Name;
+        ? m.Schedule.Events[id].IsRemoved ? "Event" : m.Schedule.Events[id].Name
+        : m.Schedule.Resources[a.ResourceId].Name + ", " + a.Time.ToString("ddd d MMM HH:mm", CultureInfo.InvariantCulture);
 
     /// <summary>
     /// After the key or click that chose has finished: the timeline listens for keys on the window, so
@@ -133,30 +218,15 @@ public sealed class BzSchedulerMenu : Component
         });
     }
 
-    private static Node Items(TimelineModel m, ContextMenuArgs a, Action<Action> close)
+    internal static IReadOnlyList<SchedulerMenuEntry> Entries(TimelineModel m, ContextMenuArgs a)
     {
         var s = m.Schedule;
         var readOnly = m.ReadOnly.Peek();
-        var items = new List<Content>();
+        var items = new List<SchedulerMenuEntry>();
 
-        // Closes, gives the focus back, then acts (so a rename box or the editor can take the focus).
-        Content Item(string part, string label, string? keys, Action run, bool destructive = false, bool disabled = false) =>
-            new BzContextMenuItem
-            {
-                Variant = destructive ? MenuItemVariant.Destructive : MenuItemVariant.Default,
-                Disabled = disabled,
-                Attributes = [Attr("data-scheduler", part)],
-                OnSelect = e =>
-                {
-                    e.PreventDefault();
-                    close(run);
-                },
-                ChildContent = new Slot(() => new Content[]
-                {
-                    label,
-                    keys is null ? Spread() : new BzContextMenuShortcut { ChildContent = new Slot(() => keys) },
-                }),
-            };
+        // Each closes the menu, gives the focus back, then acts (so a rename box or the editor can take the focus).
+        static SchedulerMenuEntry Item(string part, string label, string? keys, Action run, bool destructive = false, bool disabled = false) =>
+            new(part, label, run, keys, destructive, disabled);
 
         if (a.EventId is int id && !s.Events[id].IsRemoved)
         {
@@ -179,29 +249,21 @@ public sealed class BzSchedulerMenu : Component
             {
                 // One of several selected: what applies to all of them, the way the keys do it.
                 var title = SchedulerFormat.Events(count);
-                items.Add(new BzContextMenuLabel
-                {
-                    Attributes = [Class("bz-scheduler-menu-title")],
-                    ChildContent = new Slot(() => title),
-                });
+                items.Add(SchedulerMenuEntry.Title(title));
                 items.Add(Item("copy", "Copy", "Ctrl+C", () => m.Command("copy")));
                 items.Add(Item("zoom-selection", "Zoom to selection", null, () => m.ZoomToSelection()));
                 if (!readOnly)
                 {
                     items.Add(Item("cut", "Cut", "Ctrl+X", () => m.Command("cut")));
-                    items.Add(new BzContextMenuSeparator());
+                    items.Add(SchedulerMenuEntry.Separator);
                     items.Add(Item("delete", "Delete " + title, "Del", () => m.Command("key:Delete:"), destructive: true));
                 }
 
-                return Div([Style("display:contents"), .. items]);
+                return items;
             }
 
             var (before, after) = Neighbours(s, e);
-            items.Add(new BzContextMenuLabel
-            {
-                Attributes = [Class("bz-scheduler-menu-title"), Attr("title", e.Name)],
-                ChildContent = new Slot(() => e.Name),
-            });
+            items.Add(SchedulerMenuEntry.Title(e.Name));
             if (!readOnly)
             {
                 items.Add(Item("edit", "Edit…", "Enter Enter", () => m.RequestEdit(id)));
@@ -220,7 +282,7 @@ public sealed class BzSchedulerMenu : Component
                 // Where it stays, where it pauses, when it is due: at the point the menu was opened at.
                 var at = SchedulerFormat.QuarterHour(a.Time);
                 var splitHere = !e.IsMilestone && at > e.Start && at < e.End;
-                items.Add(new BzContextMenuSeparator());
+                items.Add(SchedulerMenuEntry.Separator);
                 items.Add(e.IsPinned
                     ? Item("unpin", "Unpin", null, () => m.Unpin(id))
                     : Item("pin", "Pin here", null, () =>
@@ -247,7 +309,7 @@ public sealed class BzSchedulerMenu : Component
                 }
             }
 
-            items.Add(new BzContextMenuSeparator());
+            items.Add(SchedulerMenuEntry.Separator);
             items.Add(Item("copy", "Copy", "Ctrl+C", () => Select(m, id, () => m.Command("copy"))));
             if (!readOnly)
             {
@@ -260,17 +322,13 @@ public sealed class BzSchedulerMenu : Component
             items.Add(Item("zoom-selection", "Zoom to selection", null, () => m.ZoomToSelection()));
             if (!readOnly)
             {
-                items.Add(new BzContextMenuSeparator());
+                items.Add(SchedulerMenuEntry.Separator);
                 items.Add(Item("delete", "Delete", "Del", () => Key(m, id, "Delete"), destructive: true));
             }
         }
         else
         {
-            items.Add(new BzContextMenuLabel
-            {
-                Attributes = [Class("bz-scheduler-menu-title")],
-                ChildContent = new Slot(() => s.Resources[a.ResourceId].Name + ", " + a.Time.ToString("ddd d MMM HH:mm", CultureInfo.InvariantCulture)),
-            });
+            items.Add(SchedulerMenuEntry.Title(s.Resources[a.ResourceId].Name + ", " + a.Time.ToString("ddd d MMM HH:mm", CultureInfo.InvariantCulture)));
             if (!readOnly)
             {
                 if (m.CanPaste)
@@ -292,7 +350,7 @@ public sealed class BzSchedulerMenu : Component
             }
         }
 
-        return Div([Style("display:contents"), .. items]);
+        return items;
     }
 
     /// <summary>A key on the timeline, as if pressed with <paramref name="id"/> selected.</summary>
@@ -359,6 +417,12 @@ public sealed class BzSchedulerMenu : Component
             {
                 if (args.Value is { } a)
                 {
+                    if (SchedulerSurface.UseSheet())
+                    {
+                        // A phone: the sheet shows it (BzSchedulerMenu.Build).
+                        return;
+                    }
+
                     shown.Value = a;
                     menu.OpenAtPoint(new MenuPoint(a.ClientX, a.ClientY));
                 }

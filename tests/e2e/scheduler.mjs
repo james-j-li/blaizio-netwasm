@@ -1478,13 +1478,13 @@ await step('phone', async () => {
   check(right <= 390, 'phone: a toolbar control reaches ' + right);
   await phone.$eval('[data-slot=scheduler-toolbar]', (t) => t.scrollIntoView());
   await shot(phone, 'phone');
-  // The editor is a dialog on a phone.
+  // The editor is a bottom sheet on a phone.
   await phone.focus('#scheduler-demo .tl-viewport');
   await phone.keyboard.press('ArrowRight'); // selects the first event on screen
   await phone.waitForSelector('#scheduler-demo .bar.selected');
   await phone.keyboard.press('Shift+Enter');
   await phone.waitForSelector('[data-scheduler=editor-surface][role=dialog]');
-  check(await phone.$('[data-scheduler=editor-surface].bz-scheduler-editor-dialog'), 'phone: the editor is not a dialog');
+  check(await phone.$('[data-scheduler=editor-surface].bz-scheduler-editor-sheet'), 'phone: the editor is not a bottom sheet');
   const over2 = await phone.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   check(over2 <= 0, `phone: the editor makes the page scroll ${over2} px sideways`);
   await phone.waitForTimeout(300);
@@ -1495,7 +1495,7 @@ await step('phone', async () => {
 
 await step('phone: conflict dialog', async () => {
   // A phone: the keyboard moves a bar later, step by step, until it overlaps its neighbour; the
-  // question comes as a dialog in the middle of the screen, its buttons stacked.
+  // question comes as a bottom sheet, its buttons in a footer that stays on screen.
   const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
   watch(p);
   await p.emulateMedia({ reducedMotion: 'reduce' });
@@ -1520,7 +1520,7 @@ await step('phone: conflict dialog', async () => {
   }
   check(asked, 'phone conflict: moving a bar along its row never overlapped');
   if (asked) {
-    await p.waitForSelector('[data-scheduler=conflict-surface].bz-scheduler-conflict-dialog[role=dialog]');
+    await p.waitForSelector('[data-scheduler=conflict-surface].bz-scheduler-conflict-sheet[role=alertdialog]');
     // Measured once the dialog has stopped opening; a failure names what reaches past the edge.
     await p.waitForFunction(() => !document.querySelector('[data-scheduler=conflict-surface]').getAnimations({ subtree: true }).some((a) => a.playState === 'running'));
     const { over, who } = await p.evaluate(() => {
