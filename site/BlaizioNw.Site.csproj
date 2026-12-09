@@ -26,8 +26,8 @@
     <!-- Its toolbar, context menu and editor, from BlaizioNw components. -->
     <ProjectReference Include="../src/BlaizioNw.Scheduler/BlaizioNw.Scheduler.csproj" />
     <!-- Pawtrace, the family's AI agent UI kit, a submodule pinned in external/pawtrace: its agent flow
-         view and its views in chat, and its scripted demos (shown at /components/agent-flow and
-         /components/ask-your-data). Built against this repository's BlaizioNw (external/pawtrace.host.props). -->
+         view, its views in chat and its usage dashboard, and its demos (shown at /components/agent-flow,
+         /components/ask-your-data and /components/ai-usage). Built against this repository's BlaizioNw (external/pawtrace.host.props). -->
     <ProjectReference Include="../external/pawtrace/src/Pawtrace/Pawtrace.csproj" />
     <ProjectReference Include="../external/pawtrace/src/Pawtrace.Views/Pawtrace.Views.csproj" />
     <ProjectReference Include="../external/pawtrace/samples/Pawtrace.Demos/Pawtrace.Demos.csproj" />

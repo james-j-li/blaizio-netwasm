@@ -450,11 +450,15 @@ public static class LandingPage
             Spread(entries.Where(e => e.Kit is not null).GroupBy(e => e.Kit!).Select(g => (Content)P(
                 Attr("data-slot", "category-kit"), Attr("data-kit", g.Key),
                 Class("m-0 mt-auto border-t border-border pt-3 text-xs text-pretty text-muted-foreground"),
-                string.Join(" and ", g.Select(e => e.Label)) + " come from ",
+                Labels(g.Select(e => e.Label).ToArray()) + " come from ",
                 A(Href(g.Key == "Pawtrace" ? Links.Pawtrace : Links.Repository), Attr("target", "_blank"), Attr("rel", "noopener"),
                     Class("font-medium text-foreground underline-offset-4 hover:underline"), g.Key),
                 ", the family's AI agent UI kit on BlaizioNw.")).ToArray()));
     }
+
+    // "A", "A and B", "A, B and C".
+    private static string Labels(string[] labels) =>
+        labels.Length < 2 ? string.Concat(labels) : string.Join(", ", labels[..^1]) + " and " + labels[^1];
 
     // ---- the family -------------------------------------------------------------------------------
 
@@ -472,8 +476,9 @@ public static class LandingPage
                     "A virtualized grid for a million rows: sort, filter, group, select, edit with undo, CSV export and " +
                     "the full keyboard model, with sparkline columns and a chart panel."),
                 FamilyCard("Pawtrace", "/components/agent-flow",
-                    "See what your AI agent is doing: a live agent flow with guardrails, tools, approvals and replay, and " +
-                    "replies that show charts and tables over a million rows. A separate kit on BlaizioNw's chat.")));
+                    "See what your AI agent is doing: a live agent flow with guardrails, tools, approvals and replay, " +
+                    "replies that show charts and tables over a million rows, and the tokens, cost and errors of every run. " +
+                    "A separate kit on BlaizioNw's chat.")));
 
     private static Node FamilyCard(string title, string href, string body) =>
         Div(Class("flex flex-col gap-4 rounded-2xl border border-border p-6 sm:flex-row sm:items-center"),

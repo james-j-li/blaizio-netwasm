@@ -248,13 +248,16 @@ built on these components: it reads `ChatSession`'s reply parts and run record a
 It adds an agent flow view with live state and replay (`PtAgentFlow`), a run inspector
 (`PtRunInspector`), the debugger that holds both and a workspace that puts it beside `BzChat`
 (`PtAgentDebugger`, `PtAgentWorkspace`), and views in chat replies: charts over millions of rows,
-tables, figures and timelines (`Pawtrace.Views`, on BzPlot and BzDataGrid). It is a separate kit, an
+tables, figures and timelines (`Pawtrace.Views`, on BzPlot and BzDataGrid), and an AI usage dashboard
+over every run a chat session records (`PtRunRecorder`, `IChatRunStore`, `PtAiUsage`). It is a separate kit, an
 early preview not yet on NuGet; this site shows its scripted demos:
 
 - [Agent Flow](https://james-j-li.github.io/blaizio-netwasm/components/agent-flow): a support agent
   with guardrails, tools, a sub-agent and an approval, beside its live flow, waterfall and replay;
 - [Ask Your Data](https://james-j-li.github.io/blaizio-netwasm/components/ask-your-data): an analyst
-  whose replies are views, among them a chart over 1,000,000 rows made in the browser.
+  whose replies are views, among them a chart over 1,000,000 rows made in the browser;
+- [AI Usage](https://james-j-li.github.io/blaizio-netwasm/components/ai-usage): tokens, cost, errors and
+  latency by model over 100,000 runs made in the browser, every run one press from its waterfall.
 
 More on [Pawtrace's own site](https://james-j-li.github.io/Pawtrace/). How the site includes it (a
 submodule in `external/pawtrace`): [docs/website-and-scheduler.md](website-and-scheduler.md#pawtrace).

@@ -8,10 +8,11 @@ namespace Site;
 /// <summary>
 /// The pages from Pawtrace (external/pawtrace), the family's AI agent UI kit built on BlaizioNw:
 /// /components/agent-flow (the scripted support agent beside the agent debugger) and
-/// /components/ask-your-data (the scripted analyst whose replies are views). Each is a component page's
-/// frame (sidebar, breadcrumb, header, neighbours) around the demo from Pawtrace.Demos, placed in a box
-/// with a definite height, then the code that makes it. ?fast=1 shortens the scripted agents' waits
-/// (tests/e2e/pawtrace.mjs).
+/// /components/ask-your-data (the scripted analyst whose replies are views) and /components/ai-usage (the
+/// usage dashboard over 100,000 runs made in the browser). Each is a component page's frame (sidebar,
+/// breadcrumb, header, neighbours) around the demo from Pawtrace.Demos, then the code that makes it. The
+/// two chat demos sit in a box with a definite height; the dashboard grows with its content and the page
+/// scrolls. ?fast=1 shortens the scripted agents' waits (tests/e2e/pawtrace.mjs).
 /// </summary>
 public static class PawtracePage
 {
@@ -74,6 +75,35 @@ public static class PawtracePage
         yield return ChatUpdate.View(ViewKinds.Chart, chart);
         """;
 
+    private const string AiUsageCode = """
+        using BlaizioNw.Ui;
+        using Pawtrace.Usage;
+        using Pawtrace.Views;
+
+        // Where the app builds its services: the charts and the run grid the dashboard draws with.
+        new Services().AddBlaizio().AddBlaizioPlot().AddBlaizioGrid();
+
+        // Where the runs live: InMemoryChatRunStore for a demo or a test, your own IChatRunStore over
+        // your database, or HttpChatRunStore(http, "/runs") (Pawtrace.AgUi) against your server.
+        IChatRunStore store = new InMemoryChatRunStore();
+        var pricing = new ChatPricing().Add("gpt-4.1", 2.00m, 8.00m, 0.50m);
+
+        // Each reply the session finishes is saved as a ChatRunRecord: tokens, cost, outcome, steps.
+        // Dispose the result to stop recording.
+        var recording = PtRunRecorder.Attach(session, store, pricing, agentName: blueprint.Name);
+
+        // The dashboard: figures, charts by model, notable runs and every run, one press from its
+        // waterfall (and its flow, when Blueprints knows the agent). It reloads when the store changes.
+        new PtAiUsage
+        {
+            Store = store,
+            Pricing = pricing,
+            Blueprints = agent => agent == blueprint.Name ? blueprint : null,
+            Range = UsageRange.Last30Days,
+            PageHeading = false,
+        }.Render();
+        """;
+
     /// <summary>/components/agent-flow.</summary>
     public static Node AgentFlow(Entry entry) => Build(entry,
         "agent-flow",
@@ -98,6 +128,19 @@ public static class PawtracePage
         AskYourDataCode,
         "Views in chat");
 
+    /// <summary>/components/ai-usage.</summary>
+    public static Node AiUsage(Entry entry) => Build(entry,
+        "ai-usage",
+        AiUsageDemo.Render(Options(Links.Pawtrace + "/blob/main/docs/usage.md")),
+        [
+            "Pick 90 d and find the cost spike about 12 days ago and the error burst 3 days ago; change the model, agent or outcome filter (under Filters on a phone) and watch the figures and charts follow.",
+            "Sort the runs by duration or cost, search them (try Norway) and Export the query as CSV.",
+            "Open a run for its facts and waterfall, beside its agent's flow. Runs you make on Agent Flow or Ask Your Data in the same visit show at the top.",
+        ],
+        AiUsageCode,
+        "Recorder and dashboard",
+        fixedHeight: false);
+
     // How the site places a demo: under the page's own h1, the guide on Pawtrace's site, side by side
     // only from xl (the sidebar takes room from the content area below that).
     private static DemoOptions Options(string howItWorks) => new()
@@ -110,7 +153,7 @@ public static class PawtracePage
         ChatMaxWidth = 0,
     };
 
-    private static Node Build(Entry entry, string id, Node demo, string[] tries, string code, string codeTitle)
+    private static Node Build(Entry entry, string id, Node demo, string[] tries, string code, string codeTitle, bool fixedHeight = true)
     {
         SiteJs.SetTitle($"{entry.Label} - BlaizioNw");
         var index = Array.IndexOf(Catalog.All, entry);
@@ -134,18 +177,21 @@ public static class PawtracePage
                     P(Class("m-0 max-w-2xl text-lg text-muted-foreground"), entry.Blurb),
                     P(Attr("data-slot", "pawtrace-intro"), Class("m-0 max-w-3xl text-sm text-pretty text-muted-foreground"),
                         A(Href(Links.Pawtrace), Attr("target", "_blank"), Attr("rel", "noopener"), Class(LinkClass), "Pawtrace"),
-                        " is the family's UI kit for agent-powered apps: an agent flow view, a run inspector and views in chat. " +
+                        " is the family's UI kit for agent-powered apps: an agent flow view, a run inspector, views in chat and a usage dashboard. " +
                         "It is a separate kit built on BlaizioNw, its chat and its theme; the demo below is its own, scripted and running in your browser. " +
                         "More on ",
                         A(Href(Links.PawtraceSite), Attr("target", "_blank"), Attr("rel", "noopener"), Class(LinkClass), "Pawtrace's site"),
                         ".")),
-                // The demo needs a definite height: the screen under the header, within bounds. On a phone
-                // it runs edge to edge.
+                // A chat demo needs a definite height: the screen under the header, within bounds. On a
+                // phone it runs edge to edge. The dashboard (its own cards) grows with its content.
                 Section(Attr("aria-label", entry.Label + " demo"),
-                    Div(Id("pawtrace-demo"), Attr("data-demo", id),
-                        Class("-mx-4 flex h-[calc(100dvh-5rem)] max-h-[56rem] min-h-[30rem] min-w-0 flex-col overflow-clip border-y border-border bg-background " +
-                              "sm:mx-0 sm:rounded-xl sm:border sm:shadow-sm lg:h-[calc(100dvh-6.5rem)]"),
-                        demo)),
+                    fixedHeight
+                        ? Div(Id("pawtrace-demo"), Attr("data-demo", id),
+                            Class("-mx-4 flex h-[calc(100dvh-5rem)] max-h-[56rem] min-h-[30rem] min-w-0 flex-col overflow-clip border-y border-border bg-background " +
+                                  "sm:mx-0 sm:rounded-xl sm:border sm:shadow-sm lg:h-[calc(100dvh-6.5rem)]"),
+                            demo)
+                        : Div(Id("pawtrace-demo"), Attr("data-demo", id), Class("flex min-w-0 flex-col border-t border-border pt-6"),
+                            demo)),
                 Section(Class("mt-10 flex max-w-3xl flex-col gap-3"), Attr("aria-labelledby", "pawtrace-try"),
                     H2(Id("pawtrace-try"), Class("m-0 text-xl font-semibold tracking-tight"), "Things to try"),
                     Ul([Class("m-0 flex list-disc flex-col gap-1.5 ps-5 text-sm text-pretty text-muted-foreground"),

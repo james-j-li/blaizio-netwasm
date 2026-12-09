@@ -197,6 +197,7 @@ const llms = [
   `- [Scheduler](${siteBase}/scheduler): the NetWasm.UI resource scheduler (Gantt timeline), from netwasm-scheduler, with BlaizioNw.Scheduler's toolbar (zoom, row filter, grouping, layout, footer), grid columns, context menu, event and link editors, and toasts with Undo`,
   `- [Agent Flow](${siteBase}/components/agent-flow): from Pawtrace (https://github.com/james-j-li/Pawtrace), the family's AI agent UI kit on BlaizioNw: a scripted support agent's chat beside its live flow, waterfall and replay, with an approval and guardrails`,
   `- [Ask Your Data](${siteBase}/components/ask-your-data): from Pawtrace: a scripted analyst whose replies are views (a chart over 1,000,000 rows, a bar chart and a table, figures, a timeline)`,
+  `- [AI Usage](${siteBase}/components/ai-usage): from Pawtrace: the AI usage dashboard (tokens, cost, errors and latency by model, notable runs, every run with its waterfall) over 100,000 runs made in the browser`,
   `- [Example app](${siteBase}/examples/dashboard): a routed dashboard built from the app layer, on a desktop and a phone`,
   `- [Source](${repo}): the repository`,
   "",

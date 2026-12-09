@@ -60,10 +60,13 @@ git add external/netwasm-scheduler && git commit -m "Sync the scheduler"
 ## Pawtrace
 
 The site also shows the demos of **[Pawtrace](https://github.com/james-j-li/Pawtrace)**, the family's
-AI agent UI kit (an agent flow view, a run inspector, views in chat), on two pages in the AI category:
-[`/components/agent-flow`](https://james-j-li.github.io/blaizio-netwasm/components/agent-flow) and
-[`/components/ask-your-data`](https://james-j-li.github.io/blaizio-netwasm/components/ask-your-data)
-(`site/Pages/PawtracePage.cs`). Pawtrace is a git submodule in `external/pawtrace`, pinned to a commit
+AI agent UI kit (an agent flow view, a run inspector, views in chat, a usage dashboard), on three pages
+in the AI category:
+[`/components/agent-flow`](https://james-j-li.github.io/blaizio-netwasm/components/agent-flow),
+[`/components/ask-your-data`](https://james-j-li.github.io/blaizio-netwasm/components/ask-your-data) and
+[`/components/ai-usage`](https://james-j-li.github.io/blaizio-netwasm/components/ai-usage)
+(`site/Pages/PawtracePage.cs`). The two chat demos sit in a box as tall as the screen; the usage
+dashboard grows with its content and the page scrolls. Pawtrace is a git submodule in `external/pawtrace`, pinned to a commit
 of its `main`; its scripted demos are a library of its own, `samples/Pawtrace.Demos`, which the site
 references with `src/Pawtrace` and `src/Pawtrace.Views` (`site/BlaizioNw.Site.csproj`). They are
 compiled against this repository's BlaizioNw, not the packages: `external/pawtrace.host.props` sets
@@ -79,7 +82,7 @@ node tools/pawtrace-sync.mjs update          # Pawtrace's main (or: update <ref>
 git add external/pawtrace && git commit -m "Sync Pawtrace"
 ```
 
-`tests/e2e/pawtrace.mjs` checks both pages on a desktop and on phones.
+`tests/e2e/pawtrace.mjs` checks the three pages on a desktop and on phones.
 
 A new component needs a gallery section (`samples/Gallery/Sections`) and an entry in
 `site/Catalog.cs`. The pages are client-rendered for now; `site/BlaizioNw.Site.csproj` says what

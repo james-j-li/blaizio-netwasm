@@ -38,6 +38,7 @@ public static class Catalog
     [
         new("accordion", "Accordion", "Vertically stacked, collapsible sections.", "Display", [D(AccordionSection.Build, "Accordion")]),
         Pawtrace("agent-flow", "Agent Flow", "An agent's run as a live flow: guardrails, tools, approvals, waterfall and replay.", PawtracePage.AgentFlow),
+        Pawtrace("ai-usage", "AI Usage", "Tokens, cost, errors and latency across 100,000 agent runs, each one press from its waterfall.", PawtracePage.AiUsage),
         new("alert", "Alert", "A callout for important messages.", "Feedback", [D(AlertSection.Build, "Alert")]),
         new("alert-dialog", "Alert Dialog", "A modal that interrupts for a response.", "Overlays", [D(AlertDialogSection.Build, "AlertDialog")]),
         new("app-shell", "App Shell", "The app frame: sidebar, top bar, page header and mobile bar.", "Layout", [D(AppShellSection.Build, "AppShell")]),

@@ -13,7 +13,7 @@
 */
 @import "./input.css";
 /* Pawtrace (external/pawtrace): its rules, and @source lines for its components, views and demos,
-   shown at /components/agent-flow and /components/ask-your-data. */
+   shown at /components/agent-flow, /components/ask-your-data and /components/ai-usage. */
 @import "../external/pawtrace/styles/pawtrace.source.css";
 
 @source "../site/**/*.cs";

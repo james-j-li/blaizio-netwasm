@@ -77,6 +77,13 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   are in the components index, the sidebar, search and the landing page, marked as from Pawtrace.
   `tools/pawtrace-sync.mjs` checks the toolchain matches (CI) and moves the pin.
 
+- **Website: AI Usage from Pawtrace** (site only, no package changes): a third Pawtrace page in the AI
+  category, `/components/ai-usage`: Pawtrace's AI usage dashboard (`PtAiUsage` over an
+  `IChatRunStore`) with tokens, cost, errors and latency by model, notable runs and every run with its
+  waterfall and flow, over 100,000 runs made in the browser; the runs made on the other two pages in
+  the same visit show at the top. Unlike the chat demos it grows with its content and the page scrolls.
+  The landing page, search, the index, `llms.txt` and the docs list it.
+
 ## [0.1.0] - 2026-12-08
 
 The first stable release on NuGet. `0.1.0-preview.1` came before it; everything under "Since
