@@ -24,6 +24,10 @@
     <ProjectReference Include="../BlaizioNw.Ui/BlaizioNw.Ui.csproj" />
     <ProjectReference Include="../../external/netwasm-scheduler/src/Scheduling.Timeline/Scheduling.Timeline.csproj" />
     <NwUiAsset Include="wwwroot/bz-scheduler.css" />
+    <!-- The optional parts (sources and lists, repeats, zones) build on the chrome's own helpers. -->
+    <InternalsVisibleTo Include="BlaizioNw.Scheduler.Data" />
+    <InternalsVisibleTo Include="BlaizioNw.Scheduler.Repeat" />
+    <InternalsVisibleTo Include="BlaizioNw.Scheduler.Zones" />
     <NwUiAsset Include="bz-scheduler.mjs" Module="bz-scheduler" />
   </ItemGroup>
 </Project>

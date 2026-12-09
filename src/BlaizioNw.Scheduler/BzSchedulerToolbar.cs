@@ -1182,7 +1182,7 @@ public sealed class BzSchedulerToolbar : Component
     }
 
     /// <summary>A labelled radio group of the model's choices; picking one applies it at once.</summary>
-    private static Node Choice(TimelineModel m, ChromeText title, string part, Signal<string?> value, (string Value, ChromeText Label)[] options, Action<string> apply)
+    internal static Node Choice(TimelineModel m, ChromeText title, string part, Signal<string?> value, (string Value, ChromeText Label)[] options, Action<string> apply)
     {
         var titleId = UseId("bz-scheduler-" + part);
         return Div(
@@ -1208,7 +1208,7 @@ public sealed class BzSchedulerToolbar : Component
             });
     }
 
-    private static Node Toggle(TimelineModel m, ChromeText label, string part, Signal<bool> on, Action<bool>? change)
+    internal static Node Toggle(TimelineModel m, ChromeText label, string part, Signal<bool> on, Action<bool>? change)
     {
         var labelId = UseId("bz-scheduler-" + part);
         return Div(
@@ -1225,7 +1225,7 @@ public sealed class BzSchedulerToolbar : Component
     }
 
     /// <summary>A string signal that follows a model signal (the radio groups' value).</summary>
-    private static Signal<string?> Mirror<T>(Signal<T> source, Func<T, string> text)
+    internal static Signal<string?> Mirror<T>(Signal<T> source, Func<T, string> text)
     {
         var mirror = new Signal<string?>(text(source.Peek()));
         _ = new Effect(() =>
