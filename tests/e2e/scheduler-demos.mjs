@@ -12,6 +12,7 @@ import { readFile, readdir, stat } from 'node:fs/promises';
 import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { touchOn, devices, PHONES, sideways } from './lib/phone.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -395,6 +396,75 @@ await step('phone', async () => {
   check(overflow <= 0, `phone (index): the page scrolls sideways by ${overflow}px`);
   await p.close();
 });
+
+// ---- phones, by touch: every demo on an iPhone and a Pixel, and one step per group played with a finger ----
+// The middle of the part of a named bar that is on screen (inside the timeline's body, right of the grid).
+const barOnScreen = (p, name) => p.evaluate((name) => {
+  const b = [...document.querySelectorAll('[data-demo-box] .bar')].find((b) => b.getAttribute('aria-label') === name);
+  const v = document.querySelector('[data-demo-box] .tl-viewport');
+  if (!b || !v) return null;
+  b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+  const r = b.getBoundingClientRect(), vr = v.getBoundingClientRect();
+  const lo = Math.max(vr.left, (v.querySelector('.tl-labels')?.getBoundingClientRect().right ?? vr.left) + 2), hi = Math.min(vr.right, innerWidth) - 2;
+  const l = Math.max(r.left, lo), rr = Math.min(r.right, hi);
+  return rr - l < 12 ? null : { x: Math.round((l + rr) / 2), y: Math.round(r.top + r.height / 2) };
+}, name);
+// One step per group (DemoCatalog's constant names), played by touch: [group, demo, step, what to do].
+const touchPlays = [
+  ['Editing', 'create-delete', 2, async (p, t) => { await t.press(await barOnScreen(p, 'Cut panels')); await t.tapOn('[data-scheduler=menu] [data-scheduler=delete]'); }],
+  ['Look', 'bar-styles', 1, async (p, t) => t.tapOn('[data-control="bars"] [data-value="Solid"]')],
+  ['Links', 'critical-path', 1, async (p, t) => t.tapOn('[data-control="critical-path"]')],
+  ['Rules', 'deadlines', 3, async (p, t) => t.tapOn('#demo-controls [data-control="trim-s-deadline-a-day-later"]')],
+  ['RichEvents', 'time-ranges', 1, async (p, t) => t.tapOn('[data-control="warning"]')],
+  ['Work', 'effort-driven', 1, async (p, t) => t.tapOn('[data-control="jon-helps"]')],
+  ['Engine', 'levelling', 1, async (p, t) => t.tapOn('#demo-controls [data-control="level"]')],
+  ['Grid', 'layouts', 1, async (p, t) => t.tapOn('#demo-controls [data-value="Pack"]')],
+  ['Navigation', 'zoom', 2, async (p, t) => t.tapOn('[data-control="preset"] [data-value="Months"]')],
+  ['Touch', 'multi-select-mode', 1, async (p, t) => { await t.press(await barOnScreen(p, await p.$eval('[data-demo-box] .bar', (b) => b.getAttribute('aria-label')))); }],
+  ['Callbacks', 'click-hover', 1, async (p, t) => t.tap(await barOnScreen(p, await p.$eval('[data-demo-box] .bar', (b) => b.getAttribute('aria-label'))))],
+  ['Limits', 'edit-flags', 1, async (p, t) => t.tap(await barOnScreen(p, 'Audit'))],
+];
+for (const phone of PHONES) {
+  await step(`phone pass (${phone})`, async () => {
+    const context = await browser.newContext({ ...devices[phone], reducedMotion: 'reduce' });
+    const p = await context.newPage();
+    watch(p);
+    const t = await touchOn(context, p);
+    const bad = [];
+    for (const demo of catalog) {
+      const mark = errors.length;
+      await open(p, demo.id);
+      const w = await sideways(p);
+      const m = await p.evaluate(() => {
+        const v = document.querySelector('[data-demo-box] .tl-viewport')?.getBoundingClientRect();
+        const steps = [...document.querySelectorAll('#demo-steps [data-step-touch]')];
+        return {
+          timeline: !!v && v.width > 100 && v.height > 60 && v.left >= -0.5 && v.right <= document.documentElement.clientWidth + 0.5,
+          touchWords: steps.length,
+          touchShown: steps.filter((e) => getComputedStyle(e).display !== 'none').length,
+        };
+      });
+      const what = [];
+      if (since(mark).length) what.push('errors: ' + since(mark).join(' | '));
+      if (w.over > 0) what.push(`the page scrolls ${w.over} px sideways (${w.who})`);
+      if (!noTimeline.has(demo.id) && !m.timeline) what.push('the timeline is not on screen whole');
+      if (m.touchShown !== m.touchWords) what.push(`${m.touchShown} of ${m.touchWords} steps show their touch words`);
+      if (what.length) bad.push(`${demo.id}: ${what.join('; ')}`);
+    }
+    check(bad.length === 0, `${phone}: ${bad.length} of ${catalog.length} demos:\n  ${bad.join('\n  ')}`);
+    const groups = new Set(touchPlays.map((x) => x[0]));
+    check(groups.size === GROUPS && catalog.every((d) => groups.has(d.group)), `${phone}: the touch plays cover ${groups.size} groups of ${GROUPS}`);
+    for (const [group, id, n, play] of touchPlays) {
+      const mark = errors.length;
+      await open(p, id);
+      await play(p, t);
+      check(await tick(p, n), `${phone} ${group} (${id}): step ${n} does not tick by touch`);
+      check(since(mark).length === 0, `${phone} ${group} (${id}): errors: ` + since(mark).join(' | '));
+      if (id === 'create-delete' && phone === PHONES[0]) await shot(p, 'phone-touch-delete');
+    }
+    await context.close();
+  });
+}
 
 if (errors.length) fail('console errors:\n' + [...new Set(errors)].join('\n'));
 await browser.close();

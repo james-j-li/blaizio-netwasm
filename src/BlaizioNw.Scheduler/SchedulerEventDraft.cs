@@ -476,6 +476,7 @@ internal sealed class SchedulerEventDraft
         }
 
         var primary = wanted.Count > 0 ? wanted[0].Resource : e.ResourceId;
+        using var saving = SchedulerEditorSave.Begin();
         using (m.History.Batch("Edit " + e.Name))
         {
             // Resources that go, before the event's own moves (it may move onto one of them).
@@ -691,4 +692,26 @@ internal sealed class LinkRow
     public Signal<double> Hours { get; }
 
     public int TypeNumber => int.TryParse(Type.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var t) ? t : 0;
+}
+
+/// <summary>
+/// Whether the event editor's Save is running: the timeline checks a batch's edits for conflicts when the batch ends (0.7.0),
+/// still inside Save, and the chrome does not ask about those (the editor has shown what its rules say already).
+/// </summary>
+internal static class SchedulerEditorSave
+{
+    private static int _depth;
+
+    public static bool Running => _depth > 0;
+
+    public static Scope Begin()
+    {
+        _depth++;
+        return new Scope();
+    }
+
+    public readonly struct Scope : IDisposable
+    {
+        public void Dispose() => _depth--;
+    }
 }

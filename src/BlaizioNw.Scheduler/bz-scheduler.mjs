@@ -7,6 +7,14 @@ const open = [];
 let entry = false;
 let leaving = 0;
 
+/**
+ * How much of the bottom of the layout viewport (innerHeight) the visual viewport leaves out (the on-screen keyboard,
+ * mostly): the sheet's bottom offset, and the room it has above that, in whole pixels.
+ */
+export function keyboardRoom(innerHeight, viewportHeight, viewportTop) {
+  return { below: Math.max(0, Math.round(innerHeight - viewportHeight - viewportTop)), room: Math.max(0, Math.round(viewportHeight)) };
+}
+
 /** Starts following the keyboard for the sheet around marker, and makes Back close it (onBack). */
 export function sheetAttach(marker, onBack) {
   const sheet = marker.closest('[data-slot=drawer-content]');
@@ -15,9 +23,9 @@ export function sheetAttach(marker, onBack) {
   // What covers the bottom of the layout viewport (the keyboard, mostly): the sheet sits above it and fits in what is left.
   const fit = () => {
     if (!vv) return;
-    const below = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    const { below, room } = keyboardRoom(window.innerHeight, vv.height, vv.offsetTop);
     sheet.style.setProperty('--bz-sheet-keyboard', below + 'px');
-    sheet.style.setProperty('--bz-sheet-room', Math.round(vv.height) + 'px');
+    sheet.style.setProperty('--bz-sheet-room', room + 'px');
   };
   fit();
   vv?.addEventListener('resize', fit);
@@ -51,7 +59,7 @@ export function sheetDetach(marker) {
   }, 400);
 }
 
-addEventListener('popstate', () => {
+globalThis.addEventListener?.('popstate', () => {
   if (!entry || history.state?.bzSheet === true) return;
   entry = false;
   const top = open.at(-1);

@@ -453,8 +453,8 @@
 
 /* Under a finger: 44 px controls in the toolbar, the menus, the sheets and the selection bar. */
 @media (pointer: coarse) {
-  .bz-scheduler-toolbar [data-slot="button"],
-  .bz-scheduler-selection-bar [data-slot="button"],
+  .bz-scheduler-toolbar button,
+  .bz-scheduler-selection-bar button,
   .bz-scheduler-sheet [data-slot="button"]:not([data-slot="drawer-close"] *),
   .bz-scheduler-sheet [data-slot="select-trigger"],
   .bz-scheduler-sheet [data-slot="input-group"],
@@ -462,8 +462,8 @@
   .bz-scheduler-sheet [data-bz-input-number-group] {
     min-height: 2.75rem;
   }
-  .bz-scheduler-toolbar [data-slot="button"],
-  .bz-scheduler-selection-bar [data-slot="button"] { min-width: 2.75rem; }
+  .bz-scheduler-toolbar button,
+  .bz-scheduler-selection-bar button { min-width: 2.75rem; }
   .bz-scheduler-toolbar [data-slot="input-group"],
   .bz-scheduler-find [data-slot="input-group"],
   .bz-scheduler-filter [data-slot="input-group"] { height: 2.75rem; }

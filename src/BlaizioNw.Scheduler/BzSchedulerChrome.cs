@@ -218,11 +218,12 @@ public sealed class BzSchedulerChrome
         };
     }
 
-    // A conflict raised inside a history batch (the event editor's Save) is not asked about: its fixes
+    // A conflict raised by a history batch (the event editor's Save) is not asked about: its fixes
     // would do nothing until the batch ends, and the editor has shown what its rules say already.
     private Action<ConflictArgs> Conflicted(Action<ConflictArgs>? host) => a =>
     {
-        if (_model?.History.IsBatching == true)
+        // (0.7.0 checks a batch's edits once it ends, still inside the editor's Save: SchedulerEditorSave says so.)
+        if (_model?.History.IsBatching == true || SchedulerEditorSave.Running)
         {
             return;
         }

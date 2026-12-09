@@ -66,7 +66,13 @@ export async function touchOn(context, page) {
 }
 
 /** Waits until nothing animates (a sheet sliding in, a bar gliding), at most five seconds. */
-export const still = (page) => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
+// (Endless ones, a spinner or a pulse, never stop, and scroll-driven ones run as long as they are on the page:
+// neither counts.)
+export const still = (page) => page.waitForFunction(
+  () => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity || !(a.timeline instanceof DocumentTimeline)),
+  null,
+  { timeout: 5000 },
+).catch(() => {});
 
 /**
  * How far the page scrolls sideways, and if it does, the first elements that reach past the right edge (the
