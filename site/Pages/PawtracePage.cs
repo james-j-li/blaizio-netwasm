@@ -184,12 +184,7 @@ public static class PawtracePage
                         A(Href(Links.PawtraceSite), Attr("target", "_blank"), Attr("rel", "noopener"), Class(LinkClass), "Pawtrace's own site"),
                         ", scripted and in your browser; it opens in a new tab.")),
                 Section(Attr("aria-label", entry.Label + " live demo"), Class("flex max-w-4xl flex-col gap-4"),
-                    // A picture of the demo, not the demo: the button below opens it.
-                    El("figure", Attr("data-slot", "pawtrace-preview"), Class("m-0 overflow-hidden rounded-xl border border-border bg-muted shadow-sm"),
-                        El("img", Attr("src", info.Picture), Attr("alt", info.Alt), Attr("width", Num(info.Width)), Attr("height", Num(info.Height)),
-                            Attr("decoding", "async"), Attr("fetchpriority", "high"),
-                            Class("block h-auto w-full"))),
-                    Div(Class("flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center [&>a]:min-h-11"),
+                    Div(Class("flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center [&_a]:min-h-11"),
                         new BzButton
                         {
                             Size = ButtonSize.Lg,
@@ -202,7 +197,12 @@ public static class PawtracePage
                             Variant = ButtonVariant.Outline,
                             RenderAs = new Slot<BzRenderProps>(p => A(Spread(p.Attributes), External.Attrs(info.GuideHref), Id("pawtrace-guide"),
                                 info.GuideLabel, External.Marker("size-4"))),
-                        }.Render())),
+                        }.Render()),
+                    // A picture of the demo, not the demo: the button above opens it.
+                    El("figure", Attr("data-slot", "pawtrace-preview"), Class("m-0 overflow-hidden rounded-xl border border-border bg-muted shadow-sm"),
+                        El("img", Attr("src", info.Picture), Attr("alt", info.Alt), Attr("width", Num(info.Width)), Attr("height", Num(info.Height)),
+                            Attr("decoding", "async"), Attr("fetchpriority", "high"),
+                            Class("block h-auto w-full dark:brightness-90")))),
                 Section(Class("mt-10 flex max-w-3xl flex-col gap-3"), Attr("aria-labelledby", "pawtrace-try"),
                     H2(Id("pawtrace-try"), Class("m-0 text-xl font-semibold tracking-tight"), "Things to try"),
                     P(Class("m-0 text-sm text-muted-foreground"), "In the live demo:"),
