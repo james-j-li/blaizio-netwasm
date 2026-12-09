@@ -25,6 +25,14 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   and Nova Calm, light and dark. The `/scheduler` page's first week shows one of each rule, with a
   legend.
 
+- **Website: Pawtrace's demos** (site only, no package changes): two pages in the AI category from
+  [Pawtrace](https://github.com/james-j-li/Pawtrace), the family's AI agent UI kit, now a submodule in
+  `external/pawtrace`: `/components/agent-flow` (a scripted support agent beside its live flow,
+  waterfall, replay, approval and guardrails) and `/components/ask-your-data` (a scripted analyst
+  answering with a chart over 1,000,000 rows, a bar chart and a table, figures and a timeline). They
+  are in the components index, the sidebar, search and the landing page, marked as from Pawtrace.
+  `tools/pawtrace-sync.mjs` checks the toolchain matches (CI) and moves the pin.
+
 ## [0.1.0] - 2026-12-08
 
 The first stable release on NuGet. `0.1.0-preview.1` came before it; everything under "Since

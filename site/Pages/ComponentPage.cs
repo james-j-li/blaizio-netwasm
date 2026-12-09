@@ -33,7 +33,7 @@ public static class ComponentPage
                     next is null ? Div() : Neighbour(next, "Next", alignEnd: true))));
     }
 
-    private static Node Neighbour(Entry entry, string label, bool alignEnd) =>
+    internal static Node Neighbour(Entry entry, string label, bool alignEnd) =>
         Link(entry.Href,
             Class("group flex flex-col gap-1 rounded-xl border border-border p-4 transition-colors hover:bg-accent/50 " + (alignEnd ? "sm:items-end sm:text-end" : "")),
             Span(Class("text-xs text-muted-foreground"), label),

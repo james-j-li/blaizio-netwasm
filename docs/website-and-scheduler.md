@@ -16,6 +16,7 @@ node tests/e2e/site.mjs artifacts/site                     # SITE_BASE=/blaizio-
 node tests/e2e/example.mjs artifacts/site                  # the example app
 node tests/e2e/scheduler.mjs artifacts/site                # the scheduler page and its chrome
 node tests/e2e/scheduler-demos.mjs artifacts/site          # the scheduler's feature demos
+node tests/e2e/pawtrace.mjs artifacts/site                 # Pawtrace's two pages, desktop and phones
 ```
 
 `.github/workflows/ci.yml` builds and tests every pull request and `claude/*` branch, and keeps the

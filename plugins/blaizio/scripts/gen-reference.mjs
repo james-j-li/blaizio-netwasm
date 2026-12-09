@@ -195,6 +195,8 @@ const llms = [
   `- [Plot](${siteBase}/plot): BzPlot with 10 million points, a million scatter points, a live stream and bars`,
   `- [Data Grid](${siteBase}/grid): BzDataGrid with 100,000 to a million rows, editing with undo, 200 columns, sparklines, a chart panel and a benchmark against other grids`,
   `- [Scheduler](${siteBase}/scheduler): the NetWasm.UI resource scheduler (Gantt timeline), from netwasm-scheduler, with BlaizioNw.Scheduler's toolbar (zoom, row filter, grouping, layout, footer), grid columns, context menu, event and link editors, and toasts with Undo`,
+  `- [Agent Flow](${siteBase}/components/agent-flow): from Pawtrace (https://github.com/james-j-li/Pawtrace), the family's AI agent UI kit on BlaizioNw: a scripted support agent's chat beside its live flow, waterfall and replay, with an approval and guardrails`,
+  `- [Ask Your Data](${siteBase}/components/ask-your-data): from Pawtrace: a scripted analyst whose replies are views (a chart over 1,000,000 rows, a bar chart and a table, figures, a timeline)`,
   `- [Example app](${siteBase}/examples/dashboard): a routed dashboard built from the app layer, on a desktop and a phone`,
   `- [Source](${repo}): the repository`,
   "",

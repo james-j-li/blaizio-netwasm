@@ -66,6 +66,6 @@ public static class ComponentsIndexPage
             Class("group flex flex-col gap-2 rounded-xl border border-border bg-card p-4 text-card-foreground transition-colors hover:border-primary/40 hover:bg-accent/40"),
             Div(Class("flex items-center justify-between gap-2"),
                 Span(Class("font-medium"), e.Label),
-                Span(Class("text-xs text-muted-foreground"), e.Category)),
+                Span(Class("text-xs text-muted-foreground"), e.Kit is null ? e.Category : e.Category + " · from " + e.Kit)),
             P(Class("m-0 text-sm text-muted-foreground"), e.Blurb));
 }
