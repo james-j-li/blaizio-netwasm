@@ -264,6 +264,8 @@
 .bz-scheduler-fix-label { font-size: 0.875rem; font-weight: 500; line-height: 1.25rem; cursor: pointer; }
 .bz-scheduler-conflict-dialog [data-scheduler=conflict-title],
 .bz-scheduler-conflict-popover [data-scheduler=conflict-title] { line-height: 1.35; }
+/* In the dialog, a long title wraps before the close button rather than under it. */
+.bz-scheduler-conflict-dialog [data-scheduler=conflict-title] { display: block; padding-right: 1.75rem; }
 @media (prefers-reduced-motion: reduce) { .bz-scheduler-fix { transition: none; } }
 /* The buttons wrap rather than overflow; on a phone they stack, the one that applies on top. */
 .bz-scheduler-conflict-footer { flex-wrap: wrap; }

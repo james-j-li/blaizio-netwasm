@@ -46,6 +46,11 @@ const watch = (page) => {
   page.on('pageerror', (e) => errors.push(`${e.message} ${(e.stack ?? '').split('\n')[1]?.trim() ?? ''}`));
 };
 const shot = async (page, name) => { if (shots) await page.screenshot({ path: join(shots, `scheduler-${name}.png`) }); };
+// The editor scrolled back to its top (its tabs) for a picture of the whole tab.
+const editorTop = (page) => page.evaluate(() => new Promise((r) => {
+  for (let e = document.querySelector('[role=tablist][aria-label="Event details"]'); e && e !== document.body; e = e.parentElement) e.scrollTop = 0;
+  requestAnimationFrame(() => requestAnimationFrame(r));
+}));
 const detail = (e) => (e?.message ?? String(e)).split('\n').slice(1).filter((l) => l.trim()).map((l) => '\n    ' + l).join('');
 const step = async (name, run) => { try { await run(); } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}${detail(e)} @${(e.stack.match(/scheduler.mjs:(\d+)/g) ?? []).join(',')}`); } };
 
@@ -464,6 +469,7 @@ await step('editor tabs: each saves as one undo, Cancel changes nothing', async 
   await page.press('[data-scheduler=editor-priority]', 'Tab');
   await page.fill('[data-scheduler=editor-buffer-before]', '1');
   await page.press('[data-scheduler=editor-buffer-before]', 'Tab');
+  await editorTop(page);
   await shot(page, 'editor-schedule');
   await save();
   check(/^Undo “Edit /.test(await steps()), 'tabs: the Schedule save is not one Edit step: ' + (await steps()));
@@ -522,6 +528,7 @@ await step('editor tabs: each saves as one undo, Cancel changes nothing', async 
   await page.keyboard.type('Job 2 · Prepare');
   await page.click('[data-scheduler=editor-preds-options] [role=option]');
   await page.waitForFunction((n) => document.querySelectorAll('[data-scheduler=editor-preds] [data-scheduler=editor-link]').length === n + 1, had);
+  await editorTop(page);
   await shot(page, 'editor-links');
   await save();
   check(/^Undo “Edit /.test(await steps()), 'tabs: the Links save is not one Edit step');
@@ -794,6 +801,8 @@ await step('level: split button, options, toast with details', async () => {
   const first = await page.textContent('[data-scheduler=level-move]');
   check(/^.+: \w{3} \d+ \w{3} \d\d:\d\d to \w{3} \d+ \w{3} \d\d:\d\d \(\+[^)]+\)$/.test(first.trim()), 'level: a move reads ' + first);
   check((await page.textContent('#scheduler-status')).includes('· 0 overlapping'), 'level: overlaps left after Level');
+  // Settled: its opening animation over, then a frame painted.
+  await page.waitForFunction(() => { const d = document.querySelector('[data-scheduler=level-details]'); return document.getAnimations().every((a) => a.playState !== 'running' || !(a.effect?.target && d.closest('[data-slot], [role=dialog]')?.contains(a.effect.target))); });
   await shot(page, 'level-details');
   await page.keyboard.press('Escape');
   await page.waitForSelector('[data-scheduler=level-details]', { state: 'detached' });
