@@ -410,6 +410,20 @@ const barOnScreen = (p, name) => p.evaluate((name) => {
   const l = Math.max(r.left, lo), rr = Math.min(r.right, hi);
   return rr - l < 12 ? null : { x: Math.round((l + rr) / 2), y: Math.round(r.top + r.height / 2) };
 }, name);
+// From the middle of the demo's first list item to the middle of the first row's time (right of the names), both on
+// screen: the list is brought to the top of the screen, the timeline sits under it.
+const listToRow = (p) => p.evaluate(() => {
+  const item = document.querySelector('[data-demo-items] [data-drag-key]');
+  item.closest('section').scrollIntoView({ block: 'start', behavior: 'instant' });
+  const v = document.querySelector('[data-demo-box] .tl-viewport').getBoundingClientRect();
+  const row = document.querySelector('[data-demo-box] .tl-labels > .tl-row-label').getBoundingClientRect();
+  const names = document.querySelector('[data-demo-box] .tl-labels').getBoundingClientRect();
+  const r = item.getBoundingClientRect();
+  return {
+    from: { x: Math.round(r.left + Math.min(r.width / 2, 40)), y: Math.round(r.top + r.height / 2) },
+    to: { x: Math.round((names.right + Math.min(v.right, innerWidth)) / 2), y: Math.round(row.top + row.height / 2) },
+  };
+});
 // One step per group (DemoCatalog's constant names), played by touch: [group, demo, step, what to do].
 const touchPlays = [
   ['Editing', 'create-delete', 2, async (p, t) => { await t.press(await barOnScreen(p, 'Cut panels')); await t.tapOn('[data-scheduler=menu] [data-scheduler=delete]'); }],
@@ -424,6 +438,11 @@ const touchPlays = [
   ['Touch', 'multi-select-mode', 1, async (p, t) => { await t.press(await barOnScreen(p, await p.$eval('[data-demo-box] .bar', (b) => b.getAttribute('aria-label')))); }],
   ['Callbacks', 'click-hover', 1, async (p, t) => t.tap(await barOnScreen(p, await p.$eval('[data-demo-box] .bar', (b) => b.getAttribute('aria-label'))))],
   ['Limits', 'edit-flags', 1, async (p, t) => t.tap(await barOnScreen(p, 'Audit'))],
+  ['Sources', 'several-sources', 1, async (p, t) => t.tapOn('#demo-controls [data-control="deliveries"]')],
+  ['ExternalDrag', 'drag-from-list', 1, async (p, t) => { const { from, to } = await listToRow(p); await t.press(from, [[to.x, to.y]]); }],
+  ['ImportExport', 'export-csv', 1, async (p, t) => t.tapOn('#demo-controls [data-control="what"] [data-value="Rows as shown"]')],
+  ['Repeating', 'weekly-pattern', 2, async (p, t) => t.tapOn('#demo-controls [data-control="days"] [data-value="Tue and Thu"]')],
+  ['TimeAndLanguage', 'first-day-and-clock', 1, async (p, t) => t.tapOn('#demo-controls [data-control="week-starts"] [data-value="Sunday"]')],
 ];
 for (const phone of PHONES) {
   await step(`phone pass (${phone})`, async () => {
