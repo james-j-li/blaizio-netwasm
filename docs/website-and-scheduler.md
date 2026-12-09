@@ -14,6 +14,7 @@ dotnet publish site -c Release -o artifacts/site
 cp artifacts/site/index.html artifacts/site/404.html     # deep links, as the workflow does
 node tests/e2e/site.mjs artifacts/site                     # SITE_BASE=/blaizio-netwasm tests it under a path
 node tests/e2e/example.mjs artifacts/site                  # the example app
+node tests/e2e/erp.mjs artifacts/site                      # the ERP example, desktop and phones
 node tests/e2e/scheduler.mjs artifacts/site                # the scheduler page and its chrome
 node tests/e2e/scheduler-demos.mjs artifacts/site          # the scheduler's feature demos
 node tests/e2e/pawtrace.mjs artifacts/site                 # the links to Pawtrace's demos, desktop and phones
@@ -21,6 +22,19 @@ node tests/e2e/pawtrace.mjs artifacts/site                 # the links to Pawtra
 
 `.github/workflows/ci.yml` builds and tests every pull request and `claude/*` branch, and keeps the
 published gallery and site as artifacts to run these checks against.
+
+**Example apps.** Two whole apps live under `/examples`, each with its own shell (no site header):
+[`/examples/dashboard`](https://james-j-li.github.io/blaizio-netwasm/examples/dashboard), a product
+dashboard, and [`/examples/erp`](https://james-j-li.github.io/blaizio-netwasm/examples/erp), an ERP for a
+made-up wholesaler, Northwind Trading AS, fiscal year 2026 (`site/Pages/Examples/Erp/`). The ERP has an
+overview, the general ledger (50,000 postings in a `BzDataGrid` with the chart panel), profit and loss,
+balance sheet, cash flow (`BzPlot`), invoices, budget vs actual (editable) and a statistics page that makes
+100,000 to a million postings in the browser and keeps its charts in step with the grid's filters both ways.
+Its data is generated from fixed seeds as the pages open, so nothing is downloaded but code. Every page is
+one record in `ErpExample.Pages`: add one there and it gets a sidebar row, a palette command, a breadcrumb
+and a route (and a bottom-bar slot with `Bottom = true`; the phone bar's fifth slot is More, which lists
+the rest). Its charts share one item type, `ErpPoint`, and its grids one row type, `LedgerRow`: each type
+a generic component is made for adds a copy of that component's code to the download.
 
 The site also hosts the family's **[scheduler](https://github.com/james-j-li/netwasm-scheduler)**
 at `/scheduler`: its timeline component, live and in this theme. It is a git submodule in

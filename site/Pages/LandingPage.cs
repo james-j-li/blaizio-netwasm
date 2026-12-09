@@ -106,6 +106,12 @@ public static class LandingPage
                     {
                         Size = ButtonSize.Lg,
                         Variant = ButtonVariant.Outline,
+                        RenderAs = new Slot<BzRenderProps>(p => Link(ErpExample.Base, Spread(p.Attributes), Id("cta-erp"), "Try the ERP example")),
+                    }.Render(),
+                    new BzButton
+                    {
+                        Size = ButtonSize.Lg,
+                        Variant = ButtonVariant.Outline,
                         RenderAs = new Slot<BzRenderProps>(p => A(Spread(p.Attributes), Href(Links.Repository), Attr("target", "_blank"), Attr("rel", "noopener"),
                             new BzIcon { Icon = SiteIcons.Github, Attributes = [Class("size-4")] }, "GitHub")),
                     }.Render()),

@@ -12,6 +12,7 @@ and wire that function to any model.
 | `BzThinking` | Pulsing dots and a label ("Thinking", "Searching the docs") in a polite status region. |
 | `BzReasoning` | The model's visible reasoning, folded under a trigger. |
 | `BzStreamingText` | Text that arrives a piece at a time, with a caret and `aria-busy` until it ends. |
+| `BzMarkdown` | A reply rendered as Markdown (headings, lists, tables, highlighted code), safely, while it streams. See [markdown-and-editor.md](markdown-and-editor.md). |
 | `BzToolCall` | A tool call as one compact row (name, status, duration) that opens to its arguments and result. Running, done, failed, stopped, skipped, or awaiting approval. |
 | `BzApproval` | A question before the model acts, with Approve and Reject; then a quiet line with the outcome. |
 | `BzChatView` | The card a rich result (a chart, a table) is drawn in, with an Expand button that opens a sheet. |
@@ -102,7 +103,19 @@ from elsewhere has no `File`.
 
 - `ReplyContent` renders a reply's text your way (Markdown, citations). Read `m.Text.Value` inside a
   lambda so it updates while it streams. In a reply with tool calls, approvals or views it is called
-  once per text part, with a message whose `Text` is that part's text.
+  once per text part, with a message whose `Text` is that part's text; `m.TextStreaming` is true only
+  while that part is still being written. Replies are plain text by default; for Markdown:
+
+  ```csharp
+  ReplyContent = new Slot<ChatMessage>(m => new BzMarkdown
+  {
+      Text = new Prop<string>(() => m.Text.Value),
+      Streaming = new Prop<bool>(() => m.TextStreaming),
+  }),
+  ```
+
+  `BzMarkdown` never renders HTML from the model, and links to anything but `http`, `https`,
+  `mailto`, `tel` or a relative URL show as text ([markdown-and-editor.md](markdown-and-editor.md)).
 - `ReplyActions` adds buttons under a finished reply, after Copy (feedback, Share).
 - `Header`, `Empty` and `Toolbar` are slots for a title bar, the welcome screen and controls in the
   prompt box (a model picker, say). `AbovePrompt` is a band between the transcript and the prompt box,
