@@ -310,6 +310,18 @@ public sealed class BzSchedulerChrome
         _model = model;
         var node = new TimelineView(model).Render();
         _viewport = node as Element;
+        // Grouped another way, the rows are in another order: where the rows were scrolled to means nothing now, so they
+        // start again from the top (the first group).
+        var grouping = model.GroupBy.Peek();
+        _ = new Effect(() =>
+        {
+            var by = model.GroupBy.Value;
+            if (!ReferenceEquals(by, grouping))
+            {
+                grouping = by;
+                Timers.After(1, ScrollRowsToTop);
+            }
+        });
         // Events that come in without an edit (a source loading them) move no revision: the schedule's own change does.
         var count = new Signal<int>(model.Schedule.EventCount);
         model.Schedule.Changed += _ =>
@@ -398,6 +410,24 @@ public sealed class BzSchedulerChrome
         {
             using var handle = BrowserDom.GetHandle(_viewport);
             SchedulerJs.RevealTop(handle, TopInset);
+        }
+        catch (InvalidOperationException)
+        {
+        }
+    }
+
+    /// <summary>Scrolls the timeline's rows back to the top (the time stays where it is).</summary>
+    private void ScrollRowsToTop()
+    {
+        if (_viewport is null)
+        {
+            return;
+        }
+
+        try
+        {
+            using var handle = BrowserDom.GetHandle(_viewport);
+            SchedulerJs.ScrollRowsTop(handle);
         }
         catch (InvalidOperationException)
         {

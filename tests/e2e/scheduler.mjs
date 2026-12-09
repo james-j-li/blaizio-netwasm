@@ -1804,11 +1804,11 @@ await step('repeating event: Edit series, its rule and summary, which-ones dialo
   await p.waitForSelector('[data-scheduler=repeat-badge]:not([hidden])');
   await p.click('[role=tab]:has-text("Schedule")');
   await p.waitForSelector('[data-scheduler=repeat-summary]');
-  check((await p.textContent('[data-scheduler=repeat-summary]')).trim() === 'Every week on Tuesday', 'repeat: summary ' + await p.textContent('[data-scheduler=repeat-summary]'));
+  check((await p.textContent('[data-scheduler=repeat-summary]')).trim() === 'Every week on Tuesday until 7 February', 'repeat: summary ' + await p.textContent('[data-scheduler=repeat-summary]'));
   await p.fill('[data-scheduler=repeat-interval]', '2');
   await p.keyboard.press('Tab');
   await p.click('[data-scheduler=repeat-day][data-day="4"]');
-  await p.waitForFunction(() => document.querySelector('[data-scheduler=repeat-summary]').textContent.trim() === 'Every 2 weeks on Tuesday and Thursday');
+  await p.waitForFunction(() => document.querySelector('[data-scheduler=repeat-summary]').textContent.trim() === 'Every 2 weeks on Tuesday and Thursday until 7 February');
   await editorTop(p);
   await shot(p, 'repeat-editor');
   // No day at all: it says so, and Save waits.

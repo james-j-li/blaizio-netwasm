@@ -68,6 +68,11 @@ export function revealTop(element, inset) {
   if (Math.abs(top) > 1) window.scrollBy({ top, behavior: 'instant' });
 }
 
+/** Scrolls the timeline's scroll box back to its top: its rows from the first, the time where it is. */
+export function scrollRowsTop(element) {
+  if (element.scrollTop) element.scrollTop = 0;
+}
+
 globalThis.addEventListener?.('popstate', () => {
   if (!entry || ours()) return;
   entry = false;
