@@ -159,7 +159,10 @@ public sealed class BzChat : Component
             Attributes = [Class("flex-wrap gap-0.5 text-xs text-muted-foreground")],
             ChildContent = new Slot(() => new Content[]
             {
-                When(() => m.State.Value == ChatMessageState.Stopped, () => Span(Attr("data-slot", "chat-stopped"), Class("me-1"), "Stopped")),
+                // With a run summary, the summary says "Stopped" itself.
+                usageDetail != ChatUsageDetail.None && m.Run is not null
+                    ? Spread()
+                    : When(() => m.State.Value == ChatMessageState.Stopped, () => Span(Attr("data-slot", "chat-stopped"), Class("me-1"), "Stopped")),
                 When(
                     () => m.State.Value is ChatMessageState.Done or ChatMessageState.Stopped && m.Text.Value.Length > 0,
                     () => new BzCodeBlockCopyButton { Value = m.Text.Peek(), AriaLabel = "Copy reply" }.Render()),

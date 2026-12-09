@@ -10,7 +10,7 @@ Enums and records:
 
 - `enum ChatUsageDetail`: None, Summary, Full. How much of a reply's `ChatRun` `BzChat` shows under it.
 - `enum ChatPartKind`: Text, Reasoning, ToolCall, Approval, View. What a `ChatPart` is.
-- `enum ToolCallStatus`: Running, Done, Error. Where a tool call is.
+- `enum ToolCallStatus`: Running, Done, Error, Cancelled. Where a tool call is.
 - `enum ApprovalState`: Waiting, Approved, Rejected, Cancelled. Where an approval is.
 - `record ChatEvent`: Something in a streamed reply other than text, reasoning and status. Made by the `ChatUpdate` factories (`ChatUpdate.ToolStarted` and the rest); a responder rarely names these types.
 - `record ChatToolStarted(string CallId, string Name, string Arguments, string? ParentId) : ChatEvent`: See `ChatUpdate.ToolStarted`.
@@ -22,7 +22,8 @@ Enums and records:
 - `record ChatStepStarted(string Id, ChatRunStepKind Kind, string Name, string? Input, string? ParentId) : ChatEvent`: See `ChatUpdate.StepStarted`.
 - `record ChatStepEnded(string Id, string? Output, bool IsError, long? InputTokens, long? OutputTokens) : ChatEvent`: See `ChatUpdate.StepEnded`.
 - `enum ChatRunStepKind`: Model, Tool, Agent, Approval, Custom. What a `ChatRunStep` was.
-- `enum ChatRunStepStatus`: Running, Done, Error. Where a `ChatRunStep` is.
+- `enum ChatRunStepStatus`: Running, Done, Error, Cancelled. Where a `ChatRunStep` is.
+- `enum ChatRunOutcome`: Running, Done, Stopped, Error. How a `ChatRun` ended (`ChatRun.Outcome`).
 - `record ChatPrice(decimal InputPerMillion, decimal OutputPerMillion, decimal? CachedInputPerMillion = null)`: The price of a model, per million tokens, in the app's currency.
 - `enum ChatRole`: User, Assistant, System. Who wrote a chat message.
 - `enum ChatMessageState`: Pending, Streaming, Done, Stopped, Error. Where a message is in its life.
@@ -89,13 +90,14 @@ class in `src/BlaizioNw.Ui/Components/Chat/BzChatView.cs`. The card a `ViewPart`
 
 ### BzRunSummary
 
-class in `src/BlaizioNw.Ui/Components/Chat/BzRunSummary.cs`. A quiet one-line summary of a finished reply: tokens in and out ("1.8k in · 320 out"), how long it took, the number of tool calls, and what it cost when a `Pricing` table knows the model. Each figure shows only when the run has it. With `OnOpen` it is a button.
+class in `src/BlaizioNw.Ui/Components/Chat/BzRunSummary.cs`. A quiet one-line summary of a finished reply: "Stopped" when the person stopped it, tokens in and out ("1.8k in · 320 out"), how long it took, the number of tool calls, and what it cost when a `Pricing` table knows the model. Each figure shows only when the run has it. With `OnOpen` it is a button.
 
 - `ChatRun? Run`: The run to sum up. Required.
 - `ChatPricing? Pricing`: The app's price list. Without it, or when it does not know the model, no cost shows.
 - `bool ShowModel`: Lead with the model's name.
 - `Action? OnOpen`: Makes the line a button that calls this (open a run inspector, say).
 - `string OpenLabel` = `"Run details"`: The open button's name for screen readers. Defaults to "Run details".
+- `string StoppedLabel` = `"Stopped"`: Leads the line of a run the person stopped (`ChatRun.Stopped`). Defaults to "Stopped".
 
 ### BzStreamingText
 
@@ -106,13 +108,15 @@ class in `src/BlaizioNw.Ui/Components/Chat/BzStreamingText.cs`. Text that arrive
 
 ### BzToolCall
 
-class in `src/BlaizioNw.Ui/Components/Chat/BzToolCall.cs`. One tool call as a compact row: the tool's icon and name, its status (the name shimmers while it runs, as a running `BzTraceLine` does; a failed call turns destructive) and how long it took. The row opens to show the arguments and the result in code blocks. `BzChat` draws one for every `ToolCallPart`; on its own, give it a part and update the part's signals.
+class in `src/BlaizioNw.Ui/Components/Chat/BzToolCall.cs`. One tool call as a compact row: the tool's icon and name, its status (the name shimmers while it runs, as a running `BzTraceLine` does; a failed call turns destructive; a stopped call is neutral, with a dashed border and a stop icon) and how long it took. The row opens to show the arguments and the result in code blocks. `BzChat` draws one for every `ToolCallPart`; on its own, give it a part and update the part's signals.
 
 - `ToolCallPart? Part`: The call to show. Required.
 - `bool DefaultOpen`: Start open.
 - `string RunningLabel` = `"Running"`: The status words, for another language: running, done, failed.
 - `string DoneLabel` = `"Done"`
 - `string ErrorLabel` = `"Failed"`
+- `string StoppedLabel` = `"Stopped"`: The status of a call the person stopped (`ToolCallStatus.Cancelled`).
+- `string StoppedResultLabel` = `"Stopped before it returned"`: Shown in place of the result of a call that was stopped before it returned.
 - `string ArgumentsLabel` = `"Arguments"`
 - `string ResultLabel` = `"Result"`
 - `string WaitingLabel` = `"Waiting for the result"`: Shown in place of the result while the call runs.
@@ -198,7 +202,7 @@ class in `src/BlaizioNw.Ui/Components/Chat/ChatSession.cs`. A conversation and i
 - `Task SendAsync(string text)`: Sends text as the person's message and streams the reply. Ignored while a reply is being written, and when empty.
 - `Task SendAsync(ChatPrompt prompt)`: Sends a prompt (text and files) and streams the reply. Ignored while a reply is being written, and when empty.
 - `ChatMessage Add(ChatRole role, string text)`: Adds a message without asking the model: a system instruction, or a note of your own.
-- `void Stop()`: Stops the reply being written. What arrived stays, marked `ChatMessageState.Stopped`; running tool calls end as errors and a waiting approval is cancelled.
+- `void Stop()`: Stops the reply being written. What arrived stays, marked `ChatMessageState.Stopped`; running tool calls and run steps end as `ToolCallStatus.Cancelled` and `ChatRunStepStatus.Cancelled` at this moment, a waiting approval is cancelled, and the run's `ChatRun.Outcome` is `ChatRunOutcome.Stopped`.
 - `bool Approve(string approvalId)`: Approves a waiting `ApprovalPart` of the reply being written: the responder's `ChatRequest.WaitForApprovalAsync` returns true. False when there is no such approval waiting.
 - `bool Reject(string approvalId)`: Rejects a waiting approval: `ChatRequest.WaitForApprovalAsync` returns false. False when there is no such approval waiting.
 - `Task RetryAsync()`: Writes the last reply again: drops it and runs the responder on the conversation before it.

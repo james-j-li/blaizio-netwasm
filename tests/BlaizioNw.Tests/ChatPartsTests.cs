@@ -129,26 +129,66 @@ public class ChatPartsTests
     }
 
     [Fact]
-    public async Task Stop_ends_running_tools_as_errors()
+    public async Task Stop_cancels_running_tools_and_steps_at_the_stop_time()
     {
         async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
         {
-            yield return ChatUpdate.ToolStarted("c1", "slow");
+            yield return ChatUpdate.StepStarted("plan", ChatRunStepKind.Model, "planner");
+            yield return ChatUpdate.ToolStarted("c1", "slow", parentId: "plan");
             await Task.Delay(Timeout.Infinite, ct);
             yield return "never";
         }
 
-        var (session, _) = Session(Respond);
+        var (session, clock) = Session(Respond);
         var sending = session.SendAsync("go");
         var reply = session.Messages.Peek()[1];
+        clock.Advance(2);
         session.Stop();
+        clock.Advance(5);
         await sending;
 
         var tool = Assert.IsType<ToolCallPart>(Assert.Single(reply.Parts.Peek()));
-        Assert.Equal(ToolCallStatus.Error, tool.Status.Peek());
-        Assert.NotNull(tool.EndedAt.Peek());
+        Assert.Equal(ToolCallStatus.Cancelled, tool.Status.Peek());
+        Assert.Equal(TimeSpan.FromSeconds(2), tool.Duration);
         Assert.Equal(ChatMessageState.Stopped, reply.State.Peek());
-        Assert.Equal(ChatRunStepStatus.Error, Assert.Single(reply.Run!.Steps).Status);
+
+        var run = reply.Run!;
+        Assert.Equal(ChatRunOutcome.Stopped, run.Outcome);
+        Assert.True(run.Stopped);
+        Assert.Null(run.Error);
+        Assert.Equal(TimeSpan.FromSeconds(2), run.Duration);
+        Assert.All(run.Steps, s => Assert.Equal((ChatRunStepStatus.Cancelled, TimeSpan.FromSeconds(2)), (s.Status, s.Duration)));
+    }
+
+    [Fact]
+    public async Task Run_outcome_is_running_then_done_or_error()
+    {
+        var gate = new TaskCompletionSource();
+        async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            yield return ChatUpdate.ToolStarted("c1", "never_ended");
+            await gate.Task;
+            if (request.Prompt?.Content == "fail")
+            {
+                throw new InvalidOperationException("boom");
+            }
+        }
+
+        var (session, _) = Session(Respond);
+        var sending = session.SendAsync("ok");
+        var reply = session.Messages.Peek()[1];
+        Assert.Equal(ChatRunOutcome.Running, reply.Run!.Outcome);
+        gate.SetResult();
+        await sending;
+        Assert.Equal(ChatRunOutcome.Done, reply.Run.Outcome);
+        Assert.False(reply.Run.Stopped);
+        Assert.Equal(ToolCallStatus.Done, ((ToolCallPart)reply.Parts.Peek()[0]).Status.Peek());
+
+        await session.SendAsync("fail");
+        var failed = session.Messages.Peek()[3];
+        Assert.Equal(ChatRunOutcome.Error, failed.Run!.Outcome);
+        Assert.Equal(ToolCallStatus.Error, ((ToolCallPart)failed.Parts.Peek()[0]).Status.Peek());
+        Assert.Equal(ChatRunStepStatus.Error, Assert.Single(failed.Run.Steps).Status);
     }
 
     // Asks for approval, waits for the answer, then says what happened.
@@ -197,6 +237,7 @@ public class ChatPartsTests
         Assert.Equal(ApprovalState.Cancelled, part.State.Peek());
         Assert.Equal(ChatMessageState.Stopped, reply.State.Peek());
         Assert.False(session.Approve("a1"));
+        Assert.Equal((ChatRunStepStatus.Cancelled, "Cancelled"), (reply.Run!.Steps[0].Status, reply.Run.Steps[0].Output));
         Assert.Equal("", reply.Content);
     }
 
@@ -355,6 +396,34 @@ public class ChatPartsTests
         part.Status.Value = ToolCallStatus.Error;
         Assert.Equal("error", root.GetAttribute("data-status"));
         Assert.Equal("Failed", r.Find("[data-slot=tool-call-status]").Text);
+    }
+
+    [Fact]
+    public async Task A_stopped_reply_shows_its_tool_as_stopped_and_the_summary_says_so()
+    {
+        async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            yield return ChatUpdate.ToolStarted("c1", "slow_lookup", "{}");
+            await Task.Delay(Timeout.Infinite, ct);
+            yield return "never";
+        }
+
+        var (session, clock) = Session(Respond);
+        using var r = Render(new BzChat { Session = session, UsageDetail = ChatUsageDetail.Summary });
+        var sending = session.SendAsync("go");
+        clock.Advance(1.5);
+        session.Stop();
+        await sending;
+
+        var tool = r.Find("[data-role=assistant] [data-slot=tool-call]");
+        Assert.Equal("cancelled", tool.GetAttribute("data-status"));
+        Assert.Equal("Stopped", r.Find("[data-slot=tool-call-status]").Text);
+        Assert.Equal("1.5 s", r.Find("[data-slot=tool-call-duration]").Text);
+        r.Click(r.Find("[data-slot=tool-call-trigger]"));
+        Assert.Contains("Stopped before it returned", r.Find("[data-slot=tool-call-result]").Text);
+
+        Assert.Equal("Stopped", r.Find("[data-slot=run-summary-stopped]").Text);
+        Assert.Empty(r.FindAll("[data-slot=chat-stopped]"));   // the summary says it once
     }
 
     [Fact]

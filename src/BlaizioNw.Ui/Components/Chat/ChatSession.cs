@@ -367,7 +367,9 @@ public sealed class ChatSession
 
     /// <summary>
     /// Stops the reply being written. What arrived stays, marked <see cref="ChatMessageState.Stopped"/>;
-    /// running tool calls end as errors and a waiting approval is cancelled.
+    /// running tool calls and run steps end as <see cref="ToolCallStatus.Cancelled"/> and
+    /// <see cref="ChatRunStepStatus.Cancelled"/> at this moment, a waiting approval is cancelled, and
+    /// the run's <see cref="ChatRun.Outcome"/> is <see cref="ChatRunOutcome.Stopped"/>.
     /// </summary>
     public void Stop()
     {
@@ -575,17 +577,27 @@ public sealed class ChatSession
                 {
                     case ToolCallPart tool when tool.Status.Peek() == ToolCallStatus.Running:
                         tool.EndedAt.Value = now;
-                        tool.Status.Value = state == ChatMessageState.Done ? ToolCallStatus.Done : ToolCallStatus.Error;
+                        tool.Status.Value = state switch
+                        {
+                            ChatMessageState.Done => ToolCallStatus.Done,
+                            ChatMessageState.Stopped => ToolCallStatus.Cancelled,
+                            _ => ToolCallStatus.Error,
+                        };
                         break;
                     case ApprovalPart approval when approval.State.Peek() == ApprovalState.Waiting:
                         approval.State.Value = ApprovalState.Cancelled;
-                        reply.Run?.FindStep(approval.ApprovalId)?.End(now, ChatRunStepStatus.Error, "Cancelled");
+                        reply.Run?.FindStep(approval.ApprovalId)?.End(now, ChatRunStepStatus.Cancelled, "Cancelled");
                         cancelled.Add(approval.ApprovalId);
                         break;
                 }
             }
 
-            reply.Run?.End(now, error, state != ChatMessageState.Done);
+            reply.Run?.End(now, error, state switch
+            {
+                ChatMessageState.Stopped => ChatRunOutcome.Stopped,
+                ChatMessageState.Error => ChatRunOutcome.Error,
+                _ => ChatRunOutcome.Done,
+            });
             reply.Status.Value = null;
             reply.Error.Value = error;
             reply.State.Value = state;

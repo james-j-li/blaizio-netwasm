@@ -20,8 +20,8 @@ public enum ChatUsageDetail
 }
 
 /// <summary>
-/// A quiet one-line summary of a finished reply: tokens in and out ("1.8k in · 320 out"), how long
-/// it took, the number of tool calls, and what it cost when a <see cref="Pricing"/> table knows the
+/// A quiet one-line summary of a finished reply: "Stopped" when the person stopped it, tokens in and
+/// out ("1.8k in · 320 out"), how long it took, the number of tool calls, and what it cost when a <see cref="Pricing"/> table knows the
 /// model. Each figure shows only when the run has it. With <see cref="OnOpen"/> it is a button.
 /// </summary>
 public sealed class BzRunSummary : Component
@@ -41,6 +41,9 @@ public sealed class BzRunSummary : Component
     /// <summary>The open button's name for screen readers. Defaults to "Run details".</summary>
     public string OpenLabel { get; set; } = "Run details";
 
+    /// <summary>Leads the line of a run the person stopped (<see cref="ChatRun.Stopped"/>). Defaults to "Stopped".</summary>
+    public string StoppedLabel { get; set; } = "Stopped";
+
     internal const string BaseClasses =
         "bz-run-summary inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-normal " +
         "tabular-nums text-muted-foreground";
@@ -52,12 +55,17 @@ public sealed class BzRunSummary : Component
     protected override Node Build()
     {
         var run = Run ?? throw new InvalidOperationException("BzRunSummary needs a Run.");
-        var (pricing, showModel, onOpen, openLabel) = (Pricing, ShowModel, OnOpen, OpenLabel);
+        var (pricing, showModel, onOpen, openLabel, stoppedLabel) = (Pricing, ShowModel, OnOpen, OpenLabel, StoppedLabel);
 
         // The figures, in reading order; each is (slot, text).
         IReadOnlyList<(string Slot, string Text)> Items()
         {
             var items = new List<(string, string)>();
+            if (run.Stopped)
+            {
+                items.Add(("run-summary-stopped", stoppedLabel));
+            }
+
             if (showModel && run.Model is { Length: > 0 } model)
             {
                 items.Add(("run-summary-model", model));

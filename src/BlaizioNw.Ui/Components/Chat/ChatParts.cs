@@ -35,8 +35,11 @@ public enum ToolCallStatus
     /// <summary>Returned a result.</summary>
     Done,
 
-    /// <summary>Failed, or the reply was stopped or failed before it returned.</summary>
+    /// <summary>Failed, or the reply failed before it returned.</summary>
     Error,
+
+    /// <summary>The person pressed Stop (or the responder was cancelled) before it returned. Not a failure.</summary>
+    Cancelled,
 }
 
 /// <summary>Where an approval is.</summary>
@@ -129,7 +132,7 @@ public sealed class ToolCallPart : ChatPart
     /// <summary>What the tool returned, or the error (tracked).</summary>
     public Signal<string?> Result { get; } = new(null);
 
-    /// <summary>Running, done or failed (tracked).</summary>
+    /// <summary>Running, done, failed or stopped (tracked).</summary>
     public Signal<ToolCallStatus> Status { get; } = new(ToolCallStatus.Running);
 
     public DateTimeOffset StartedAt { get; }
