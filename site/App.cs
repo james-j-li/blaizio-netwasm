@@ -18,10 +18,12 @@ public sealed class App : Component
         ThemeService.Current.Follow();
         return Div(Class("flex min-h-dvh flex-col"),
             When(
-                () => Router.Current?.PathName.StartsWith(DashboardExample.Base, StringComparison.OrdinalIgnoreCase) == true,
+                () => Router.Current?.PathName is { } path
+                    && (path.StartsWith(DashboardExample.Base, StringComparison.OrdinalIgnoreCase) || path.StartsWith(ErpExample.Base, StringComparison.OrdinalIgnoreCase)),
                 () => Div(Class("contents"), Routes(
                     NotFoundPage.Build,
-                    Route(DashboardExample.Base + "/*", _ => DashboardExample.Build()))),
+                    Route(DashboardExample.Base + "/*", _ => DashboardExample.Build()),
+                    Route(ErpExample.Base + "/*", _ => ErpExample.Build()))),
                 () => Div(Class("contents"), When(
                     // The benchmarks' pages are bare: the grid's element count is its own, and the plot's
                     // first draw does not include painting the site's header and footer.
