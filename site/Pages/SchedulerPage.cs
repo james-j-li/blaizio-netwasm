@@ -189,6 +189,11 @@ public static class SchedulerPage
         chrome.UseLanguages();
         chrome.UseZones();
         var repeats = chrome.UseRepeats();
+        // The full event editor behind the quick editor's "More options" and the event menu (BlaizioNw.Scheduler.EventDialog).
+        chrome.UseEventDialog(new SchedulerEventDialogOptions
+        {
+            TimeZoneField = mm => new BzSchedulerZonePicker { Model = mm, Part = "editor-zone" }.Render(),
+        });
         // One planner, two views: a Timeline / Calendar switch in the toolbar, on the same model (built when first shown).
         var calendarPart = chrome.UseCalendar(SchedulerCalendarMode.Switch);
         var backlog = chrome.UseBacklog(empty ? [] : Unplanned.Jobs(), new SchedulerBacklogOptions
@@ -311,6 +316,12 @@ public static class SchedulerPage
                         Variant = ButtonVariant.Outline,
                         Size = ButtonSize.Sm,
                         RenderAs = new Slot<BzRenderProps>(p => Link(SchedulerDataPage.Href, Id("scheduler-data-link"), Spread(p.Attributes), "Data from a server")),
+                    }.Render(),
+                    new BzButton
+                    {
+                        Variant = ButtonVariant.Outline,
+                        Size = ButtonSize.Sm,
+                        RenderAs = new Slot<BzRenderProps>(p => Link(SchedulerEventDialogPage.Href, Id("scheduler-event-dialog-link"), Spread(p.Attributes), "Full event editor")),
                     }.Render(),
                     LinkButton(Links.SchedulerDemo, "Full demo: 20,000 events", ButtonVariant.Outline),
                     LinkButton(Links.Scheduler, "Source on GitHub", ButtonVariant.Outline))),

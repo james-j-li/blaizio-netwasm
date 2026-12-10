@@ -70,6 +70,8 @@ public static class SchedulerCalendarPage
         var chrome = new BzSchedulerChrome { TopInset = 57, SelectMode = SelectMode.Report };
         TimelineLocales.RegisterAll();
         var repeats = chrome.UseRepeats();
+        // "More options" in the editor opens the full event editor (BlaizioNw.Scheduler.EventDialog).
+        chrome.UseEventDialog();
         var part = chrome.UseCalendar();
         var calendar = part.Create(schedule, new CalendarOptions
         {
@@ -123,6 +125,12 @@ public static class SchedulerCalendarPage
                         Variant = ButtonVariant.Outline,
                         Size = ButtonSize.Sm,
                         RenderAs = new Slot<BzRenderProps>(p => Link(SchedulerDemosPage.Href + "#group-calendar", Spread(p.Attributes), "Calendar demos")),
+                    }.Render(),
+                    new BzButton
+                    {
+                        Variant = ButtonVariant.Outline,
+                        Size = ButtonSize.Sm,
+                        RenderAs = new Slot<BzRenderProps>(p => Link(SchedulerEventDialogPage.Href, Id("calendar-event-dialog-link"), Spread(p.Attributes), "Full event editor")),
                     }.Render())),
             // The language and the zone the times are shown in.
             Div(Id("calendar-settings"), Class("mb-4 grid max-w-xl gap-4 sm:grid-cols-2"),

@@ -91,7 +91,8 @@ public sealed class BzSchedulerEventDialog : Component
         Element? root = null;
         var ctx = new EventDialogContext(m, o, part, draft, sections, n, section, tried, () => root);
 
-        string? Problem(EventDialogSection s) => ctx.Errors().Any(e => e.Section == s) || (s == EventDialogSection.Time && sections.Any(x => x.Error() is not null)) ? "error" : null;
+        // A section's dot once Save was pressed (before that, an empty new event is not "wrong").
+        string? Problem(EventDialogSection s) => tried.Value && (ctx.Errors().Any(e => e.Section == s) || (s == EventDialogSection.Time && sections.Any(x => x.Error() is not null))) ? "error" : null;
 
         void Close(bool restore)
         {

@@ -124,8 +124,8 @@
 
 .bz-ed-percent { display: flex; align-items: center; gap: 0.875rem; min-width: 0; }
 .bz-ed-percent-slider { flex: 1 1 auto; min-width: 6rem; }
-.bz-ed-percent-number { width: 4.75rem; flex: none; }
-.bz-ed-units { width: 4.5rem; }
+.bz-ed-percent > :nth-child(2) { flex: 0 0 5.5rem; width: 5.5rem; }
+.bz-ed-person-units > :nth-child(2) { flex: 0 0 4.75rem; width: 4.75rem; }
 .bz-ed-lag { width: 100%; }
 
 .bz-ed-group { display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); min-width: 0; }
