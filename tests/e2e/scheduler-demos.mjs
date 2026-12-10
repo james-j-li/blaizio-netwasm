@@ -13,7 +13,7 @@ import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { pinClock } from './lib/fixed-clock.mjs';
-import { touchOn, devices, PHONES, sideways } from './lib/phone.mjs';
+import { touchOn, devices, PHONES, sideways, still } from './lib/phone.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -504,12 +504,17 @@ const blockAcross = (p, box, target) => p.evaluate(([box, target]) => {
   }
   return { from, to: { x: from.x, y: from.y + 48 } };
 }, [box, target]);
+// The demo's calendar brought on screen first (on a phone the page's words come before it), then at rest.
+const boxInView = async (p) => {
+  await p.$eval('[data-demo-box]', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await still(p);
+};
 const calendarTouchPlays = [
   ['calendar-list', 2, async (p, t) => t.tapOn('#demo-toolbar [data-scheduler=cal-next]')],
   ['calendar-year', 3, async (p, t) => { if (await calendarCell(p, '[data-demo-box] .cal-yday:not(.outside)')) await t.tapOn('[data-test-cell]'); }],
-  ['calendar-resources', 1, async (p, t) => { const d = await blockAcross(p, '[data-demo-box]', 'column'); if (d) await t.press(d.from, [[d.to.x, d.to.y]]); }],
+  ['calendar-resources', 1, async (p, t) => { await boxInView(p); const d = await blockAcross(p, '[data-demo-box]', 'column'); if (d) await t.press(d.from, [[d.to.x, d.to.y]]); }],
   ['calendar-days', 1, async (p, t) => t.tapOn('#demo-toolbar [data-scheduler=cal-next]')],
-  ['calendar-weeks', 2, async (p, t) => { if (await calendarCell(p, '[data-demo-box] .cal-cell[data-day]:has(.cal-dot, .cal-bar)')) await t.tapOn('[data-test-cell]'); }],
+  ['calendar-weeks', 2, async (p, t) => { await boxInView(p); if (await calendarCell(p, '[data-demo-box] .cal-cell[data-day]:has(.cal-dot, .cal-bar)')) await t.tapOn('[data-test-cell]'); }],
   ['calendar-sync', 2, async (p, t) => {
     for (let i = 0; i < 3 && !(await done(p, 2)); i++) await t.tapOn('#demo-toolbar [data-scheduler=cal-previous]');
   }],

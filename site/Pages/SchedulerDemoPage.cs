@@ -41,7 +41,8 @@ public static class SchedulerDemoPage
         var today = TimelineModel.LocalNow().Date;
         SiteJs.CenterInBox("[data-demo-aside]", "[aria-current=page]");
 
-        return Div(Class("mx-auto flex w-full max-w-7xl flex-1 gap-10 px-4 sm:px-6"), Attr("data-demo-page", demo.Id),
+        // The gap only beside the rail (lg): below it the toasts' section after main would still take 40 px of a phone's width.
+        return Div(Class("mx-auto flex w-full max-w-7xl flex-1 gap-0 px-4 lg:gap-10 sm:px-6"), Attr("data-demo-page", demo.Id),
             El("aside", Attr("data-demo-aside", ""), Class("sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-56 shrink-0 overflow-y-auto py-8 pe-2 lg:block"),
                 Rail(demo)),
             Main(Id("main"), Class("min-w-0 flex-1 py-8 lg:py-10"),
