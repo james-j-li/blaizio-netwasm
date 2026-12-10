@@ -195,3 +195,26 @@ Sunday in first-day-and-clock).
 Found in the scheduler, left to it: the external drag scrolls the chart near its edges by geometry alone, so a
 point over something that covers the chart (a drawer) still scrolls it; and the "Now" flag is drawn over the
 week label in the header's first row on a narrow screen.
+
+## The calendar views
+
+The ten calendar demos (100 in 18 groups), `/scheduler/calendar` and the Timeline / Calendar switch on
+`/scheduler`, on the same two phones by touch (`tests/e2e/scheduler-calendar.mjs`, and the Calendars group's
+step in the phone pass of `scheduler-demos.mjs`). The phone's week is three days (`DaysOnPhone`); the month
+shows dots. No sideways scroll at 360 px in English, German, Japanese or Arabic, and no word clipped.
+
+| Surface | Found | Fix | Checked by |
+|---|---|---|---|
+| Calendar toolbar | Title, navigation, date jump, three view segments, resources and Hide weekends do not fit one row. | The title on a row of its own; navigation and the date jump; the views as a select; resources, Hide weekends and Undo / Redo on a second row that wraps. Every button 44 px; the switch's hit area grows to 44 px, its look stays. | `scheduler-calendar.mjs` |
+| Go to date | A popover month by a 44 px button. | A sheet with Blaizio's month picker. | `scheduler-calendar.mjs` |
+| A month day | A day's events are dots: no way to see them or open the day. | A tap lists the day in a sheet (rows 44 px); its title opens the day. | `scheduler-calendar.mjs` |
+| Editing | A long press lifts and draws, but nothing opened the editor (no double click by finger). | A second tap on the selected event opens the editor sheet, as on the timeline. | `scheduler-calendar.mjs` |
+| Quick create | The calendar gives no rectangle for a drawn range. | The form is a sheet on a phone; on a wide screen it sits where the pointer let go. | `scheduler-calendar.mjs` |
+| "All day" | German's "Ganztägig" ran out of the corner under the days at 360 px. | It breaks in the corner (smaller type, hyphens). | `scheduler-calendar.mjs` |
+| Timeline / Calendar | The switch was another toolbar button off screen in the toolbar's sideways row. | The switch group comes first on a phone; the calendar's toolbar stands inside the timeline's frame. | `scheduler-calendar.mjs` |
+
+Found in the scheduler's calendar, left to it: it ignores the timeline's event and row filters (the chrome
+wraps `EventFilter`); a range drawn in `SelectMode.Report` carries no rectangle and its draft goes when the
+range is kept; with a timeline on the same page, the calendar's Ctrl+Z also reaches the timeline's window
+listener (the chrome stops it at the calendar); a finger cannot open the editor (the chrome adds a second
+tap); the all-day corner's width does not follow its word.

@@ -968,7 +968,8 @@ await step('this week: one of each rule, named under the timeline', async () => 
 const emptySpot = (p) => p.$eval('#scheduler-demo .tl-viewport', (v) => {
   const r = window.__tlBox(v);
   const bars = [...v.querySelectorAll('.bar')].map((b) => b.getBoundingClientRect());
-  for (let y = r.top + 18; y < r.bottom - 30; y += 8) {
+  // On screen: the page may be taller above the timeline than the window.
+  for (let y = r.top + 18; y < Math.min(r.bottom, innerHeight) - 30; y += 8) {
     for (let x = r.left + 40; x < r.right - 200; x += 20) {
       if (!bars.some((q) => x > q.left - 120 && x < q.right + 30 && y > q.top - 6 && y < q.bottom + 6)) return { x, y };
     }
@@ -1570,6 +1571,7 @@ await step('quick New event (?select=report)', async () => {
   watch(p);
   await p.emulateMedia({ reducedMotion: 'reduce' });
   await open(p, '?group=0&select=report');
+  await p.$eval('#scheduler-demo', (e) => e.scrollIntoView({ block: 'center' }));
   await settled(p);
   const spot = await emptySpot(p);
   check(spot, 'quick: no empty space to drag across');
@@ -1911,6 +1913,30 @@ await step('empty', async () => {
   await p.mouse.up();
   await p.waitForSelector('#scheduler-demo .bar', { timeout: 5000 });
   await p.waitForSelector('#scheduler-demo [data-scheduler=empty]', { state: 'hidden' });
+  await p.close();
+});
+
+await step('Timeline / Calendar switch, and ?view=calendar', async () => {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  watch(p);
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await p.goto(base + '/scheduler');
+  await p.waitForSelector('#scheduler-demo .bar');
+  // The switch is in the toolbar, Timeline first; the calendar is not built until it is asked for.
+  check((await p.getAttribute('[data-scheduler=view-switch] [data-value=timeline]', 'aria-checked')) === 'true', 'switch: Timeline is not checked first');
+  check(!(await p.$('#scheduler-demo .cal-viewport')), 'switch: the calendar is built before it is shown');
+  await p.click('[data-scheduler=view-switch] [data-value=calendar]');
+  await p.waitForSelector('#scheduler-demo [data-scheduler=views][data-showing=calendar] .cal-viewport .cal-ev');
+  check(!(await p.isVisible('#scheduler-demo .tl-viewport')), 'switch: the timeline is still shown under the calendar');
+  check(!(await p.isVisible('[data-scheduler=zoom]')), 'switch: the timeline zoom is shown with the calendar');
+  await p.click('[data-scheduler=view-switch] [data-value=timeline]');
+  await p.waitForSelector('#scheduler-demo [data-scheduler=views][data-showing=timeline]');
+  await p.waitForSelector('#scheduler-demo .tl-viewport', { state: 'visible' });
+  check(await p.isVisible('[data-scheduler=zoom]'), 'switch: the zoom is not back with the timeline');
+  // ?view=calendar opens on the calendar.
+  await p.goto(base + '/scheduler?view=calendar');
+  await p.waitForSelector('#scheduler-demo [data-scheduler=views][data-showing=calendar] .cal-viewport');
+  check((await p.getAttribute('[data-scheduler=view-switch] [data-value=calendar]', 'aria-checked')) === 'true', 'switch: ?view=calendar does not check Calendar');
   await p.close();
 });
 

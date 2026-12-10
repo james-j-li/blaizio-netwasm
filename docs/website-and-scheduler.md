@@ -18,6 +18,7 @@ node tests/e2e/erp.mjs artifacts/site                      # the ERP example, de
 node tests/e2e/scheduler.mjs artifacts/site                # the scheduler page and its chrome
 node tests/e2e/scheduler-demos.mjs artifacts/site          # the scheduler's feature demos
 node tests/e2e/scheduler-data.mjs artifacts/site           # /scheduler/data: sources, loading, Retry, Save
+node tests/e2e/scheduler-calendar.mjs artifacts/site       # /scheduler/calendar and the Timeline / Calendar switch
 node tests/e2e/pawtrace.mjs artifacts/site                 # the links to Pawtrace's demos, desktop and phones
 ```
 
@@ -47,9 +48,9 @@ at `/scheduler`: its timeline component, live and in this theme. It is a git sub
 `git submodule update --init` in an existing clone) before building the site or the solution.
 
 **Feature demos.** [`/scheduler/demos`](https://james-j-li.github.io/blaizio-netwasm/scheduler/demos)
-lists every demo of the scheduler's `Scheduling.Demos` catalog (90, in seventeen groups: Editing, Look,
+lists every demo of the scheduler's `Scheduling.Demos` catalog (100, in eighteen groups: Editing, Look,
 Links, Rules, Rich events, Work, Engine, Grid, Navigation, Touch, Callbacks, Limits, Sources, Drag in,
-Import and export, Repeating, Time and language), and `/scheduler/demos/<id>` shows one: a small
+Import and export, Repeating, Time and language, Calendars; the calendar demos get `BzSchedulerCalendarToolbar`), and `/scheduler/demos/<id>` shows one: a small
 schedule where the feature is in plain sight, the things to try (they tick themselves, from
 `DemoInstance.IsDone`), the demo's controls as Blaizio components, its notes and log, the C# that
 sets it up, and Reset, Previous and Next. The pages are `site/Pages/SchedulerDemosPage.cs` and
@@ -256,6 +257,7 @@ its strip under the toolbar and its overlays through `SchedulerChromePart`.
 | `BlaizioNw.Scheduler.Data` | `Scheduling.Sources`, `.Export`, `.Ics` | `UseSources`, `UseBacklog`, `UseExport` |
 | `BlaizioNw.Scheduler.Repeat` | `Scheduling.Recurrence` | `UseRepeats` |
 | `BlaizioNw.Scheduler.Zones` | `Scheduling.TimeZones` | `UseZones` |
+| `BlaizioNw.Scheduler.Calendar` | `Scheduling.Calendar` | `UseCalendar`, `BzSchedulerCalendar`, `BzSchedulerCalendarToolbar` |
 
 ```csharp
 var sources = chrome.UseSources(loader, new SchedulerSourcesOptions { OnSave = SendChanges });
@@ -313,6 +315,30 @@ var model = new TimelineModel(schedule, chrome.Options(new TimelineOptions { /* 
   each, the same placeholders as English and nothing unknown). A right-to-left locale mirrors the chrome
   (`dir="rtl"` on the toolbar, menus, sheets and the list; arrows and drawers flip). `/scheduler?lang=de`
   opens in one.
+
+- **Calendar views** (`SchedulerCalendarPart`, `UseCalendar(SchedulerCalendarMode)`): the scheduler's
+  day, week and month views (`Scheduling.Calendar`) in Blaizio's chrome. `UseCalendar()` (mode `Only`) is for
+  a page that shows the calendar alone: `part.Create(schedule, calendarOptions, chrome.Options(...))` makes
+  the `CalendarModel` (it owns its `TimelineModel`, so sources and series load as on a timeline) and
+  `new BzSchedulerCalendar { Part = part }` shows it with its toolbar. `UseCalendar(SchedulerCalendarMode.Switch)`
+  puts a **Timeline / Calendar** switch in the timeline's toolbar: `part.Create(model, calendarOptions)` builds a
+  calendar over the timeline's own model, so the selection, Undo, the row and event filters, the menus, the
+  editor (with Repeat), quick create, the conflict and recurring dialogs and the toasts are one; the
+  calendar is built the first time it is shown, and switching keeps the date (the selected event's day,
+  or the middle of what was in view). The timeline-only tools (navigation, zoom, find) step aside while the
+  calendar shows. `BzSchedulerCalendarToolbar` (also usable alone) holds the title, Previous / Today / Next
+  (Page Up, Home, Page Down in their tooltips), **Go to date** (a popover with Blaizio's `BzCalendar`, a sheet
+  on a phone), the view switcher (segments; a select on a phone), a resource picker (`ShowResources`: which
+  resources' events show) and **Hide weekends** (`ShowHideWeekends`), then Undo / Redo and the selection bar.
+  "+n more" (`OnMoreClick`) lists the day in a popover by the cell, a sheet on a phone (where a month day's
+  tap lists it), whose title opens the day. A finger's second tap on the selected event opens the editor, as
+  on the timeline. An empty calendar shows a card (`Empty`), a loading one a skeleton (`Loading`). The
+  `--cal-*` tokens are mapped from the theme's own colours in `bz-scheduler-calendar.css` (today's disc the
+  primary, the drawn range a tint of it, the all-day strip and other months' days the muted surface), and
+  Nova Calm's quieter `--tl-*` values apply to the calendar too. Live at
+  [`/scheduler/calendar`](https://james-j-li.github.io/blaizio-netwasm/scheduler/calendar) (`?view=day|month`,
+  `?lang=ar`, `?empty=1`, `?loading=1`) and as the switch on `/scheduler` (`?view=calendar`), checked by
+  `tests/e2e/scheduler-calendar.mjs`.
 
 The new tokens (`--tl-loading`, `--tl-drop`, `--tl-drop-refused`, `--tl-repeat`, `--tl-dst`,
 `--tl-dst-text`) are mapped for Nova and Nova Calm, light and dark, in `styles/scheduler.css`.
