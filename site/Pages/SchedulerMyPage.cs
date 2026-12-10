@@ -106,7 +106,8 @@ public static class SchedulerMyPage
                             Div(Class("flex min-w-0 flex-1 flex-col"), chrome.View(m))),
                         chrome.Overlays(m)),
                     Div(Class("sm:hidden"), Links()))),
-            new BzToastProvider { Attributes = [Id("my-toasts")] });
+            // At the top: the app's tabs are at the foot of a phone, where a toast would cover them.
+            new BzToastProvider { Position = ToastPosition.TopCenter, Attributes = [Id("my-toasts")] });
     }
 
     private static Node Links() => Div(Class("flex flex-wrap gap-2 pt-1"),

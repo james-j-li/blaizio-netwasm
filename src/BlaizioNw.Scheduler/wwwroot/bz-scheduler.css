@@ -451,6 +451,8 @@
   html:has(.bz-scheduler-toolbar) [data-bz-toaster][data-y-position="bottom"] { bottom: calc(var(--bz-toast-mobile-offset, 16px) + env(safe-area-inset-bottom)); }
   html:has(.bz-scheduler-selection-bar:not([hidden])) [data-bz-toaster][data-y-position="bottom"] { bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
   html:has([data-scheduler-sheet][data-state="open"]) [data-bz-toaster][data-y-position="bottom"] { bottom: auto; top: calc(0.75rem + env(safe-area-inset-top)); }
+  /* 0.9.0: the toast itself hangs down from there (it stacks up from the toaster's foot otherwise, off the top). */
+  html:has([data-scheduler-sheet][data-state="open"]) [data-bz-toaster][data-y-position="bottom"] [data-bz-toast] { bottom: auto; top: 0; }
   html:has(.bz-scheduler-toolbar) [data-bz-toaster] [data-bz-toast][data-front="false"] { visibility: hidden; }
   .bz-scheduler-wide-only,
   .bz-scheduler-toolbar .bz-scheduler-filter-wide,
@@ -505,6 +507,8 @@
   .bz-scheduler-sheet .bz-scheduler-sheet-close:focus-visible { box-shadow: none; outline: none; border-color: transparent; }
   /* 0.9.0: and it is a finger's size. */
   .bz-scheduler-sheet .bz-scheduler-sheet-close { width: 2.75rem; height: 2.75rem; top: 0.375rem; inset-inline-end: 0.375rem; }
+  /* A toast's Undo too. */
+  html:has(.bz-scheduler-toolbar) [data-bz-toast] .bz-toast-action { min-height: 2.75rem; padding-inline: 0.875rem; }
 }
 
 /* 0.7.0: the lock badge beside the editor's title, View's working hours side by side. */

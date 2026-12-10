@@ -183,16 +183,22 @@ await step('desktop: a swap asked, approved in the inbox: the count drops and th
   await p.waitForFunction((s) => Number(document.querySelector(s + ' [data-requests=count]').dataset.count) === 0, INBOX);
   await p.waitForSelector(`${INBOX} [data-my-request][data-state=approved]`);
   await p.waitForSelector(`${SHEET('event')} [data-my-shell=swap-state] [data-state=approved]`);
-  await p.keyboard.press('Escape');
+  await p.click(`${SHEET('event')} [data-my-shell=close]`);
+  await p.waitForSelector(SHEET('event'), { state: 'detached' });
   await p.waitForSelector(`${APP} .my-item[data-id="${e.id}"]`, { state: 'detached' });
-  // On the planner's timeline, it is Leo's now.
-  const row = await p.evaluate(([sel, id]) => {
+  // On the planner's timeline, it is Leo's now (once the bar has glided to his row).
+  const rowOf = (id) => p.evaluate(([sel, id]) => {
     const bar = document.querySelector(`${sel} .bar[data-id="${id}"]`);
     if (!bar) return null;
-    const y = bar.getBoundingClientRect().top + 2;
-    return [...document.querySelectorAll(sel + ' .tl-row-label')].find((l) => { const r = l.getBoundingClientRect(); return y >= r.top && y < r.bottom; })?.textContent ?? '';
+    const y = bar.getBoundingClientRect().top + bar.getBoundingClientRect().height / 2;
+    return [...document.querySelectorAll(sel + ' .tl-row-label')].find((l) => { const r = l.getBoundingClientRect(); return y >= r.top && y < r.bottom; })?.querySelector('.tl-row-name')?.textContent ?? '';
+  }, [PLANNER, id]);
+  await p.waitForFunction(([sel, id]) => {
+    const bar = document.querySelector(`${sel} .bar[data-id="${id}"]`);
+    return !bar || !bar.getAnimations().some((a) => a.playState === 'running');
   }, [PLANNER, e.id]);
-  check(row === null || /Leo/.test(row), `the event is on ${row}'s row`);
+  const row = await rowOf(e.id);
+  check(row === null || row === 'Leo Park', `the event is on ${row}'s row`);
   await p.click(`${APP} [data-my-shell-tab=requests]`);
   await p.waitForSelector(`${APP} [data-my-request][data-state=approved]`);
   await shot(p, 'desktop-swap-approved');
@@ -266,7 +272,8 @@ for (const device of PHONES) {
     watch(p);
     return { context, p, t: await touchOn(context, p) };
   };
-  const toApp = (p) => p.$eval('#my-phone', (e) => window.scrollTo({ top: e.getBoundingClientRect().top + scrollY, behavior: 'instant' }));
+  // The app right under the site's sticky header (57 px), as a phone shows it.
+  const toApp = (p) => p.$eval('#my-phone', (e) => window.scrollTo({ top: e.getBoundingClientRect().top + scrollY - 57, behavior: 'instant' }));
   const noSideways = async (p, when) => {
     const side = await sideways(p);
     check(side.over <= 0, `${device}, ${when}: the page scrolls sideways ${side.over}px: ${side.who}`);
@@ -373,7 +380,7 @@ for (const lang of ['de', 'ja', 'ar']) {
     const p = await context.newPage();
     watch(p);
     await open(p, '?lang=' + lang);
-    await p.$eval('#my-phone', (e) => window.scrollTo({ top: e.getBoundingClientRect().top + scrollY, behavior: 'instant' }));
+    await p.$eval('#my-phone', (e) => window.scrollTo({ top: e.getBoundingClientRect().top + scrollY - 57, behavior: 'instant' }));
     await p.waitForFunction(([app, l]) => document.querySelector(app)?.getAttribute('lang')?.startsWith(l), [APP, lang]);
     const clip = async (when) => {
       const clipped = await p.$$eval(`${APP} .bz-my-tab-text, ${APP} .bz-my-name, ${APP} .bz-my-date, ${APP} button, ${APP} .bz-my-label, ${APP} .bz-my-sheet-title, ${APP} .bz-my-request p`, (els) => els
