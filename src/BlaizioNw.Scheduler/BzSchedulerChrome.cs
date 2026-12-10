@@ -332,7 +332,7 @@ public sealed class BzSchedulerChrome
                 Timers.After(1, () => count.Value = model.Schedule.EventCount);
             }
         };
-        return Div(
+        Node stage = Div(
             Class("bz-scheduler-stage"),
             Attr("data-slot", "scheduler-view"),
             // The grid's width, for the empty state to sit clear of it; the page's sticky header, for a phone's drawer to leave
@@ -353,6 +353,13 @@ public sealed class BzSchedulerChrome
                     Class("bz-scheduler-empty-card"),
                     new BzIcon { Icon = EmptyIcon, Attributes = [Class("bz-scheduler-empty-icon")] },
                     P(Class("bz-scheduler-empty-text"), Text(() => model.T(ChromeText.EmptyState))))));
+        // A part may put another view beside it (the calendar's Timeline / Calendar switch).
+        foreach (var part in _parts)
+        {
+            stage = part.WrapView(model, stage);
+        }
+
+        return stage;
     }
 
     /// <summary>
@@ -377,7 +384,7 @@ public sealed class BzSchedulerChrome
             ScreenHeight = ScreenHeight,
         },
         SelectMode == SelectMode.Report || model.Options.SelectMode == SelectMode.Report
-            ? new BzSchedulerQuickCreate { Model = model, Args = Range, ReturnFocus = FocusTimeline }
+            ? new BzSchedulerQuickCreate { Model = model, Args = Range, ReturnFocus = FocusTimeline, View = () => ActiveView, Toasts = ToastsOrNull }
             : Spread(),
         Toasts ? new BzSchedulerToasts { Model = model, Service = ToastService, ReturnFocus = FocusTimeline } : Spread(),
         // The parts' own dialogs and sheets.
@@ -392,8 +399,37 @@ public sealed class BzSchedulerChrome
     /// <summary>The toast service the chrome's toasts use (<see cref="ToastService"/>, else the shared one); null with <see cref="Toasts"/> off.</summary>
     public IToastService? ToastsOrNull => Toasts ? ToastService ?? BlaizioNw.ToastService.Shared : null;
 
-    /// <summary>Puts the keyboard focus back on the timeline (rendered with <see cref="View"/>).</summary>
-    public void FocusTimeline() => _viewport?.Focus();
+    /// <summary>
+    /// Puts the keyboard focus back on the timeline (rendered with <see cref="View"/>), or on the view a part shows in its
+    /// place (<see cref="ActiveView"/>).
+    /// </summary>
+    public void FocusTimeline()
+    {
+        if (ActiveView is { } view)
+        {
+            view.Focus();
+            return;
+        }
+
+        _viewport?.Focus();
+    }
+
+    /// <summary>The view a part shows in the timeline's place right now (a calendar), or null while the timeline shows. Reactive.</summary>
+    public ISchedulerView? ActiveView
+    {
+        get
+        {
+            foreach (var part in _parts)
+            {
+                if (part.ActiveView is { } view)
+                {
+                    return view;
+                }
+            }
+
+            return null;
+        }
+    }
 
     /// <summary>
     /// Scrolls the page so that the timeline's top sits just under <see cref="TopInset"/> (a phone's drawer over the bottom of

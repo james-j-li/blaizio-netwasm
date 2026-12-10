@@ -1,5 +1,7 @@
 using BlaizioNw.Scheduler;
 using NetWasm.UI;
+using BlaizioNw.Ui;
+using Scheduling.Calendar;
 using Scheduling.Demos;
 using Scheduling.Timeline;
 using static NetWasm.UI.Html;
@@ -206,6 +208,38 @@ internal sealed class SchedulerDemoChrome
         toolbar.ShowHideWeekends = _id == "hidden-days";
         toolbar.ShowWorkingHours = _id == "visible-hours";
         return toolbar;
+    }
+
+    /// <summary>
+    /// 0.8.0: a Calendar demo's toolbar (Full only): Blaizio's calendar toolbar (title, arrows, date jump, views) driving every
+    /// calendar of the demo. With the chrome, a demo's calendar alone on the page is the view the chrome's menu and editors act
+    /// in (beside a timeline, the timeline stays that view).
+    /// </summary>
+    public Content CalendarToolbar(DemoInstance run)
+    {
+        if (_chrome is null || run.Calendars.Count == 0)
+        {
+            return Spread();
+        }
+
+        if (!run.CalendarWithTimeline && _chrome.Part<SchedulerCalendarPart>() is null)
+        {
+            _chrome.UseCalendar().Adopt(run.Calendars[0]);
+        }
+
+        if (Mode != DemoChromeMode.Full)
+        {
+            return Spread();
+        }
+
+        return new BzSchedulerCalendarToolbar
+        {
+            Calendar = run.Calendars[0],
+            Others = [.. run.Calendars.Skip(1)],
+            IdPrefix = "demo-cal",
+            ShowHistory = true,
+            Attributes = [Id("demo-toolbar")],
+        };
     }
 
     /// <summary>The timeline: the chrome's view (with its empty state), or the bare <see cref="TimelineView"/>.</summary>

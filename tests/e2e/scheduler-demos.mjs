@@ -62,7 +62,13 @@ const chromeOf = {
   'read-only-veto': 'overlays', hooks: 'none', theming: 'none', 'link-select': 'none', 'big-data': 'none', 'conflict-prompts': 'none', 'row-menu': 'none',
   'click-hover': 'none', 'date-click': 'overlays', 'range-select': 'none', 'drag-lifecycle': 'overlays', 'selection-range': 'none',
 };
-const DEMOS = 90, GROUPS = 17;
+// The expected counts come from the catalog's source too (DemoCatalog.Groups, and every demo its classes list), so a
+// submodule sync that adds demos or a group needs no edit here: every demo listed must still open and render.
+const groupList = catalogSource.match(/Groups \{ get; \} = \[([^\]]*)\]/)?.[1].split(',').map((g) => g.trim()).filter(Boolean) ?? [];
+const DEMOS = catalog.length, GROUPS = groupList.length;
+// 0.8.0: the Calendar group's demos show calendars (CalendarView) in place of the timeline: their events are .cal-ev.
+const isCalendar = (id) => catalog.find((d) => d.id === id)?.group === 'Calendars';
+const EVENTS = '[data-demo-box] .bar, [data-demo-box] .cal-ev, [data-demo-box] .cal-dot';
 
 const browser = pinClock(await chromium.launch());
 const errors = [];
@@ -100,7 +106,7 @@ const settled = (p) => p.waitForFunction(() => {
 const open = async (p, id) => {
   await p.goto(`${base}/scheduler/demos/${id}`);
   await p.waitForSelector(`[data-demo-page="${id}"] [data-demo-box][data-demo-id="${id}"]`);
-  if (!noTimeline.has(id)) await p.waitForSelector('[data-demo-box] .bar');
+  if (!noTimeline.has(id)) await p.waitForSelector(EVENTS);
   await settled(p);
 };
 const done = (p, n) => p.$eval(`#demo-steps [data-step="${n}"]`, (e) => e.dataset.done === 'true').catch(() => false);
@@ -124,7 +130,8 @@ const bar = (p, name) => p.evaluate((name) => {
 
 await step('index', async () => {
   const mark = errors.length;
-  check(catalog.length === DEMOS && groupCount === GROUPS && new Set(catalog.map((d) => d.id)).size === catalog.length, `the catalog source lists ${catalog.length} demos in ${groupCount} groups (${DEMOS} in ${GROUPS} expected), each id once`);
+  check(DEMOS > 0 && groupCount === GROUPS && catalog.every((d) => groupList.includes(d.group)) && new Set(catalog.map((d) => d.id)).size === catalog.length,
+    `the catalog source lists ${catalog.length} demos in ${groupCount} groups (DemoCatalog.Groups names ${GROUPS}: ${groupList.join(', ')}), each id once`);
   await page.goto(base + '/scheduler/demos');
   await page.waitForSelector('[data-demo-card]');
   const index = await page.evaluate(() => ({
@@ -174,7 +181,8 @@ for (const demo of catalog) {
         title: document.title,
         h1: document.querySelector('main h1')?.textContent ?? '',
         boxes: document.querySelectorAll('[data-demo-box]').length,
-        bars: document.querySelectorAll('[data-demo-box] .bar').length,
+        bars: document.querySelectorAll('[data-demo-box] .bar, [data-demo-box] .cal-ev, [data-demo-box] .cal-dot').length,
+        calendar: !!document.querySelector('[data-demo-box] .cal-viewport'),
         controls: document.querySelectorAll('#demo-controls [data-control]').length,
         expected: Number(live?.getAttribute('data-controls') ?? -1),
         chrome: live?.getAttribute('data-chrome'),
@@ -191,6 +199,7 @@ for (const demo of catalog) {
     if (p.boxes !== 1) what.push(`${p.boxes} boxes`);
     if (!noTimeline.has(demo.id) && p.bars === 0) what.push('no bars');
     if (noTimeline.has(demo.id) && p.bars > 0) what.push('bars in a demo without a timeline');
+    if (p.calendar !== isCalendar(demo.id)) what.push(p.calendar ? 'a calendar in a timeline demo' : 'no calendar in a Calendar demo');
     if (p.expected < 0 || p.controls < p.expected) what.push(`${p.controls} of ${p.expected} controls`);
     if (p.code === 0 || !p.copy) what.push(`code: ${p.code} chars, copy button ${p.copy}`);
     if (p.h1 !== demo.title || !p.title.startsWith(demo.title)) what.push(`heading “${p.h1}”, title “${p.title}”`);
@@ -312,6 +321,22 @@ await step('Work (effort-driven)', async () => {
   await page.click('[data-control="jon-helps"]');
   check(await tick(page, 1), 'effort-driven: the Jon helps switch does not tick step 1 (16 h in 8 h)');
   check((await page.getAttribute('[data-control="jon-helps"]', 'aria-checked')) === 'true', 'effort-driven: the Jon helps switch does not show on');
+});
+
+await step('Calendar (calendar-week)', async () => {
+  const mark = errors.length;
+  await open(page, 'calendar-week');
+  const before = await page.textContent('#demo-toolbar [data-scheduler=cal-title]');
+  await page.click('#demo-toolbar [data-scheduler=cal-next]');
+  check(await tick(page, 1), 'calendar-week: the toolbar\'s Next does not tick step 1');
+  await page.waitForFunction((t) => document.querySelector('#demo-toolbar [data-scheduler=cal-title]')?.textContent !== t, before, { timeout: 5000 })
+    .catch(() => fail(`calendar-week: Next leaves the title at “${before}”`));
+  // A click on an event selects it (the timeline's own selection).
+  const ev = await page.evaluate(() => { const e = document.querySelector('[data-demo-box] .cal-block'); e?.scrollIntoView({ block: 'center' }); const r = e?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + Math.min(10, r.height / 2) } : null; });
+  check(!!ev, 'calendar-week: no event to click in the week after Next');
+  if (ev) await page.mouse.click(ev.x, ev.y);
+  check(await tick(page, 2), 'calendar-week: a click on an event does not tick step 2');
+  check(since(mark).length === 0, 'calendar-week: errors: ' + since(mark).join(' | '));
 });
 
 // ---- the chrome's menu, and a demo's own popup instead of it -------------------------------------------
@@ -443,6 +468,8 @@ const touchPlays = [
   ['ImportExport', 'export-csv', 1, async (p, t) => t.tapOn('#demo-controls [data-control="what"] [data-value="Rows as shown"]')],
   ['Repeating', 'weekly-pattern', 2, async (p, t) => t.tapOn('#demo-controls [data-control="days"] [data-value="Tue and Thu"]')],
   ['TimeAndLanguage', 'first-day-and-clock', 1, async (p, t) => t.tapOn('#demo-controls [data-control="week-starts"] [data-value="Sunday"]')],
+  // The calendar toolbar's Next (Blaizio's chrome over the scheduler's calendar) goes on a month.
+  ['Calendars', 'calendar-month', 1, async (p, t) => t.tapOn('#demo-toolbar [data-scheduler=cal-next]')],
 ];
 for (const phone of PHONES) {
   await step(`phone pass (${phone})`, async () => {
@@ -456,14 +483,14 @@ for (const phone of PHONES) {
       await open(p, demo.id);
       const w = await sideways(p);
       const m = await p.evaluate(() => {
-        const v = document.querySelector('[data-demo-box] .tl-viewport')?.getBoundingClientRect();
+        const v = document.querySelector('[data-demo-box] .tl-viewport, [data-demo-box] .cal-viewport')?.getBoundingClientRect();
         const steps = [...document.querySelectorAll('#demo-steps [data-step-touch]')];
         return {
           timeline: !!v && v.width > 100 && v.height > 60 && v.left >= -0.5 && v.right <= document.documentElement.clientWidth + 0.5,
           touchWords: steps.length,
           touchShown: steps.filter((e) => getComputedStyle(e).display !== 'none').length,
           // What a finger can hit: the control, or its ::after hit area; a switch keeps its own size.
-          small: [...document.querySelectorAll('#demo-controls :is(button, [role=switch], [role=radio], [data-slot=select-trigger], input:not([type=checkbox]):not([type=radio])), #demo-reset, #demo-picker, main a[aria-label^=Previous], main a[aria-label^=Next]')]
+          small: [...document.querySelectorAll('#demo-controls :is(button, [role=switch], [role=radio], [data-slot=select-trigger], input:not([type=checkbox]):not([type=radio])), #demo-reset, #demo-picker, main a[aria-label^=Previous], main a[aria-label^=Next], #demo-toolbar[data-slot=scheduler-calendar-toolbar] :is(button, [data-slot=select-trigger])')]
             .filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden')
             .filter((e) => {
               const r = e.getBoundingClientRect(), a = getComputedStyle(e, '::after');
@@ -477,7 +504,7 @@ for (const phone of PHONES) {
       const what = [];
       if (since(mark).length) what.push('errors: ' + since(mark).join(' | '));
       if (w.over > 0) what.push(`the page scrolls ${w.over} px sideways (${w.who})`);
-      if (!noTimeline.has(demo.id) && !m.timeline) what.push('the timeline is not on screen whole');
+      if (!noTimeline.has(demo.id) && !m.timeline) what.push(isCalendar(demo.id) ? 'the calendar is not on screen whole' : 'the timeline is not on screen whole');
       if (m.small.length) what.push(`controls a finger can miss (under 44 px, or a stretched switch): ${m.small.join(', ')}`);
       if (m.touchShown !== m.touchWords) what.push(`${m.touchShown} of ${m.touchWords} steps show their touch words`);
       if (what.length) bad.push(`${demo.id}: ${what.join('; ')}`);

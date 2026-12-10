@@ -192,7 +192,8 @@ plugin for the API. For a Blaizio toolbar, context menu, editors and toasts arou
 see "The scheduler chrome" in the `blaizio-components` skill (its toasts need a `BzToastProvider` on
 the page). Its optional parts are separate projects next to it, referenced only when used:
 `BlaizioNw.Scheduler.Data` (sources, Unplanned work, Export and calendar import),
-`BlaizioNw.Scheduler.Repeat` (repeating events) and `BlaizioNw.Scheduler.Zones` (time zones).
+`BlaizioNw.Scheduler.Repeat` (repeating events), `BlaizioNw.Scheduler.Zones` (time zones) and
+`BlaizioNw.Scheduler.Calendar` (day, week and month views, and a Timeline / Calendar switch).
 
 ## Troubleshooting
 

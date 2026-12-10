@@ -1,6 +1,6 @@
 // The scheduler chrome's optional parts stay optional: an app that uses only the base chrome
 // (src/BlaizioNw.Scheduler) builds against the timeline alone and pulls in none of the scheduler's
-// optional assemblies (sources, export, calendar files, repeats, time zones, languages). Each optional
+// optional assemblies (sources, export, calendar files, repeats, time zones, languages, the calendar views). Each optional
 // project references the base chrome and its own scheduler assemblies only, and all of them are in the solution.
 // Run from the repo root: node --test tests/js/*.test.mjs
 import { test } from 'node:test';
@@ -17,6 +17,7 @@ const refs = (project) => [...readFileSync(join(root, 'src', project, `${project
 // Each project and what it may reference (besides NuGet packages).
 const expected = {
   'BlaizioNw.Scheduler': ['BlaizioNw.Ui', 'Scheduling.Timeline'],
+  'BlaizioNw.Scheduler.Calendar': ['BlaizioNw.Scheduler', 'Scheduling.Calendar'],
   'BlaizioNw.Scheduler.Data': ['BlaizioNw.Scheduler', 'Scheduling.Export', 'Scheduling.Ics', 'Scheduling.Sources'],
   'BlaizioNw.Scheduler.Repeat': ['BlaizioNw.Scheduler', 'Scheduling.Recurrence'],
   'BlaizioNw.Scheduler.Zones': ['BlaizioNw.Scheduler', 'Scheduling.TimeZones'],
@@ -30,7 +31,7 @@ for (const [project, want] of Object.entries(expected)) {
 
 test('the base chrome names no optional scheduler namespace', () => {
   const dir = join(root, 'src', 'BlaizioNw.Scheduler');
-  const optional = /\b(?:using|global using)\s+Scheduling\.(Sources|Export|Ics|Recurrence|TimeZones|Locales)\b/;
+  const optional = /\b(?:using|global using)\s+Scheduling\.(Sources|Export|Ics|Recurrence|TimeZones|Locales|Calendar)\b/;
   const found = readdirSync(dir).filter((f) => f.endsWith('.cs')).filter((f) => optional.test(readFileSync(join(dir, f), 'utf8')));
   assert.deepEqual(found, []);
 });

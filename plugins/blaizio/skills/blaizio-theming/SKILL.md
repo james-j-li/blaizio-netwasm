@@ -165,6 +165,14 @@ light and dark, with bar labels at 4.5:1 or more.
 Write plain colours in these tokens, not `color-mix()` or relative colours: the timeline reads them
 per row and per bar while dragging, and `color-mix()` there made dragging slow in Chromium.
 
+The scheduler's calendar (`Scheduling.Calendar`) adds `--cal-*` tokens on `.cal-viewport` (which also
+carries `.tl-tokens`, so every `--tl-*` above applies). `BlaizioNw.Scheduler.Calendar`'s
+`bz-scheduler-calendar.css` maps them from the theme: `--cal-today-disc` / `--cal-today-text` the primary,
+`--cal-draft`, `--cal-draft-edge` and `--cal-picked` tints of it, `--cal-strip`, `--cal-quiet` and
+`--cal-quiet-text` the muted surface and text, `--cal-skip` and `--cal-half` from the muted text and border;
+Nova Calm's `--tl-*` values are repeated for `.cal-viewport`, light and dark. Here `color-mix()` is fine: these
+are read once per paint, not per bar while dragging.
+
 The scheduler chrome (`BlaizioNw.Scheduler`: toolbar, menus, editors, conflict dialog, toasts, skeleton) is Blaizio
 components and `bz-scheduler.css`, layout on the theme's variables, so it needs no theming of its own.
 `styles/scheduler.css` darkens the timeline's `--tl-neutral`, `--tl-accent` and `--tl-danger` on Nova

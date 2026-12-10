@@ -76,7 +76,7 @@ jobs:
           status=0
           for t in tests/e2e/*.mjs; do
             case "${t##*/}" in
-              site.mjs|example.mjs|erp.mjs|grid.mjs|scheduler.mjs|scheduler-demos.mjs|scheduler-data.mjs|pawtrace.mjs) target=artifacts/site ;;
+              site.mjs|example.mjs|erp.mjs|grid.mjs|scheduler.mjs|scheduler-demos.mjs|scheduler-data.mjs|scheduler-calendar.mjs|pawtrace.mjs) target=artifacts/site ;;
               *) target=artifacts/gallery ;;
             esac
             echo "::group::${t##*/}"

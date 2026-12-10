@@ -5,6 +5,7 @@ using BlaizioNw.Ui;
 using NetWasm.UI;
 using NetWasm.UI.Reactive;
 using Scheduling;
+using Scheduling.Calendar;
 using Scheduling.Demos;
 using Scheduling.Locales;
 using Scheduling.Recurrence;
@@ -188,6 +189,8 @@ public static class SchedulerPage
         chrome.UseLanguages();
         chrome.UseZones();
         var repeats = chrome.UseRepeats();
+        // One planner, two views: a Timeline / Calendar switch in the toolbar, on the same model (built when first shown).
+        var calendarPart = chrome.UseCalendar(SchedulerCalendarMode.Switch);
         var backlog = chrome.UseBacklog(empty ? [] : Unplanned.Jobs(), new SchedulerBacklogOptions
         {
             Title = "Unplanned jobs",
@@ -237,6 +240,13 @@ public static class SchedulerPage
         }
 
         SeriesTimeline.Attach(series, m);
+        // The calendar over the same model: the selection, undo, filters and dialogs are the timeline's.
+        calendarPart.Create(m, new CalendarOptions { View = CalendarViewKind.Week, ScrollToHour = 7, MaxEventsPerDay = 3 });
+        if (SiteJs.Query("view") == "calendar")
+        {
+            calendarPart.Show(true);
+        }
+
         // Open on today (the timeline opens at the project's start), once it is on the page and has a size.
         if (!loading && !empty)
         {
@@ -280,11 +290,21 @@ public static class SchedulerPage
                     " to narrow them down, and drag the zoom slider (or ", Key("Ctrl"), " + wheel) from hours to quarters; the menu beside it has the presets and ",
                     Strong(Class("text-foreground"), "Fit"), ". ", Strong(Class("text-foreground"), "View"),
                     " groups by role instead, packs or overlaps the lanes, shows the minimap, the summary row and every histogram, and dims what the event filter leaves out."),
+                P(Class("m-0 text-muted-foreground"),
+                    Strong(Class("text-foreground"), "Timeline / Calendar"),
+                    " in the toolbar shows the same plan as a week, a day or a month: the selection, Undo, the row filter and the dialogs are shared, ",
+                    "and the date in view stays."),
                 Div(Class("flex flex-wrap gap-2 pt-1"),
                     new BzButton
                     {
                         Size = ButtonSize.Sm,
                         RenderAs = new Slot<BzRenderProps>(p => Link(SchedulerDemosPage.Href, Id("scheduler-feature-demos"), Spread(p.Attributes), $"Feature demos ({DemoCatalog.All.Count})")),
+                    }.Render(),
+                    new BzButton
+                    {
+                        Variant = ButtonVariant.Outline,
+                        Size = ButtonSize.Sm,
+                        RenderAs = new Slot<BzRenderProps>(p => Link(SchedulerCalendarPage.Href, Id("scheduler-calendar-link"), Spread(p.Attributes), "Team calendar")),
                     }.Render(),
                     new BzButton
                     {

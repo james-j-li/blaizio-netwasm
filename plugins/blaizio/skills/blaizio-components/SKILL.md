@@ -302,10 +302,19 @@ Div(toolbar,
     (a sheet on a phone).
   - `BlaizioNw.Scheduler.Zones` (`Scheduling.TimeZones`): `UseZones(secondZone, common)` adds View's Time
     zone and Second zone pickers (`BzSchedulerZonePicker`) for a schedule of UTC instants.
+  - `BlaizioNw.Scheduler.Calendar` (`Scheduling.Calendar`): `UseCalendar()` for a calendar alone
+    (`part.Create(schedule, new CalendarOptions { View = CalendarViewKind.Week }, chrome.Options(...))`, then
+    `new BzSchedulerCalendar { Part = part, ShowResources = true, ShowHideWeekends = true }`), or
+    `UseCalendar(SchedulerCalendarMode.Switch)` and `part.Create(timelineModel, calendarOptions)` for a
+    Timeline / Calendar switch in the toolbar over one model (selection, undo, filters, dialogs shared; the
+    date kept). `BzSchedulerCalendarToolbar` works alone too: title, Previous / Today / Next, Go to date, the
+    view switcher, resources, Hide weekends. "+n more" lists a day (a sheet on a phone), a second tap by
+    finger edits. Ui's date picker is `BzCalendar`; the scheduler's are `BzSchedulerCalendar*`.
   - In the base chrome: `UseLanguages(locales)` adds View's Language picker (register
     `Scheduling.Locales` with `TimelineLocales.RegisterAll()`); the chrome's words come in eleven languages
     (`SchedulerChromeText`) and a right-to-left locale mirrors it.
-  - Live: `/scheduler` (all of them) and `/scheduler/data` (sources from a slow, failing server).
+  - Live: `/scheduler` (all of them, with the Timeline / Calendar switch), `/scheduler/data` (sources from a
+    slow, failing server) and `/scheduler/calendar` (the calendar alone).
 - In code whose namespace is under `BlaizioNw`, `Scheduler` now means this namespace: write
   `NetWasm.UI.Reactive.Scheduler.Batch(...)` there.
 

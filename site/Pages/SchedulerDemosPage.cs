@@ -41,6 +41,12 @@ public static class SchedulerDemosPage
                         Variant = ButtonVariant.Outline,
                         Size = ButtonSize.Sm,
                         RenderAs = new Slot<BzRenderProps>(p => Link("/scheduler", Spread(p.Attributes), "The full scheduler page")),
+                    }.Render(),
+                    new BzButton
+                    {
+                        Variant = ButtonVariant.Outline,
+                        Size = ButtonSize.Sm,
+                        RenderAs = new Slot<BzRenderProps>(p => Link(SchedulerCalendarPage.Href, Id("demos-calendar-link"), Spread(p.Attributes), "The team calendar")),
                     }.Render())),
             Div([Class("flex flex-col gap-12"), .. DemoCatalog.Groups.Select(g => (Content)Group(g))]));
     }
@@ -58,6 +64,16 @@ public static class SchedulerDemosPage
                 : Link(Href, Attr("data-demos-back", ""), Class(crumb), "Demos"),
             current is null ? Spread() : new BzIcon { Icon = BzGlyphs.ChevronRight, Attributes = [Class("size-3.5 shrink-0")] }.Render(),
             current is null ? Spread() : Span(Class("truncate text-foreground"), Attr("aria-current", "page"), current));
+    }
+
+    /// <summary>Scheduler › Calendar, for /scheduler/calendar.</summary>
+    public static Node CalendarBreadcrumb()
+    {
+        var crumb = "relative hover:text-foreground after:absolute after:inset-x-0 after:-inset-y-1.5";
+        return Nav(Class("mb-4 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground"), Attr("aria-label", "Breadcrumb"),
+            Link("/scheduler", Class(crumb), "Scheduler"),
+            new BzIcon { Icon = BzGlyphs.ChevronRight, Attributes = [Class("size-3.5 shrink-0")] }.Render(),
+            Span(Class("text-foreground"), Attr("aria-current", "page"), "Calendar"));
     }
 
     private static Node Group(string group)

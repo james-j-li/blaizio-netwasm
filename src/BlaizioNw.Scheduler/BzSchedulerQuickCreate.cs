@@ -22,6 +22,15 @@ public sealed class BzSchedulerQuickCreate : Component
     /// <summary>The drawn range: set by the chrome's <c>OnSelect</c>, null once it is cleared (<c>OnUnselect</c>).</summary>
     public Signal<SelectArgs?> Args { get; set; } = null!;
 
+    /// <summary>
+    /// The view a part shows in the timeline's place, while it does (the calendar): the new event is brought into view
+    /// there, and the form opens beside the range drawn in it.
+    /// </summary>
+    public Func<ISchedulerView?>? View { get; set; }
+
+    /// <summary>Where the toast after Save goes ("Added “Name”", with Undo); null: none.</summary>
+    public IToastService? Toasts { get; set; }
+
     /// <summary>Where the focus goes after (the timeline).</summary>
     public Action? ReturnFocus { get; set; }
 
@@ -30,6 +39,8 @@ public sealed class BzSchedulerQuickCreate : Component
         var m = Model;
         var args = Args;
         var refocus = ReturnFocus ?? (() => { });
+        var view = View ?? (() => null);
+        var toasts = Toasts;
         var shown = new Signal<Shown?>(null);
         _ = new Effect(() =>
         {
@@ -50,7 +61,7 @@ public sealed class BzSchedulerQuickCreate : Component
             Each(
                 () => shown.Value is { } h ? [h] : Array.Empty<Shown>(),
                 h => h,
-                h => Form(m, h, args, shown, refocus)));
+                h => Form(m, h, args, shown, refocus, view, toasts)));
     }
 
     private sealed class Shown(SelectArgs args)
@@ -60,13 +71,16 @@ public sealed class BzSchedulerQuickCreate : Component
         public Action? Close { get; set; }
     }
 
-    private static Node Form(TimelineModel m, Shown h, Signal<SelectArgs?> args, Signal<Shown?> shown, Action refocus)
+    private static Node Form(TimelineModel m, Shown h, Signal<SelectArgs?> args, Signal<Shown?> shown, Action refocus, Func<ISchedulerView?> view, IToastService? toasts)
     {
         var a = h.Args;
+        var shownIn = view();
+        // Beside the range where it was drawn: the timeline gives its rectangle; another view says where it is.
+        var (left, top, width, height) = shownIn is ISchedulerRangeAnchor anchor ? anchor.Anchor(a) : (a.Left, a.Top, a.Width, a.Height);
         var s = m.Schedule;
         var sheet = SchedulerSurface.UseSheet();
         var keys = SchedulerFormat.UniqueKeys(s.Resources.Select(r => r.Name).ToArray());
-        var name = new Signal<string>("New event");
+        var name = new Signal<string>(m.T(ChromeText.NewEvent));
         var resource = new Signal<string?>(keys[a.ResourceId]);
         var refused = new Signal<string?>(null);
         var open = new Signal<bool>(false);
@@ -131,14 +145,41 @@ public sealed class BzSchedulerQuickCreate : Component
             {
                 // Drawn over time the calendar does not work (a holiday, a weekend), the event starts at the next working
                 // time, maybe off screen: then it is brought into view there. Otherwise the view stays as it is.
-                var (from, to) = m.VisibleTime;
+                var on = view();
+                var (from, to) = on?.VisibleTime ?? m.VisibleTime;
                 if (s.Events[id].Start >= to || s.Events[id].End <= from)
                 {
-                    m.Reveal(id);
+                    if (on is not null)
+                    {
+                        on.Reveal(id);
+                    }
+                    else
+                    {
+                        m.Reveal(id);
+                    }
                 }
                 else
                 {
                     m.Select(id.ToString(CultureInfo.InvariantCulture));
+                }
+
+                // What was added, with Undo: that edit and nothing else.
+                if (toasts is not null)
+                {
+                    var label = m.History.NextUndo;
+                    toasts.Show(m.F(ChromeText.AddedEvent, text), new ToastOptions
+                    {
+                        Duration = TimeSpan.FromSeconds(6),
+                        Action = new ToastAction(m.T(ChromeText.Undo), () =>
+                        {
+                            if (ReferenceEquals(m.History.NextUndo, label) && !m.ReadOnly.Peek())
+                            {
+                                m.Undo();
+                            }
+
+                            BzSchedulerMenu.AfterKey(refocus);
+                        }),
+                    });
                 }
             }
 
@@ -164,7 +205,7 @@ public sealed class BzSchedulerQuickCreate : Component
                 Error = new Prop<string?>(NameError),
                 ChildContent = new Slot(() => new Content[]
                 {
-                    new BzFieldLabel { For = nameId, ChildContent = new Slot(() => "Name") },
+                    new BzFieldLabel { For = nameId, ChildContent = new Slot(() => Text(() => m.T(ChromeText.Name))) },
                     new BzFieldControl
                     {
                         ChildContent = new Slot<BzRenderProps>(p => new BzInputText
@@ -181,7 +222,7 @@ public sealed class BzSchedulerQuickCreate : Component
             },
             Div(
                 Class("bz-scheduler-field"),
-                new BzLabel { Attributes = [Id(resourceId)], ChildContent = new Slot(() => "Resource") },
+                new BzLabel { Attributes = [Id(resourceId)], ChildContent = new Slot(() => Text(() => m.T(ChromeText.Resource))) },
                 new BzSelect
                 {
                     Value = resource,
@@ -214,7 +255,7 @@ public sealed class BzSchedulerQuickCreate : Component
                     Size = ButtonSize.Sm,
                     OnClick = () => Close(focus: true),
                     Attributes = [Attr("data-scheduler", "quick-cancel")],
-                    ChildContent = new Slot(() => "Cancel"),
+                    ChildContent = new Slot(() => Text(() => m.T(ChromeText.Cancel))),
                 },
                 new BzButton
                 {
@@ -222,7 +263,7 @@ public sealed class BzSchedulerQuickCreate : Component
                     Type = "submit",
                     Disabled = new Prop<bool>(() => NameError() is not null),
                     Attributes = [Attr("data-scheduler", "quick-save")],
-                    ChildContent = new Slot(() => "Save"),
+                    ChildContent = new Slot(() => Text(() => m.T(ChromeText.Save))),
                 }));
 
         if (sheet)
@@ -234,7 +275,7 @@ public sealed class BzSchedulerQuickCreate : Component
                 OnOpenChange = Changed,
                 Part = "quick-surface",
                 Attributes = [Class("bz-scheduler-quick-sheet")],
-                Title = new Slot(() => "New event"),
+                Title = new Slot(() => Text(() => m.T(ChromeText.NewEvent))),
                 ChildContent = new Slot(() => Body()),
             }.Render();
         }
@@ -249,17 +290,17 @@ public sealed class BzSchedulerQuickCreate : Component
                 new BzPopoverAnchor
                 {
                     Attributes = [Attr("aria-hidden", "true"), Style(string.Create(CultureInfo.InvariantCulture,
-                        $"position:fixed;left:{a.Left:0.#}px;top:{a.Top:0.#}px;width:{Math.Max(1, a.Width):0.#}px;height:{Math.Max(1, a.Height):0.#}px;pointer-events:none"))],
+                        $"position:fixed;left:{left:0.#}px;top:{top:0.#}px;width:{Math.Max(1, width):0.#}px;height:{Math.Max(1, height):0.#}px;pointer-events:none"))],
                 },
                 new BzPopoverContent
                 {
                     Side = Side.Bottom,
                     Align = Align.Start,
                     SideOffset = 6,
-                    Attributes = [Class("bz-scheduler-editor-popover bz-scheduler-quick-popover"), Attr("data-scheduler", "quick-surface")],
+                    Attributes = [Class("bz-scheduler-editor-popover bz-scheduler-quick-popover"), Attr("data-scheduler", "quick-surface"), m.Dir(), m.Lang()],
                     ChildContent = new Slot(() => new Content[]
                     {
-                        new BzPopoverHeader { ChildContent = new Slot(() => new BzPopoverTitle { ChildContent = new Slot(() => "New event") }) },
+                        new BzPopoverHeader { ChildContent = new Slot(() => new BzPopoverTitle { ChildContent = new Slot(() => Text(() => m.T(ChromeText.NewEvent))) }) },
                         Body(),
                     }),
                 },

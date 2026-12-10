@@ -117,6 +117,22 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   and zone pickers and `?lang=`; `/scheduler/data` shows sources from a server; the feature demos are 90
   in 17 groups.
 
+- **Scheduler chrome for the calendar views** (`BlaizioNw.Scheduler.Calendar`, its own project over
+  `Scheduling.Calendar`): `BzSchedulerCalendar` shows the scheduler's day, week and month views with
+  `BzSchedulerCalendarToolbar` (also usable alone: title, Previous / Today / Next with their shortcuts in
+  the tooltips, Go to date in a popover or a sheet on a phone, the view switcher, a select on a phone, a
+  resource picker and Hide weekends), wired to the same menus, event editor with Repeat, quick New event,
+  conflict and recurring dialogs, toasts with Undo and selection bar as the timeline. "+n more" lists the
+  day in a popover (a sheet on a phone) whose title opens the day; a finger's second tap on the selected
+  event opens the editor; empty and loading states. `chrome.UseCalendar(SchedulerCalendarMode.Switch)` adds
+  a Timeline / Calendar switch to the timeline's toolbar: both views share the model, selection, undo and
+  filters, and switching keeps the date. The `--cal-*` tokens are mapped from Blaizio's theme (Nova and
+  Nova Calm, light and dark); the calendar's words are in `SchedulerChromeText` (eleven languages, right to
+  left mirrored). `ISchedulerView` and `SchedulerChromePart.ActiveView` / `WrapView` let a part show
+  another view in the chrome's place. New page `/scheduler/calendar` (a team calendar with language and
+  zone pickers); `/scheduler` gains the switch (`?view=calendar`); the feature demos show all 100 in 18
+  groups, the calendar demos with the calendar toolbar. Checked by `tests/e2e/scheduler-calendar.mjs`.
+
 - **Website: Pawtrace's demos** (site only, no package changes): the AI category lists three demos
   of [Pawtrace](https://github.com/james-j-li/Pawtrace), the family's AI agent UI kit: Agent Flow (a
   scripted support agent beside its live flow, waterfall, replay, approval and guardrails), Ask Your

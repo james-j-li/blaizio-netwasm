@@ -3,6 +3,7 @@ using BlaizioNw.Ui;
 using NetWasm.UI;
 using NetWasm.UI.Reactive;
 using NetWasm.UI.Routing;
+using Scheduling.Calendar;
 using Scheduling.Demos;
 using Scheduling.Timeline;
 using static NetWasm.UI.Html;
@@ -89,9 +90,9 @@ public static class SchedulerDemoPage
                     run.Controls.Count > 0 ? Controls(run) : Spread()),
             run.Items is { } items ? Items(run, items) : Spread(),
             Div(Class("flex min-w-0 flex-col gap-3"),
-                chrome.Toolbar(model),
+                run.Calendars.Count > 0 ? chrome.CalendarToolbar(run) : chrome.Toolbar(model),
                 run.Titles is { } titles ? H2(Class("m-0 text-sm font-semibold"), Attr("data-demo-box-title", "1"), titles.First) : Spread(),
-                Box(demo, run, chrome),
+                run.Calendars.Count > 0 ? Calendars(demo, run, chrome) : Box(demo, run, chrome),
                 run.Second is { } second ? Second(demo, run, second) : Spread(),
                 run.Notes is { } notes
                     ? P(Id("demo-notes"), Class("m-0 min-h-5 text-sm text-muted-foreground"), Attr("role", "status"), Attr("aria-live", "polite"), Text(notes))
@@ -123,6 +124,45 @@ public static class SchedulerDemoPage
             Class(() => "flex flex-col overflow-hidden rounded-xl border border-border bg-background " + (run.BoxClass?.Invoke() ?? "")),
             Style(() => "height:" + BoxHeight(demo, run.Model).ToString(System.Globalization.CultureInfo.InvariantCulture) + "px;" + (run.BoxStyle?.Invoke() ?? "")),
             chrome.View(run.Model));
+    }
+
+    /// <summary>
+    /// 0.8.0: a Calendar demo's calendars (one box each, side by side from md up; the first is <c>data-demo-box</c>, the others
+    /// <c>data-demo-cal1</c>, <c>data-demo-cal2</c>), each with its heading when the demo gives them, and the timeline beside them
+    /// when it asks (<c>data-demo-box2</c>). The calendar toolbar above drives them all.
+    /// </summary>
+    private static Node Calendars(FeatureDemo demo, DemoInstance run, SchedulerDemoChrome chrome)
+    {
+        var height = demo.Height.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var boxes = new List<Content>
+        {
+            Class(run.CalendarWithTimeline ? "grid gap-3 lg:grid-cols-2" : run.Calendars.Count > 1 ? "grid gap-3 md:grid-cols-3" : "grid gap-3"),
+            Attr("data-demo-calendars", run.Calendars.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+        };
+        for (var i = 0; i < run.Calendars.Count; i++)
+        {
+            var cal = run.Calendars[i];
+            var n = i;
+            boxes.Add(Div(Class("flex min-w-0 flex-col gap-2"),
+                run.CalendarTitles is { } t && n < t.Count ? H2(Class("m-0 text-sm font-semibold"), Attr("data-demo-cal-title", (n + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)), t[n]) : Spread(),
+                Div(
+                    n == 0 ? Attr("data-demo-box", "") : Attr("data-demo-cal" + n.ToString(System.Globalization.CultureInfo.InvariantCulture), ""),
+                    n == 0 ? Attr("data-demo-id", demo.Id) : Spread(),
+                    Class(() => "bz-cal flex min-w-0 flex-col " + (run.BoxClass?.Invoke() ?? "")),
+                    Style(() => "height:" + height + "px;" + (run.BoxStyle?.Invoke() ?? "")),
+                    new CalendarView(cal).Render())));
+        }
+
+        if (run.CalendarWithTimeline)
+        {
+            boxes.Add(Div(Class("flex min-w-0 flex-col gap-2"),
+                Div(Attr("data-demo-box2", ""),
+                    Class("flex flex-col overflow-hidden rounded-xl border border-border bg-background"),
+                    Style("height:" + height + "px"),
+                    chrome.View(run.Model))));
+        }
+
+        return Div([.. boxes]);
     }
 
     /// <summary>

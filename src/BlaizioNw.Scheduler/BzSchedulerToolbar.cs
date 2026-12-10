@@ -110,19 +110,25 @@ public sealed class BzSchedulerToolbar : Component
         var viewport = Viewport;
         var chromeParts = Parts ?? [];
         var parts = new List<Content>();
+        // What only the timeline uses (paging, zoom, find) steps aside while a part shows another view in its place.
+        Node TimelineOnly(Node node) => Div(
+            Class("bz-scheduler-contents"),
+            Attr("data-scheduler-timeline-only", ""),
+            Attr("hidden", () => chromeParts.Any(p => p.ActiveView is not null) ? "" : null),
+            node);
         if (ShowNavigation)
         {
-            parts.Add(Navigation(m, viewport, IdOf));
+            parts.Add(TimelineOnly(Navigation(m, viewport, IdOf)));
         }
 
         if (ShowZoom)
         {
-            parts.Add(Zoom(m, IdOf));
+            parts.Add(TimelineOnly(Zoom(m, IdOf)));
         }
 
         if (ShowFind)
         {
-            parts.Add(Div(Class("bz-scheduler-wide-only"), Find(m, IdOf("find"), "find")));
+            parts.Add(TimelineOnly(Div(Class("bz-scheduler-wide-only"), Find(m, IdOf("find"), "find"))));
         }
 
         // One text for every filter field (the toolbar's, the View popover's on a narrow screen, the More sheet's).
@@ -629,7 +635,7 @@ public sealed class BzSchedulerToolbar : Component
 
     // ---- undo, redo, level --------------------------------------------------------------------------
 
-    private static Node History(TimelineModel m, Func<string, Content> idOf) => Div(
+    internal static Node History(TimelineModel m, Func<string, Content> idOf) => Div(
         Class("bz-scheduler-group"),
         Attr("role", "group"),
         Attr("aria-label", () => m.T(ChromeText.History)),
@@ -1133,7 +1139,7 @@ public sealed class BzSchedulerToolbar : Component
     /// While the timeline is in selection mode (a long press, or "Select several"): how many are selected, Delete, Copy and
     /// Done. In the toolbar on a wide screen; on a phone a bar at the bottom of the screen, above the safe area.
     /// </summary>
-    private static Node SelectionBar(TimelineModel m, Func<string, Content> idOf)
+    internal static Node SelectionBar(TimelineModel m, Func<string, Content> idOf)
     {
         var none = new Prop<bool>(() => m.Selection.Value.Count == 0);
         return Div(

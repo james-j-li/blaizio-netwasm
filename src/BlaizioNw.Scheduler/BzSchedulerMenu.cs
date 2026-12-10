@@ -231,6 +231,15 @@ public sealed class BzSchedulerMenu : Component
         var s = m.Schedule;
         var readOnly = m.ReadOnly.Peek();
         var items = new List<SchedulerMenuEntry>();
+        // Another view in the timeline's place (the calendar): the editor and the rename open there, and the timeline's own
+        // zoom and paging are left out.
+        ISchedulerView? view = null;
+        foreach (var part in chromeParts ?? [])
+        {
+            view ??= part.ActiveView;
+        }
+
+        var timeline = view is null;
 
         // Each closes the menu, gives the focus back, then acts (so a rename box or the editor can take the focus).
         static SchedulerMenuEntry Item(string part, string label, string? keys, Action run, bool destructive = false, bool disabled = false) =>
@@ -282,7 +291,11 @@ public sealed class BzSchedulerMenu : Component
                 var title = SchedulerFormat.Events(count);
                 items.Add(SchedulerMenuEntry.Title(title));
                 Swap(TouchActions.Copy, () => Item("copy", W(ChromeText.Copy), "Ctrl+C", () => m.Command("copy")));
-                items.Add(Item("zoom-selection", W(ChromeText.ZoomToSelection), null, () => m.ZoomToSelection()));
+                if (timeline)
+                {
+                    items.Add(Item("zoom-selection", W(ChromeText.ZoomToSelection), null, () => m.ZoomToSelection()));
+                }
+
                 Swap(TouchActions.Cut, readOnly ? null : () => Item("cut", W(ChromeText.Cut), "Ctrl+X", () => m.Command("cut")));
                 if (!readOnly)
                 {
@@ -296,8 +309,18 @@ public sealed class BzSchedulerMenu : Component
 
             var (before, after) = Neighbours(s, e);
             items.Add(SchedulerMenuEntry.Title(e.Name));
-            Swap(TouchActions.Edit, readOnly ? null : () => Item("edit", W(ChromeText.EditMenu), "Enter Enter", () => m.RequestEdit(id)));
-            Swap(TouchActions.Rename, readOnly ? null : () => Item("rename", W(ChromeText.Rename), "F2", () => m.StartRename(id)));
+            Swap(TouchActions.Edit, readOnly ? null : () => Item("edit", W(ChromeText.EditMenu), "Enter Enter", () => _ = view?.RequestEdit(id) ?? m.RequestEdit(id)));
+            Swap(TouchActions.Rename, readOnly ? null : () => Item("rename", W(ChromeText.Rename), "F2", () =>
+            {
+                if (view is not null)
+                {
+                    view.StartRename(id);
+                }
+                else
+                {
+                    m.StartRename(id);
+                }
+            }));
             if (!readOnly)
             {
                 if (!e.IsMilestone)
@@ -372,9 +395,13 @@ public sealed class BzSchedulerMenu : Component
             Swap(TouchActions.Cut, readOnly ? null : () => Item("cut", W(ChromeText.Cut), "Ctrl+X", () => Select(m, id, () => m.Command("cut"))));
 
             // The [ and ] keys' own path: select the event, then the key.
-            items.Add(Item("previous", W(ChromeText.PreviousOnRow), "[", () => Key(m, id, "["), disabled: before is null));
-            items.Add(Item("next", W(ChromeText.NextOnRow), "]", () => Key(m, id, "]"), disabled: after is null));
-            items.Add(Item("zoom-selection", W(ChromeText.ZoomToSelection), null, () => m.ZoomToSelection()));
+            if (timeline)
+            {
+                items.Add(Item("previous", W(ChromeText.PreviousOnRow), "[", () => Key(m, id, "["), disabled: before is null));
+                items.Add(Item("next", W(ChromeText.NextOnRow), "]", () => Key(m, id, "]"), disabled: after is null));
+                items.Add(Item("zoom-selection", W(ChromeText.ZoomToSelection), null, () => m.ZoomToSelection()));
+            }
+
             if (!readOnly)
             {
                 items.Add(SchedulerMenuEntry.Separator);
@@ -390,14 +417,18 @@ public sealed class BzSchedulerMenu : Component
                 $"paste:{m.X(a.Time):0.##}:{m.RowTop(a.ResourceId) + 2}"))));
             if (!readOnly)
             {
-                items.Add(Item("new", W(ChromeText.NewEventHere), null, () => Create(m, a, NewEventWork, "New event")));
+                items.Add(Item("new", W(ChromeText.NewEventHere), null, () => Create(m, a, NewEventWork, W(ChromeText.NewEvent), view)));
             }
 
-            Swap(TouchActions.Milestone, readOnly ? null : () => Item("new-milestone", W(ChromeText.NewMilestoneHere), null, () => Create(m, a, TimeSpan.Zero, "Milestone")));
+            Swap(TouchActions.Milestone, readOnly ? null : () => Item("new-milestone", W(ChromeText.NewMilestoneHere), null, () => Create(m, a, TimeSpan.Zero, W(ChromeText.Milestone), view)));
 
-            items.Add(Item("today", W(ChromeText.GoToToday), null, m.GoToToday));
-            items.Add(Item("zoom-fit", W(ChromeText.ZoomToFit), "Ctrl+0", () => m.ZoomToFit()));
-            if (m.SelectionCount > 0)
+            items.Add(Item("today", W(ChromeText.GoToToday), null, view is null ? m.GoToToday : view.GoToToday));
+            if (timeline)
+            {
+                items.Add(Item("zoom-fit", W(ChromeText.ZoomToFit), "Ctrl+0", () => m.ZoomToFit()));
+            }
+
+            if (timeline && m.SelectionCount > 0)
             {
                 items.Add(Item("zoom-selection", W(ChromeText.ZoomToSelection), null, () => m.ZoomToSelection()));
             }
@@ -421,7 +452,7 @@ public sealed class BzSchedulerMenu : Component
     }
 
     /// <summary>An event (four hours) or a milestone (no work) at the time under the pointer on that resource, then its name to type.</summary>
-    private static void Create(TimelineModel m, ContextMenuArgs a, TimeSpan work, string name)
+    private static void Create(TimelineModel m, ContextMenuArgs a, TimeSpan work, string name, ISchedulerView? view)
     {
         // Code edits skip CanEdit; this one is the user's, so ask it as the timeline would.
         if (m.Options.CanEdit is { } canEdit && !canEdit(new EditRequest(EditKind.Create, null, a.ResourceId, a.Time, work, name)))
@@ -432,7 +463,14 @@ public sealed class BzSchedulerMenu : Component
 
         if (m.Create(a.ResourceId, a.Time, work, name) is int id)
         {
-            m.StartRename(id);
+            if (view is not null)
+            {
+                view.StartRename(id);
+            }
+            else
+            {
+                m.StartRename(id);
+            }
         }
     }
 
