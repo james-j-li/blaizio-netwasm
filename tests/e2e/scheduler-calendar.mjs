@@ -457,7 +457,9 @@ await step('desktop: Split, the timeline beside the calendar on the same dates, 
     .catch(async () => fail(`split: the bar was not moved into the calendar: ${await p.$$eval('[data-bz-toast]', (t) => t.map((x) => x.textContent).join(' | '))} / ${await status(p)}`));
   // Out of Split: the calendar alone again.
   // A drop that overlaps someone's meeting asks what to do (the conflict dialog): keep it as it is.
-  if (await p.$('[data-slot=dialog-overlay][data-state=open]')) {
+  // (It opens a moment after the toast, later still on a slow runner: give it time to come before deciding it will not.)
+  if (await p.waitForSelector('[data-slot=dialog-overlay][data-state=open]', { timeout: 2500 }).then(() => true, () => false)) {
+    await p.waitForFunction(() => document.querySelector('[role=dialog], [role=alertdialog]')?.contains(document.activeElement), null, { timeout: 3000 }).catch(() => {});
     await p.keyboard.press('Escape');
     await p.waitForSelector('[data-slot=dialog-overlay][data-state=open]', { state: 'detached' });
   }
