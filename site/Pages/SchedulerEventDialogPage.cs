@@ -286,6 +286,12 @@ public static class SchedulerEventDialogPage
             var e = s.AddEvent(name, who, TimeSpan.FromHours(hours), at);
             s.SetConstraint(e.Id, ConstraintType.StartNoEarlierThan, at);
             store.Set(e.Id, d);
+            // A checklist that drives the percent done starts in step with it.
+            if (d.ChecklistDrivesProgress && d.Checklist.Count > 0)
+            {
+                s.SetPercentDone(e.Id, (double)d.Checklist.Count(x => x.Done) / d.Checklist.Count);
+            }
+
             return e.Id;
         }
 
