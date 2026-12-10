@@ -43,10 +43,14 @@ internal static class ErpFinancePages
                 "How Northwind Trading AS stands after eleven closed months of fiscal 2026. Figures are year to date to 30 November " +
                 "unless a card says otherwise, compared with the same months of 2025. Revenue is ahead of last year and of budget; " +
                 "the open question for December is overdue receivables, which the Invoices page breaks down by age.",
-                actions: new Slot(() => new BzButton
+                actions: new Slot(() => new Content[]
                 {
-                    Size = ButtonSize.Sm,
-                    RenderAs = new Slot<BzRenderProps>(p => Link(ErpExample.P("invoices"), Spread(p.Attributes), new BzIcon { Icon = BzGlyphs.Plus }, "New invoice")),
+                    ErpAssistant.PromptButton("erp-ask-close", "Summarize month close", ErpAi.MonthClose),
+                    new BzButton
+                    {
+                        Size = ButtonSize.Sm,
+                        RenderAs = new Slot<BzRenderProps>(p => Link(ErpExample.P("invoices"), Spread(p.Attributes), new BzIcon { Icon = BzGlyphs.Plus }, "New invoice")),
+                    },
                 })),
             Div(Id("erp-kpis"), Class("grid gap-4 sm:grid-cols-2 xl:grid-cols-3"),
                 new BzStatCard { Label = "Revenue, year to date", Value = ErpData.Short(ytd.Revenue), Delta = ErpData.Pct(ytd.Revenue / prior.Revenue - 1), Trend = Trend.Up, DeltaLabel = "vs 2025", Icon = ErpIcons.Coin, Sparkline = closed.Select(m => m.Revenue).ToArray() },
@@ -260,7 +264,8 @@ internal static class ErpFinancePages
             Header("Profit and loss",
                 "The income statement in millions of kroner, from revenue down to net income. Choose a view: the last three closed months, " +
                 "the quarters of 2026 (the fourth to date), or the year to date against 2025. The last columns compare the latest period " +
-                "with its budget; a green badge helps the result and a red one hurts it, so a cost under budget is green."),
+                "with its budget; a green badge helps the result and a red one hurts it, so a cost under budget is green.",
+                actions: new Slot(() => ErpAssistant.PromptButton("erp-ask-variance", "Explain this variance", ErpAi.VariancePnl))),
             new BzTabs
             {
                 Value = tab,
@@ -512,7 +517,8 @@ internal static class ErpFinancePages
             Header("Cash flow",
                 "The operating account day by day since 1 January, money in and out by month, and the treasurer's 13-week forecast. " +
                 "Payroll leaves on the 12th, rent and software on the 1st, and VAT every other month on the 10th, which is what gives the " +
-                "balance its saw-tooth. The bank's covenant asks for at least NOK 10 million at every month-end."),
+                "balance its saw-tooth. The bank's covenant asks for at least NOK 10 million at every month-end.",
+                actions: new Slot(() => ErpAssistant.PromptButton("erp-ask-forecast", "Forecast cash, 13 weeks", ErpAi.Forecast))),
             Panel("erp-cash-plot", "Bank balance by day", "DNB operating account, 1 January to today",
                 Div(Class("h-72 sm:h-80"), new BzPlot { Model = plot, AriaLabel = "Bank balance by day" }.Render()),
                 "Drag to pan and pinch or scroll to zoom; double-click to see the whole year again. The flat line is the covenant floor. " +

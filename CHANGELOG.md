@@ -36,11 +36,27 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   last one seen, and "Show older"; `BzReleaseNote` gives each release an anchor; `BzChangeTag` labels
   a kind of change; `BzWhatsNew` is a header button with a dot that opens the notes in a sheet. New
   gallery section, Release Notes page and [docs/communication.md](docs/communication.md).
+- **Mail**: `MailboxModel` holds a mailbox's threads, folder, label, search, checked and open
+  threads, with `MarkRead`, `ToggleStar`, `Archive`, `Delete`, `ApplyLabel`, `Send` and `SaveDraft`
+  (plain C#, unit tested). `BzMailbox` lays out a folder rail, `BzMailList` (a listbox with search, a
+  bulk bar, arrow keys, Enter and Space, virtualized past 300 threads) and `BzMailThread` (collapsible
+  `BzMailMessage` cards with Markdown bodies and attachments, Reply / Reply all / Forward and an
+  `Actions` slot) side by side, or in turns with a 44px Back on a phone; its widths follow its own
+  box (container queries). `BzMailComposer` writes a message: address chips that flag bad emails, a
+  subject, a `BzRichTextEditor` body, attachments, Send / Save draft / Discard. New gallery section,
+  Mail page, [docs/communication.md](docs/communication.md#mail) and `tests/e2e/mail.mjs`.
 - **ERP example on the website** (`/examples/erp`, `site/Pages/Examples/Erp/`): a second example app,
   an ERP for a made-up wholesaler (overview, general ledger, profit and loss, balance sheet, cash flow,
   invoices, budget vs actual, statistics on up to a million postings with charts and grid filtering each
   other, settings), with its data generated in the browser and a phone layout with a bottom bar and More.
   Checked by `tests/e2e/erp.mjs`.
+- **ERP example: a scripted assistant, Mail, Notes and What's new** (site only): an Ask AI panel
+  (`BzChat` in a sheet, Markdown replies, chart views, approvals, guardrails, usage) runs nine fixed
+  workflows with no model (explain a variance, draft a dunning email that opens the composer on approval,
+  summarize the close and save it to Notes, a 13-week forecast, unusual postings shown in the statistics
+  grid, a blocked export), opened from buttons on the pages. New pages: a finance mailbox with summaries
+  and drafted replies, Markdown notes with scripted writing actions and export, and release notes with
+  a What's new button and a drafted release previewed. Mail takes the Ledger's place in the phone's bottom bar.
 - **Scheduler chrome for Timeline 0.6.0** (`BlaizioNw.Scheduler`): the event editor has four tabs
   (General; Schedule: date rule, deadline, pinned, calendar, priority, buffers; Resources: several
   resources with units, effort-driven; Links: waits for / followed by with type and lag); the link

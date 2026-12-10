@@ -168,6 +168,7 @@ internal static class ErpSalesPages
                 actions: new Slot(() => new Content[]
                 {
                     Status(i.Status),
+                    i.Status is "Overdue" or "Open" ? ErpAssistant.PromptButton("erp-ask-dunning", "Draft a dunning email", ErpAi.Dunning(i.Number)) : Spread(),
                     new BzButton { Size = ButtonSize.Sm, Variant = ButtonVariant.Outline, ChildContent = new Slot(() => "Download PDF") },
                 })),
             Div(Class("grid gap-4 lg:grid-cols-3"),
@@ -244,7 +245,8 @@ internal static class ErpSalesPages
             Header("Budget vs actual",
                 "Each department's spend from January to November against its budget, by cost category. The budget column is editable: " +
                 "double-click a cell (or select it and type), enter a new figure and press Enter; Ctrl+Z undoes it. The variance, the totals " +
-                "and the radar chart follow every edit. A negative variance means the line has spent more than planned."),
+                "and the radar chart follow every edit. A negative variance means the line has spent more than planned.",
+                actions: new Slot(() => ErpAssistant.PromptButton("erp-ask-variance", "Explain this variance", ErpAi.VarianceBudget))),
             P(Id("erp-budget-summary"), Class("m-0 text-sm font-medium tabular-nums"), Attr("aria-live", "polite"), Text(Summary)),
             Div(Class("grid gap-4 xl:grid-cols-3"),
                 Div(Class("flex min-w-0 flex-col gap-2 xl:col-span-2"),

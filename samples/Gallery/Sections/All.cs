@@ -44,6 +44,7 @@ internal static class All
         (CardSection.Title, CardSection.Build),
         (CodeBlockSection.Title, CodeBlockSection.Build),
         (MarkdownSection.Title, MarkdownSection.Build),
+        (MailSection.Title, MailSection.Build),
         (CopyButtonSection.Title, CopyButtonSection.Build),
         (DirectionProviderSection.Title, DirectionProviderSection.Build),
         (EmptySection.Title, EmptySection.Build),

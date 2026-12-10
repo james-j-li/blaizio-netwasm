@@ -42,4 +42,6 @@ internal static class ErpIcons
     public static readonly Icon Sigma = new("""<path d="M18 16v2a1 1 0 0 1 -1 1h-11l6 -7l-6 -7h11a1 1 0 0 1 1 1v2" />""", IconKind.Outline);
 
     public static readonly Icon Hash = new("""<path d="M5 9l14 0" /><path d="M5 15l14 0" /><path d="M11 4l-4 16" /><path d="M17 4l-4 16" />""", IconKind.Outline);
+
+    public static readonly Icon Notes = new("""<path d="M5 3m0 2a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z" /><path d="M9 7l6 0" /><path d="M9 11l6 0" /><path d="M9 15l4 0" />""", IconKind.Outline);
 }
