@@ -254,6 +254,20 @@ new BzChat
 $0.0076"). `Full` also names the model and makes the line a button that calls
 `BzChat.OnRunOpen(reply)`, to open a run inspector of your own.
 
+## The scheduler's assistant: tools over a schedule
+
+The scheduler chrome's **Ask the schedule** panel (`BlaizioNw.Scheduler.Assistant`, `chrome.UseAssistant()`)
+is a worked example of these parts on a real tool set: its transcript is made of `BzMessage`, `BzBubble`,
+`BzToolCall`, `BzReasoning` and `BzApproval`, and every tool answer is a `ChatUpdate.View` drawn as a card.
+With no responder it answers by rule, with no model. To plug in your own, give
+`SchedulerAssistantOptions.Responder` a `ChatResponder` that hands `assistant.Tools.DescribeJson()` to your
+model and runs each tool call through `assistant.Tools.Call(name, json, callId)` (it yields the tool
+call, the card and, for a change, an approval that waits for the person: `RequireHumanAccept` is on).
+The library makes no network call; the snippet on
+[`/scheduler/assistant`](https://james-j-li.github.io/blaizio-netwasm/scheduler/assistant) posts to your
+own endpoint with a plain `HttpClient`. See
+[the website and the scheduler](website-and-scheduler.md#scheduler-chrome).
+
 ## Pawtrace: the agent flow, views in chat and AI usage
 
 [Pawtrace](https://github.com/james-j-li/Pawtrace) is the family's UI kit for agent-powered apps,

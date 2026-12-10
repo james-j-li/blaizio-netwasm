@@ -1,0 +1,274 @@
+/* The scheduler chrome's assistant (BlaizioNw.Scheduler.Assistant): the Ask button, the panel beside the chart (a bottom
+   sheet on a phone) and its answer cards. Layout and the few colours the cards draw themselves, on the theme's tokens
+   (--card, --border, --muted-foreground, --primary, --destructive ...), so it follows Nova and Nova Calm, light and dark.
+   Plain CSS (no Tailwind build needed), unlayered so it sits over the components' utility classes where it has to. */
+
+/* ---- the Ask button ------------------------------------------------------------------------------------------------- */
+
+.bz-assist-ask[aria-expanded="true"] { background: var(--accent); color: var(--accent-foreground); border-color: color-mix(in oklab, var(--primary) 45%, var(--border)); }
+.bz-assist-ask svg { color: var(--primary); }
+@media (max-width: 639.98px) {
+  .bz-assist-ask-label { display: none; }
+  .bz-assist-ask[data-slot="button"] { width: 2rem; padding-inline: 0; }
+}
+
+/* ---- beside the chart --------------------------------------------------------------------------------------------------- */
+
+.bz-assist-wrap { display: flex; flex: 1 1 auto; min-width: 0; min-height: 0; height: 100%; }
+.bz-assist-stage { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; min-height: 0; }
+.bz-assist-stage > * { flex: 1 1 auto; min-height: 0; }
+.bz-assist-stage > .bz-assist-filter { flex: none; padding: 0.375rem 0.75rem; border-bottom: 1px solid var(--border); background: color-mix(in oklab, var(--primary) 7%, var(--background)); }
+
+.bz-assist {
+  --bz-assist-w: 400px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 0.875rem;
+}
+.bz-assist-side {
+  flex: 0 0 var(--bz-assist-w);
+  width: var(--bz-assist-w);
+  max-width: 60vw;
+  border-inline-start: 1px solid var(--border);
+}
+/* Below 640 px the panel is a sheet: a panel left open on a wider screen steps aside. */
+@media (max-width: 639.98px) {
+  .bz-assist-side { display: none; }
+}
+
+/* The handle on the inner edge: a drag or the arrow keys. */
+.bz-assist-resize {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -5px;
+  width: 10px;
+  cursor: col-resize;
+  z-index: 3;
+  touch-action: none;
+  outline: none;
+}
+.bz-assist-resize::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 4px;
+  width: 2px;
+  background: transparent;
+  transition: background 120ms ease;
+}
+.bz-assist-resize:hover::after,
+.bz-assist-resize[data-dragging]::after,
+.bz-assist-resize:focus-visible::after { background: var(--ring); }
+
+.bz-assist-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.875rem;
+  border-bottom: 1px solid var(--border);
+}
+.bz-assist-header-icon { width: 1rem; height: 1rem; color: var(--primary); flex: none; }
+.bz-assist-title { margin: 0; flex: 1 1 auto; min-width: 0; font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bz-assist-header-actions { display: flex; align-items: center; gap: 0.125rem; }
+.bz-assist-sheet-actions { display: flex; justify-content: flex-end; padding: 0 0.75rem; margin-top: -0.25rem; }
+
+.bz-assist-body { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.bz-assist-scroller { flex: 1 1 auto; min-height: 0; }
+.bz-assist-messages { display: flex; flex-direction: column; gap: 1rem; padding: 1rem 0.875rem; }
+.bz-assist-reply { gap: 0.625rem; min-width: 0; width: 100%; }
+.bz-assist-reply > * { min-width: 0; }
+.bz-assist-question { white-space: pre-wrap; overflow-wrap: anywhere; }
+.bz-assist-text { line-height: 1.5; overflow-wrap: anywhere; }
+.bz-assist-error { color: var(--destructive); font-size: 0.8125rem; }
+.bz-assist-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.bz-assist-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  flex: 1 1 auto;
+  padding: 1.5rem 1rem;
+  text-align: center;
+  overflow-y: auto;
+}
+.bz-assist-welcome-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
+  color: var(--primary);
+}
+.bz-assist-welcome-icon svg { width: 1.25rem; height: 1.25rem; }
+.bz-assist-welcome-text { margin: 0; max-width: 22rem; color: var(--muted-foreground); line-height: 1.5; }
+.bz-assist-welcome-note { margin: 0; max-width: 22rem; font-size: 0.75rem; color: var(--muted-foreground); }
+
+.bz-assist-chips { display: flex; gap: 0.375rem; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: 0.125rem; }
+.bz-assist-chips::-webkit-scrollbar { display: none; }
+.bz-assist-chips-wrap { flex-wrap: wrap; justify-content: center; overflow: visible; }
+.bz-assist-chip[data-slot="button"] { flex: none; max-width: 18rem; height: auto; min-height: 2rem; border-radius: 999px; padding-block: 0.3rem; font-weight: 400; color: var(--muted-foreground); }
+.bz-assist-chip[data-slot="button"]:hover { color: var(--foreground); }
+.bz-assist-chips-wrap .bz-assist-chip[data-slot="button"] { max-width: 100%; white-space: normal; text-align: start; }
+.bz-assist-chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bz-assist-chips:not(.bz-assist-chips-wrap) .bz-assist-chip-text { white-space: nowrap; }
+
+.bz-assist-composer { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem 0.75rem calc(0.625rem + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); background: var(--background); }
+.bz-assist-footer { margin: 0; font-size: 0.6875rem; color: var(--muted-foreground); text-align: center; }
+
+/* "Show only these": a chip under the toolbar and atop the panel. */
+.bz-assist-filter { display: flex; align-items: center; gap: 0.375rem; flex-wrap: wrap; min-width: 0; padding: 0.375rem 0; }
+.bz-assist-filter[hidden] { display: none; }
+.bz-assist .bz-assist-filter { padding: 0.375rem 0.875rem; border-bottom: 1px solid var(--border); background: color-mix(in oklab, var(--muted) 50%, transparent); }
+.bz-assist-filter-badge svg { width: 0.75rem; height: 0.75rem; }
+
+/* ---- the sheet on a phone ----------------------------------------------------------------------------------------------- */
+
+.bz-assist-sheet [data-scheduler-sheet-body] { padding: 0; display: flex; flex-direction: column; min-height: 0; }
+.bz-assist-in-sheet { flex: 1 1 auto; height: min(78dvh, calc(var(--bz-sheet-room, 100dvh) - 6rem)); }
+.bz-assist-in-sheet .bz-assist-messages { padding-inline: 0.75rem; }
+
+/* ---- cards -------------------------------------------------------------------------------------------------------------- */
+
+.bz-assist-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius, 0.625rem) + 2px);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--foreground) 5%, transparent);
+}
+.bz-assist-card[data-kind="suggestions"] { padding: 0; border: 0; background: none; box-shadow: none; }
+.bz-assist-card[data-kind="suggestions"] .bz-assist-chips-wrap { justify-content: flex-start; }
+.bz-assist-card[data-kind="done"] { padding-block: 0.5rem; }
+.bz-assist-card[data-kind="proposal"] { border-color: color-mix(in oklab, var(--tl-proposal, var(--primary)) 45%, var(--border)); }
+.bz-assist-card-head { display: flex; align-items: flex-start; gap: 0.5rem; flex-wrap: wrap; min-width: 0; }
+.bz-assist-card-titles { display: flex; flex-direction: column; gap: 0.125rem; flex: 1 1 12rem; min-width: 0; }
+.bz-assist-card-title { font-weight: 600; font-size: 0.8125rem; }
+.bz-assist-card-summary { margin: 0; color: var(--muted-foreground); font-size: 0.8125rem; line-height: 1.45; overflow-wrap: anywhere; }
+.bz-assist-card-actions { display: flex; gap: 0.25rem; flex-wrap: wrap; }
+.bz-assist-card-note { margin: 0; font-size: 0.8125rem; color: var(--muted-foreground); overflow-wrap: anywhere; }
+.bz-assist-card-error { color: var(--destructive); }
+.bz-assist-small[data-slot="button"] { gap: 0.25rem; }
+.bz-assist-small svg { width: 0.875rem; height: 0.875rem; }
+
+.bz-assist-rows { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.bz-assist-more[data-slot="button"] { align-self: flex-start; color: var(--muted-foreground); }
+
+.bz-assist-row,
+.bz-assist-change-name,
+.bz-assist-fact-link {
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.bz-assist-row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: calc(var(--radius, 0.625rem) - 2px);
+  transition: background 120ms ease;
+}
+.bz-assist-row:hover { background: var(--accent); }
+.bz-assist-row[aria-pressed="true"] { background: color-mix(in oklab, var(--primary) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary) 35%, transparent); }
+.bz-assist-row:focus-visible,
+.bz-assist-change-name:focus-visible,
+.bz-assist-fact-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.bz-assist-dot { flex: none; width: 0.625rem; height: 0.625rem; border-radius: 999px; }
+.bz-assist-row-main { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; gap: 0.0625rem; }
+.bz-assist-row-name { font-weight: 500; overflow-wrap: anywhere; }
+.bz-assist-row-detail { color: var(--muted-foreground); font-size: 0.75rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.bz-assist-row-extra { color: var(--muted-foreground); font-size: 0.75rem; }
+
+.bz-assist-status {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 1.25rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.bz-assist-status[data-status="late"],
+.bz-assist-status[data-status="over"] { background: color-mix(in oklab, var(--destructive) 14%, transparent); color: var(--destructive); }
+.bz-assist-status[data-status="at_risk"] { background: color-mix(in oklab, oklch(0.75 0.15 70) 22%, transparent); color: color-mix(in oklab, oklch(0.5 0.13 60) 85%, var(--foreground)); }
+.bz-assist-status[data-status="ok"],
+.bz-assist-status[data-status="done"] { background: color-mix(in oklab, oklch(0.65 0.14 160) 18%, transparent); color: color-mix(in oklab, oklch(0.45 0.11 160) 85%, var(--foreground)); }
+.bz-assist-status[data-status="in_progress"] { background: color-mix(in oklab, var(--primary) 14%, transparent); color: var(--primary); }
+
+.bz-assist-slot { display: flex; align-items: center; gap: 0.625rem; flex-wrap: wrap; min-width: 0; min-height: 2.5rem; padding: 0.375rem 0.5rem; border-radius: calc(var(--radius, 0.625rem) - 2px); background: color-mix(in oklab, var(--muted) 55%, transparent); }
+.bz-assist-slot-icon { width: 1rem; height: 1rem; flex: none; color: var(--muted-foreground); }
+.bz-assist-slot .bz-assist-row-main { flex: 1 1 9rem; }
+
+.bz-assist-load { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.375rem 0.25rem; }
+.bz-assist-load-top { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.bz-assist-load-top .bz-assist-row-name { flex: 1 1 auto; min-width: 0; }
+.bz-assist-load-num { font-variant-numeric: tabular-nums; font-size: 0.75rem; color: var(--muted-foreground); }
+.bz-assist-load-over .bz-assist-load-num { color: var(--destructive); font-weight: 600; }
+
+.bz-assist-group { display: flex; flex-direction: column; gap: 0.25rem; }
+.bz-assist-group-title { font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted-foreground); padding-inline: 0.25rem; }
+.bz-assist-conflict { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.375rem 0.5rem; border-radius: calc(var(--radius, 0.625rem) - 2px); border-inline-start: 3px solid color-mix(in oklab, var(--destructive) 55%, transparent); background: color-mix(in oklab, var(--muted) 45%, transparent); }
+.bz-assist-conflict .bz-assist-row-main { flex: 1 1 11rem; }
+.bz-assist-conflict-actions { display: flex; gap: 0.25rem; flex-wrap: wrap; }
+
+.bz-assist-chain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.125rem; counter-reset: none; }
+.bz-assist-chain-step { position: relative; display: flex; align-items: center; gap: 0.375rem; min-width: 0; }
+.bz-assist-chain-n { flex: none; display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border-radius: 999px; font-size: 0.6875rem; font-weight: 600; background: color-mix(in oklab, var(--primary) 14%, transparent); color: var(--primary); }
+.bz-assist-chain-step:not(:last-child)::after { content: ""; position: absolute; inset-inline-start: 0.65rem; top: calc(50% + 0.75rem); height: calc(100% - 1.5rem); width: 1px; background: var(--border); }
+
+.bz-assist-change { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.375rem 0.5rem; border-radius: calc(var(--radius, 0.625rem) - 2px); background: color-mix(in oklab, var(--muted) 45%, transparent); min-width: 0; }
+.bz-assist-change-name { display: flex; align-items: center; gap: 0.5rem; min-width: 0; padding: 0; }
+.bz-assist-knock { font-size: 0.6875rem; color: var(--muted-foreground); font-style: italic; }
+.bz-assist-before-after { display: flex; align-items: center; gap: 0.375rem; flex-wrap: wrap; font-size: 0.75rem; font-variant-numeric: tabular-nums; min-width: 0; }
+.bz-assist-before { color: var(--muted-foreground); text-decoration: line-through; text-decoration-color: color-mix(in oklab, var(--muted-foreground) 50%, transparent); overflow-wrap: anywhere; }
+.bz-assist-after { color: var(--foreground); font-weight: 500; overflow-wrap: anywhere; }
+.bz-assist-arrow { width: 0.875rem; height: 0.875rem; flex: none; color: var(--tl-proposal, var(--primary)); }
+[dir="rtl"] .bz-assist-arrow { transform: scaleX(-1); }
+
+.bz-assist-facts { margin: 0; padding-inline-start: 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; line-height: 1.45; }
+.bz-assist-fact::marker { color: var(--muted-foreground); }
+.bz-assist-fact-link { padding: 0; color: var(--primary); text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--primary) 40%, transparent); text-underline-offset: 2px; }
+
+.bz-assist-badges { display: flex; gap: 0.375rem; flex-wrap: wrap; }
+.bz-assist-approval { border-color: color-mix(in oklab, var(--tl-proposal, var(--primary)) 35%, var(--border)); background: color-mix(in oklab, var(--tl-proposal, var(--primary)) 6%, var(--background)); }
+
+/* Touch: every control a finger presses is 44 px. */
+@media (pointer: coarse) {
+  .bz-assist-row, .bz-assist-slot, .bz-assist-change-name { min-height: 44px; }
+  .bz-assist-small[data-slot="button"], .bz-assist-more[data-slot="button"], .bz-assist-filter-clear[data-slot="button"] { min-height: 44px; padding-inline: 0.75rem; }
+  .bz-assist-chip[data-slot="button"] { min-height: 44px; padding-inline: 0.875rem; }
+  .bz-assist-header-actions [data-slot="button"], .bz-assist-sheet-actions [data-slot="button"] { width: 44px; height: 44px; }
+  .bz-assist-fact-link { min-height: 44px; display: inline-flex; align-items: center; }
+  .bz-assist-ask[data-slot="button"] { min-height: 44px; min-width: 44px; }
+  .bz-assist-approval [data-slot="button"] { min-height: 44px; }
+  .bz-assist [data-slot="tool-call"] > button, .bz-assist [data-slot="tool-call-trigger"] { min-height: 44px; }
+  /* (Its min-height is an important utility: the padding makes the room.) */
+  .bz-assist [data-slot="prompt-input-field"] { padding-block: 0.75rem; line-height: 1.25rem; }
+  .bz-assist [data-slot="prompt-input-send"], .bz-assist [data-slot="prompt-input-stop"] { width: 44px; height: 44px; }
+  .bz-assist [data-slot="message-scroller-button"] { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+}

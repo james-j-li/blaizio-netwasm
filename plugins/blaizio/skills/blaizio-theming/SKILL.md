@@ -173,7 +173,9 @@ carries `.tl-tokens`, so every `--tl-*` above applies). `BlaizioNw.Scheduler.Cal
 Nova Calm's `--tl-*` values are repeated for `.cal-viewport`, light and dark. The year's five load steps
 `--cal-load-1`..`--cal-load-5` are tints of the primary and `--cal-load-ink` the text on the darkest. The full
 event editor (`bz-scheduler-event-dialog.css`) uses the theme's own tokens and the `--tl-step-*` colours for
-its swatches. Here `color-mix()` is fine: these
+its swatches. 0.9.0's proposal ghosts use `--tl-proposal`, `--tl-proposal-fill` and `--tl-proposal-quiet`
+(`styles/scheduler.css`, the primary in Nova, teal in Nova Calm, light and dark), and the assistant panel
+(`bz-scheduler-assistant.css`) and My schedule's shell (`bz-my-schedule.css`) use the theme's own tokens. Here `color-mix()` is fine: these
 are read once per paint, not per bar while dragging.
 
 The scheduler chrome (`BlaizioNw.Scheduler`: toolbar, menus, editors, conflict dialog, toasts, skeleton) is Blaizio

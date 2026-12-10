@@ -232,3 +232,26 @@ wraps `EventFilter`); a range drawn in `SelectMode.Report` carries no rectangle 
 range is kept; with a timeline on the same page, the calendar's Ctrl+Z also reaches the timeline's window
 listener (the chrome stops it at the calendar); a finger cannot open the editor (the chrome adds a second
 tap); the all-day corner's width does not follow its word.
+
+## Ask the schedule and My schedule (0.9.0)
+
+The twenty Assistant and My schedule demos (120 in 20 groups), `/scheduler/assistant` and `/scheduler/my`, on
+the same two phones by touch (`scheduler-demos.mjs`, `scheduler-assistant.mjs`, `scheduler-my.mjs`), and at
+360 px in German, Japanese and Arabic.
+
+| Surface | Before | After | Checked by |
+|---|---|---|---|
+| Ask panel | A 400 px panel beside the chart does not fit a phone. | Below 640 px it is a bottom sheet (`BzSchedulerSheet`); a panel left open on a wide screen steps aside. | `scheduler-assistant.mjs` |
+| The prompt | The prompt input's field (36 px) and Send (32 px) are mouse-sized. | 44 px under a finger; the sheet keeps the prompt and Send above the on-screen keyboard. | `scheduler-assistant.mjs` |
+| Sheet close | The chrome's sheets closed with a 32 px button. | 44 px under a finger, for every sheet of the chrome. | `scheduler-assistant.mjs` |
+| Answer cards | Rows, chips and card buttons are small; long names would push the card wider. | Rows, chips, Select all, Show only these, Use this slot, Show, Propose a fix, Accept and Reject are 44 px; names wrap. | `scheduler-assistant.mjs` |
+| A proposal's ghosts | The moved bar may leave a narrow chart. | The card names the change and its before and after; Accept's toast names it with Undo. | `scheduler-assistant.mjs` |
+| My schedule's tabs | The view's own tabs and head sit in a desktop-sized frame. | The shell's bottom tabs (52 px) and app bar, sized by the shell's own width (a container query), so the desktop's phone frame is a phone too; safe-area padding. | `scheduler-my.mjs` |
+| Event and time off sheets | The view's own panels. | Blaizio sheets inside the shell, kept to the room above the keyboard (`--bz-my-room` from `visualViewport`); fields 44 px and 16 px type. | `scheduler-my.mjs` |
+| Refresh | No way to fetch again on a phone. | Pull to refresh from the top of a page (`OnRefresh`), and a Refresh button. | `scheduler-my.mjs` |
+
+Found in the scheduler, left to it: `ScheduleTools` does not preview a proposal itself (the panel calls
+`timeline.Preview` or `calendar.Preview`); `AssistantOptions` has no way to swap the calendar it previews on
+after it is made (the panel takes a `Func`); `QuickAsk` reads English only, and its "Tuesday" is the next one
+after today; `MyScheduleView` draws its own head and tabs with no option to leave them out (the shell hides
+them with CSS); a `MyScheduleModel` is made per person, so switching people makes a new one.

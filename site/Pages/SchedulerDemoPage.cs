@@ -93,11 +93,12 @@ public static class SchedulerDemoPage
             Div(Class("flex min-w-0 flex-col gap-3"),
                 run.Calendars.Count > 0 ? chrome.CalendarToolbar(run) : chrome.Toolbar(model),
                 run.Titles is { } titles ? H2(Class("m-0 text-sm font-semibold"), Attr("data-demo-box-title", "1"), titles.First) : Spread(),
-                run.Calendars.Count > 0 ? Calendars(demo, run, chrome) : Box(demo, run, chrome),
+                run.MySchedule is { } my ? MyBox(demo, my) : run.Calendars.Count > 0 ? Calendars(demo, run, chrome) : Box(demo, run, chrome),
                 run.Second is { } second ? Second(demo, run, second) : Spread(),
                 run.Notes is { } notes
                     ? P(Id("demo-notes"), Class("m-0 min-h-5 text-sm text-muted-foreground"), Attr("role", "status"), Attr("aria-live", "polite"), Text(notes))
                     : Spread(),
+                run.Results is { } results ? Results(run, results) : Spread(),
                 run.Preview is { } preview ? new DemoPreviewBox(preview).Render() : Spread(),
                 run.Log is { } log
                     ? El("pre", Id("demo-log"), Class("m-0 max-h-80 overflow-auto rounded-lg border border-border bg-muted/40 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-foreground"), Text(log))
@@ -107,6 +108,51 @@ public static class SchedulerDemoPage
             chrome.ShowsOwnPopup(demo)
                 ? Each(() => run.Popup?.Invoke() is { } p ? new[] { p } : Array.Empty<DemoPopup>(), p => p, Popup)
                 : Spread());
+    }
+
+    /// <summary>
+    /// 0.9.0: a My schedule demo's screen (<see cref="DemoInstance.MySchedule"/>) in the timeline's place: a phone-sized frame
+    /// on a desktop (the screen is made for a phone), the page's width on a phone.
+    /// </summary>
+    private static Node MyBox(FeatureDemo demo, Scheduling.MySchedule.MyScheduleModel my) =>
+        Div(Class("flex justify-center rounded-xl border border-border bg-muted/30 p-0 sm:p-6"), Attr("data-demo-my-frame", ""),
+            Div(Attr("data-demo-box", ""), Attr("data-demo-id", demo.Id),
+                Class("bz-my-frame flex w-full min-w-0 flex-col overflow-hidden rounded-xl bg-background sm:max-w-[390px] sm:rounded-[2rem] sm:border-8 sm:border-foreground/85 sm:shadow-lg"),
+                Style("height:" + demo.Height.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px"),
+                new Scheduling.MySchedule.MyScheduleView(my).Render()));
+
+    /// <summary>
+    /// 0.9.0: a demo's answers (<see cref="DemoInstance.Results"/>: events found, free slots, facts, changes, tools) as a list of
+    /// Blaizio rows; a row that picks something is a button (<c>data-result</c>, <c>aria-pressed</c> while picked), its tone a
+    /// mark at its start.
+    /// </summary>
+    private static Node Results(DemoInstance run, Func<IReadOnlyList<DemoResult>> results) =>
+        Section(Class("flex min-w-0 flex-col gap-2"), Attr("aria-labelledby", "demo-results-title"),
+            H2(Id("demo-results-title"), Class("m-0 text-sm font-semibold"), Text(() => run.ResultsTitle?.Invoke() ?? "Results")),
+            Ul(Id("demo-results"), Attr("data-demo-results", ""), Attr("aria-live", "polite"),
+                Class("m-0 flex max-h-80 list-none flex-col gap-1.5 overflow-y-auto overscroll-contain p-0"),
+                Each(results, r => r.Key + (r.Picked ? "*" : "") + r.Tone + r.Text + r.Detail, r => Li(Class("min-w-0"), ResultRow(r)))));
+
+    private static Node ResultRow(DemoResult r)
+    {
+        var tone = r.Tone switch
+        {
+            "warn" => "border-s-amber-500",
+            "ok" => "border-s-emerald-500",
+            _ => "border-s-border",
+        };
+        var look = "flex w-full min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-lg border border-s-[3px] border-border px-3 py-2 text-start text-sm "
+            + tone + (r.Picked ? " bg-accent text-accent-foreground border-primary/50" : " bg-card");
+        Content[] body =
+        [
+            Span(Class("min-w-0 font-medium [overflow-wrap:anywhere]"), r.Text),
+            r.Detail.Length > 0 ? Span(Class("min-w-0 text-xs text-muted-foreground [overflow-wrap:anywhere]"), r.Detail) : Spread(),
+        ];
+        return r.Pick is { } pick
+            ? Button([Type("button"), Attr("data-result", r.Key), Attr("aria-pressed", r.Picked ? "true" : "false"), OnClick(pick),
+                Class(look + " min-h-11 cursor-pointer transition-colors outline-none hover:border-primary/40 hover:bg-accent/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:min-h-9"),
+                .. body])
+            : Div([Attr("data-result", r.Key), Class(look), .. body]);
     }
 
     private static Node Box(FeatureDemo demo, DemoInstance run, SchedulerDemoChrome chrome)

@@ -86,6 +86,8 @@ public static class SchedulerCalendarPage
         part.ByPerson = true;
         part.UsePrint("Team calendar");
         part.AllowSplit = true;
+        // 0.9.0: Ask the schedule beside the calendar (BlaizioNw.Scheduler.Assistant): proposals are previewed on it.
+        var assistant = chrome.UseAssistant(new SchedulerAssistantOptions { Calendar = () => part.Calendar });
         var calendar = part.Create(schedule, new CalendarOptions
         {
             View = view,
@@ -150,20 +152,23 @@ public static class SchedulerCalendarPage
                         Variant = ButtonVariant.Outline,
                         Size = ButtonSize.Sm,
                         RenderAs = new Slot<BzRenderProps>(p => Link(SchedulerEventDialogPage.Href, Id("calendar-event-dialog-link"), Spread(p.Attributes), "Full event editor")),
-                    }.Render())),
+                    }.Render(),
+                    SchedulerAssistantPage.NewPages("calendar"))),
             // The language and the zone the times are shown in.
-            Div(Id("calendar-settings"), Class("mb-4 grid max-w-xl gap-4 sm:grid-cols-2"),
-                new BzSchedulerLanguagePicker { Model = m, Part = "calendar-language" },
-                new BzSchedulerZonePicker { Model = m, Part = "calendar-zone" }),
+            Div(Class("mb-4 flex flex-wrap items-end justify-between gap-4"),
+                Div(Id("calendar-settings"), Class("grid w-full max-w-xl gap-4 sm:grid-cols-2"),
+                    new BzSchedulerLanguagePicker { Model = m, Part = "calendar-language" },
+                    new BzSchedulerZonePicker { Model = m, Part = "calendar-zone" }),
+                Div(Id("calendar-ask"), assistant.ToolbarItem(m)!.Node)),
             Div(Id("calendar-demo"), Class("flex h-[44rem] min-w-0 flex-col"),
-                new BzSchedulerCalendar
+                assistant.WrapView(m, new BzSchedulerCalendar
                 {
                     Part = part,
                     IdPrefix = "calendar",
                     ShowResources = true,
                     ShowHideWeekends = true,
                     Loading = loading ? () => true : null,
-                }.Render()),
+                }.Render())),
             chrome.Overlays(m),
             new BzToastProvider { Attributes = [Id("calendar-toasts")] },
             P(Id("calendar-status"), Class("mt-2 min-h-6 text-sm text-muted-foreground"), Attr("aria-live", "polite"), Text(() => calendar.Status.Value)),

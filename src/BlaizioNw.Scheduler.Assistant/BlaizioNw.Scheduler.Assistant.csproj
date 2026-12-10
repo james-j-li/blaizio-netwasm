@@ -1,0 +1,25 @@
+<Project Sdk="NetWasm.Sdk">
+  <!--
+    The scheduler chrome's assistant (Scheduling.Assistant): an Ask button in the toolbar that opens a panel beside the
+    chart on a wide screen and a bottom sheet on a phone, built from BlaizioNw.Ui's chat parts. Questions are answered as
+    cards (events, free time, load, conflicts, the critical path, what changed, why an event is where it is); a change is
+    a proposal previewed as ghosts and accepted or rejected by the person. It holds no model, key or network call: with
+    no responder it reads questions by rule (QuickAsk); a host plugs its own model through SchedulerAssistantOptions.Responder
+    and SchedulerAssistantTools. A project of its own, so that an app without it carries none of it.
+    Add it, then call chrome.UseAssistant().
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-netwasm</TargetFramework>
+    <OutputType>Library</OutputType>
+    <RootNamespace>BlaizioNw.Scheduler</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NwUi.Browser" />
+    <ProjectReference Include="../BlaizioNw.Scheduler/BlaizioNw.Scheduler.csproj" />
+    <ProjectReference Include="../../external/netwasm-scheduler/src/Scheduling.Assistant/Scheduling.Assistant.csproj" />
+    <NwUiAsset Include="wwwroot/bz-scheduler-assistant.css" />
+    <NwUiAsset Include="bz-scheduler-assistant.mjs" Module="bz-scheduler-assistant" />
+  </ItemGroup>
+</Project>

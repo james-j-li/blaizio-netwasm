@@ -305,3 +305,34 @@
   scale: none; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 :root .tl-viewport[data-loc*="|rtl|"] .tl-avatar { scale: -1 1; }
+
+/*
+  0.9.0: the assistant's proposal ghosts (Scheduling.Assistant's --tl-proposal, --tl-proposal-fill and --tl-proposal-quiet):
+  where a proposed change would put each event, outlined over the chart and the calendar. A teal apart from the bars' own
+  violet steps, so a ghost never reads as a bar; Nova Calm takes a quieter one. :root raises these over the scheduler's own
+  sheet (which may load after this one); the calendar and the assistant's cards read the same tokens.
+*/
+:root .tl-viewport, :root .cal-viewport, :root .bz-assist {
+  --tl-proposal: #0b7468;
+  --tl-proposal-fill: rgba(11, 116, 104, 0.13);
+  --tl-proposal-quiet: rgba(11, 116, 104, 0.06);
+}
+:root.dark :is(.tl-viewport, .cal-viewport, .bz-assist),
+:root[data-theme="dark"] :is(.tl-viewport, .cal-viewport, .bz-assist),
+:root .dark :is(.tl-viewport, .cal-viewport, .bz-assist),
+:root [data-theme="dark"] :is(.tl-viewport, .cal-viewport, .bz-assist) {
+  --tl-proposal: #5fd6c6;
+  --tl-proposal-fill: rgba(95, 214, 198, 0.16);
+  --tl-proposal-quiet: rgba(95, 214, 198, 0.07);
+}
+:root.preset-calm :is(.tl-viewport, .cal-viewport, .bz-assist) {
+  --tl-proposal: oklch(0.52 0.07 190);
+  --tl-proposal-fill: oklch(0.52 0.07 190 / 0.11);
+  --tl-proposal-quiet: oklch(0.52 0.07 190 / 0.05);
+}
+:root.preset-calm.dark :is(.tl-viewport, .cal-viewport, .bz-assist),
+:root.preset-calm[data-theme="dark"] :is(.tl-viewport, .cal-viewport, .bz-assist) {
+  --tl-proposal: oklch(0.8 0.07 190);
+  --tl-proposal-fill: oklch(0.8 0.07 190 / 0.13);
+  --tl-proposal-quiet: oklch(0.8 0.07 190 / 0.06);
+}

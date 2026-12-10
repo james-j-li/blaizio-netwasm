@@ -321,11 +321,29 @@ Div(toolbar,
     `BzSchedulerEventDialog.Open(eventId)` / `OpenNew(new EventDefaults { ... })` open it from code. Sections:
     Details, Time, People, Rules, Links, Checklist, Files and notes, Activity, Fields; Save is one undo step;
     details beyond the engine's live in `options.Store` (`SchedulerEventStore`).
+  - `BlaizioNw.Scheduler.Assistant` (Scheduling.Assistant): `chrome.UseAssistant(new SchedulerAssistantOptions
+    { Calendar = () => part.Calendar, StartOpen, Width, StorageKey, Suggestions, Words, Responder, Footer })`
+    adds **Ask** to the toolbar (Ctrl+/ too): a resizable panel beside the chart (`assistant.WrapView`), a
+    bottom sheet on a phone. Answers are cards (`SchedulerAnswer.FromTool` + `SchedulerAnswerCards`): events
+    (Select all, Show only these), free time (Use this slot), load, conflicts (Show, Propose a fix), critical
+    path, what changed, why; a proposal is a `BzApproval` card with ghosts (`timeline.Preview` /
+    `calendar.Preview`) until Accept (one undo step, a toast with Undo) or Reject. With no `Responder` it
+    reads by rule (`QuickAsk`, no model); a model plugs in as a `ChatResponder` using `assistant.Tools`
+    (`DescribeJson()`, `Invoke`, `Call(name, json, callId)` which yields the cards; `RequireHumanAccept` on).
+    Never put a model SDK, key or network call in the library.
+  - `BlaizioNw.Scheduler.MySchedule` (Scheduling.MySchedule): `new BzMySchedule { Timeline, Requests, Person,
+    Now, CalendarFile, OnRefresh, Created, StartTab }` is the person's own schedule as an app (app bar with a
+    bell of changes, bottom tabs or a side rail by its own width, Today / Week / Month / Requests, event and
+    time off sheets, pull to refresh, reminders as toasts); `new BzSchedulerRequests { Requests }` is the
+    planner's inbox (Approve, Decline). Both share one `SchedulerRequests(timeline)` (swaps, time off, notes;
+    `Asked`, `Answered`, `NoteSaved` events).
   - In the base chrome: `UseLanguages(locales)` adds View's Language picker (register
     `Scheduling.Locales` with `TimelineLocales.RegisterAll()`); the chrome's words come in eleven languages
     (`SchedulerChromeText`) and a right-to-left locale mirrors it.
   - Live: `/scheduler` (all of them, with the Timeline / Calendar switch), `/scheduler/data` (sources from a
-    slow, failing server) and `/scheduler/calendar` (the calendar alone).
+    slow, failing server), `/scheduler/calendar` (the calendar alone), `/scheduler/assistant` (Ask the
+    schedule, with a scripted demo model), `/scheduler/my` (My schedule and the inbox) and
+    `/scheduler/showcase` (everything together).
 - In code whose namespace is under `BlaizioNw`, `Scheduler` now means this namespace: write
   `NetWasm.UI.Reactive.Scheduler.Batch(...)` there.
 

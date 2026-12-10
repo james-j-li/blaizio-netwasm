@@ -146,6 +146,20 @@ internal sealed class SchedulerDemoChrome
         ["languages"] = DemoChromeMode.Full,
         ["first-day-and-clock"] = DemoChromeMode.Full,
         ["right-to-left"] = DemoChromeMode.Full,
+        // Assistant (0.9.0): the toolbar's Undo takes an accepted proposal back in one step, as the preview demo asks
+        ["assistant-ask"] = DemoChromeMode.Full,
+        ["assistant-load"] = DemoChromeMode.Full,
+        ["assistant-free"] = DemoChromeMode.Full,
+        ["assistant-explain"] = DemoChromeMode.Full,
+        ["assistant-preview"] = DemoChromeMode.Full,
+        ["assistant-tools"] = DemoChromeMode.Full,
+        // My schedule (0.9.0): the box is one person's phone screen (MyScheduleView), not the timeline: no toolbar over it
+        ["my-day"] = DemoChromeMode.None,
+        ["my-week"] = DemoChromeMode.None,
+        ["my-progress"] = DemoChromeMode.None,
+        ["my-swap"] = DemoChromeMode.None,
+        ["my-time-off"] = DemoChromeMode.None,
+        ["my-changes"] = DemoChromeMode.None,
     };
 
     /// <summary>

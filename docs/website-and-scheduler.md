@@ -20,6 +20,8 @@ node tests/e2e/scheduler-demos.mjs artifacts/site          # the scheduler's fea
 node tests/e2e/scheduler-data.mjs artifacts/site           # /scheduler/data: sources, loading, Retry, Save
 node tests/e2e/scheduler-calendar.mjs artifacts/site       # /scheduler/calendar, the Timeline / Calendar switch, List, Year, Print, Split
 node tests/e2e/scheduler-event-dialog.mjs artifacts/site   # /scheduler/event-dialog: the full event editor
+node tests/e2e/scheduler-assistant.mjs artifacts/site      # /scheduler/assistant: Ask the schedule, desktop and phones
+node tests/e2e/scheduler-my.mjs artifacts/site             # /scheduler/my: My schedule and the requests inbox
 node tests/e2e/pawtrace.mjs artifacts/site                 # the links to Pawtrace's demos, desktop and phones
 ```
 
@@ -49,9 +51,11 @@ at `/scheduler`: its timeline component, live and in this theme. It is a git sub
 `git submodule update --init` in an existing clone) before building the site or the solution.
 
 **Feature demos.** [`/scheduler/demos`](https://james-j-li.github.io/blaizio-netwasm/scheduler/demos)
-lists every demo of the scheduler's `Scheduling.Demos` catalog (100, in eighteen groups: Editing, Look,
+lists every demo of the scheduler's `Scheduling.Demos` catalog (120, in twenty groups: Editing, Look,
 Links, Rules, Rich events, Work, Engine, Grid, Navigation, Touch, Callbacks, Limits, Sources, Drag in,
-Import and export, Repeating, Time and language, Calendars; the calendar demos get `BzSchedulerCalendarToolbar`), and `/scheduler/demos/<id>` shows one: a small
+Import and export, Repeating, Time and language, Calendars, Assistant, My schedule; the calendar demos get
+`BzSchedulerCalendarToolbar`, the assistant demos show their tool answers as Blaizio buttons under the chart
+(`#demo-results`), and the My schedule demos run in a phone-wide frame on a desktop), and `/scheduler/demos/<id>` shows one: a small
 schedule where the feature is in plain sight, the things to try (they tick themselves, from
 `DemoInstance.IsDone`), the demo's controls as Blaizio components, its notes and log, the C# that
 sets it up, and Reset, Previous and Next. The pages are `site/Pages/SchedulerDemosPage.cs` and
@@ -381,6 +385,59 @@ var model = new TimelineModel(schedule, chrome.Options(new TimelineOptions { /* 
   in `SchedulerEventStore` (one undo step with the edit). Live at
   [`/scheduler/event-dialog`](https://james-j-li.github.io/blaizio-netwasm/scheduler/event-dialog) and behind
   More options on `/scheduler` and `/scheduler/calendar`, checked by `tests/e2e/scheduler-event-dialog.mjs`.
+- **Ask the schedule** (`BlaizioNw.Scheduler.Assistant`, `chrome.UseAssistant(options)`, Scheduling.Assistant
+  0.9.0): an **Ask** button in the toolbar (and Ctrl+/ or ⌘/) opens a panel beside the chart on a wide screen
+  (dragged wider or narrower by its edge or the arrow keys, the width kept in `localStorage` under
+  `StorageKey`) and a bottom sheet on a phone (`BzSchedulerSheet`, so the prompt stays above the keyboard).
+  The panel is built from BlaizioNw.Ui's chat parts: the prompt (`BzPromptInput`, the up arrow brings back
+  the last questions), ready questions from the schedule's own names (`QuickAsk.Suggestions`) as chips, a
+  Clear button and a polite live region with each answer's summary. Every tool answer is drawn as a card
+  (`SchedulerAnswer.FromTool` reads the tool's JSON, `SchedulerAnswerCards` draws it): **events** (a dot in
+  the event's colour, name, time, person, status; a row selects and reveals the bar; **Select all**; **Show
+  only these** filters the chart, `m.EventFilter`, with a chip under the toolbar to show all again), **free
+  time** (each slot with **Use this slot** when an event is selected: a `propose_move` there), **load**
+  (a `BzProgress` bar per person, over capacity marked), **conflicts** (grouped by kind, each with **Show**
+  and **Propose a fix**: `propose_resolve`), the **critical path** (the chain with each step's slack),
+  **what changed** (by event, before and after) and **why** (the facts, with links to the events they
+  name). The tool each answer ran shows as a collapsed `BzToolCall` (its arguments and result inside). A
+  change is a **proposal**: a card with its summary, each change's before and after, what it clears and
+  what it makes (badges), and `BzApproval`'s Accept and Reject; while it is open its ghosts show on the
+  timeline (`timeline.Preview`) or the calendar (`calendar.Preview`, through `Calendar`); the panel stays
+  usable meanwhile. Accept is one undo step and says so in a toast with **Undo**; a long proposal shows
+  "Working…" for a frame first. With no `Responder` the questions are read by rule (`QuickAsk`, English;
+  a note in the welcome says so in another language) and the footer says no model is involved. A host's
+  own model plugs in as `SchedulerAssistantOptions.Responder` (a `ChatResponder`), with the tools from
+  `assistant.Tools` (`SchedulerAssistantTools`: `DescribeJson()` for the model, `Invoke(name, json)` or
+  `Call(name, json, callId)` which yields the `ChatUpdate`s, cards included); `RequireHumanAccept` is on, so
+  the model's `accept_proposal` becomes the approval card and waits for the person. The library has no
+  model SDK, key or network call; the page's wiring snippet posts to "your model endpoint" with a plain
+  `HttpClient`. Live at [`/scheduler/assistant`](https://james-j-li.github.io/blaizio-netwasm/scheduler/assistant)
+  (`?open=0`, `?lang=de`, and `?model=demo` or its switch for a **scripted demo model**: a script, clearly
+  labelled, that streams a thinking line, runs `list_conflicts`, `load_summary` and `propose_resolve` through
+  `Call` and writes a summary; it lives in the site only) and as **Ask** on `/scheduler` and
+  `/scheduler/calendar`, checked by `tests/e2e/scheduler-assistant.mjs`. Every word is in
+  `SchedulerChromeText` (`Ask*` keys, eleven languages); the panel mirrors in Arabic.
+- **My schedule** (`BlaizioNw.Scheduler.MySchedule`, Scheduling.MySchedule 0.9.0): `BzMySchedule` is the
+  person's own schedule as a phone app, `MyScheduleView` inside a shell: an app bar (avatar, name, today's
+  date, a **bell** that counts the changes since they last looked and lists them with **Got it** each),
+  **tabs** at the bottom of a narrow shell and a **rail** at the side of a wide one (Today, Week, Month,
+  Requests; the shell answers to its own width, a container query, so a phone-wide frame on a desktop is a
+  phone), safe-area padding, and **pull to refresh** (`OnRefresh`). An event opens a sheet: how much is done
+  (`BzSlider`), **Start** and **Done** (one undo step each, through the timeline), a **note** for the planner,
+  **Got it** for a change, **Ask to swap** with a person or anyone, and **Add to calendar (.ics)** when the
+  host gives `CalendarFile` (the site uses `Ics.ExportPerson`). **Time off** is asked in a sheet of its own
+  (first and last day, a reason). The **Requests** tab lists what the person asked with its state (Waiting,
+  Approved, Declined); reminders from `OnUpcoming` show as toasts. The planner's side is
+  `BzSchedulerRequests`, an inbox of the requests (what waits first, with a count) with **Approve** and
+  **Decline**; a swap asked of anyone picks the person there. Both share one `SchedulerRequests` (the
+  requests and the notes; `Asked`, `Answered` and `NoteSaved` for a host that keeps them on a server).
+  Approving a swap gives the event to the other person (`Reassign`, one undo step); approved time off is
+  drawn as days off in My schedule. Live at [`/scheduler/my`](https://james-j-li.github.io/blaizio-netwasm/scheduler/my)
+  (a phone frame on a desktop, the whole screen on a phone; a switcher for whose schedule, the inbox and the
+  planner's timeline beside it; `?person=1`, `?tab=week`, `?lang=ar`), checked by `tests/e2e/scheduler-my.mjs`.
+- **Everything together**: [`/scheduler/showcase`](https://james-j-li.github.io/blaizio-netwasm/scheduler/showcase)
+  puts the planner's chrome (timeline and calendar, the full editor, Ask), My schedule in a phone frame and
+  the requests inbox on one page, over one schedule.
 
 The new tokens (`--tl-loading`, `--tl-drop`, `--tl-drop-refused`, `--tl-repeat`, `--tl-dst`,
 `--tl-dst-text`) are mapped for Nova and Nova Calm, light and dark, in `styles/scheduler.css`.

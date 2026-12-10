@@ -479,7 +479,11 @@ public static class LandingPage
             Div(Class("mx-auto flex max-w-3xl flex-col gap-4"),
                 FamilyCard("Scheduler", "/scheduler",
                     "A resource timeline: drag and resize, lanes, dependency lines, the critical path, levelling and undo, " +
-                    "smooth at 100,000 events. One engine for the browser and the server."),
+                    "smooth at 100,000 events. One engine for the browser and the server.",
+                    more: Div(Id("landing-scheduler-more"), Class("flex flex-wrap gap-x-4 gap-y-1 pt-1 text-sm"),
+                        Link(SchedulerAssistantPage.Href, Class(MoreLink), "Ask the schedule"),
+                        Link(SchedulerMyPage.Href, Class(MoreLink), "My schedule on a phone"),
+                        Link(SchedulerShowcasePage.Href, Class(MoreLink), "Everything together"))),
                 FamilyCard("Plot", "/plot",
                     "A chart for millions of points: line, area, scatter and bars, with smooth zoom and pan, live data " +
                     "and a navigator. C# picks what to draw, WebGL2 draws it."),
@@ -492,11 +496,14 @@ public static class LandingPage
                     "A separate kit on BlaizioNw's chat, with its demos on its own site.",
                     external: true)));
 
-    private static Node FamilyCard(string title, string href, string body, bool external = false) =>
+    private const string MoreLink = "inline-flex min-h-11 items-center font-medium text-foreground underline-offset-4 hover:underline sm:min-h-0";
+
+    private static Node FamilyCard(string title, string href, string body, bool external = false, Node? more = null) =>
         Div(Class("flex flex-col gap-4 rounded-2xl border border-border p-6 sm:flex-row sm:items-center"),
             Div(Class("flex flex-1 flex-col gap-1.5"),
                 H3(Class("m-0 text-lg font-semibold"), title),
-                P(Class("m-0 text-sm text-muted-foreground"), body)),
+                P(Class("m-0 text-sm text-muted-foreground"), body),
+                more ?? Spread()),
             new BzButton
             {
                 Variant = ButtonVariant.Outline,

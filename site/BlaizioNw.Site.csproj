@@ -33,6 +33,9 @@
     <!-- The calendar's chrome (week, day and month views): /scheduler/calendar, the Timeline / Calendar switch, the Calendar demos. -->
     <ProjectReference Include="../src/BlaizioNw.Scheduler.Calendar/BlaizioNw.Scheduler.Calendar.csproj" />
     <ProjectReference Include="../src/BlaizioNw.Scheduler.EventDialog/BlaizioNw.Scheduler.EventDialog.csproj" />
+    <!-- 0.9.0: Ask the schedule (the assistant panel) and My schedule (one person's own schedule, and the planner's requests). -->
+    <ProjectReference Include="../src/BlaizioNw.Scheduler.Assistant/BlaizioNw.Scheduler.Assistant.csproj" />
+    <ProjectReference Include="../src/BlaizioNw.Scheduler.MySchedule/BlaizioNw.Scheduler.MySchedule.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- The demos are the gallery's sections, compiled in rather than copied, so the site shows exactly

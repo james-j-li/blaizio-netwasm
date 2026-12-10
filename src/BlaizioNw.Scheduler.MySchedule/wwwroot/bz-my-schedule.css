@@ -1,0 +1,268 @@
+/* My schedule as an app (BlaizioNw.Scheduler.MySchedule): the shell around Scheduling.MySchedule's view (an app bar, the
+   tabs at the bottom of a narrow shell and a rail at the side of a wide one, the Requests tab, the sheets) and the planner's
+   inbox (BzSchedulerRequests). On the theme's tokens (--card, --border, --muted-foreground, --primary ...), so it follows
+   Nova and Nova Calm, light and dark. The shell answers to its own width (a container), not the screen's: a phone-wide
+   frame on a desktop page is laid out as a phone. Plain CSS (no Tailwind build needed). */
+
+.bz-my {
+  position: relative;
+  container-type: inline-size;
+  container-name: bz-my;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--background);
+  color: var(--foreground);
+  overscroll-behavior: contain;
+}
+.bz-my-app {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "bar" "main" "nav";
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.bz-my-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+
+/* ---- the app bar --------------------------------------------------------------------------------------------------------- */
+
+.bz-my-bar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: calc(0.625rem + env(safe-area-inset-top, 0px)) calc(0.75rem + env(safe-area-inset-right, 0px)) 0.625rem calc(1rem + env(safe-area-inset-left, 0px));
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+.bz-my-avatar { flex: none; }
+.bz-my-avatar [data-slot="avatar-fallback"] { background: color-mix(in oklab, var(--primary) 16%, var(--card)); color: var(--foreground); font-weight: 650; }
+.bz-my-who { flex: 1 1 auto; min-width: 0; }
+.bz-my-name { margin: 0; font-weight: 650; font-size: 0.95rem; line-height: 1.25; overflow-wrap: anywhere; }
+.bz-my-date { margin: 0; color: var(--muted-foreground); font-size: 0.8rem; line-height: 1.3; overflow-wrap: anywhere; }
+.bz-my-bell { position: relative; }
+.bz-my-bell-count {
+  position: absolute;
+  top: 0.15rem;
+  inset-inline-end: 0.1rem;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.15rem;
+  text-align: center;
+}
+.bz-my-bell-count[hidden] { display: none; }
+
+/* ---- the page ----------------------------------------------------------------------------------------------------------- */
+
+.bz-my-main { grid-area: main; position: relative; min-height: 0; display: flex; flex-direction: column; }
+.bz-my-view { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.bz-my-view[hidden] { display: none; }
+.bz-my-view > .my-root { flex: 1 1 auto; min-height: 0; height: 100%; border: 0; border-radius: 0; }
+/* The shell draws the person and the tabs: the view's own head and tab bar step aside. */
+.bz-my .my-head, .bz-my .my-tabs { display: none; }
+
+/* Pull to refresh: the arrow follows the finger, and turns when a release would refresh. */
+.bz-my-pull {
+  position: absolute;
+  z-index: 5;
+  top: 4.5rem;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-left: -1.125rem;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--primary);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.15);
+  opacity: 0;
+  transform: translateY(calc(var(--bz-my-pull, 0px) - 3rem));
+  pointer-events: none;
+}
+.bz-my[data-pulling] .bz-my-pull { opacity: 1; }
+.bz-my[data-pull-ready] .bz-my-pull svg { transform: rotate(180deg); }
+
+/* ---- the tabs: a bottom bar, a rail when wide --------------------------------------------------------------------------- */
+
+.bz-my-nav {
+  grid-area: nav;
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem calc(0.375rem + env(safe-area-inset-right, 0px)) calc(0.25rem + env(safe-area-inset-bottom, 0px)) calc(0.375rem + env(safe-area-inset-left, 0px));
+  border-top: 1px solid var(--border);
+  background: var(--card);
+}
+.bz-my-tab {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 3.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  padding: 0.25rem 0.125rem;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.bz-my-tab:hover { color: var(--foreground); }
+.bz-my-tab:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.bz-my-tab-icon { display: grid; place-items: center; width: 3rem; height: 1.75rem; border-radius: 999px; transition: background-color 0.15s; }
+.bz-my-tab.active { color: var(--foreground); }
+/* The selected tab is the app's navigation, as the sidebar's selected row is the site's: its colours (Nova Calm quieter). */
+.bz-my-tab.active .bz-my-tab-icon { background: var(--sidebar-accent); color: var(--sidebar-accent-foreground); }
+.bz-my-tab-text { max-width: 100%; overflow-wrap: anywhere; text-align: center; line-height: 1.15; }
+.bz-my-tab-count {
+  position: absolute;
+  top: 0.2rem;
+  inset-inline-start: calc(50% + 0.6rem);
+  min-width: 1.05rem;
+  height: 1.05rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: var(--my-wait, #b45309);
+  color: #fff;
+  font-size: 0.65rem;
+  line-height: 1.05rem;
+  text-align: center;
+}
+.bz-my-tab-count[hidden] { display: none; }
+
+@container bz-my (min-width: 640px) {
+  .bz-my-app { grid-template-columns: 6rem minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "bar bar" "nav main"; }
+  .bz-my-nav { flex-direction: column; justify-content: flex-start; padding: 0.75rem 0.375rem; border-top: 0; border-inline-end: 1px solid var(--border); }
+  .bz-my-tab { flex: none; min-height: 4rem; }
+}
+
+/* ---- the Requests tab and the inbox -------------------------------------------------------------------------------------- */
+
+.bz-my-requests { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; overscroll-behavior: contain; }
+.bz-my-requests-head, .bz-my-inbox-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+.bz-my-h { margin: 0; font-size: 1rem; font-weight: 650; }
+.bz-my-empty { margin: 0.5rem 0; color: var(--muted-foreground); font-size: 0.875rem; }
+.bz-my-request {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  border-inline-start: 3px solid var(--my-wait, #b45309);
+}
+.bz-my-request[data-state="approved"] { border-inline-start-color: var(--my-ok, #047857); }
+.bz-my-request[data-state="declined"] { border-inline-start-color: var(--my-no, #b91c1c); }
+.bz-my-request-top { display: flex; align-items: flex-start; gap: 0.5rem; flex-wrap: wrap; }
+.bz-my-request-from { flex: 1 0 100%; margin: 0; color: var(--muted-foreground); font-size: 0.75rem; font-weight: 600; }
+.bz-my-request-what { flex: 1 1 10rem; min-width: 0; margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.bz-my-request-when, .bz-my-request-with, .bz-my-request-note { margin: 0; color: var(--muted-foreground); font-size: 0.8rem; overflow-wrap: anywhere; }
+.bz-my-request-note { font-style: italic; }
+.bz-my-request-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; margin-top: 0.375rem; }
+.bz-my-give { display: flex; flex-direction: column; gap: 0.25rem; flex: 1 1 9rem; min-width: 0; }
+.bz-my-state { flex: none; }
+
+.bz-my-inbox { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.bz-my-inbox-head { justify-content: flex-start; }
+.bz-my-inbox-head > svg { color: var(--primary); }
+
+/* ---- the sheets: from the bottom of the shell, above the keyboard --------------------------------------------------------- */
+
+.bz-my-layer { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; justify-content: flex-end; }
+.bz-my-scrim { position: absolute; inset: 0; background: rgb(0 0 0 / 0.4); animation: bz-my-fade 0.18s ease-out; }
+.bz-my-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: min(88%, calc(var(--bz-my-room, 100%) - 1rem));
+  border-radius: 1rem 1rem 0 0;
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 -8px 30px rgb(0 0 0 / 0.18);
+  animation: bz-my-rise 0.2s ease-out;
+}
+.bz-my-grip { width: 2.25rem; height: 0.25rem; margin: 0.5rem auto 0; border-radius: 999px; background: var(--border); flex: none; }
+.bz-my-sheet-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.5rem 0.25rem 1rem; flex: none; }
+.bz-my-sheet-title { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 1.05rem; font-weight: 650; overflow-wrap: anywhere; }
+.bz-my-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.25rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+.bz-my-sheet-foot { position: sticky; bottom: calc(-1rem - env(safe-area-inset-bottom, 0px)); margin: 0 -1rem calc(-1rem - env(safe-area-inset-bottom, 0px)); padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px)); background: var(--card); border-top: 1px solid var(--border); }
+@container bz-my (min-width: 640px) {
+  .bz-my-layer { justify-content: center; align-items: center; padding: 1.5rem; }
+  .bz-my-sheet { width: min(32rem, 100%); border-radius: calc(var(--radius) + 4px); max-height: min(90%, calc(var(--bz-my-room, 100%) - 2rem)); }
+  .bz-my-grip { display: none; }
+}
+@keyframes bz-my-rise { from { transform: translateY(24px); opacity: 0; } }
+@keyframes bz-my-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bz-my-sheet, .bz-my-scrim { animation: none; } }
+
+.bz-my-when { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.bz-my-detail { margin: -0.5rem 0 0; color: var(--muted-foreground); font-size: 0.85rem; overflow-wrap: anywhere; }
+.bz-my-mark { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.5rem 0.625rem; border-radius: var(--radius); background: color-mix(in oklab, var(--primary) 10%, var(--card)); }
+.bz-my-mark > svg { color: var(--primary); flex: none; }
+.bz-my-mark-text { flex: 1 1 8rem; min-width: 0; margin: 0; font-size: 0.85rem; overflow-wrap: anywhere; }
+.bz-my-section { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.bz-my-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.bz-my-label { margin: 0; font-size: 0.8rem; font-weight: 650; color: var(--muted-foreground); text-transform: none; }
+.bz-my-sublabel { font-size: 0.75rem; color: var(--muted-foreground); }
+.bz-my-percent { font-variant-numeric: tabular-nums; font-weight: 650; }
+.bz-my-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.bz-my-grow { flex: 1 1 8rem; }
+.bz-my-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.75rem; }
+.bz-my-swap { display: flex; flex-direction: column; gap: 0.5rem; }
+.bz-my-field {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--input, var(--border));
+  border-radius: calc(var(--radius) - 2px);
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.875rem;
+}
+.bz-my-field:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.bz-my-textarea { resize: vertical; min-height: 4.5rem; }
+.bz-my-change { display: flex; align-items: center; gap: 0.75rem; padding: 0.625rem 0; border-bottom: 1px solid var(--border); }
+.bz-my-change-text { flex: 1 1 auto; min-width: 0; }
+.bz-my-change-name { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.bz-my-change-kind { margin: 0; color: var(--muted-foreground); font-size: 0.8rem; overflow-wrap: anywhere; }
+.bz-my-ics { align-self: flex-start; }
+
+/* A finger's room: 44 px targets on a touch screen. */
+@media (pointer: coarse) {
+  .bz-my .bz-my-touch[data-slot="button"], .bz-my-inbox .bz-my-touch[data-slot="button"], .bz-my [data-slot="button"][data-my-shell] { min-height: 2.75rem; min-width: 2.75rem; }
+  .bz-my-field { min-height: 2.75rem; font-size: 1rem; }
+}
+
+/* Right to left: the sheet's grip and the rail mirror with the logical properties above; the pull arrow stays centred. */
+.bz-my[dir="rtl"] .bz-my-pull { margin-left: 0; margin-right: -1.125rem; left: auto; right: 50%; }
+
+/* A long word for "Mark all as seen" (German, wider fonts) breaks onto a second line instead of running out of its row. */
+.bz-my .my-changes-head > :first-child { min-width: 0; }
+.bz-my .my-changes-head .my-btn { flex: 0 1 auto; min-width: 44px; white-space: normal; text-align: end; line-height: 1.2; padding-block: 6px; overflow-wrap: anywhere; }
