@@ -334,6 +334,7 @@ public static class SchedulerPage
                         Size = ButtonSize.Sm,
                         RenderAs = new Slot<BzRenderProps>(p => Link(SchedulerEventDialogPage.Href, Id("scheduler-event-dialog-link"), Spread(p.Attributes), "Full event editor")),
                     }.Render(),
+                    SchedulerAssistantPage.NewPages("scheduler"),
                     LinkButton(Links.SchedulerDemo, "Full demo: 20,000 events", ButtonVariant.Outline),
                     LinkButton(Links.Scheduler, "Source on GitHub", ButtonVariant.Outline))),
             toolbar,

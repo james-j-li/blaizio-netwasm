@@ -53,7 +53,8 @@ public static class SchedulerDemosPage
                         Variant = ButtonVariant.Outline,
                         Size = ButtonSize.Sm,
                         RenderAs = new Slot<BzRenderProps>(p => Link(SchedulerEventDialogPage.Href, Id("demos-event-dialog-link"), Spread(p.Attributes), "The full event editor")),
-                    }.Render())),
+                    }.Render(),
+                    SchedulerAssistantPage.NewPages("demos"))),
             Div([Class("flex flex-col gap-12"), .. DemoCatalog.Groups.Select(g => (Content)Group(g))]));
     }
 

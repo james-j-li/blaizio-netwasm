@@ -121,6 +121,12 @@ public static class SchedulerAssistantPage
             Span(Class("truncate text-foreground"), Attr("aria-current", "page"), current));
     }
 
+    /// <summary>The three 0.9.0 pages (Ask the schedule, My schedule, Everything together) as buttons, with ids under <paramref name="prefix"/>.</summary>
+    internal static Content NewPages(string prefix) => Spread(
+        PageLink(Href, prefix + "-assistant-link", "Ask the schedule"),
+        PageLink(SchedulerMyPage.Href, prefix + "-my-link", "My schedule"),
+        PageLink(SchedulerShowcasePage.Href, prefix + "-showcase-link", "Everything together"));
+
     internal static Node PageLink(string href, string id, string text, ButtonVariant variant = ButtonVariant.Outline) => new BzButton
     {
         Variant = variant,

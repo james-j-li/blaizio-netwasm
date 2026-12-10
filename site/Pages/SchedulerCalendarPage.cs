@@ -152,7 +152,8 @@ public static class SchedulerCalendarPage
                         Variant = ButtonVariant.Outline,
                         Size = ButtonSize.Sm,
                         RenderAs = new Slot<BzRenderProps>(p => Link(SchedulerEventDialogPage.Href, Id("calendar-event-dialog-link"), Spread(p.Attributes), "Full event editor")),
-                    }.Render())),
+                    }.Render(),
+                    SchedulerAssistantPage.NewPages("calendar"))),
             // The language and the zone the times are shown in.
             Div(Class("mb-4 flex flex-wrap items-end justify-between gap-4"),
                 Div(Id("calendar-settings"), Class("grid w-full max-w-xl gap-4 sm:grid-cols-2"),

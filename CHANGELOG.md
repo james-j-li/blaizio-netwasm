@@ -12,6 +12,27 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ### Added
 
+- **Scheduler 0.9.0** (pin `df3338a`): the feature demos are 120 in twenty groups, with the new
+  Assistant and My schedule groups (the assistant demos' answers as buttons under the chart, the My schedule
+  demos in a phone-wide frame on a desktop, both played by touch in `scheduler-demos.mjs`). `--tl-proposal`,
+  `--tl-proposal-fill` and `--tl-proposal-quiet` are mapped for Nova and Nova Calm, light and dark.
+- **Ask the schedule** (`BlaizioNw.Scheduler.Assistant`, `chrome.UseAssistant()`): an Ask button (and
+  Ctrl+/) that opens a resizable panel beside the chart that keeps its width, or a bottom sheet on a phone;
+  suggestion chips from the schedule's names, question history, Clear; answers as cards (events with Select
+  all and Show only these, free time with Use this slot, load per person, conflicts grouped with Show and
+  Propose a fix, the critical path with slack, what changed, why); tool calls as `BzToolCall`; proposals as a
+  `BzApproval` card with before and after, what they clear and make, ghosts on the timeline or calendar while
+  open, and Accept as one undo step with a toast's Undo. Rule-based (`QuickAsk`) with no model; a host's model
+  plugs in through `SchedulerAssistantOptions.Responder` and `SchedulerAssistantTools` (`DescribeJson`,
+  `Invoke`, `Call`; `RequireHumanAccept` on). Its words are in `SchedulerChromeText` in eleven languages.
+  `/scheduler/assistant`, with a clearly labelled scripted demo model; Ask on `/scheduler` and
+  `/scheduler/calendar`.
+- **My schedule** (`BlaizioNw.Scheduler.MySchedule`): `BzMySchedule`, the person's schedule as a phone app
+  (app bar with a bell of changes, bottom tabs or a side rail, pull to refresh, event and time off sheets
+  with progress, Start, Done, a note, Got it, Ask to swap and the calendar file, a Requests tab, reminders as
+  toasts), and the planner's `BzSchedulerRequests` inbox (Approve, Decline), sharing a `SchedulerRequests`.
+  `/scheduler/my` and `/scheduler/showcase` ("Everything together").
+
 - **Markdown** (`BlaizioNw.Base`): a hand-written parser and writer with no dependency
   (`Markdown.Parse`, `Write`, `Normalize`, `ToPlainText`), CommonMark blocks and inlines plus GFM
   tables, task lists, strikethrough and bare URLs. `Parse` never throws and handles text cut off
