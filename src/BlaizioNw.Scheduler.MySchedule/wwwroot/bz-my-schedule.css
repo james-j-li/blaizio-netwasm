@@ -126,7 +126,8 @@
 .bz-my-tab:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .bz-my-tab-icon { display: grid; place-items: center; width: 3rem; height: 1.75rem; border-radius: 999px; transition: background-color 0.15s; }
 .bz-my-tab.active { color: var(--foreground); }
-.bz-my-tab.active .bz-my-tab-icon { background: color-mix(in oklab, var(--primary) 16%, transparent); color: var(--primary); }
+/* The selected tab is the app's navigation, as the sidebar's selected row is the site's: its colours (Nova Calm quieter). */
+.bz-my-tab.active .bz-my-tab-icon { background: var(--sidebar-accent); color: var(--sidebar-accent-foreground); }
 .bz-my-tab-text { max-width: 100%; overflow-wrap: anywhere; text-align: center; line-height: 1.15; }
 .bz-my-tab-count {
   position: absolute;

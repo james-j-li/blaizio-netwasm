@@ -305,7 +305,9 @@ for (const device of PHONES) {
       await noSideways(p, tab);
       if (tab === 'week') await shot(p, `${tag}-week`);
     }
-    // Pull to refresh: a drag down from the top of the page.
+    // Pull to refresh: a drag down from the top of the page (the taps scrolled each tab to the middle of the screen).
+    await toApp(p);
+    await still(p);
     const at = await p.$eval(`${APP} .my-page`, (e) => { e.scrollTop = 0; const r = e.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + 30) }; });
     await t.swipe(at, { x: at.x, y: at.y + 160 }, 16);
     await p.waitForSelector('[data-bz-toast]:has-text("Up to date")');

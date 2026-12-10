@@ -45,6 +45,10 @@ export function attach(marker, key, send) {
     const r = root.getBoundingClientRect();
     const bottom = vv ? vv.offsetTop + vv.height : innerHeight;
     root.style.setProperty('--bz-my-room', Math.max(160, Math.min(r.bottom, bottom) - Math.max(r.top, vv ? vv.offsetTop : 0)) + 'px');
+    // The keyboard came up (or went) with a field focused in a sheet: keep that field in sight.
+    const f = document.activeElement;
+    if (f && root.contains(f) && f.closest('.bz-my-sheet') && f.matches('input, textarea, select'))
+      requestAnimationFrame(() => f.scrollIntoView({ block: 'nearest' }));
   };
   room();
   vv?.addEventListener('resize', room);
