@@ -194,7 +194,10 @@ the page). Its optional parts are separate projects next to it, referenced only 
 `BlaizioNw.Scheduler.Data` (sources, Unplanned work, Export and calendar import),
 `BlaizioNw.Scheduler.Repeat` (repeating events), `BlaizioNw.Scheduler.Zones` (time zones) and
 `BlaizioNw.Scheduler.Calendar` (day, week, month, list, year and custom-span views, Print, and a Timeline /
-Calendar / Split switch) and `BlaizioNw.Scheduler.EventDialog` (the full event editor).
+Calendar / Split switch), `BlaizioNw.Scheduler.EventDialog` (the full event editor),
+`BlaizioNw.Scheduler.Assistant` (Ask the schedule: `chrome.UseAssistant()`) and
+`BlaizioNw.Scheduler.MySchedule` (`BzMySchedule`, the person's phone app, and `BzSchedulerRequests`, the
+planner's inbox).
 
 ## Troubleshooting
 

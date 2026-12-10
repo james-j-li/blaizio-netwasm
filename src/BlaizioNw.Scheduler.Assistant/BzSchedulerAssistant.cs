@@ -216,15 +216,14 @@ public sealed class BzSchedulerAssistant : SchedulerChromePart
         return new SchedulerToolbarItem(button);
     }
 
-    public override Node? UnderToolbar(TimelineModel m) => FilterChip(m, "strip");
-
     public override Node WrapView(TimelineModel m, Node timeline)
     {
         ToolsFor(m);
         return Div(
             Class("bz-assist-wrap"),
             Attr("data-open", () => Open.Value ? "true" : "false"),
-            Div(Class("bz-assist-stage"), timeline),
+            // "Showing only n events · Show all", over the chart while the filter is on (with the panel closed too).
+            Div(Class("bz-assist-stage"), FilterChip(m, "strip"), timeline),
             When(() => Open.Value, () => Panel(m, sheet: false)));
     }
 

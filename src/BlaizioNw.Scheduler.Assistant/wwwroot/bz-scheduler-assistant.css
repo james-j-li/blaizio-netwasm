@@ -17,6 +17,7 @@
 .bz-assist-wrap { display: flex; flex: 1 1 auto; min-width: 0; min-height: 0; height: 100%; }
 .bz-assist-stage { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; min-height: 0; }
 .bz-assist-stage > * { flex: 1 1 auto; min-height: 0; }
+.bz-assist-stage > .bz-assist-filter { flex: none; padding: 0.375rem 0.75rem; border-bottom: 1px solid var(--border); background: color-mix(in oklab, var(--primary) 7%, var(--background)); }
 
 .bz-assist {
   --bz-assist-w: 400px;
@@ -266,7 +267,8 @@
   .bz-assist-ask[data-slot="button"] { min-height: 44px; min-width: 44px; }
   .bz-assist-approval [data-slot="button"] { min-height: 44px; }
   .bz-assist [data-slot="tool-call"] > button, .bz-assist [data-slot="tool-call-trigger"] { min-height: 44px; }
-  .bz-assist [data-slot="prompt-input-field"] { min-height: 44px; }
+  /* (Its min-height is an important utility: the padding makes the room.) */
+  .bz-assist [data-slot="prompt-input-field"] { padding-block: 0.75rem; line-height: 1.25rem; }
   .bz-assist [data-slot="prompt-input-send"], .bz-assist [data-slot="prompt-input-stop"] { width: 44px; height: 44px; }
-  .bz-assist [data-slot="message-scroller-button"] { width: 44px; height: 44px; }
+  .bz-assist [data-slot="message-scroller-button"] { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
 }

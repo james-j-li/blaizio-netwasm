@@ -32,7 +32,9 @@ public static class SchedulerMyPage
         var now = today.AddHours(10).AddMinutes(52);
         var schedule = Rota(monday, today);
 
-        var chrome = new BzSchedulerChrome { TopInset = 57 };
+        // No conflict question here: the page's own "since you last looked" edits, and a swap the inbox approves, may
+        // overlap, and the planner's side is the inbox, not the timeline.
+        var chrome = new BzSchedulerChrome { TopInset = 57, ConflictPrompts = false };
         TimelineLocales.RegisterAll();
         chrome.UseLanguages();
         var m = new TimelineModel(schedule, chrome.Options(new TimelineOptions

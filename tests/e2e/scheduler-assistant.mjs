@@ -232,12 +232,26 @@ await step('desktop: "Show only these" filters the chart; the chip under the too
 
 // A move of an event on screen, to a day still on screen (QuickAsk reads "Move <event> to <day> <time>").
 const MOVE = { text: 'Move Design review to Thursday 10:00', name: 'Design review' };
+// A bar's place on the chart itself (its scroll left out: a preview may bring its ghosts into view).
 const barBox = (p, name) => p.$$eval(`${DEMO} .tl-viewport .bar`, (b, n) => {
   const x = b.find((e) => e.textContent.includes(n) && !e.classList.contains('asst-ghost'));
   if (!x) return null;
-  const r = x.getBoundingClientRect();
-  return { id: x.dataset.id, left: Math.round(r.left), top: Math.round(r.top) };
+  const r = x.getBoundingClientRect(), v = x.closest('.tl-viewport');
+  const o = v.getBoundingClientRect();
+  return { id: x.dataset.id, left: Math.round(r.left - o.left + v.scrollLeft), top: Math.round(r.top - o.top + v.scrollTop) };
 }, name);
+const moved = (p, name, before) => p.waitForFunction(([n, l, t]) => {
+  const x = [...document.querySelectorAll('#assist-demo .tl-viewport .bar')].find((e) => e.textContent.includes(n) && !e.classList.contains('asst-ghost'));
+  if (!x) return false;
+  const r = x.getBoundingClientRect(), v = x.closest('.tl-viewport'), o = v.getBoundingClientRect();
+  return Math.abs(Math.round(r.left - o.left + v.scrollLeft) - l) > 1 || Math.abs(Math.round(r.top - o.top + v.scrollTop) - t) > 1;
+}, [name, before.left, before.top]);
+const back = (p, name, before) => p.waitForFunction(([n, l, t]) => {
+  const x = [...document.querySelectorAll('#assist-demo .tl-viewport .bar')].find((e) => e.textContent.includes(n) && !e.classList.contains('asst-ghost'));
+  if (!x) return false;
+  const r = x.getBoundingClientRect(), v = x.closest('.tl-viewport'), o = v.getBoundingClientRect();
+  return Math.abs(Math.round(r.left - o.left + v.scrollLeft) - l) <= 1 && Math.abs(Math.round(r.top - o.top + v.scrollTop) - t) <= 1;
+}, [name, before.left, before.top]);
 
 await step('desktop: a move shows the approval card and the ghosts; Reject clears them; Accept applies it with one Undo', async () => {
   const { context, p } = await wide();
@@ -256,30 +270,24 @@ await step('desktop: a move shows the approval card and the ghosts; Reject clear
   check(/\d/.test(ba[0]) && /\d/.test(ba[1]) && ba[0] !== ba[1], `the change has no before and after (${ba.join(' / ')})`);
   await shot(p, 'desktop-proposal');
   // Reject: the ghosts go, nothing moved.
-  await p.click(`${SIDE} [data-kind=proposal] [data-scheduler=ask-approval] button:has-text("Reject")`);
+  await p.click(`${SIDE} [data-kind=proposal] [data-scheduler=ask-approval] [data-slot=approval-reject]`);
   await p.waitForSelector(`${DEMO} .asst-ghost`, { state: 'detached' });
-  await p.waitForSelector(`${SIDE} [data-kind=proposal] button:has-text("Accept")`, { state: 'detached' });
+  await p.waitForSelector(`${SIDE} [data-kind=proposal] [data-slot=approval-approve]`, { state: 'detached' });
   const still1 = await barBox(p, name);
   check(still1.left === before.left && still1.top === before.top, 'Reject moved the bar');
   // Again, and Accept.
   await ask(p, SIDE, text, 'proposal');
   await p.waitForSelector(`${DEMO} .asst-ghost`);
-  await p.click(`${SIDE} [data-kind=proposal] [data-scheduler=ask-approval] button:has-text("Accept") >> nth=-1`);
+  await p.click(`${SIDE} [data-kind=proposal] [data-scheduler=ask-approval] [data-slot=approval-approve] >> nth=-1`);
   await p.waitForSelector(`${DEMO} .asst-ghost`, { state: 'detached' });
-  await p.waitForFunction(([n, l]) => {
-    const b = [...document.querySelectorAll('#assist-demo .tl-viewport .bar')].find((e) => e.textContent.includes(n));
-    return b && Math.round(b.getBoundingClientRect().left) !== l;
-  }, [name, before.left]);
+  await moved(p, name, before);
   const toast = await p.waitForSelector('[data-bz-toast]:has([data-action])');
   check(/Undo/.test(await toast.textContent()), 'the toast offers no Undo');
   const undo1 = await p.getAttribute('#assist-undo', 'aria-label');
   check(undo1 !== undo0, 'Accept made no undo step');
   await shot(p, 'desktop-accepted');
   await p.click('[data-bz-toast] [data-action]');
-  await p.waitForFunction(([n, l]) => {
-    const b = [...document.querySelectorAll('#assist-demo .tl-viewport .bar')].find((e) => e.textContent.includes(n));
-    return b && Math.abs(Math.round(b.getBoundingClientRect().left) - l) <= 1;
-  }, [name, before.left]);
+  await back(p, name, before);
   const undo2 = await p.getAttribute('#assist-undo', 'aria-label');
   check(undo2 === undo0, `one Undo did not take it all back (${undo0} / ${undo2})`);
   await context.close();
@@ -296,7 +304,7 @@ await step('desktop: a conflict\'s "Propose a fix" asks for approval; a free slo
   await idle(p, SIDE);
   const kind = await p.$eval(`${SIDE} [data-scheduler=ask-card]:last-of-type, ${SIDE} [data-scheduler=ask-card] >> nth=-1`, (c) => c.dataset.kind).catch(async () => p.$$eval(`${SIDE} [data-scheduler=ask-card]`, (c) => c.at(-1).dataset.kind));
   check(kind === 'proposal', `Propose a fix answered with ${kind}`);
-  await p.click(`${SIDE} [data-kind=proposal] [data-scheduler=ask-approval] button:has-text("Reject") >> nth=-1`);
+  await p.click(`${SIDE} [data-kind=proposal] [data-scheduler=ask-approval] [data-slot=approval-reject] >> nth=-1`);
   await p.waitForSelector(`${DEMO} .asst-ghost`, { state: 'detached' });
   // Use this slot: with an event selected, it proposes moving it there.
   const bar = await p.$eval(`${DEMO} .tl-viewport .bar:not(.milestone)`, (b) => b.dataset.id);
@@ -310,7 +318,7 @@ await step('desktop: a conflict\'s "Propose a fix" asks for approval; a free slo
     await use.click();
     await p.waitForFunction(([s, n]) => document.querySelectorAll(`${s} [data-scheduler=ask-card][data-kind=proposal]`).length > n, [SIDE, m]);
     await p.waitForSelector(`${DEMO} .asst-ghost`);
-    await p.click(`${SIDE} [data-kind=proposal] [data-scheduler=ask-approval] button:has-text("Reject") >> nth=-1`);
+    await p.click(`${SIDE} [data-kind=proposal] [data-scheduler=ask-approval] [data-slot=approval-reject] >> nth=-1`);
     await p.waitForSelector(`${DEMO} .asst-ghost`, { state: 'detached' });
   }
   await context.close();
@@ -353,7 +361,7 @@ await step('desktop: the scripted demo model shows its thinking, its tool calls 
   // Its proposal waits for a person: an approval card and ghosts.
   if (await p.$(`${SIDE} [data-kind=proposal] [data-scheduler=ask-approval]`)) {
     await p.waitForSelector(`${DEMO} .asst-ghost`);
-    await p.click(`${SIDE} [data-kind=proposal] [data-scheduler=ask-approval] button:has-text("Reject") >> nth=-1`);
+    await p.click(`${SIDE} [data-kind=proposal] [data-scheduler=ask-approval] [data-slot=approval-reject] >> nth=-1`);
     await p.waitForSelector(`${DEMO} .asst-ghost`, { state: 'detached' });
   }
   // Switched off: QuickAsk again.
@@ -445,7 +453,8 @@ for (const device of PHONES) {
     check(side.over <= 0, `${device}, ${when}: the page scrolls sideways ${side.over}px: ${side.who}`);
   };
   const small = (p) => p.$$eval(`${SHEET} button, ${SHEET} textarea`, (els) => els
-    .filter((e) => e.offsetParent !== null && e.getBoundingClientRect().width > 0)
+    // Shown and pressable (a hidden "scroll to the end" button, faded out with no pointer events, is not a target).
+    .filter((e) => e.offsetParent !== null && e.getBoundingClientRect().width > 0 && getComputedStyle(e).pointerEvents !== 'none' && getComputedStyle(e).opacity !== '0')
     .filter((e) => e.getBoundingClientRect().height < 43.5)
     .map((e) => `${e.dataset.scheduler ?? e.dataset.slot ?? e.tagName} "${e.textContent.trim().slice(0, 20)}" ${Math.round(e.getBoundingClientRect().height)}px`));
 
@@ -522,19 +531,13 @@ for (const device of PHONES) {
     check(s.length === 0, `${device}: touch targets under 44 px on the proposal: ${s.slice(0, 6).join(', ')}`);
     await noSideways(p, 'proposal');
     await shot(p, `${tag}-proposal`);
-    const accept = await p.$$eval(`${SHEET} [data-kind=proposal] [data-scheduler=ask-approval] button`, (b) => b.findIndex((x) => /Accept/.test(x.textContent)));
-    await t.tapOn(`${SHEET} [data-kind=proposal] [data-scheduler=ask-approval] button:nth-of-type(${accept + 1})`);
+    await t.tapOn(`${SHEET} [data-kind=proposal] [data-scheduler=ask-approval] [data-slot=approval-approve]`);
     await p.waitForSelector(`${DEMO} .asst-ghost`, { state: 'detached' });
-    await p.waitForFunction(([n, l, tp]) => {
-      const b = [...document.querySelectorAll('#assist-demo .tl-viewport .bar')].find((e) => e.textContent.includes(n));
-      const r = b?.getBoundingClientRect();
-      return r && (Math.round(r.left) !== l || Math.round(r.top) !== tp);
-    }, [name, before.left, before.top]);
-    await p.waitForSelector('[data-bz-toast] [data-action]');
+    // Applied (the bar may have left the phone's narrow chart): the toast says so, with Undo.
+    const toast = await p.waitForSelector('[data-bz-toast]:has([data-action])');
+    check(/Design review/.test(await toast.textContent()), `${device}: the toast does not name the change`);
     await t.tapOn('[data-bz-toast] [data-action]');
-    await p.waitForSelector('[data-bz-toast] [data-action]', { state: 'detached' }).catch(() => {});
-    const undone = await p.evaluate((n) => [...document.querySelectorAll('#assist-demo .tl-viewport .bar')].some((e) => e.textContent.includes(n)), name);
-    check(undone, `${device}: ${name} is gone after Undo`);
+    await back(p, name, before);
     await context.close();
   });
 }

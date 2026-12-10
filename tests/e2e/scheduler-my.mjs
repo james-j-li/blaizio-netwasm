@@ -272,7 +272,7 @@ for (const device of PHONES) {
     check(side.over <= 0, `${device}, ${when}: the page scrolls sideways ${side.over}px: ${side.who}`);
   };
   const small = (p, scope) => p.$$eval(`${scope} button, ${scope} input, ${scope} select, ${scope} textarea, ${scope} [role=slider]`, (els) => els
-    .filter((e) => e.offsetParent !== null && e.getBoundingClientRect().width > 0 && !e.closest('.my-strip, .my-month-grid, .my-grid'))
+    .filter((e) => e.offsetParent !== null && e.getBoundingClientRect().width > 0 && getComputedStyle(e).pointerEvents !== 'none' && getComputedStyle(e).opacity !== '0' && !e.closest('.my-strip, .my-month-grid, .my-grid'))
     .filter((e) => {
       const r = e.getBoundingClientRect();
       const after = getComputedStyle(e, '::after');
