@@ -265,6 +265,25 @@ public enum ChromeText
     Deleted,
     LevelTip,
     EmptyState,
+    NewEvent,
+    AddedEvent,
+    ShowAs,
+    TimelineView,
+    CalendarView,
+    ViewDay,
+    ViewWeek,
+    ViewMonth,
+    CalendarViewLabel,
+    PreviousPeriod,
+    NextPeriod,
+    GoToDate,
+    AllResources,
+    ResourcesShown,
+    ShowResources,
+    EventsOnDay,
+    NoEventsDay,
+    CalendarEmpty,
+    LoadingCalendar,
 }
 
 /// <summary>
@@ -312,6 +331,8 @@ public static class SchedulerChromeText
         "Orientation", "Landscape", "Portrait", "PagesWide", "PageCount", "PrintTitle", "Print", "PdfHint", "Lines",
         "ChooseFile", "PasteCalendar", "ReadText", "FoundEvents", "LeftOut", "AddEvents", "AddedEvents", "NoEventsFound",
         "OnRow", "Deleted", "LevelTip", "EmptyState",
+        "NewEvent", "AddedEvent", "ShowAs", "TimelineView", "CalendarView", "ViewDay", "ViewWeek", "ViewMonth",
+        "CalendarViewLabel", "PreviousPeriod", "NextPeriod", "GoToDate", "AllResources", "ResourcesShown", "ShowResources", "EventsOnDay", "NoEventsDay", "CalendarEmpty", "LoadingCalendar",
     ];
 
     private static readonly Dictionary<string, string[]> Tables = new(StringComparer.OrdinalIgnoreCase);
@@ -712,6 +733,25 @@ public static class SchedulerChromeText
         Deleted = Deleted “{0}”
         LevelTip = Delays events until none overlaps another on its resource, keeping every dependency and calendar; one undo takes it back.
         EmptyState = Drag on a row to add the first event.
+        NewEvent = New event
+        AddedEvent = Added “{0}”
+        ShowAs = Show as
+        TimelineView = Timeline
+        CalendarView = Calendar
+        ViewDay = Day
+        ViewWeek = Week
+        ViewMonth = Month
+        CalendarViewLabel = Calendar view
+        PreviousPeriod = Previous
+        NextPeriod = Next
+        GoToDate = Go to a date
+        AllResources = All resources
+        ResourcesShown = {0} of {1}
+        ShowResources = Show resources
+        EventsOnDay = Events on {0}
+        NoEventsDay = No events
+        CalendarEmpty = Drag across the hours to add the first event.
+        LoadingCalendar = Loading the calendar
         """;
 
     // German (de).
@@ -966,6 +1006,25 @@ public static class SchedulerChromeText
         Deleted = „{0}“ gelöscht
         LevelTip = Verschiebt Termine, bis sich auf keiner Ressource mehr zwei überschneiden, unter Wahrung aller Abhängigkeiten und Kalender; ein Rückgängig nimmt es zurück.
         EmptyState = Auf einer Zeile ziehen, um den ersten Termin anzulegen.
+        NewEvent = Neuer Termin
+        AddedEvent = „{0}“ hinzugefügt
+        ShowAs = Anzeigen als
+        TimelineView = Zeitleiste
+        CalendarView = Kalender
+        ViewDay = Tag
+        ViewWeek = Woche
+        ViewMonth = Monat
+        CalendarViewLabel = Kalenderansicht
+        PreviousPeriod = Zurück
+        NextPeriod = Weiter
+        GoToDate = Zu einem Datum
+        AllResources = Alle Ressourcen
+        ResourcesShown = {0} von {1}
+        ShowResources = Ressourcen zeigen
+        EventsOnDay = Termine am {0}
+        NoEventsDay = Keine Termine
+        CalendarEmpty = Über die Stunden ziehen, um den ersten Termin anzulegen.
+        LoadingCalendar = Kalender wird geladen
         """;
 
     // French (fr).
@@ -1220,6 +1279,25 @@ public static class SchedulerChromeText
         Deleted = « {0} » supprimé
         LevelTip = Retarde les événements jusqu’à ce qu’aucun n’en chevauche un autre sur sa ressource, en respectant chaque dépendance et calendrier ; une annulation revient en arrière.
         EmptyState = Glissez sur une ligne pour ajouter le premier événement.
+        NewEvent = Nouvel événement
+        AddedEvent = « {0} » ajouté
+        ShowAs = Afficher en
+        TimelineView = Chronologie
+        CalendarView = Calendrier
+        ViewDay = Jour
+        ViewWeek = Semaine
+        ViewMonth = Mois
+        CalendarViewLabel = Vue du calendrier
+        PreviousPeriod = Précédent
+        NextPeriod = Suivant
+        GoToDate = Aller à une date
+        AllResources = Toutes les ressources
+        ResourcesShown = {0} sur {1}
+        ShowResources = Ressources affichées
+        EventsOnDay = Événements du {0}
+        NoEventsDay = Aucun événement
+        CalendarEmpty = Glissez sur les heures pour ajouter le premier événement.
+        LoadingCalendar = Chargement du calendrier
         """;
 
     // Spanish (es).
@@ -1474,6 +1552,25 @@ public static class SchedulerChromeText
         Deleted = «{0}» eliminado
         LevelTip = Retrasa eventos hasta que ninguno se solape con otro en su recurso, respetando cada dependencia y calendario; un deshacer lo revierte.
         EmptyState = Arrastra sobre una fila para añadir el primer evento.
+        NewEvent = Nuevo evento
+        AddedEvent = Se añadió «{0}»
+        ShowAs = Ver como
+        TimelineView = Cronograma
+        CalendarView = Calendario
+        ViewDay = Día
+        ViewWeek = Semana
+        ViewMonth = Mes
+        CalendarViewLabel = Vista del calendario
+        PreviousPeriod = Anterior
+        NextPeriod = Siguiente
+        GoToDate = Ir a una fecha
+        AllResources = Todos los recursos
+        ResourcesShown = {0} de {1}
+        ShowResources = Recursos visibles
+        EventsOnDay = Eventos del {0}
+        NoEventsDay = Sin eventos
+        CalendarEmpty = Arrastra sobre las horas para añadir el primer evento.
+        LoadingCalendar = Cargando el calendario
         """;
 
     // Italian (it).
@@ -1728,6 +1825,25 @@ public static class SchedulerChromeText
         Deleted = «{0}» eliminato
         LevelTip = Ritarda gli eventi finché nessuno si sovrappone a un altro sulla sua risorsa, rispettando ogni dipendenza e calendario; un annulla lo ripristina.
         EmptyState = Trascina su una riga per aggiungere il primo evento.
+        NewEvent = Nuovo evento
+        AddedEvent = Aggiunto «{0}»
+        ShowAs = Mostra come
+        TimelineView = Cronologia
+        CalendarView = Calendario
+        ViewDay = Giorno
+        ViewWeek = Settimana
+        ViewMonth = Mese
+        CalendarViewLabel = Vista calendario
+        PreviousPeriod = Precedente
+        NextPeriod = Successivo
+        GoToDate = Vai a una data
+        AllResources = Tutte le risorse
+        ResourcesShown = {0} di {1}
+        ShowResources = Risorse visibili
+        EventsOnDay = Eventi del {0}
+        NoEventsDay = Nessun evento
+        CalendarEmpty = Trascina sulle ore per aggiungere il primo evento.
+        LoadingCalendar = Caricamento del calendario
         """;
 
     // Portuguese (pt).
@@ -1982,6 +2098,25 @@ public static class SchedulerChromeText
         Deleted = “{0}” excluído
         LevelTip = Atrasa eventos até que nenhum se sobreponha a outro em seu recurso, respeitando cada dependência e calendário; um desfazer reverte.
         EmptyState = Arraste sobre uma linha para adicionar o primeiro evento.
+        NewEvent = Novo evento
+        AddedEvent = Adicionado “{0}”
+        ShowAs = Mostrar como
+        TimelineView = Linha do tempo
+        CalendarView = Calendário
+        ViewDay = Dia
+        ViewWeek = Semana
+        ViewMonth = Mês
+        CalendarViewLabel = Vista do calendário
+        PreviousPeriod = Anterior
+        NextPeriod = Seguinte
+        GoToDate = Ir para uma data
+        AllResources = Todos os recursos
+        ResourcesShown = {0} de {1}
+        ShowResources = Recursos visíveis
+        EventsOnDay = Eventos de {0}
+        NoEventsDay = Sem eventos
+        CalendarEmpty = Arraste sobre as horas para adicionar o primeiro evento.
+        LoadingCalendar = A carregar o calendário
         """;
 
     // Dutch (nl).
@@ -2236,6 +2371,25 @@ public static class SchedulerChromeText
         Deleted = “{0}” verwijderd
         LevelTip = Stelt afspraken uit tot er geen meer overlapt op hun resource, met behoud van elke afhankelijkheid en agenda; één keer ongedaan maken draait het terug.
         EmptyState = Sleep over een rij om de eerste afspraak toe te voegen.
+        NewEvent = Nieuwe afspraak
+        AddedEvent = ‘{0}’ toegevoegd
+        ShowAs = Weergeven als
+        TimelineView = Tijdlijn
+        CalendarView = Agenda
+        ViewDay = Dag
+        ViewWeek = Week
+        ViewMonth = Maand
+        CalendarViewLabel = Agendaweergave
+        PreviousPeriod = Vorige
+        NextPeriod = Volgende
+        GoToDate = Naar een datum
+        AllResources = Alle resources
+        ResourcesShown = {0} van {1}
+        ShowResources = Getoonde resources
+        EventsOnDay = Afspraken op {0}
+        NoEventsDay = Geen afspraken
+        CalendarEmpty = Sleep over de uren om de eerste afspraak toe te voegen.
+        LoadingCalendar = Agenda wordt geladen
         """;
 
     // Swedish (sv).
@@ -2490,6 +2644,25 @@ public static class SchedulerChromeText
         Deleted = ”{0}” borttagen
         LevelTip = Skjuter upp händelser tills ingen överlappar en annan på sin resurs, med varje beroende och kalender kvar; en ångring tar tillbaka det.
         EmptyState = Dra på en rad för att lägga till den första händelsen.
+        NewEvent = Ny händelse
+        AddedEvent = Lade till ”{0}”
+        ShowAs = Visa som
+        TimelineView = Tidslinje
+        CalendarView = Kalender
+        ViewDay = Dag
+        ViewWeek = Vecka
+        ViewMonth = Månad
+        CalendarViewLabel = Kalendervy
+        PreviousPeriod = Föregående
+        NextPeriod = Nästa
+        GoToDate = Gå till ett datum
+        AllResources = Alla resurser
+        ResourcesShown = {0} av {1}
+        ShowResources = Visade resurser
+        EventsOnDay = Händelser {0}
+        NoEventsDay = Inga händelser
+        CalendarEmpty = Dra över timmarna för att lägga till den första händelsen.
+        LoadingCalendar = Kalendern laddas
         """;
 
     // Chinese, Simplified (zh-Hans).
@@ -2744,6 +2917,25 @@ public static class SchedulerChromeText
         Deleted = 已删除“{0}”
         LevelTip = 推迟事件，直到每个资源上都没有重叠，并保留所有依赖关系和日历；一次撤销即可还原。
         EmptyState = 在某一行上拖动以添加第一个事件。
+        NewEvent = 新事件
+        AddedEvent = 已添加“{0}”
+        ShowAs = 显示为
+        TimelineView = 时间线
+        CalendarView = 日历
+        ViewDay = 日
+        ViewWeek = 周
+        ViewMonth = 月
+        CalendarViewLabel = 日历视图
+        PreviousPeriod = 上一个
+        NextPeriod = 下一个
+        GoToDate = 转到日期
+        AllResources = 所有资源
+        ResourcesShown = {0}/{1}
+        ShowResources = 显示的资源
+        EventsOnDay = {0} 的事件
+        NoEventsDay = 没有事件
+        CalendarEmpty = 在时间上拖动以添加第一个事件。
+        LoadingCalendar = 正在加载日历
         """;
 
     // Japanese (ja).
@@ -2998,6 +3190,25 @@ public static class SchedulerChromeText
         Deleted = 「{0}」を削除しました
         LevelTip = リソース上で予定が重ならなくなるまで後ろへずらします。依存関係とカレンダーは守られ、1 回の元に戻すで戻せます。
         EmptyState = 行の上をドラッグして最初の予定を追加します。
+        NewEvent = 新しい予定
+        AddedEvent = 「{0}」を追加しました
+        ShowAs = 表示形式
+        TimelineView = タイムライン
+        CalendarView = カレンダー
+        ViewDay = 日
+        ViewWeek = 週
+        ViewMonth = 月
+        CalendarViewLabel = カレンダーの表示
+        PreviousPeriod = 前へ
+        NextPeriod = 次へ
+        GoToDate = 日付へ移動
+        AllResources = すべてのリソース
+        ResourcesShown = {0}/{1}
+        ShowResources = 表示するリソース
+        EventsOnDay = {0} の予定
+        NoEventsDay = 予定はありません
+        CalendarEmpty = 時間の上をドラッグして最初の予定を追加します。
+        LoadingCalendar = カレンダーを読み込み中
         """;
 
     // Arabic (ar).
@@ -3252,5 +3463,24 @@ public static class SchedulerChromeText
         Deleted = تم حذف «{0}»
         LevelTip = يؤخر الأحداث حتى لا يتداخل أي منها مع غيره على مورده، مع الحفاظ على كل تبعية وتقويم؛ وتراجع واحد يعيده.
         EmptyState = اسحب على صف لإضافة الحدث الأول.
+        NewEvent = حدث جديد
+        AddedEvent = تمت إضافة «{0}»
+        ShowAs = عرض كـ
+        TimelineView = المخطط الزمني
+        CalendarView = التقويم
+        ViewDay = يوم
+        ViewWeek = أسبوع
+        ViewMonth = شهر
+        CalendarViewLabel = عرض التقويم
+        PreviousPeriod = السابق
+        NextPeriod = التالي
+        GoToDate = الانتقال إلى تاريخ
+        AllResources = كل الموارد
+        ResourcesShown = {0} من {1}
+        ShowResources = الموارد المعروضة
+        EventsOnDay = أحداث {0}
+        NoEventsDay = لا أحداث
+        CalendarEmpty = اسحب على الساعات لإضافة الحدث الأول.
+        LoadingCalendar = جارٍ تحميل التقويم
         """;
 }

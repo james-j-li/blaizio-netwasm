@@ -1,0 +1,155 @@
+/* BlaizioNw.Scheduler.Calendar: the calendar's chrome (its toolbar, the "+n more" list, the Timeline / Calendar switch) and
+   the scheduler calendar's --cal-* tokens on Blaizio's theme. Layout only on the theme's tokens, as bz-scheduler.css; plain
+   CSS, unlayered. */
+
+/* ---- the calendar's tokens under Blaizio's themes (Nova and Nova Calm, light and dark) --------------------------------
+   From the theme's own colours, so that one rule is right in every theme: today's disc is the primary colour, the drawn
+   range and the picked days a tint of it, the strip and other months' days the muted surface. Raised over the calendar's
+   own light and dark rules (which this sheet may load before or after). */
+:root:root .tl-tokens.cal-viewport {
+  --cal-strip: color-mix(in oklab, var(--muted) 55%, transparent);
+  --cal-quiet: color-mix(in oklab, var(--muted) 65%, transparent);
+  --cal-quiet-text: var(--muted-foreground);
+  --cal-today-disc: var(--primary);
+  --cal-today-text: var(--primary-foreground);
+  --cal-skip: color-mix(in oklab, var(--muted-foreground) 18%, transparent);
+  --cal-draft: color-mix(in oklab, var(--primary) 14%, transparent);
+  --cal-draft-edge: color-mix(in oklab, var(--primary) 72%, transparent);
+  --cal-picked: color-mix(in oklab, var(--primary) 10%, transparent);
+  --cal-half: color-mix(in oklab, var(--border) 60%, transparent);
+  /* The time ranges' labels, as bz's scheduler.css sets them for the timeline (4.5:1 and up on their tints). */
+  --tl-range-neutral-text: #45435a;
+  --tl-range-accent-text: #5b21b6;
+  --tl-range-danger-text: #991b1b;
+}
+:root:root.dark .tl-tokens.cal-viewport,
+:root:root[data-theme="dark"] .tl-tokens.cal-viewport,
+:root:root .dark .tl-tokens.cal-viewport,
+:root:root [data-theme="dark"] .tl-tokens.cal-viewport {
+  --tl-range-neutral-text: #cfcde0;
+  --tl-range-accent-text: #c4b5fd;
+  --tl-range-danger-text: #fca5a5;
+}
+/* Nova Calm: the timeline's flatter, quieter --tl-* tokens (styles/preset-calm.css) on the calendar too. */
+:root.preset-calm .tl-tokens.cal-viewport {
+  --tl-bar-radius: calc(var(--radius, 0.625rem) * 0.35);
+  --tl-grid: oklch(0.945 0.003 300);
+  --tl-line: oklch(0.86 0.006 290);
+  --tl-night: rgba(24, 24, 32, 0.02);
+  --tl-weekend: rgba(24, 24, 32, 0.035);
+  --tl-hover: rgba(24, 24, 32, 0.035);
+  --tl-today: rgba(124, 58, 237, 0.045);
+  --tl-shadow: rgba(24, 24, 32, 0.1);
+}
+:root.preset-calm.dark .tl-tokens.cal-viewport,
+:root.preset-calm[data-theme="dark"] .tl-tokens.cal-viewport {
+  --tl-grid: oklch(1 0 0 / 0.055);
+  --tl-line: oklch(0.4 0.008 290);
+  --tl-night: rgba(255, 255, 255, 0.01);
+  --tl-weekend: rgba(255, 255, 255, 0.02);
+  --tl-hover: rgba(255, 255, 255, 0.035);
+  --tl-today: rgba(167, 139, 250, 0.06);
+  --tl-shadow: rgba(0, 0, 0, 0.35);
+}
+/* The calendar's corners and frame follow the theme's radius. */
+.bz-cal .cal-viewport { border-radius: var(--radius, 0.625rem); }
+
+/* ---- BzSchedulerCalendar: the toolbar over the view; it fills its parent (a flex column) ------------------------------ */
+.bz-cal { display: flex; flex-direction: column; gap: 0.625rem; flex: 1 1 auto; min-height: 0; min-width: 0; }
+.bz-cal-stage { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; min-width: 0; }
+.bz-cal-stage > .cal-viewport { flex: 1 1 auto; }
+.bz-cal-empty {
+  position: absolute;
+  inset: 4.5rem 0 0 3.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  pointer-events: none;
+  text-align: center;
+  color: var(--muted-foreground);
+  z-index: 6;
+}
+.bz-cal-empty[hidden], .bz-cal-loading[hidden] { display: none; }
+.bz-cal-loading { position: absolute; inset: 0; z-index: 7; padding: 3.25rem 0.75rem 0.75rem 3.5rem; background: var(--background); border-radius: var(--radius, 0.625rem); overflow: hidden; }
+.bz-cal-loading-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.5rem; height: 100%; }
+.bz-cal-loading-col { display: flex; flex-direction: column; gap: 0.5rem; }
+.bz-cal-loading-block { width: 100%; border-radius: calc(var(--radius, 0.625rem) * 0.6); }
+
+/* ---- BzSchedulerCalendarToolbar ------------------------------------------------------------------------------------ */
+.bz-cal-toolbar { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.bz-cal-toolbar [hidden] { display: none !important; }
+.bz-cal-toolbar-main, .bz-cal-toolbar-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; }
+.bz-cal-toolbar-extra { gap: 0.5rem 1rem; }
+.bz-cal-extra-item { display: inline-flex; align-items: center; gap: 0.25rem; min-width: 0; }
+.bz-cal-title {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+  margin-inline-start: 0.25rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.bz-cal-jump { display: inline-flex; }
+.bz-cal-jump-popover[data-slot="popover-content"] { width: auto; padding: 0.5rem; }
+.bz-cal-jump-sheet-body { display: flex; justify-content: center; padding-bottom: 0.5rem; }
+.bz-cal-jump-sheet-body .bz-calendar { --cell-size: 2.75rem; }
+.bz-cal-views { display: inline-flex; }
+.bz-cal-views-narrow { display: none; }
+.bz-cal-views-select[data-slot="select-trigger"] { min-width: 7rem; }
+.bz-cal-weekends { gap: 0.5rem; justify-content: flex-start; white-space: nowrap; }
+.bz-cal-resources-button[data-slot="button"] { max-width: 16rem; }
+.bz-cal-resources-summary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bz-cal-resources-popover[data-slot="popover-content"] { width: 16rem; padding: 0.375rem; }
+.bz-cal-resources { display: flex; flex-direction: column; }
+.bz-cal-resources-each { display: flex; flex-direction: column; border-top: 1px solid var(--border); margin-top: 0.25rem; padding-top: 0.25rem; }
+.bz-cal-resource { display: flex; align-items: center; gap: 0.625rem; min-height: 2rem; padding: 0.25rem 0.5rem; border-radius: calc(var(--radius, 0.625rem) - 4px); font-size: 0.875rem; cursor: pointer; }
+.bz-cal-resource:hover { background: var(--accent); color: var(--accent-foreground); }
+.bz-cal-resource-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- the "+n more" list -------------------------------------------------------------------------------------------- */
+.bz-cal-more-popover[data-slot="popover-content"] { width: 18rem; max-width: calc(100vw - 1rem); padding: 0.75rem 0.375rem 0.375rem; gap: 0.25rem; }
+.bz-cal-more-header { padding-inline: 0.5rem; }
+.bz-cal-more-title { font-size: 0.875rem; }
+.bz-cal-more-body { color: inherit; max-height: 20rem; overflow-y: auto; overscroll-behavior: contain; }
+.bz-cal-more-list { display: flex; flex-direction: column; gap: 0.125rem; margin: 0; padding: 0; list-style: none; }
+.bz-cal-more-item[data-slot="button"] { width: 100%; justify-content: flex-start; gap: 0.5rem; height: auto; min-height: 2.25rem; padding-block: 0.375rem; font-weight: 400; text-align: start; }
+.bz-cal-more-item[aria-current="true"] { background: var(--accent); color: var(--accent-foreground); }
+.bz-cal-more-dot { flex: none; width: 0.625rem; height: 0.625rem; border-radius: 999px; }
+.bz-cal-more-time { flex: none; color: var(--muted-foreground); font-size: 0.75rem; font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
+.bz-cal-more-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bz-cal-more-sheet .bz-cal-more-body { max-height: none; }
+
+/* ---- the Timeline / Calendar switch ------------------------------------------------------------------------------ */
+.bz-cal-switch-stage { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; min-width: 0; }
+.bz-cal-switch-timeline { display: contents; }
+.bz-cal-switch-timeline[hidden] { display: none; }
+.bz-cal-switch-stage > .bz-cal { flex: 1 1 auto; }
+.bz-cal-switch-wrap { display: inline-flex; }
+
+/* ---- a phone ------------------------------------------------------------------------------------------------------- */
+@media (max-width: 639.98px), (pointer: coarse) and (max-height: 520px) {
+  .bz-cal-title { order: -1; flex: 1 1 100%; margin-inline-start: 0; font-size: 1rem; }
+  .bz-cal-views { margin-inline-start: auto; }
+  .bz-cal-views-wide { display: none; }
+  .bz-cal-views-narrow { display: block; }
+  .bz-cal-toolbar-extra { gap: 0.5rem 0.75rem; }
+  /* The switch is on screen before any sideways scrolling of the timeline's toolbar row. */
+  .bz-scheduler-toolbar-row > .bz-scheduler-group:has(> .bz-cal-switch-wrap) { order: -2; }
+}
+
+/* Under a finger: 44 px targets. */
+@media (pointer: coarse) {
+  .bz-cal-toolbar button,
+  .bz-cal-toolbar [data-slot="select-trigger"] { min-height: 2.75rem; }
+  .bz-cal-toolbar [data-slot="button"] { min-width: 2.75rem; }
+  .bz-cal-toolbar [data-slot="segmented-control"], .bz-cal-switch[data-slot="segmented-control"] { height: auto; }
+  .bz-cal-switch [data-slot="segment"], .bz-cal-toolbar [data-slot="segment"] { min-height: 2.75rem; }
+  .bz-cal-toolbar [role="switch"] { position: relative; }
+  .bz-cal-toolbar [role="switch"]::after { content: ""; position: absolute; left: 50%; top: 50%; width: 2.75rem; height: 2.75rem; transform: translate(-50%, -50%); }
+  .bz-cal-more-item[data-slot="button"], .bz-cal-resource { min-height: 2.75rem; }
+  .bz-cal-resource [role="checkbox"] { position: relative; }
+}

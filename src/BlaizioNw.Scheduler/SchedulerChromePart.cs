@@ -84,6 +84,51 @@ public abstract class SchedulerChromePart
     /// conflict dialog stays shut meanwhile, so that two questions about one edit never stack up.
     /// </summary>
     public virtual bool Asking => false;
+
+    /// <summary>
+    /// The view this part shows in the timeline's place right now (the calendar of BlaizioNw.Scheduler.Calendar), or null
+    /// while the timeline shows (the default). Reactive: the toolbar hides what only the timeline uses while it is set, and the
+    /// menu, the editors and the focus go to that view.
+    /// </summary>
+    public virtual ISchedulerView? ActiveView => null;
+
+    /// <summary>
+    /// What <see cref="BzSchedulerChrome.View"/> renders: the timeline's stage (<paramref name="timeline"/>), or a node of the
+    /// part's own around it (a switch between it and another view). Parts wrap it in the order added.
+    /// </summary>
+    public virtual Node WrapView(TimelineModel m, Node timeline) => timeline;
+}
+
+/// <summary>
+/// Another view of the same <see cref="TimelineModel"/> shown in the timeline's place (a calendar): what the chrome's menu,
+/// editors and toasts ask of the view on screen, so that they act there and not on a timeline that is out of sight.
+/// </summary>
+public interface ISchedulerView
+{
+    /// <summary>Opens the editor for an event, anchored to it in this view. Returns whether it was asked.</summary>
+    bool RequestEdit(int eventId);
+
+    /// <summary>Starts renaming an event in place.</summary>
+    void StartRename(int eventId);
+
+    /// <summary>Shows today.</summary>
+    void GoToToday();
+
+    /// <summary>Brings an event into view (and selects it).</summary>
+    void Reveal(int eventId);
+
+    /// <summary>The time shown (schedule time): an event outside it is brought into view after it is made.</summary>
+    (DateTime Start, DateTime End) VisibleTime { get; }
+
+    /// <summary>Puts the keyboard focus on the view.</summary>
+    void Focus();
+}
+
+/// <summary>A view that knows where a range drawn in it is on screen (for the quick form beside it).</summary>
+public interface ISchedulerRangeAnchor
+{
+    /// <summary>The range's rectangle in client pixels (where the pointer let go, when nothing better is known).</summary>
+    (double Left, double Top, double Width, double Height) Anchor(SelectArgs range);
 }
 
 /// <summary>A part's toolbar control: the node, and whether it shows only on a wide screen (a phone has it in More).</summary>

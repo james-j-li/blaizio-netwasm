@@ -1,0 +1,23 @@
+<Project Sdk="NetWasm.Sdk">
+  <!--
+    The scheduler chrome's calendar (Scheduling.Calendar): week, day and month views of the timeline's own model, with
+    Blaizio's title, arrows, date jump, view switcher, resource picker and "+n more" list around them, and a Timeline /
+    Calendar switch for the timeline's toolbar. A project of its own so that an app that shows only the timeline does not
+    carry the calendar. Add it, then call chrome.UseCalendar() and make the calendar with its Create (see
+    docs/website-and-scheduler.md).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-netwasm</TargetFramework>
+    <OutputType>Library</OutputType>
+    <RootNamespace>BlaizioNw.Scheduler</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NwUi.Browser" />
+    <ProjectReference Include="../BlaizioNw.Scheduler/BlaizioNw.Scheduler.csproj" />
+    <ProjectReference Include="../../external/netwasm-scheduler/src/Scheduling.Calendar/Scheduling.Calendar.csproj" />
+    <NwUiAsset Include="wwwroot/bz-scheduler-calendar.css" />
+    <NwUiAsset Include="bz-scheduler-calendar.mjs" Module="bz-scheduler-calendar" />
+  </ItemGroup>
+</Project>
