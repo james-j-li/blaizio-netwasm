@@ -6,6 +6,9 @@ using NetWasm.UI;
 using NetWasm.UI.Reactive;
 using Scheduling;
 using Scheduling.Demos;
+using Scheduling.Locales;
+using Scheduling.Recurrence;
+using Scheduling.Sources;
 using Scheduling.Timeline;
 using Resource = Scheduling.Resource;
 using static NetWasm.UI.Html;
@@ -168,11 +171,30 @@ public static class SchedulerPage
             r.Tag = CrewInfo.For(r);
         }
 
+        // 0.7.0 part 3: the plan's times are instants, shown in UTC until View picks another zone (the workshop's hours stay
+        // where they are; the header and the texts move).
+        schedule.TimeKind = TimeKind.Utc;
+
         // One of each of the scheduler's rules this week, on the first rows, from events already there.
         var showcase = empty ? null : Showcase.Add(schedule, monday);
         var shipBy = empty ? monday.AddDays(60) : AddProgressAndMilestones(schedule);
         // Below the site's sticky header (h-14 and its border).
         var chrome = new BzSchedulerChrome { TopInset = 57, SelectMode = report ? SelectMode.Report : SelectMode.Create };
+        // The chrome's optional parts: Export and Import in the toolbar, the language and the time zones in View, repeating
+        // events in the editor, and the unplanned jobs beside the chart.
+        chrome.UseExport(new SchedulerExportOptions { FileName = "workshop-plan", Title = "Workshop plan" });
+        // The ten shipped languages besides English (Scheduling.Locales), for View's language picker; ?lang=de opens in one.
+        TimelineLocales.RegisterAll();
+        chrome.UseLanguages();
+        chrome.UseZones();
+        var repeats = chrome.UseRepeats();
+        var backlog = chrome.UseBacklog(empty ? [] : Unplanned.Jobs(), new SchedulerBacklogOptions
+        {
+            Title = "Unplanned jobs",
+            Refuse = Unplanned.Refuse,
+        });
+        // Shut at first (its button in the toolbar counts the jobs): the chart keeps the page's whole width.
+        backlog.Open.Value = false;
         TimelineModel? model = null;
         var wide = BrowserReadings.MatchMedia?.Invoke("(min-width: 1024px)") ?? true;
         var narrow = !(BrowserReadings.MatchMedia?.Invoke("(min-width: 768px)") ?? true);
@@ -198,6 +220,23 @@ public static class SchedulerPage
             Summary = SummaryMode.Events,
         }));
         m.SetRanges(Ranges(schedule, monday, shipBy));
+        if (SiteJs.Query("lang") is { Length: > 0 } lang && TimelineLocale.Find(lang) is { } locale)
+        {
+            m.SetLocale(locale);
+        }
+
+        // One repeating event: a weekly safety walk on the first crew until the ship date (loaded as it is, so it is no undo
+        // step). It ends: the project's end counts the occurrences held, so an endless series would carry it away from Fit.
+        var series = new SeriesSet(schedule, m.History, new SeriesSetOptions { OnRecurringEdit = repeats.Ask });
+        repeats.Series = series;
+        var walk = empty ? null : new RecurringSeries("safety-walk", "Safety walk", 0, monday.Date.AddDays(1).AddHours(8), TimeSpan.FromHours(1),
+            RecurrenceRule.Weekly([DayOfWeek.Tuesday], until: shipBy.Date));
+        if (walk is not null)
+        {
+            series.LoadSeries(walk);
+        }
+
+        SeriesTimeline.Attach(series, m);
         // Open on today (the timeline opens at the project's start), once it is on the page and has a size.
         if (!loading && !empty)
         {
@@ -247,6 +286,12 @@ public static class SchedulerPage
                         Size = ButtonSize.Sm,
                         RenderAs = new Slot<BzRenderProps>(p => Link(SchedulerDemosPage.Href, Id("scheduler-feature-demos"), Spread(p.Attributes), $"Feature demos ({DemoCatalog.All.Count})")),
                     }.Render(),
+                    new BzButton
+                    {
+                        Variant = ButtonVariant.Outline,
+                        Size = ButtonSize.Sm,
+                        RenderAs = new Slot<BzRenderProps>(p => Link(SchedulerDataPage.Href, Id("scheduler-data-link"), Spread(p.Attributes), "Data from a server")),
+                    }.Render(),
                     LinkButton(Links.SchedulerDemo, "Full demo: 20,000 events", ButtonVariant.Outline),
                     LinkButton(Links.Scheduler, "Source on GitHub", ButtonVariant.Outline))),
             toolbar,
@@ -257,8 +302,10 @@ public static class SchedulerPage
                 Label(Class("flex items-center gap-2 text-sm text-muted-foreground"),
                     new BzSwitch { Checked = m.ReadOnly, Size = SwitchSize.Sm, Attributes = [Id("scheduler-readonly")] },
                     "Read-only")),
-            Div(Id("scheduler-demo"), Class("flex h-[34rem] flex-col overflow-hidden rounded-xl border border-border"),
-                loading ? new BzSchedulerSkeleton { Rows = 14 }.Render() : chrome.View(m)),
+            // The timeline, and beside it the unplanned jobs (a drawer from the foot of the screen on a phone).
+            Div(Id("scheduler-demo"), Class("flex h-[34rem] overflow-hidden rounded-xl border border-border"),
+                Div(Class("flex min-w-0 flex-1 flex-col"), loading ? new BzSchedulerSkeleton { Rows = 14 }.Render() : chrome.View(m)),
+                loading || empty ? Spread() : backlog.Panel(m)),
             chrome.Overlays(m),
             // The chrome's toasts (Deleted, Levelled, Pasted, Removed link, each with Undo) need a host:
             // the site has none of its own, so this page brings one.
@@ -266,7 +313,7 @@ public static class SchedulerPage
             // A new span per message, so each one slides in.
             P(Id("scheduler-status"), Class("mt-2 min-h-6 text-sm text-muted-foreground"), Attr("aria-live", "polite"),
                 Each(() => new[] { Status(m) }, s => s, s => Span(Class("inline-block animate-in fade-in-0 slide-in-from-bottom-1 duration-300"), s))),
-            showcase is null || loading ? Spread() : Legend(m, showcase),
+            showcase is null || loading ? Spread() : Legend(m, showcase, walk),
             KeyboardHint(),
             FeatureDemos(),
             Features(),
@@ -277,7 +324,7 @@ public static class SchedulerPage
     /// The row under the timeline that names this week's examples, each a button that shows it: a
     /// deadline, a pinned event, a start-to-start pair, an event on two crews, a split one, a locked one, a holiday.
     /// </summary>
-    private static Node Legend(TimelineModel m, Showcase c)
+    private static Node Legend(TimelineModel m, Showcase c, RecurringSeries? walk)
     {
         var s = m.Schedule;
         var items = new List<Content>();
@@ -325,6 +372,22 @@ public static class SchedulerPage
                 Span(c.Holiday.ToString("ddd d MMM", CultureInfo.InvariantCulture)),
             }),
         }.Render());
+        if (walk is not null)
+        {
+            items.Add(new BzButton
+            {
+                Variant = ButtonVariant.Outline,
+                Size = ButtonSize.Sm,
+                OnClick = () => m.GoTo(walk.Start),
+                Attributes = [Attr("data-showcase", "repeats"), Attr("title", "Go to it")],
+                ChildContent = new Slot(() => new Content[]
+                {
+                    Span(Class("text-muted-foreground"), "Repeats:"),
+                    Span(Class("min-w-0 truncate"), walk.Name + " · " + walk.Start.ToString("ddd", CultureInfo.InvariantCulture)),
+                }),
+            }.Render());
+        }
+
         return Div(
             Id("scheduler-legend"),
             Class("mt-1 mb-4 flex flex-wrap items-center gap-2"),
@@ -455,6 +518,39 @@ public static class SchedulerPage
         }
 
         return ranges;
+    }
+
+    /// <summary>The jobs not yet planned (the unplanned list), each for one department's crews.</summary>
+    private static class Unplanned
+    {
+        public static IEnumerable<SchedulerBacklogItem> Jobs() =>
+        [
+            Job("weld-bracket", "Weld frame bracket", 6, "Welding"),
+            Job("respray-door", "Respray door panel", 4, "Paint"),
+            Job("rewire-cabinet", "Rewire control cabinet", 8, "Electrical"),
+            Job("audit-batch", "Audit batch 14", 3, "QA"),
+            Job("mill-spindle", "Mill spindle housing", 5, "Machining"),
+            Job("crate-order", "Crate order 2231", 2, "Packing"),
+            Job("fit-guard", "Fit safety guard", 4, "Assembly"),
+            Job("ship-spares", "Ship spare parts", 2, "Logistics"),
+        ];
+
+        private static SchedulerBacklogItem Job(string key, string name, int hours, string department) =>
+            new(key, name, TimeSpan.FromHours(hours)) { Detail = department, Tag = department, Colour = Array.IndexOf(Departments, department) % 8 };
+
+        private static readonly string[] Departments = ["Assembly", "Welding", "Paint", "Electrical", "QA", "Logistics", "Machining", "Packing"];
+
+        /// <summary>A job goes to its own department's crews, and not on a weekend.</summary>
+        public static string? Refuse(ExternalDropArgs a, SchedulerBacklogItem job)
+        {
+            var row = a.Timeline.Schedule.Resources[a.ResourceId];
+            if (a.SnappedTime.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+            {
+                return "nothing is planned on a weekend";
+            }
+
+            return row.Tag is CrewInfo crew && crew.Department != (string)job.Tag! ? "“" + job.Name + "” needs " + ("AEIOU".Contains(((string)job.Tag!)[0]) ? "an " : "a ") + job.Tag + " crew" : null;
+        }
     }
 
     /// <summary>What the page knows about a crew, kept in <see cref="Resource.Tag"/>: its department, role and status.</summary>

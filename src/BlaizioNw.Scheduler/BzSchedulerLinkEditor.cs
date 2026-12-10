@@ -353,6 +353,7 @@ public sealed class BzSchedulerLinkEditor : Component
             return new BzSchedulerSheet
             {
                 Open = open,
+                Model = m,
                 OnOpenChange = Changed,
                 Part = "link-surface",
                 Attributes = [Class("bz-scheduler-link-sheet"), Attr("aria-label", "Link from " + from.Name + " to " + to.Name)],

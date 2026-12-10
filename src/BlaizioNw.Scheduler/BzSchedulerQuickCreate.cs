@@ -129,7 +129,17 @@ public sealed class BzSchedulerQuickCreate : Component
 
             if (m.Create(row, a.Start, work, text) is int id)
             {
-                m.Select(id.ToString(CultureInfo.InvariantCulture));
+                // Drawn over time the calendar does not work (a holiday, a weekend), the event starts at the next working
+                // time, maybe off screen: then it is brought into view there. Otherwise the view stays as it is.
+                var (from, to) = m.VisibleTime;
+                if (s.Events[id].Start >= to || s.Events[id].End <= from)
+                {
+                    m.Reveal(id);
+                }
+                else
+                {
+                    m.Select(id.ToString(CultureInfo.InvariantCulture));
+                }
             }
 
             Close(focus: true);
@@ -220,6 +230,7 @@ public sealed class BzSchedulerQuickCreate : Component
             return new BzSchedulerSheet
             {
                 Open = open,
+                Model = m,
                 OnOpenChange = Changed,
                 Part = "quick-surface",
                 Attributes = [Class("bz-scheduler-quick-sheet")],

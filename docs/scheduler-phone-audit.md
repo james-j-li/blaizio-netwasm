@@ -1,6 +1,6 @@
 # Scheduler chrome on phones: audit
 
-The website's scheduler pages (`/scheduler`, the demos index and all 67 demo pages) with BlaizioNw.Scheduler's
+The website's scheduler pages (`/scheduler`, the demos index and all 67 demo pages; 90 since parts 2 and 3, below) with BlaizioNw.Scheduler's
 chrome (toolbar, menus, editors, link editor, level options, View, conflict dialog, row menu, toasts), opened
 on two emulated phones in Playwright's Chromium: `devices['iPhone 13']` (390 x 664) and `devices['Pixel 7']`
 (412 x 839), both with touch, portrait. Gestures were played by touch through CDP (`Input.dispatchTouchEvent`,
@@ -174,3 +174,24 @@ for edit-flags, no-overlap, constrain-to and valid-range (`EditRules`). The phon
 of each of the twelve groups by touch on both phones.
 
 Not changed: the breadcrumb's text links (inside a sentence) and the timeline's own sizes.
+
+## Timeline 0.7.0 parts 2 and 3
+
+The 23 new demos (Sources, Drag in, Import and export, Repeating, Time and language: 90 in 17 groups) and the
+chrome's optional parts, on the same two phones by touch. Every demo page has no sideways scroll at 360 px,
+its timeline whole on screen and no control under 44 px; the phone pass plays one step of each of the
+seventeen groups (the new five: Deliveries off in several-sources, a job carried from the list onto a crew
+by a long press in drag-from-list, Rows as shown in export-csv, Tue and Thu in weekly-pattern, Week starts
+Sunday in first-day-and-clock).
+
+| Surface | Found | Fix | Checked by |
+|---|---|---|---|
+| Export, Import | Menus and dialogs from a toolbar that has no room on a phone. | Export in More; the chooser, each format and Import are sheets; the calendar text box is 16 px; Add in view. | phone step 10 |
+| Unplanned work | A column beside the chart has no room at 390 px. Open, the drawer covered the chart's rows; lifting a job low in the drawer put the finger in the chart's bottom scroll edge (the chart is taller than the room above the drawer), so the rows scrolled away under it and the job was refused on another crew. | A pill at the foot of the screen; open, a drawer over the lower half that brings the chart's top up under the header and keeps the chart to the room above it; it slides away while a job is carried; rows 44 px; Undo puts the job back. | phone step 11 |
+| Repeating events | The which-ones question was a dialog. | A sheet with This one, This and following, All of them and Cancel; Edit series in the menu sheet; the Repeat section's day buttons are 44 px. | phone step 12 |
+| Language and zones | Long zone lists in a popover. | View sheet: the language list and the zone list with search open in place, 44 px rows. | phone step 13 |
+| Right to left | - | Toolbar, sheets and drawer mirrored with `dir="rtl"`; checked in screenshots at 360 px (German, Japanese, Arabic). | screenshots |
+
+Found in the scheduler, left to it: the external drag scrolls the chart near its edges by geometry alone, so a
+point over something that covers the chart (a drawer) still scrolls it; and the "Now" flag is drawn over the
+week label in the header's first row on a narrow screen.

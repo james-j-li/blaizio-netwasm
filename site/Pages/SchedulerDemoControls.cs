@@ -1,4 +1,5 @@
 using BlaizioNw;
+using BlaizioNw.Scheduler;
 using BlaizioNw.Ui;
 using NetWasm.UI;
 using NetWasm.UI.Reactive;
@@ -12,7 +13,9 @@ namespace Site;
 /// components: a <see cref="DemoToggle"/> is a <see cref="BzSwitch"/>, a <see cref="DemoChoice"/> a
 /// <see cref="BzSegmentedControl"/> (a <see cref="BzSelect"/> past five options), a <see cref="DemoAction"/>
 /// a <see cref="BzButton"/>, a <see cref="DemoText"/> a <see cref="BzInputText"/>, a <see cref="DemoSlider"/> a
-/// <see cref="BzSlider"/> and a <see cref="DemoLink"/> a link drawn as a button. Each carries
+/// <see cref="BzSlider"/>, a <see cref="DemoLink"/> a link drawn as a button; a <see cref="DemoText"/> of several lines
+/// a <see cref="BzInputText"/> with rows, a <see cref="DemoFile"/> a button that opens the file picker and a <see cref="DemoDownload"/>
+/// a button that saves the demo's file. Each carries
 /// <c>data-control</c> with the control's key. The demo's state lives in its own signals: each control
 /// keeps a signal of its own in step with it (an effect), and writes through the control's Set.
 /// </summary>
@@ -23,7 +26,10 @@ internal static class SchedulerDemoControls
         DemoToggle t => Toggle(t),
         DemoChoice c => c.Options.Count > 5 ? Select(c) : Segmented(c),
         DemoAction a => Action(a, inMenu),
+        DemoText { Lines: > 1 } area => TextArea(area),
         DemoText x => TextBox(x, inMenu),
+        DemoFile f => FileButton(f, inMenu),
+        DemoDownload d => DownloadButton(d, inMenu),
         DemoSlider s => SliderControl(s),
         DemoLink l => LinkControl(l),
         _ => Span(control.Label),
@@ -137,6 +143,57 @@ internal static class SchedulerDemoControls
                 Attributes = [Class(inMenu ? "h-8 w-full" : "h-8 w-48")],
             });
     }
+
+    /// <summary>0.7.0 part 2: a text of several lines (a calendar file pasted in): monospace, and it never widens the page.</summary>
+    private static Node TextArea(DemoText x)
+    {
+        var value = new Signal<string>(x.Get());
+        _ = new Effect(() =>
+        {
+            var v = x.Get();
+            if (value.Peek() != v)
+            {
+                value.Value = v;
+            }
+        });
+        return Label(Class("flex w-full min-w-0 flex-col gap-1.5"), Attr("data-control", x.Key), TitleOf(x),
+            FieldLabel(x.Label),
+            new BzInputText
+            {
+                Value = value,
+                Rows = x.Lines,
+                Placeholder = x.Placeholder,
+                OnValueChange = x.Set,
+                // It grows with what is pasted, up to a few lines; past that it scrolls.
+                Attributes = [Class("max-h-48 w-full overflow-auto font-mono text-xs"), Attr("spellcheck", "false")],
+            });
+    }
+
+    /// <summary>0.7.0 part 2: the browser's file picker; the file's text goes to the demo.</summary>
+    private static Node FileButton(DemoFile f, bool inMenu) =>
+        new BzButton
+        {
+            Variant = inMenu ? ButtonVariant.Ghost : ButtonVariant.Outline,
+            Size = ButtonSize.Sm,
+            OnClick = () => SiteJs.PickFile(f.Accept, (name, text) => f.Load(name, text)),
+            Attributes = [Attr("data-control", f.Key), TitleOf(f), inMenu ? Attr("role", "menuitem") : Spread(), inMenu ? Class("w-full justify-start") : Spread()],
+            ChildContent = new Slot(() => new Content[] { new BzIcon { Icon = SchedulerIcons.Upload }, f.Label }),
+        }.Render();
+
+    /// <summary>0.7.0 part 2: saves the demo's file (a .ics, a .csv) through the browser.</summary>
+    private static Node DownloadButton(DemoDownload d, bool inMenu) =>
+        new BzButton
+        {
+            Variant = inMenu ? ButtonVariant.Ghost : ButtonVariant.Outline,
+            Size = ButtonSize.Sm,
+            OnClick = () =>
+            {
+                var file = d.Make();
+                SiteJs.Download(file.FileName, file.MediaType, file.Text);
+            },
+            Attributes = [Attr("data-control", d.Key), TitleOf(d), inMenu ? Attr("role", "menuitem") : Spread(), inMenu ? Class("w-full justify-start") : Spread()],
+            ChildContent = new Slot(() => new Content[] { new BzIcon { Icon = SchedulerIcons.Download }, d.Label }),
+        }.Render();
 
     private static Node SliderControl(DemoSlider s)
     {

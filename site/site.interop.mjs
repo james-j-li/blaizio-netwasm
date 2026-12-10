@@ -54,3 +54,30 @@ export function centerInBox(boxSelector, itemSelector) {
     box.scrollTop += r.top - b.top - (b.height - r.height) / 2;
   });
 }
+
+// Scheduler demos (0.7.0 part 2): a demo's file picker (DemoFile) and download (DemoDownload).
+export function pickFile(accept, done) {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = accept;
+  input.hidden = true;
+  input.addEventListener("change", () => {
+    const file = input.files?.[0];
+    input.remove();
+    if (file) file.text().then((text) => done(file.name, text), () => {});
+  });
+  document.body.append(input);
+  input.click();
+}
+
+export function download(fileName, mediaType, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: mediaType }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  a.hidden = true;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

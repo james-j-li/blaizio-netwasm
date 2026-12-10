@@ -1,0 +1,251 @@
+/* BlaizioNw.Scheduler.Data: the sources popover and its loading line, Save, the unplanned list, Export and Import. */
+
+/* ---- the bar colours, outside the timeline (popovers and sheets portal to the page) ---------------------- */
+.bz-scheduler-dot {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 999px;
+  background: var(--muted-foreground);
+}
+.bz-scheduler-dot[data-colour="0"] { background: var(--chart-1, #a765ec); }
+.bz-scheduler-dot[data-colour="1"] { background: var(--chart-4, #0092fb); }
+.bz-scheduler-dot[data-colour="2"] { background: var(--chart-5, #00a5a6); }
+.bz-scheduler-dot[data-colour="3"] { background: var(--chart-3, #df4b9d); }
+.bz-scheduler-dot[data-colour="4"] { background: var(--chart-2, #6d7aff); }
+.bz-scheduler-dot[data-colour="5"] { background: #40a35c; }
+.bz-scheduler-dot[data-colour="6"] { background: #dfa635; }
+.bz-scheduler-dot[data-colour="7"] { background: #828d9f; }
+
+/* ---- sources ------------------------------------------------------------------------------------------ */
+.bz-scheduler-sources {
+  width: 20rem;
+  max-width: calc(100vw - 1rem);
+  max-height: var(--bz-available-height, calc(100vh - 1rem));
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.bz-scheduler-sources-body { display: flex; flex-direction: column; gap: 0.75rem; }
+.bz-scheduler-source-list { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.bz-scheduler-source {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.25rem;
+}
+.bz-scheduler-source-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.bz-scheduler-source-name { font-size: 0.875rem; font-weight: 500; overflow-wrap: anywhere; }
+.bz-scheduler-sources-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+.bz-scheduler-alert-dot {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 999px;
+  background: var(--destructive);
+}
+.bz-scheduler-alert-dot[hidden] { display: none; }
+
+/* The loading line: a short stretch of colour that runs along under the toolbar; standing still when motion is reduced. */
+.bz-scheduler-loading { position: absolute; inset: 0; overflow: hidden; border-radius: 999px; background: var(--tl-loading, rgba(96, 90, 108, 0.14)); }
+.bz-scheduler-loading[hidden] { display: none; }
+.bz-scheduler-loading-bar {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 30%;
+  border-radius: inherit;
+  background: var(--primary);
+  animation: bz-scheduler-loading 1.1s ease-in-out infinite;
+}
+[dir="rtl"] .bz-scheduler-loading-bar { animation-name: bz-scheduler-loading-rtl; }
+@keyframes bz-scheduler-loading { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+@keyframes bz-scheduler-loading-rtl { from { transform: translateX(100%); } to { transform: translateX(-340%); } }
+@media (prefers-reduced-motion: reduce) {
+  .bz-scheduler-loading-bar { animation: none; width: 100%; opacity: 0.45; }
+}
+
+/* Save, with the count of unsaved changes. */
+.bz-scheduler-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding-inline: 0.3125rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.bz-scheduler-count[hidden] { display: none; }
+.bz-scheduler-save[data-state="failed"] { color: var(--destructive); border-color: color-mix(in oklab, var(--destructive) 45%, transparent); }
+.bz-scheduler-save[data-state="saved"] svg { color: var(--primary); }
+@media (max-width: 639.98px) {
+  /* On a phone the button is its icon and its count. */
+  .bz-scheduler-save .bz-scheduler-save-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (pointer: coarse) {
+  .bz-scheduler-sources [data-slot="button"], .bz-scheduler-sources-sheet [data-slot="button"] { min-height: 2.75rem; min-width: 2.75rem; }
+  .bz-scheduler-source { min-height: 2.75rem; }
+  .bz-scheduler-source [role="switch"] { position: relative; }
+  .bz-scheduler-source [role="switch"]::after { content: ""; position: absolute; left: 50%; top: 50%; width: 2.75rem; height: 2.75rem; transform: translate(-50%, -50%); }
+}
+
+/* ---- the unplanned list ------------------------------------------------------------------------------- */
+/* A wide screen: a column beside the timeline (the host puts it in a flex row with the chart). */
+.bz-scheduler-backlog {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: 16rem;
+  min-height: 0;
+  border-inline-start: 1px solid var(--border);
+  background: var(--background);
+}
+.bz-scheduler-backlog[data-open="false"] { display: none; }
+.bz-scheduler-backlog-pill { display: none; }
+.bz-scheduler-backlog-body { display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; flex: 1; padding: 0.75rem; }
+.bz-scheduler-backlog-head { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.bz-scheduler-backlog-title { font-size: 0.875rem; font-weight: 600; overflow-wrap: anywhere; }
+.bz-scheduler-backlog-head .bz-scheduler-hint { flex: 1; }
+.bz-scheduler-backlog-list { display: flex; flex-direction: column; gap: 0.375rem; margin: 0; padding: 0.125rem; list-style: none; overflow-y: auto; overscroll-behavior: contain; min-height: 0; flex: 1; }
+.bz-scheduler-backlog-item {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.375rem 0.375rem 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, calc(var(--radius, 0.625rem) - 2px));
+  background: var(--card);
+  color: var(--card-foreground);
+  font-size: 0.875rem;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+}
+.bz-scheduler-backlog-item:hover { border-color: color-mix(in oklab, var(--primary) 35%, var(--border)); }
+.bz-scheduler-backlog-item.carried { border-style: dashed; }
+.bz-scheduler-backlog-text { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
+.bz-scheduler-backlog-name { font-weight: 500; overflow-wrap: anywhere; }
+.bz-scheduler-backlog-work { flex: none; font-variant-numeric: tabular-nums; }
+.bz-scheduler-backlog-grip { flex: none; display: inline-flex; color: var(--muted-foreground); }
+.bz-scheduler-backlog-grip svg { width: 1rem; height: 1rem; }
+.bz-scheduler-backlog-empty[hidden], .bz-scheduler-backlog-said:empty { display: none; }
+.bz-scheduler-count-quiet { background: var(--secondary); color: var(--secondary-foreground); }
+
+/* Why an item can't go where it is: over the timeline, while it is carried there. */
+.bz-scheduler-refusal {
+  position: fixed;
+  z-index: 60;
+  top: calc(0.75rem + env(safe-area-inset-top));
+  inset-inline: 0;
+  margin-inline: auto;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.875rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--destructive) 40%, transparent);
+  background: var(--popover);
+  color: var(--destructive);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.14);
+  pointer-events: none;
+}
+.bz-scheduler-refusal[hidden] { display: none; }
+.bz-scheduler-refusal svg { width: 1rem; height: 1rem; flex: none; }
+
+/* A phone: closed, the list is a button at the foot of the screen; open, a drawer over the lower part of the timeline that
+   slides away while an item is carried (and comes back when it lands or is put back). */
+@media (max-width: 639.98px) {
+  .bz-scheduler-backlog,
+  .bz-scheduler-backlog[data-open="false"] {
+    display: block;
+    position: fixed;
+    z-index: 40;
+    inset-inline: 0;
+    bottom: 0;
+    width: auto;
+    border: 0;
+    background: transparent;
+    pointer-events: none;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+  .bz-scheduler-backlog-pill {
+    display: inline-flex;
+    position: absolute;
+    inset-inline-start: 0.75rem;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    min-height: 2.75rem;
+    border-radius: 999px;
+    background: var(--popover);
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.16);
+    pointer-events: auto;
+  }
+  .bz-scheduler-backlog[data-open="true"] .bz-scheduler-backlog-pill { display: none; }
+  .bz-scheduler-backlog[data-open="false"] .bz-scheduler-backlog-body { display: none; }
+  .bz-scheduler-backlog-body {
+    max-height: 50dvh;
+    padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    border-radius: calc(var(--radius) + 0.25rem) calc(var(--radius) + 0.25rem) 0 0;
+    background: var(--background);
+    box-shadow: 0 -0.5rem 1.5rem rgb(0 0 0 / 0.12);
+    pointer-events: auto;
+  }
+  .bz-scheduler-backlog-close { min-width: 2.75rem; min-height: 2.75rem; }
+  .bz-scheduler-backlog-search [data-slot="input-group"], .bz-scheduler-backlog-search { min-height: 2.75rem; }
+  html:has(.bz-scheduler-selection-bar:not([hidden])) .bz-scheduler-backlog-pill { bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
+  html:has(.bz-scheduler-backlog .carried) .bz-scheduler-backlog { transform: translateY(105%); opacity: 0; }
+  /* Open, the drawer takes up to the lower half of the screen: the chart keeps to the room above it (under the page's
+     sticky header), so a finger that lifts a job in the drawer is not at the chart's edge, where the chart would scroll. */
+  html:has(.bz-scheduler-backlog[data-open="true"]) .bz-scheduler-stage { max-height: calc(50dvh - var(--bz-scheduler-top, 0px)); }
+}
+@media (max-width: 639.98px) and (prefers-reduced-motion: reduce) {
+  .bz-scheduler-backlog { transition: none; }
+}
+
+/* ---- Export and Import --------------------------------------------------------------------------------- */
+.bz-scheduler-export-dialog { max-width: min(44rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; }
+.bz-scheduler-export-body { display: flex; flex-direction: column; gap: 0.875rem; min-width: 0; }
+.bz-scheduler-export-options { display: flex; flex-wrap: wrap; gap: 0.875rem 1.5rem; }
+.bz-scheduler-export-body .bz-scheduler-section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
+.bz-scheduler-export-preview {
+  max-height: 18rem;
+  min-height: 6rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, calc(var(--radius, 0.625rem) - 2px));
+  background: var(--muted);
+}
+.bz-scheduler-export-preview img, .bz-scheduler-export-preview canvas { display: block; max-width: 100%; height: auto; }
+.bz-scheduler-print-preview { max-height: 22rem; background: color-mix(in oklab, var(--muted) 70%, var(--background)); }
+.bz-scheduler-export-menu [data-slot="dropdown-menu-item"] svg { width: 1rem; height: 1rem; }
+.bz-scheduler-import-source { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.bz-scheduler-import-text { width: 100%; font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.75rem; max-height: 10rem; }
+.bz-scheduler-import-read { display: flex; justify-content: flex-end; }
+.bz-scheduler-import-found, .bz-scheduler-import-warnings { display: flex; flex-direction: column; gap: 0.5rem; }
+.bz-scheduler-import-found[hidden], .bz-scheduler-import-warnings[hidden], .bz-scheduler-import-row[hidden] { display: none; }
+.bz-scheduler-import-list { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0; list-style: none; max-height: 11rem; overflow-y: auto; overscroll-behavior: contain; }
+.bz-scheduler-import-event { display: flex; flex-direction: column; padding: 0.25rem 0.5rem; border-radius: var(--radius-sm, 0.25rem); background: var(--muted); }
+.bz-scheduler-import-name { font-size: 0.8125rem; font-weight: 500; overflow-wrap: anywhere; }
+.bz-scheduler-import-row { display: flex; flex-direction: column; gap: 0.375rem; }
+@media (pointer: coarse) {
+  .bz-scheduler-export-sheet [data-slot="button"], .bz-scheduler-export-sheet [data-slot="select-trigger"] { min-height: 2.75rem; }
+  .bz-scheduler-export-sheet .bz-scheduler-radio { min-height: 2.75rem; }
+}

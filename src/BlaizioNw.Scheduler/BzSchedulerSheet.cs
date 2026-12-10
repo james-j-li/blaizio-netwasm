@@ -50,6 +50,12 @@ public sealed class BzSchedulerSheet : Component
     /// <summary>The body: it scrolls; a footer in it stays in view.</summary>
     public Slot? ChildContent { get; set; }
 
+    /// <summary>
+    /// The timeline it belongs to, when known: the sheet reads in its language and mirrors with it (right to left), and its
+    /// close button is named in that language.
+    /// </summary>
+    public Scheduling.Timeline.TimelineModel? Model { get; set; }
+
     protected override Node Build()
     {
         var open = Open;
@@ -59,6 +65,7 @@ public sealed class BzSchedulerSheet : Component
         var part = Part;
         var body = ChildContent;
         var attributes = Attributes;
+        var model = Model;
         return new BzDrawer
         {
             Open = open,
@@ -75,6 +82,8 @@ public sealed class BzSchedulerSheet : Component
                     Class("bz-scheduler-sheet"),
                     Attr("data-scheduler-sheet", ""),
                     part is null ? Spread() : Attr("data-scheduler", part),
+                    model is null ? Spread() : model.Dir(),
+                    model is null ? Spread() : model.Lang(),
                     Splat(attributes),
                 ],
                 ChildContent = new Slot(() => new Content[]
@@ -94,7 +103,7 @@ public sealed class BzSchedulerSheet : Component
                     {
                         Variant = ButtonVariant.Ghost,
                         Size = ButtonSize.IconSm,
-                        Attributes = [Class("bz-scheduler-sheet-close"), Attr("data-scheduler", "sheet-close"), Attr("aria-label", "Close")],
+                        Attributes = [Class("bz-scheduler-sheet-close"), Attr("data-scheduler", "sheet-close"), Attr("aria-label", () => model is null ? "Close" : model.T(ChromeText.Close))],
                         ChildContent = new Slot(() => new BzIcon { Icon = BzGlyphs.X }),
                     },
                     new BzDrawerHeader

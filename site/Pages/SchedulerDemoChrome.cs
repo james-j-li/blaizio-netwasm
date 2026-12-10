@@ -115,6 +115,35 @@ internal sealed class SchedulerDemoChrome
         ["valid-range"] = DemoChromeMode.Full,
         ["hidden-days"] = DemoChromeMode.Full,
         ["visible-hours"] = DemoChromeMode.Full,
+        // Sources: each demo makes its own SourceLoader; its controls (Refetch, Delay, Server down, Retry, the sources' switches,
+        // Save) are Blaizio controls on the page, and the toolbar's Undo and View work on what is loaded
+        ["function-source"] = DemoChromeMode.Full,
+        ["lazy-loading"] = DemoChromeMode.Full,
+        ["load-retry"] = DemoChromeMode.Full,
+        ["several-sources"] = DemoChromeMode.Full,    // the editor's title says Locked on a read-only delivery
+        ["load-edit-save"] = DemoChromeMode.Full,
+        // Drag in: the list is drawn as the chrome's unplanned items (BzSchedulerBacklog's look), with the demo's own selector
+        ["drag-from-list"] = DemoChromeMode.Full,     // the toolbar's Undo takes the last drop back, as the step asks
+        ["accept-drop"] = DemoChromeMode.Full,
+        ["two-timelines"] = DemoChromeMode.Full,      // the chrome on Requests; Plan is the bare second timeline
+        // Import and export: the demos' own buttons, file picker and pasted text, and the preview box they draw into
+        ["import-ics"] = DemoChromeMode.Full,
+        ["export-ics"] = DemoChromeMode.Full,
+        ["export-csv"] = DemoChromeMode.Full,
+        ["export-png"] = DemoChromeMode.Full,
+        ["print-pdf"] = DemoChromeMode.Full,
+        // Repeating
+        ["weekly-pattern"] = DemoChromeMode.Full,
+        ["rules-and-exclusions"] = DemoChromeMode.Full,
+        ["edit-one-or-all"] = DemoChromeMode.Full,    // its chooser is the demo's Popup (it ticks the steps), drawn in Blaizio's menu style
+        ["ics-repeats"] = DemoChromeMode.Full,
+        // Time and language: the chrome's words follow the demo's SetLocale, and in right to left the toolbar mirrors
+        ["display-time-zone"] = DemoChromeMode.Full,
+        ["two-zones"] = DemoChromeMode.Full,
+        ["dst-day"] = DemoChromeMode.Full,
+        ["languages"] = DemoChromeMode.Full,
+        ["first-day-and-clock"] = DemoChromeMode.Full,
+        ["right-to-left"] = DemoChromeMode.Full,
     };
 
     /// <summary>

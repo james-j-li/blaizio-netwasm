@@ -89,7 +89,7 @@ and a line in `scheduler-demos.mjs`.** **A chrome feature is not done until it p
 touch**: add its steps to `tests/e2e/lib/scheduler-phone.mjs` (run by `scheduler.mjs` on an iPhone 13 and
 a Pixel 7, gestures through CDP touch, never the mouse), and keep the phone pass of `scheduler-demos.mjs`
 green. When a pin brings new demos, add them to that table (and to the
-e2e's `chromeOf` if not `Full`) and keep the e2e's count (67 demos in twelve groups) in step.
+e2e's `chromeOf` if not `Full`) and keep the e2e's count (90 demos in seventeen groups) in step.
 The e2e opens `/scheduler?group=0` (ungrouped) so bars sit on resource rows. `BlaizioNw.Scheduler` is `net10.0-netwasm`, so only its
 scheduler-free `SchedulerFormat.cs` is unit tested (compiled into the test project); its own classes
 are plain CSS in `wwwroot/bz-scheduler.css`, so it needs no Tailwind build. The timeline's Nova Calm

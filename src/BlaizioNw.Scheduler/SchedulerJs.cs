@@ -14,4 +14,12 @@ internal static partial class SchedulerJs
     /// <summary>The sheet around <paramref name="marker"/> closed.</summary>
     [JSImport("sheetDetach", Module)]
     public static partial void SheetDetach(JSObject marker);
+
+    /// <summary>Scrolls the page so that <paramref name="element"/>'s top is <paramref name="inset"/> pixels below the top of the screen.</summary>
+    [JSImport("revealTop", Module)]
+    public static partial void RevealTop(JSObject element, double inset);
+
+    /// <summary>Scrolls <paramref name="element"/> (the timeline's scroll box) back to its top.</summary>
+    [JSImport("scrollRowsTop", Module)]
+    public static partial void ScrollRowsTop(JSObject element);
 }

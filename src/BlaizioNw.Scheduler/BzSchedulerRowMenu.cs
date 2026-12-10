@@ -121,6 +121,7 @@ public sealed class BzSchedulerRowMenu : Component
                     return new BzSchedulerSheet
                     {
                         Open = h.Open,
+                        Model = m,
                         OnOpenChange = isOpen =>
                         {
                             if (!isOpen)

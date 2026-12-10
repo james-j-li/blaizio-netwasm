@@ -1,0 +1,26 @@
+<Project Sdk="NetWasm.Sdk">
+  <!--
+    The scheduler chrome's data parts: the sources popover with its loading line and Save (Scheduling.Sources), the
+    unplanned list to drag from (ExternalDrag), and Export and Import (Scheduling.Export, Scheduling.Ics).
+
+    A project of its own so that an app whose chrome uses none of them (BlaizioNw.Scheduler alone) does not carry the
+    loader, the calendar file reader and writer, or the picture and print code. Add it, then call chrome.UseSources,
+    chrome.UseBacklog or chrome.UseExport.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-netwasm</TargetFramework>
+    <OutputType>Library</OutputType>
+    <RootNamespace>BlaizioNw.Scheduler</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NwUi.Browser" />
+    <ProjectReference Include="../BlaizioNw.Scheduler/BlaizioNw.Scheduler.csproj" />
+    <ProjectReference Include="../../external/netwasm-scheduler/src/Scheduling.Sources/Scheduling.Sources.csproj" />
+    <ProjectReference Include="../../external/netwasm-scheduler/src/Scheduling.Export/Scheduling.Export.csproj" />
+    <ProjectReference Include="../../external/netwasm-scheduler/src/Scheduling.Ics/Scheduling.Ics.csproj" />
+    <NwUiAsset Include="wwwroot/bz-scheduler-data.css" />
+    <NwUiAsset Include="bz-scheduler-data.mjs" Module="bz-scheduler-data" />
+  </ItemGroup>
+</Project>

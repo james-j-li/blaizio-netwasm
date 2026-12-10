@@ -275,6 +275,7 @@ public sealed class BzSchedulerConflictDialog : Component
             return new BzSchedulerSheet
             {
                 Open = open,
+                Model = m,
                 OnOpenChange = Changed,
                 Part = "conflict-surface",
                 Attributes = [Class("bz-scheduler-conflict-sheet"), Attr("role", "alertdialog"), Attr("aria-labelledby", titleId)],

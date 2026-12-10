@@ -93,6 +93,35 @@ public sealed class BzSchedulerChrome
     /// <summary>The range drawn in <see cref="Scheduling.Timeline.SelectMode.Report"/>: set by <c>OnSelect</c>, null once cleared.</summary>
     public Signal<SelectArgs?> Range { get; } = new(null);
 
+    private readonly List<SchedulerChromePart> _parts = [];
+
+    /// <summary>
+    /// The parts added with <see cref="Use"/> (the sources, the unplanned list, export and import, repeating events, time zones
+    /// and languages), in the order added.
+    /// </summary>
+    public IReadOnlyList<SchedulerChromePart> Parts => _parts;
+
+    /// <summary>
+    /// Adds a part of the chrome: its toolbar controls, View settings, menu items, editor section and overlays join the chrome's
+    /// own. Add parts before <see cref="Options"/> and <see cref="Toolbar"/>. Each project's helpers call it
+    /// (<c>chrome.UseSources(loader)</c>, <c>chrome.UseExport()</c>, <c>chrome.UseRepeats()</c>, <c>chrome.UseZones()</c>,
+    /// <c>chrome.UseLanguages()</c>).
+    /// </summary>
+    public T Use<T>(T part)
+        where T : SchedulerChromePart
+    {
+        part.Chrome = this;
+        _parts.Add(part);
+        return part;
+    }
+
+    /// <summary>The first part of type <typeparamref name="T"/> added with <see cref="Use"/>, or null.</summary>
+    public T? Part<T>()
+        where T : SchedulerChromePart => _parts.OfType<T>().FirstOrDefault();
+
+    /// <summary>The timeline the chrome was last given (by <see cref="Toolbar"/>, <see cref="View"/> or <see cref="Overlays"/>).</summary>
+    public TimelineModel? Model => _model;
+
     /// <summary>
     /// <paramref name="options"/> (or the defaults) with <c>OnContextMenu</c>, <c>OnEditRequest</c> and
     /// <c>OnDependencyRequest</c> opening this chrome's menu, editor and link editor (each closes the others),
@@ -113,10 +142,12 @@ public sealed class BzSchedulerChrome
         var report = SelectMode == SelectMode.Report || o.SelectMode == SelectMode.Report;
         var hostSelect = o.OnSelect;
         var hostUnselect = o.OnUnselect;
-        return new TimelineOptions
+        var made = new TimelineOptions
         {
             ColourOf = o.ColourOf,
             Now = o.Now,
+            // 0.7.0 part 3: the language (the chrome's own words follow it).
+            Locale = o.Locale,
             Animate = o.Animate,
             ReadOnly = o.ReadOnly,
             CanEdit = o.CanEdit,
@@ -183,6 +214,11 @@ public sealed class BzSchedulerChrome
             OnResourceAdded = o.OnResourceAdded,
             OnResourceChanged = o.OnResourceChanged,
             OnResourceRemoved = o.OnResourceRemoved,
+            // 0.7.0 part 2: moving bars between timelines and hearing of every file exported (null stays null).
+            AllowEventTransfer = o.AllowEventTransfer,
+            OnEventLeave = o.OnEventLeave,
+            OnEventReceive = o.OnEventReceive,
+            OnExport = o.OnExport,
             OnRowContextMenu = a =>
             {
                 Menu.Value = null;
@@ -216,6 +252,14 @@ public sealed class BzSchedulerChrome
                 hostLink?.Invoke(a);
             },
         };
+
+        // Each part may add the hooks it needs (keeping the host's).
+        foreach (var part in _parts)
+        {
+            made = part.Options(made);
+        }
+
+        return made;
     }
 
     // A conflict raised by a history batch (the event editor's Save) is not asked about: its fixes
@@ -226,6 +270,16 @@ public sealed class BzSchedulerChrome
         if (_model?.History.IsBatching == true || SchedulerEditorSave.Running)
         {
             return;
+        }
+
+        // A part asking about this edit first (a repeating event's "which ones?"): one question at a time.
+        foreach (var part in _parts)
+        {
+            if (part.Asking)
+            {
+                host?.Invoke(a);
+                return;
+            }
         }
 
         Menu.Value = null;
@@ -239,6 +293,7 @@ public sealed class BzSchedulerChrome
     public BzSchedulerToolbar Toolbar(TimelineModel model) => new()
     {
         Model = _model = model,
+        Parts = _parts,
         Toasts = Toasts ? ToastService ?? BlaizioNw.ToastService.Shared : null,
         Viewport = () => _viewport,
     };
@@ -255,11 +310,35 @@ public sealed class BzSchedulerChrome
         _model = model;
         var node = new TimelineView(model).Render();
         _viewport = node as Element;
+        // Grouped another way, the rows are in another order: where the rows were scrolled to means nothing now, so they
+        // start again from the top (the first group).
+        var grouping = model.GroupBy.Peek();
+        _ = new Effect(() =>
+        {
+            var by = model.GroupBy.Value;
+            if (!ReferenceEquals(by, grouping))
+            {
+                grouping = by;
+                Timers.After(1, ScrollRowsToTop);
+            }
+        });
+        // Events that come in without an edit (a source loading them) move no revision: the schedule's own change does.
+        var count = new Signal<int>(model.Schedule.EventCount);
+        model.Schedule.Changed += _ =>
+        {
+            var n = model.Schedule.EventCount;
+            if ((n == 0) != (count.Peek() == 0))
+            {
+                Timers.After(1, () => count.Value = model.Schedule.EventCount);
+            }
+        };
         return Div(
             Class("bz-scheduler-stage"),
             Attr("data-slot", "scheduler-view"),
-            // The grid's width, for the empty state to sit clear of it.
-            Style(() => "--bz-scheduler-grid:" + model.GridWidth.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px"),
+            // The grid's width, for the empty state to sit clear of it; the page's sticky header, for a phone's drawer to leave
+            // the chart the room above it.
+            Style(() => "--bz-scheduler-grid:" + model.GridWidth.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px;--bz-scheduler-top:"
+                + TopInset.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px"),
             node,
             Div(
                 Class("bz-scheduler-empty"),
@@ -267,12 +346,13 @@ public sealed class BzSchedulerChrome
                 Attr("hidden", () =>
                 {
                     _ = model.Revision.Value;
+                    _ = count.Value;
                     return model.Schedule.EventCount == 0 ? null : "";
                 }),
                 Div(
                     Class("bz-scheduler-empty-card"),
                     new BzIcon { Icon = EmptyIcon, Attributes = [Class("bz-scheduler-empty-icon")] },
-                    P(Class("bz-scheduler-empty-text"), "Drag on a row to add the first event."))));
+                    P(Class("bz-scheduler-empty-text"), Text(() => model.T(ChromeText.EmptyState))))));
     }
 
     /// <summary>
@@ -283,9 +363,9 @@ public sealed class BzSchedulerChrome
     public Node Overlays(TimelineModel model) => Div(
         Style("display:contents"),
         Remember(model),
-        new BzSchedulerMenu { Model = model, Args = Menu, ReturnFocus = FocusTimeline },
+        new BzSchedulerMenu { Model = model, Args = Menu, ReturnFocus = FocusTimeline, Parts = _parts },
         new BzSchedulerRowMenu { Model = model, Args = RowMenu, ReturnFocus = FocusTimeline, Toasts = Toasts ? ToastService ?? BlaizioNw.ToastService.Shared : null },
-        new BzSchedulerEventEditor { Model = model, Args = Editor, ReturnFocus = FocusTimeline, TopInset = TopInset, ScreenHeight = ScreenHeight, Calendars = Calendars, EditRules = EditRules },
+        new BzSchedulerEventEditor { Model = model, Args = Editor, ReturnFocus = FocusTimeline, TopInset = TopInset, ScreenHeight = ScreenHeight, Calendars = Calendars, EditRules = EditRules, Parts = _parts },
         new BzSchedulerLinkEditor { Model = model, Args = Link, ReturnFocus = FocusTimeline, TopInset = TopInset, ScreenHeight = ScreenHeight },
         new BzSchedulerConflictDialog
         {
@@ -299,7 +379,9 @@ public sealed class BzSchedulerChrome
         SelectMode == SelectMode.Report || model.Options.SelectMode == SelectMode.Report
             ? new BzSchedulerQuickCreate { Model = model, Args = Range, ReturnFocus = FocusTimeline }
             : Spread(),
-        Toasts ? new BzSchedulerToasts { Model = model, Service = ToastService, ReturnFocus = FocusTimeline } : Spread());
+        Toasts ? new BzSchedulerToasts { Model = model, Service = ToastService, ReturnFocus = FocusTimeline } : Spread(),
+        // The parts' own dialogs and sheets.
+        Div([Style("display:contents"), .. _parts.Select(p => p.Overlay(model)).Where(n => n is not null).Select(n => (Content)n!)]));
 
     private Content Remember(TimelineModel model)
     {
@@ -307,8 +389,50 @@ public sealed class BzSchedulerChrome
         return Spread();
     }
 
+    /// <summary>The toast service the chrome's toasts use (<see cref="ToastService"/>, else the shared one); null with <see cref="Toasts"/> off.</summary>
+    public IToastService? ToastsOrNull => Toasts ? ToastService ?? BlaizioNw.ToastService.Shared : null;
+
     /// <summary>Puts the keyboard focus back on the timeline (rendered with <see cref="View"/>).</summary>
     public void FocusTimeline() => _viewport?.Focus();
+
+    /// <summary>
+    /// Scrolls the page so that the timeline's top sits just under <see cref="TopInset"/> (a phone's drawer over the bottom of
+    /// the screen leaves its first rows in view).
+    /// </summary>
+    internal void RevealTimeline()
+    {
+        if (_viewport is null)
+        {
+            return;
+        }
+
+        try
+        {
+            using var handle = BrowserDom.GetHandle(_viewport);
+            SchedulerJs.RevealTop(handle, TopInset);
+        }
+        catch (InvalidOperationException)
+        {
+        }
+    }
+
+    /// <summary>Scrolls the timeline's rows back to the top (the time stays where it is).</summary>
+    private void ScrollRowsToTop()
+    {
+        if (_viewport is null)
+        {
+            return;
+        }
+
+        try
+        {
+            using var handle = BrowserDom.GetHandle(_viewport);
+            SchedulerJs.ScrollRowsTop(handle);
+        }
+        catch (InvalidOperationException)
+        {
+        }
+    }
 
     /// <summary>The page's visible height (the document element's clientHeight), read now; null before the timeline is on the page.</summary>
     internal double? ScreenHeight()

@@ -104,14 +104,14 @@ internal static class SchedulerLevelControl
             return o;
         }
 
-        var main = BzSchedulerToolbar.Tip(new BzButton
+        var main = BzSchedulerToolbar.Tip(m, new BzButton
         {
             Variant = ButtonVariant.Outline,
             Size = ButtonSize.Sm,
             OnClick = () => Run(new LevelOptions()),
             Attributes = [idOf("level"), Attr("data-scheduler", "level")],
-            ChildContent = new Slot(() => "Level"),
-        }, "Delays events until none overlaps another on its resource, keeping every dependency and calendar; one undo takes it back.");
+            ChildContent = new Slot(() => Text(() => m.T(ChromeText.Level))),
+        }, () => m.T(ChromeText.LevelTip));
 
         var optionsPopover = new BzPopover
         {
@@ -122,7 +122,7 @@ internal static class SchedulerLevelControl
                 {
                     Variant = ButtonVariant.Outline,
                     Size = ButtonSize.IconSm,
-                    Attributes = [idOf("level-options"), Attr("data-scheduler", "level-options"), Attr("aria-label", "Level options"), Attr("title", "Level options")],
+                    Attributes = [idOf("level-options"), Attr("data-scheduler", "level-options"), Attr("aria-label", () => m.T(ChromeText.LevelOptions)), Attr("title", () => m.T(ChromeText.LevelOptions))],
                     ChildContent = new Slot(() => new BzIcon { Icon = ChevronIcon }),
                 },
                 new BzPopoverContent
@@ -135,7 +135,7 @@ internal static class SchedulerLevelControl
                         {
                             ChildContent = new Slot(() => new Content[]
                             {
-                                new BzPopoverTitle { ChildContent = new Slot(() => "Level") },
+                                new BzPopoverTitle { ChildContent = new Slot(() => Text(() => m.T(ChromeText.Level))) },
                                 new BzPopoverDescription { ChildContent = new Slot(() => "Only what these let move is delayed; the rest stays and is worked around.") },
                             }),
                         },
@@ -156,7 +156,7 @@ internal static class SchedulerLevelControl
                 Size = ButtonSize.Sm,
                 OnClick = () => open.Value = false,
                 Attributes = [Attr("data-scheduler", "level-cancel")],
-                ChildContent = new Slot(() => "Cancel"),
+                ChildContent = new Slot(() => Text(() => m.T(ChromeText.Cancel))),
             },
             new BzButton
             {
@@ -170,7 +170,7 @@ internal static class SchedulerLevelControl
                     }
                 },
                 Attributes = [Attr("data-scheduler", "level-run")],
-                ChildContent = new Slot(() => "Level"),
+                ChildContent = new Slot(() => Text(() => m.T(ChromeText.Level))),
             });
 
         var sheets = Div(
@@ -180,7 +180,8 @@ internal static class SchedulerLevelControl
                 Open = sheetOpen,
                 Part = "level-panel",
                 Attributes = [Class("bz-scheduler-level-sheet")],
-                Title = new Slot(() => "Level"),
+                Title = new Slot(() => Text(() => m.T(ChromeText.Level))),
+                Model = m,
                 Description = "Only what these let move is delayed; the rest stays and is worked around.",
                 ChildContent = new Slot(() => Div(
                     Class("bz-scheduler-editor"),

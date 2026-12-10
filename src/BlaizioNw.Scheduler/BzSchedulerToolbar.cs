@@ -43,8 +43,14 @@ public sealed class BzSchedulerToolbar : Component
     /// </summary>
     public string? IdPrefix { get; set; }
 
-    /// <summary>The toolbar's accessible name.</summary>
-    public string AriaLabel { get; set; } = "Timeline tools";
+    /// <summary>The toolbar's accessible name (null: "Timeline tools" in the timeline's language).</summary>
+    public string? AriaLabel { get; set; }
+
+    /// <summary>
+    /// The chrome's parts (<see cref="BzSchedulerChrome.Use"/>): their toolbar controls (before Undo), their rows in More, their
+    /// settings in View and their strip under the toolbar. <see cref="BzSchedulerChrome.Toolbar"/> sets it.
+    /// </summary>
+    public IReadOnlyList<SchedulerChromePart>? Parts { get; set; }
 
     public bool ShowNavigation { get; set; } = true;
 
@@ -102,6 +108,7 @@ public sealed class BzSchedulerToolbar : Component
         var prefix = IdPrefix;
         Content IdOf(string part) => prefix is null ? Spread() : Id(prefix + "-" + part);
         var viewport = Viewport;
+        var chromeParts = Parts ?? [];
         var parts = new List<Content>();
         if (ShowNavigation)
         {
@@ -131,6 +138,15 @@ public sealed class BzSchedulerToolbar : Component
         }
 
         parts.Add(Div(Class("bz-scheduler-spacer")));
+        // The parts' own controls (sources, save, export): after the spacer, before Undo.
+        foreach (var part in chromeParts)
+        {
+            if (part.ToolbarItem(m) is { } item)
+            {
+                parts.Add(Div(Class(item.WideOnly ? "bz-scheduler-group bz-scheduler-wide-only" : "bz-scheduler-group"), Attr("data-part", "chrome-part"), item.Node));
+            }
+        }
+
         var level = ShowLevel ? SchedulerLevelControl.Build(m, IdOf, Toasts, TimeSpan.FromSeconds(8), () => viewport?.Invoke()?.Focus()) : null;
         if (ShowHistory || ShowLevel)
         {
@@ -148,7 +164,7 @@ public sealed class BzSchedulerToolbar : Component
         var time = ShowHideWeekends || ShowWorkingHours ? new TimeAxis(m, ShowHideWeekends, ShowWorkingHours) : null;
         if (ShowView)
         {
-            parts.Add(Div(Class("bz-scheduler-wide-only"), View(m, IdOf, ToneLabels, filter, GroupOptions, time)));
+            parts.Add(Div(Class("bz-scheduler-wide-only"), View(m, IdOf, ToneLabels, filter, GroupOptions, time, chromeParts)));
         }
 
         if (Trailing is { } trailing)
@@ -157,10 +173,15 @@ public sealed class BzSchedulerToolbar : Component
         }
 
         var moreOpen = new Signal<bool>(false);
-        var more = More(m, IdOf, moreOpen, ShowFind, filter, level?.SheetOpen, ShowView ? viewSheet : null);
+        var more = More(m, IdOf, moreOpen, ShowFind, filter, level?.SheetOpen, ShowView ? viewSheet : null, chromeParts);
+        var label = AriaLabel;
+        var under = chromeParts.Select(p => p.UnderToolbar(m)).Where(n => n is not null).Select(n => (Content)n!).ToArray();
         return Div([
             Attr("role", "toolbar"),
-            Attr("aria-label", AriaLabel),
+            Attr("aria-label", () => label ?? m.T(ChromeText.TimelineTools)),
+            // It mirrors with the timeline: in right to left the row runs from the right, and the arrows turn round.
+            m.Dir(),
+            m.Lang(),
             Attr("data-slot", "scheduler-toolbar"),
             // The caller's classes join the toolbar's own.
             Splat(Attributes, "bz-scheduler-toolbar"),
@@ -168,18 +189,20 @@ public sealed class BzSchedulerToolbar : Component
             Div([Class("bz-scheduler-toolbar-row"), Attr("data-scheduler", "toolbar-row"), .. parts]),
             more,
             ShowSelection ? SelectionBar(m, IdOf) : Spread(),
+            under.Length == 0 ? Spread() : Div([Class("bz-scheduler-under"), Attr("data-scheduler", "under-toolbar"), .. under]),
             // The sheets a phone gets: they portal to the page, so where they sit here does not matter.
             Div(
                 Style("display:contents"),
                 level is null ? Spread() : level.Sheets,
-                ShowView ? ViewSheet(m, ToneLabels, GroupOptions, viewSheet, time) : Spread()),
+                ShowView ? ViewSheet(m, ToneLabels, GroupOptions, viewSheet, time, chromeParts) : Spread()),
         ]);
     }
 
     /// <summary>
     /// "More" (a phone only): a sheet with what the row leaves out there: find, the row filter, the level options and View.
     /// </summary>
-    private static Node More(TimelineModel m, Func<string, Content> idOf, Signal<bool> open, bool find, Signal<string>? filter, Signal<bool>? levelSheet, Signal<bool>? viewSheet)
+    private static Node More(TimelineModel m, Func<string, Content> idOf, Signal<bool> open, bool find, Signal<string>? filter, Signal<bool>? levelSheet, Signal<bool>? viewSheet,
+        IReadOnlyList<SchedulerChromePart> chromeParts)
     {
         // From More to another sheet: More closes first, then the other opens (one sheet at a time).
         void Then(Signal<bool> next)
@@ -188,7 +211,7 @@ public sealed class BzSchedulerToolbar : Component
             Timers.After(320, () => next.Value = true);
         }
 
-        Node Row(string part, string label, string hint, Icon icon, Action run) => new BzButton
+        Node Row(string part, Func<string> label, Func<string> hint, Icon icon, Action run) => new BzButton
         {
             Variant = ButtonVariant.Ghost,
             OnClick = run,
@@ -196,10 +219,15 @@ public sealed class BzSchedulerToolbar : Component
             ChildContent = new Slot(() => new Content[]
             {
                 new BzIcon { Icon = icon },
-                Span(Class("bz-scheduler-sheet-item-label"), label),
-                Span(Class("bz-scheduler-hint"), hint),
+                Span(Class("bz-scheduler-sheet-item-label"), Text(label)),
+                Span(Class("bz-scheduler-hint"), Text(hint)),
             }),
         }.Render();
+        var partRows = chromeParts.Select(p => p.MoreItem(m)).Where(r => r is not null).Select(r => (Content)Row(r!.Part, r.Label, r.Hint, r.Icon, () =>
+        {
+            open.Value = false;
+            SchedulerChromeKit.AfterMore(r.Open);
+        })).ToArray();
 
         return Div(
             Class("bz-scheduler-more-tools"),
@@ -209,14 +237,15 @@ public sealed class BzSchedulerToolbar : Component
                 Size = ButtonSize.Sm,
                 OnClick = () => open.Value = true,
                 Attributes = [idOf("more"), Attr("data-scheduler", "more"), Attr("aria-haspopup", "dialog"), Attr("aria-expanded", () => open.Value ? "true" : "false")],
-                ChildContent = new Slot(() => new Content[] { new BzIcon { Icon = BzGlyphs.Dots }, "More" }),
+                ChildContent = new Slot(() => new Content[] { new BzIcon { Icon = BzGlyphs.Dots }, Text(() => m.T(ChromeText.More)) }),
             },
             new BzSchedulerSheet
             {
                 Open = open,
                 Part = "more-panel",
+                Model = m,
                 Attributes = [Class("bz-scheduler-more-sheet")],
-                Title = new Slot(() => "More"),
+                Title = new Slot(() => Text(() => m.T(ChromeText.More))),
                 ChildContent = new Slot(() => Div(
                     Class("bz-scheduler-more-body"),
                     find ? Div(Class("bz-scheduler-section"), Find(m, idOf("find-more"), "find-more")) : Spread(),
@@ -224,14 +253,15 @@ public sealed class BzSchedulerToolbar : Component
                     Div(
                         Class("bz-scheduler-sheet-menu"),
                         Attr("role", "group"),
-                        Attr("aria-label", "More tools"),
+                        Attr("aria-label", () => m.T(ChromeText.MoreTools)),
                         levelSheet is null
                             ? Spread()
                             : Div(
                                 Class("bz-scheduler-contents"),
                                 Attr("hidden", () => m.ReadOnly.Value ? "" : null),
-                                Row("more-level", "Level options", "Dates, resources, priority, splits", BzGlyphs.Tool, () => Then(levelSheet))),
-                        viewSheet is null ? Spread() : Row("more-view", "View", "Lines, rows, footer, bars", BzGlyphs.Adjustments, () => Then(viewSheet))))),
+                                Row("more-level", () => m.T(ChromeText.LevelOptions), () => m.T(ChromeText.LevelOptionsHint), BzGlyphs.Tool, () => Then(levelSheet))),
+                        Div([Class("bz-scheduler-contents"), .. partRows]),
+                        viewSheet is null ? Spread() : Row("more-view", () => m.T(ChromeText.View), () => m.T(ChromeText.ViewHint), BzGlyphs.Adjustments, () => Then(viewSheet))))),
             });
     }
 
@@ -265,31 +295,31 @@ public sealed class BzSchedulerToolbar : Component
         return Div(
             Class("bz-scheduler-nav"),
             Attr("role", "group"),
-            Attr("aria-label", "Date"),
-            Tip(new BzButton
+            Attr("aria-label", () => m.T(ChromeText.DateGroup)),
+            Tip(m, new BzButton
             {
                 Variant = ButtonVariant.Outline,
                 Size = ButtonSize.IconSm,
                 OnClick = () => Page(-1),
-                Attributes = [idOf("earlier"), Attr("data-scheduler", "earlier"), Attr("aria-label", "Earlier")],
+                Attributes = [idOf("earlier"), Class("bz-scheduler-flip"), Attr("data-scheduler", "earlier"), Attr("aria-label", () => m.T(ChromeText.Earlier))],
                 ChildContent = new Slot(() => new BzIcon { Icon = BzGlyphs.ChevronLeft }),
-            }, "Earlier"),
-            Tip(new BzButton
+            }, () => m.T(ChromeText.Earlier)),
+            Tip(m, new BzButton
             {
                 Variant = ButtonVariant.Outline,
                 Size = ButtonSize.Sm,
                 OnClick = m.GoToToday,
                 Attributes = [idOf("today"), Attr("data-scheduler", "today")],
-                ChildContent = new Slot(() => "Today"),
-            }, "Go to today"),
-            Tip(new BzButton
+                ChildContent = new Slot(() => Text(() => m.T(ChromeText.Today))),
+            }, () => m.T(ChromeText.GoToToday)),
+            Tip(m, new BzButton
             {
                 Variant = ButtonVariant.Outline,
                 Size = ButtonSize.IconSm,
                 OnClick = () => Page(1),
-                Attributes = [idOf("later"), Attr("data-scheduler", "later"), Attr("aria-label", "Later")],
+                Attributes = [idOf("later"), Class("bz-scheduler-flip"), Attr("data-scheduler", "later"), Attr("aria-label", () => m.T(ChromeText.Later))],
                 ChildContent = new Slot(() => new BzIcon { Icon = BzGlyphs.ChevronRight }),
-            }, "Later"));
+            }, () => m.T(ChromeText.Later)));
     }
 
     // ---- zoom ---------------------------------------------------------------------------------------
@@ -333,25 +363,25 @@ public sealed class BzSchedulerToolbar : Component
             }
         }
 
-        Node Step(string part, string label, Icon icon, double factor) => Tip(new BzButton
+        Node Step(string part, ChromeText label, Icon icon, double factor) => Tip(m, new BzButton
         {
             Variant = ButtonVariant.Ghost,
             Size = ButtonSize.IconSm,
             OnClick = () => Apply(m.Scale.Peek() * factor),
             Disabled = new Prop<bool>(() => factor > 1 ? m.Scale.Value >= max : m.Scale.Value <= min),
-            Attributes = [idOf(part), Attr("data-scheduler", part), Attr("aria-label", label)],
+            Attributes = [idOf(part), Attr("data-scheduler", part), Attr("aria-label", () => m.T(label))],
             ChildContent = new Slot(() => new BzIcon { Icon = icon }),
-        }, label);
+        }, () => m.T(label));
 
         return Div(
             Class("bz-scheduler-zoom"),
             Attr("role", "group"),
-            Attr("aria-label", "Zoom"),
+            Attr("aria-label", () => m.T(ChromeText.Zoom)),
             Attr("data-scheduler", "zoom"),
             // Hidden through a wrapper below 1024 px (the stylesheet): the menu stays.
             Div(
                 Class("bz-scheduler-zoom-range"),
-                Step("zoom-out", "Zoom out", BzGlyphs.Minus, 1 / ZoomStep),
+                Step("zoom-out", ChromeText.ZoomOut, BzGlyphs.Minus, 1 / ZoomStep),
                 Div(
                     Class("bz-scheduler-zoom-slider"),
                     new BzSlider
@@ -360,13 +390,13 @@ public sealed class BzSchedulerToolbar : Component
                         Min = 0,
                         Max = SchedulerFormat.ZoomSteps,
                         Step = 1,
-                        AriaLabel = "Zoom",
+                        AriaLabel = m.T(ChromeText.Zoom),
                         // The scale itself, not the rounded slider step: a preset reads as its name.
                         AriaValueText = _ => SchedulerFormat.ZoomValueText(m.Scale.Value, PresetScales),
                         OnValueChange = p => Apply(SchedulerFormat.ScaleFromSlider(p, min, max)),
                         Attributes = [idOf("zoom-slider"), Attr("data-scheduler", "zoom-slider")],
                     }),
-                Step("zoom-in", "Zoom in", BzGlyphs.Plus, ZoomStep)),
+                Step("zoom-in", ChromeText.ZoomIn, BzGlyphs.Plus, ZoomStep)),
             ZoomMenu(m, idOf));
     }
 
@@ -392,12 +422,12 @@ public sealed class BzSchedulerToolbar : Component
                             idOf("zoom-menu"),
                             Attr("data-scheduler", "zoom-menu"),
                             Class("bz-scheduler-zoom-menu"),
-                            Attr("aria-label", () => "Zoom: " + SchedulerFormat.PresetLabel(m.Preset.Value?.Name)),
+                            Attr("aria-label", () => m.T(ChromeText.Zoom) + ": " + PresetName(m, m.Preset.Value?.Name)),
                             Splat(p.Attributes),
                         ],
                         ChildContent = new Slot(() => new Content[]
                         {
-                            Span(Class("bz-scheduler-zoom-name"), Text(() => SchedulerFormat.PresetLabel(m.Preset.Value?.Name))),
+                            Span(Class("bz-scheduler-zoom-name"), Text(() => PresetName(m, m.Preset.Value?.Name))),
                             new BzIcon { Icon = BzGlyphs.ChevronDown },
                         }),
                     }),
@@ -422,7 +452,7 @@ public sealed class BzSchedulerToolbar : Component
                             {
                                 Value = z.Name,
                                 Attributes = [Attr("data-scheduler", "preset-" + z.Name.ToLowerInvariant())],
-                                ChildContent = new Slot(() => z.Name),
+                                ChildContent = new Slot(() => Text(() => PresetName(m, z.Name))),
                             }).ToArray()),
                         },
                         new BzDropdownMenuSeparator(),
@@ -432,7 +462,7 @@ public sealed class BzSchedulerToolbar : Component
                             OnSelect = _ => Later(() => m.ZoomToFit()),
                             ChildContent = new Slot(() => new Content[]
                             {
-                                "Fit project",
+                                Text(() => m.T(ChromeText.FitProject)),
                                 new BzDropdownMenuShortcut { ChildContent = new Slot(() => "Ctrl+0") },
                             }),
                         },
@@ -441,13 +471,25 @@ public sealed class BzSchedulerToolbar : Component
                             Disabled = new Prop<bool>(() => m.Selection.Value.Count == 0),
                             Attributes = [Attr("data-scheduler", "fit-selection")],
                             OnSelect = _ => Later(() => m.ZoomToSelection()),
-                            ChildContent = new Slot(() => "Fit selection"),
+                            ChildContent = new Slot(() => Text(() => m.T(ChromeText.FitSelection))),
                         },
                     }),
                 },
             }),
         }.Render();
     }
+
+    /// <summary>A zoom preset's name in the timeline's language ("Custom" between presets).</summary>
+    internal static string PresetName(TimelineModel m, string? preset) => preset switch
+    {
+        "Hours" => m.T(ChromeText.Hours),
+        "Days" => m.T(ChromeText.Days),
+        "Weeks" => m.T(ChromeText.Weeks),
+        "Months" => m.T(ChromeText.Months),
+        "Quarters" => m.T(ChromeText.Quarters),
+        null or "" => m.T(ChromeText.Custom),
+        _ => preset,
+    };
 
     // ---- the row filter -----------------------------------------------------------------------------
 
@@ -484,12 +526,12 @@ public sealed class BzSchedulerToolbar : Component
                 new BzInputGroupInput
                 {
                     Value = text,
-                    Placeholder = "Filter rows",
                     Attributes =
                     [
                         id,
                         Attr("data-scheduler", part),
-                        Attr("aria-label", "Filter rows by name"),
+                        Attr("placeholder", () => m.T(ChromeText.FilterRows)),
+                        Attr("aria-label", () => m.T(ChromeText.FilterRowsLabel)),
                         Attr("autocomplete", "off"),
                     ],
                     OnKeyDown = e =>
@@ -508,7 +550,7 @@ public sealed class BzSchedulerToolbar : Component
                     {
                         Size = InputGroupButtonSize.IconXs,
                         OnClick = () => text.Value = "",
-                        Attributes = [Attr("data-scheduler", part + "-clear"), Attr("aria-label", "Clear the row filter")],
+                        Attributes = [Attr("data-scheduler", part + "-clear"), Attr("aria-label", () => m.T(ChromeText.ClearFilter))],
                         ChildContent = new Slot(() => new BzIcon { Icon = BzGlyphs.X }),
                     }),
                 },
@@ -543,12 +585,12 @@ public sealed class BzSchedulerToolbar : Component
                     {
                         Value = query,
                         Type = "search",
-                        Placeholder = "Find an event",
                         Attributes =
                         [
                             id,
                             Attr("data-scheduler", part),
-                            Attr("aria-label", "Find an event by name (Enter for the next match)"),
+                            Attr("placeholder", () => m.T(ChromeText.FindEvent)),
+                            Attr("aria-label", () => m.T(ChromeText.FindEventLabel)),
                             Attr("aria-invalid", () => missed.Value ? "true" : null),
                         ],
                         OnKeyDown = e =>
@@ -578,7 +620,7 @@ public sealed class BzSchedulerToolbar : Component
                         ChildContent = new Slot(() => new BzInputGroupText
                         {
                             Attributes = [Class("bz-scheduler-no-match")],
-                            ChildContent = new Slot(() => Text(() => missed.Value ? "No match" : "")),
+                            ChildContent = new Slot(() => Text(() => missed.Value ? m.T(ChromeText.NoMatch) : "")),
                         }),
                     },
                 }),
@@ -590,18 +632,20 @@ public sealed class BzSchedulerToolbar : Component
     private static Node History(TimelineModel m, Func<string, Content> idOf) => Div(
         Class("bz-scheduler-group"),
         Attr("role", "group"),
-        Attr("aria-label", "History"),
-        HistoryButton(m, idOf("undo"), "undo", "Undo", "Ctrl+Z", "Control+Z", UndoIcon, () => m.History.NextUndo, m.Undo),
-        HistoryButton(m, idOf("redo"), "redo", "Redo", "Ctrl+Shift+Z", "Control+Shift+Z", RedoIcon, () => m.History.NextRedo, m.Redo));
+        Attr("aria-label", () => m.T(ChromeText.History)),
+        HistoryButton(m, idOf("undo"), "undo", true, "Ctrl+Z", "Control+Z", UndoIcon, () => m.History.NextUndo, m.Undo),
+        HistoryButton(m, idOf("redo"), "redo", false, "Ctrl+Shift+Z", "Control+Shift+Z", RedoIcon, () => m.History.NextRedo, m.Redo));
 
     /// <summary>Disabled with nothing to do; its tooltip names what it would do.</summary>
-    private static Node HistoryButton(TimelineModel m, Content id, string part, string verb, string keys, string ariaKeys, Icon icon, Func<string?> next, Action run)
+    private static Node HistoryButton(TimelineModel m, Content id, string part, bool undo, string keys, string ariaKeys, Icon icon, Func<string?> next, Action run)
     {
         // History is not a signal: read the revision with it so these follow every edit.
         string Title()
         {
             _ = m.Revision.Value;
-            return SchedulerFormat.HistoryTitle(verb, next());
+            return next() is { Length: > 0 } what
+                ? m.F(undo ? ChromeText.UndoThis : ChromeText.RedoThis, what)
+                : m.T(undo ? ChromeText.NothingToUndo : ChromeText.NothingToRedo);
         }
 
         return new BzTooltip
@@ -652,7 +696,8 @@ public sealed class BzSchedulerToolbar : Component
         IReadOnlyDictionary<RangeTone, string>? toneLabels,
         Signal<string>? filter,
         IReadOnlyList<(string Label, Func<Resource, string>? By)>? groupOptions,
-        TimeAxis? time) => new BzPopover
+        TimeAxis? time,
+        IReadOnlyList<SchedulerChromePart> chromeParts) => new BzPopover
         {
             ChildContent = new Slot(() => new Content[]
             {
@@ -661,23 +706,23 @@ public sealed class BzSchedulerToolbar : Component
                     Variant = ButtonVariant.Outline,
                     Size = ButtonSize.Sm,
                     Attributes = [idOf("view"), Attr("data-scheduler", "view")],
-                    ChildContent = new Slot(() => new Content[] { new BzIcon { Icon = BzGlyphs.Adjustments }, "View" }),
+                    ChildContent = new Slot(() => new Content[] { new BzIcon { Icon = BzGlyphs.Adjustments }, Text(() => m.T(ChromeText.View)) }),
                 },
                 new BzPopoverContent
                 {
                     Align = Align.End,
-                    Attributes = [Class("bz-scheduler-view"), Attr("data-scheduler", "view-panel")],
+                    Attributes = [Class("bz-scheduler-view"), Attr("data-scheduler", "view-panel"), m.Dir(), m.Lang()],
                     ChildContent = new Slot(() => new Content[]
                     {
                         new BzPopoverHeader
                         {
-                            ChildContent = new Slot(() => new BzPopoverTitle { ChildContent = new Slot(() => "View") }),
+                            ChildContent = new Slot(() => new BzPopoverTitle { ChildContent = new Slot(() => Text(() => m.T(ChromeText.View))) }),
                         },
                         // On a narrow screen the row filter lives here (the stylesheet hides one of the two).
                         filter is null
                             ? Spread()
                             : Div(Class("bz-scheduler-filter-narrow"), RowFilter(m, filter, idOf("filter-view"), "filter-view")),
-                        Div([Class("bz-scheduler-contents"), .. ViewBody(m, toneLabels, groupOptions, time)]),
+                        Div([Class("bz-scheduler-contents"), .. ViewBody(m, toneLabels, groupOptions, time, chromeParts)]),
                     }),
                 },
             }),
@@ -689,13 +734,15 @@ public sealed class BzSchedulerToolbar : Component
         IReadOnlyDictionary<RangeTone, string>? toneLabels,
         IReadOnlyList<(string Label, Func<Resource, string>? By)>? groupOptions,
         Signal<bool> open,
-        TimeAxis? time) => new BzSchedulerSheet
+        TimeAxis? time,
+        IReadOnlyList<SchedulerChromePart> chromeParts) => new BzSchedulerSheet
         {
             Open = open,
             Part = "view-panel",
+            Model = m,
             Attributes = [Class("bz-scheduler-view-sheet")],
-            Title = new Slot(() => "View"),
-            ChildContent = new Slot(() => Div([Class("bz-scheduler-view-body"), .. ViewBody(m, toneLabels, groupOptions, time)])),
+            Title = new Slot(() => Text(() => m.T(ChromeText.View))),
+            ChildContent = new Slot(() => Div([Class("bz-scheduler-view-body"), .. ViewBody(m, toneLabels, groupOptions, time, chromeParts)])),
         }.Render();
 
     /// <summary>
@@ -706,7 +753,8 @@ public sealed class BzSchedulerToolbar : Component
         TimelineModel m,
         IReadOnlyDictionary<RangeTone, string>? toneLabels,
         IReadOnlyList<(string Label, Func<Resource, string>? By)>? groupOptions,
-        TimeAxis? time)
+        TimeAxis? time,
+        IReadOnlyList<SchedulerChromePart> chromeParts)
     {
         var deps = Mirror(m.DependencyMode, d => d.ToString());
         var density = Mirror(m.Density, d => d.ToString());
@@ -741,51 +789,59 @@ public sealed class BzSchedulerToolbar : Component
             }
         });
 
+        // The parts' own settings first (the language and the time zones).
+        var partSections = chromeParts.Select(p => p.ViewSection(m)).Where(n => n is not null).Select(n => (Content)n!).ToArray();
         return
         [
-            Choice("Dependencies", "deps", deps,
-                [("Off", "Off"), ("Focus", "Focus"), ("All", "All")],
+            Div([Class("bz-scheduler-contents"), .. partSections]),
+            Choice(m, ChromeText.Dependencies, "deps", deps,
+                [("Off", ChromeText.Off), ("Focus", ChromeText.Focus), ("All", ChromeText.All)],
                 v => m.DependencyMode.Value = Enum.Parse<DependencyMode>(v)),
             Ranges(m, toneLabels),
-            time is null ? Spread() : Time(time),
+            time is null ? Spread() : Time(m, time),
             // Only while the host has set an event filter.
             Div(
                 Class("bz-scheduler-section"),
                 Attr("data-scheduler", "filter-mode-section"),
                 Attr("hidden", () => m.EventFilter.Value is null ? "" : null),
                 new BzSeparator(),
-                Choice("Filtered events", "filter-mode", filterMode,
-                    [("Hide", "Hide"), ("Dim", "Dim")],
+                Choice(m, ChromeText.FilteredEvents, "filter-mode", filterMode,
+                    [("Hide", ChromeText.Hide), ("Dim", ChromeText.Dim)],
                     v => m.FilterMode.Value = Enum.Parse<FilterMode>(v))),
-            Group("Rows"),
+            Group(m, ChromeText.Rows),
             GroupBy(m, groupOptions),
             Div(
                 Class("bz-scheduler-section"),
-                Choice("Layout", "layout", layout,
-                    [("Stack", "Stack"), ("Pack", "Pack"), ("Overlap", "Overlap")],
+                Choice(m, ChromeText.Layout, "layout", layout,
+                    [("Stack", ChromeText.Stack), ("Pack", ChromeText.Pack), ("Overlap", ChromeText.Overlap)],
                     v => m.SetLayout(Enum.Parse<EventLayout>(v))),
-                P(Class("bz-scheduler-hint"), Attr("data-scheduler", "layout-hint"), Text(() => SchedulerFormat.LayoutHint(layout.Value ?? "")))),
-            Choice("Density", "density", density,
-                [("Compact", "Compact"), ("Default", "Default"), ("Comfortable", "Comfortable")],
+                P(Class("bz-scheduler-hint"), Attr("data-scheduler", "layout-hint"), Text(() => m.T(layout.Value switch
+                {
+                    "Pack" => ChromeText.LayoutPackHint,
+                    "Overlap" => ChromeText.LayoutOverlapHint,
+                    _ => ChromeText.LayoutStackHint,
+                })))),
+            Choice(m, ChromeText.Density, "density", density,
+                [("Compact", ChromeText.Compact), ("Default", ChromeText.Default), ("Comfortable", ChromeText.Comfortable)],
                 v => m.SetDensity(Enum.Parse<TimelineDensity>(v))),
-            Toggle("Zebra rows", "zebra", m.Zebra, null),
-            Group("Footer"),
-            Choice("Summary", "summary", summary,
-                [("Off", "Off"), ("Events", "Events"), ("Hours", "Hours")],
+            Toggle(m, ChromeText.ZebraRows, "zebra", m.Zebra, null),
+            Group(m, ChromeText.Footer),
+            Choice(m, ChromeText.Summary, "summary", summary,
+                [("Off", ChromeText.Off), ("Events", ChromeText.Events), ("Hours", ChromeText.Hours)],
                 v => m.SetSummary(Enum.Parse<SummaryMode>(v))),
-            Toggle("Minimap", "minimap", m.ShowMinimap, null),
-            Toggle("Histograms", "histograms", histograms, on =>
+            Toggle(m, ChromeText.Minimap, "minimap", m.ShowMinimap, null),
+            Toggle(m, ChromeText.Histograms, "histograms", histograms, on =>
             {
                 if (on != AllHistograms())
                 {
                     m.ShowAllHistograms(on);
                 }
             }),
-            Group("Bars"),
-            Choice("Style", "bars", bars,
-                [("Soft", "Soft"), ("Solid", "Solid")],
+            Group(m, ChromeText.Bars),
+            Choice(m, ChromeText.Style, "bars", bars,
+                [("Soft", ChromeText.Soft), ("Solid", ChromeText.Solid)],
                 v => m.BarStyle.Value = Enum.Parse<BarStyle>(v)),
-            Toggle("Critical path", "critical", critical, on =>
+            Toggle(m, ChromeText.CriticalPath, "critical", critical, on =>
             {
                 if (on != m.ShowCritical.Peek())
                 {
@@ -853,9 +909,9 @@ public sealed class BzSchedulerToolbar : Component
         }
     }
 
-    private static Node Time(TimeAxis t)
+    private static Node Time(TimelineModel m, TimeAxis t)
     {
-        Node HourSelect(string label, string part, Signal<string?> value, int first, int last)
+        Node HourSelect(ChromeText label, string part, Signal<string?> value, int first, int last)
         {
             var hours = new List<Content>();
             for (var h = first; h <= last; h++)
@@ -867,7 +923,7 @@ public sealed class BzSchedulerToolbar : Component
             var labelId = UseId("bz-scheduler-" + part);
             return Div(
                 Class("bz-scheduler-field bz-scheduler-hour"),
-                new BzLabel { Attributes = [Id(labelId)], ChildContent = new Slot(() => label) },
+                new BzLabel { Attributes = [Id(labelId)], ChildContent = new Slot(() => Text(() => m.T(label))) },
                 new BzSelect
                 {
                     Value = value,
@@ -893,33 +949,33 @@ public sealed class BzSchedulerToolbar : Component
 
         return Div(
             Class("bz-scheduler-contents"),
-            Group("Time"),
-            t.Weekends ? Toggle("Hide weekends", "hide-weekends", t.HideWeekends, t.SetWeekends) : Spread(),
+            Group(m, ChromeText.Time),
+            t.Weekends ? Toggle(m, ChromeText.HideWeekends, "hide-weekends", t.HideWeekends, t.SetWeekends) : Spread(),
             t.Hours
                 ? Div(
                     Class("bz-scheduler-section"),
-                    Toggle("Working hours only", "working-hours", t.WorkingOnly, on =>
+                    Toggle(m, ChromeText.WorkingHoursOnly, "working-hours", t.WorkingOnly, on =>
                     {
                         t.WorkingOnly.Value = on;
                         t.ApplyHours();
                     }),
                     Div(
                         Class("bz-scheduler-hours"),
-                        HourSelect("From", "working-from", t.From, 0, 23),
-                        HourSelect("To", "working-to", t.To, 1, 24)),
+                        HourSelect(ChromeText.From, "working-from", t.From, 0, 23),
+                        HourSelect(ChromeText.To, "working-to", t.To, 1, 24)),
                     P(
                         Class("bz-scheduler-field-error"),
                         Attr("data-scheduler", "working-error"),
                         Attr("hidden", () => !t.WorkingOnly.Value || SchedulerFormat.WorkingHours(t.From.Value, t.To.Value) is not null ? "" : null),
-                        "“To” must be after “From”."))
+                        Text(() => m.T(ChromeText.ToAfterFrom))))
                 : Spread());
     }
 
     /// <summary>A separator and a heading over a group of the View popover's settings.</summary>
-    private static Node Group(string title) => Div(
+    internal static Node Group(TimelineModel m, ChromeText title) => Div(
         Class("bz-scheduler-view-group"),
         new BzSeparator(),
-        Div(Class("bz-scheduler-view-heading"), Attr("role", "heading"), Attr("aria-level", "3"), title));
+        Div(Class("bz-scheduler-view-heading"), Attr("role", "heading"), Attr("aria-level", "3"), Text(() => m.T(title))));
 
     /// <summary>
     /// "Group by": a select of None and the host's <paramref name="options"/>, and while grouped, Collapse
@@ -949,7 +1005,7 @@ public sealed class BzSchedulerToolbar : Component
         return Div(
             Class("bz-scheduler-section"),
             Attr("data-scheduler", "group-by-section"),
-            Div(Id(titleId), Class("bz-scheduler-section-title"), "Group by"),
+            Div(Id(titleId), Class("bz-scheduler-section-title"), Text(() => m.T(ChromeText.GroupBy))),
             new BzSelect
             {
                 Value = value,
@@ -977,7 +1033,7 @@ public sealed class BzSchedulerToolbar : Component
                         {
                             Value = label,
                             Attributes = [Attr("data-value", label)],
-                            ChildContent = new Slot(() => label),
+                            ChildContent = new Slot(() => label == none ? Text(() => m.T(ChromeText.None)) : Text(label)),
                         }).ToArray()),
                     },
                 }),
@@ -991,7 +1047,7 @@ public sealed class BzSchedulerToolbar : Component
                     Size = ButtonSize.Xs,
                     OnClick = m.CollapseAll,
                     Attributes = [Attr("data-scheduler", "collapse-all")],
-                    ChildContent = new Slot(() => "Collapse all"),
+                    ChildContent = new Slot(() => Text(() => m.T(ChromeText.CollapseAll))),
                 },
                 new BzButton
                 {
@@ -999,7 +1055,7 @@ public sealed class BzSchedulerToolbar : Component
                     Size = ButtonSize.Xs,
                     OnClick = m.ExpandAll,
                     Attributes = [Attr("data-scheduler", "expand-all")],
-                    ChildContent = new Slot(() => "Expand all"),
+                    ChildContent = new Slot(() => Text(() => m.T(ChromeText.ExpandAll))),
                 }));
     }
 
@@ -1017,7 +1073,7 @@ public sealed class BzSchedulerToolbar : Component
             new BzSeparator(),
             Div(
                 Class("bz-scheduler-switch"),
-                Span(Id(titleId), Class("bz-scheduler-section-title"), "Time ranges"),
+                Span(Id(titleId), Class("bz-scheduler-section-title"), Text(() => m.T(ChromeText.TimeRanges))),
                 new BzSwitch
                 {
                     Checked = m.ShowRanges,
@@ -1062,14 +1118,14 @@ public sealed class BzSchedulerToolbar : Component
         {
             Variant = BadgeVariant.Secondary,
             Attributes = [Class("bz-scheduler-selection-badge"), Attr("aria-live", "polite")],
-            ChildContent = new Slot(() => Text(() => SchedulerFormat.Selected(m.Selection.Value.Count))),
+            ChildContent = new Slot(() => Text(() => m.F(ChromeText.Selected, m.Selection.Value.Count.ToString("N0", CultureInfo.InvariantCulture)))),
         },
         new BzButton
         {
             Variant = ButtonVariant.Ghost,
             Size = ButtonSize.IconXs,
             OnClick = m.ClearSelection,
-            Attributes = [idOf("clear-selection"), Attr("data-scheduler", "clear-selection"), Attr("aria-label", "Clear the selection"), Attr("title", "Clear the selection")],
+            Attributes = [idOf("clear-selection"), Attr("data-scheduler", "clear-selection"), Attr("aria-label", () => m.T(ChromeText.ClearSelection)), Attr("title", () => m.T(ChromeText.ClearSelection))],
             ChildContent = new Slot(() => new BzIcon { Icon = BzGlyphs.X }),
         });
 
@@ -1084,13 +1140,13 @@ public sealed class BzSchedulerToolbar : Component
             Class("bz-scheduler-selection-bar"),
             Attr("data-scheduler", "selection-bar"),
             Attr("role", "toolbar"),
-            Attr("aria-label", "Selection"),
+            Attr("aria-label", () => m.T(ChromeText.Selection)),
             Attr("hidden", () => m.SelectionMode.Value ? null : ""),
             Span(
                 Class("bz-scheduler-selection-count"),
                 Attr("data-scheduler", "selection-count"),
                 Attr("aria-live", "polite"),
-                Text(() => SchedulerFormat.Selected(m.Selection.Value.Count))),
+                Text(() => m.F(ChromeText.Selected, m.Selection.Value.Count.ToString("N0", CultureInfo.InvariantCulture)))),
             Div(
                 Class("bz-scheduler-contents"),
                 Attr("hidden", () => m.ReadOnly.Value ? "" : null),
@@ -1101,7 +1157,7 @@ public sealed class BzSchedulerToolbar : Component
                     Disabled = none,
                     OnClick = () => m.RunTouchAction(TouchActions.Delete),
                     Attributes = [idOf("selection-delete"), Class("bz-scheduler-selection-delete"), Attr("data-scheduler", "selection-delete")],
-                    ChildContent = new Slot(() => "Delete"),
+                    ChildContent = new Slot(() => Text(() => m.T(ChromeText.Delete))),
                 }),
             new BzButton
             {
@@ -1110,7 +1166,7 @@ public sealed class BzSchedulerToolbar : Component
                 Disabled = none,
                 OnClick = () => m.RunTouchAction(TouchActions.Copy),
                 Attributes = [idOf("selection-copy"), Attr("data-scheduler", "selection-copy")],
-                ChildContent = new Slot(() => new Content[] { new BzIcon { Icon = BzGlyphs.Copy }, "Copy" }),
+                ChildContent = new Slot(() => new Content[] { new BzIcon { Icon = BzGlyphs.Copy }, Text(() => m.T(ChromeText.Copy)) }),
             },
             new BzButton
             {
@@ -1121,17 +1177,17 @@ public sealed class BzSchedulerToolbar : Component
                     m.ClearSelection();
                 },
                 Attributes = [idOf("selection-done"), Attr("data-scheduler", "selection-done")],
-                ChildContent = new Slot(() => new Content[] { new BzIcon { Icon = BzGlyphs.Check }, "Done" }),
+                ChildContent = new Slot(() => new Content[] { new BzIcon { Icon = BzGlyphs.Check }, Text(() => m.T(ChromeText.Done)) }),
             });
     }
 
     /// <summary>A labelled radio group of the model's choices; picking one applies it at once.</summary>
-    private static Node Choice(string title, string part, Signal<string?> value, (string Value, string Label)[] options, Action<string> apply)
+    internal static Node Choice(TimelineModel m, ChromeText title, string part, Signal<string?> value, (string Value, ChromeText Label)[] options, Action<string> apply)
     {
         var titleId = UseId("bz-scheduler-" + part);
         return Div(
             Class("bz-scheduler-section"),
-            Div(Id(titleId), Class("bz-scheduler-section-title"), title),
+            Div(Id(titleId), Class("bz-scheduler-section-title"), Text(() => m.T(title))),
             new BzRadioGroup
             {
                 Value = value,
@@ -1148,16 +1204,16 @@ public sealed class BzSchedulerToolbar : Component
                 ChildContent = new Slot(() => options.Select(o => (Content)Label(
                     Class("bz-scheduler-radio"),
                     new BzRadioGroupItem { Value = o.Value, Attributes = [Attr("data-value", o.Value)] },
-                    o.Label)).ToArray()),
+                    Text(() => m.T(o.Label)))).ToArray()),
             });
     }
 
-    private static Node Toggle(string label, string part, Signal<bool> on, Action<bool>? change)
+    internal static Node Toggle(TimelineModel m, ChromeText label, string part, Signal<bool> on, Action<bool>? change)
     {
         var labelId = UseId("bz-scheduler-" + part);
         return Div(
             Class("bz-scheduler-switch"),
-            Span(Id(labelId), label),
+            Span(Id(labelId), Text(() => m.T(label))),
             new BzSwitch
             {
                 Checked = on,
@@ -1169,7 +1225,7 @@ public sealed class BzSchedulerToolbar : Component
     }
 
     /// <summary>A string signal that follows a model signal (the radio groups' value).</summary>
-    private static Signal<string?> Mirror<T>(Signal<T> source, Func<T, string> text)
+    internal static Signal<string?> Mirror<T>(Signal<T> source, Func<T, string> text)
     {
         var mirror = new Signal<string?>(text(source.Peek()));
         _ = new Effect(() =>
@@ -1183,8 +1239,8 @@ public sealed class BzSchedulerToolbar : Component
         return mirror;
     }
 
-    /// <summary>A control with a Blaizio tooltip that says what it does.</summary>
-    internal static Node Tip(BzButton button, string tip)
+    /// <summary>A control with a Blaizio tooltip that says what it does, in the timeline's language.</summary>
+    internal static Node Tip(TimelineModel m, BzButton button, Func<string> tip)
     {
         var own = button.Attributes;
         return new BzTooltip
@@ -1199,7 +1255,7 @@ public sealed class BzSchedulerToolbar : Component
                         return button;
                     }),
                 },
-                new BzTooltipContent { Attributes = [Class("bz-scheduler-tip")], ChildContent = new Slot(() => tip) },
+                new BzTooltipContent { Attributes = [Class("bz-scheduler-tip"), m.Dir()], ChildContent = new Slot(() => Text(tip)) },
             }),
         }.Render();
     }
