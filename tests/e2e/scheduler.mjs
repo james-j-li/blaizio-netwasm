@@ -977,6 +977,8 @@ const emptySpot = (p) => p.$eval('#scheduler-demo .tl-viewport', (v) => {
 });
 const menuItems = (p) => p.$$eval('[data-scheduler=menu] [role=menuitem]', (els) => els.map((e) => e.dataset.scheduler));
 const closeMenu = async (p) => {
+  // The menu takes the focus a frame after it opens; Escape before that goes to the page (slow runners show it).
+  await p.waitForFunction(() => document.querySelector('[data-scheduler=menu]')?.contains(document.activeElement), null, { timeout: 3000 }).catch(() => {});
   await p.keyboard.press('Escape');
   await p.waitForSelector('[data-scheduler=menu]', { state: 'detached' });
 };
@@ -1328,6 +1330,8 @@ await step('group by', async () => {
   await page.click('[data-scheduler=group-by]');
   await page.click('[data-scheduler=group-by-list] [data-value=Department]');
   await page.waitForSelector('#scheduler-demo .tl-group-label');
+  // Grouped another way, the rows go back to the top a moment later: wait for the first group to be drawn there.
+  await page.waitForFunction(() => document.querySelector('#scheduler-demo .tl-group-label')?.textContent.includes('Assembly'), null, { timeout: 5000 }).catch(() => {});
   const groups = await page.$$eval('#scheduler-demo .tl-group-label', (g) => g.map((x) => x.textContent));
   check(groups[0]?.includes('Assembly'), 'group by: the first group is not Assembly: ' + groups[0]);
   await shot(page, 'grouped');
