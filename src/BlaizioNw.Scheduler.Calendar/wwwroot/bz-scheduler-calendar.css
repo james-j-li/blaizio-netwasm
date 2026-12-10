@@ -53,6 +53,11 @@
 }
 /* The calendar's corners and frame follow the theme's radius. */
 .bz-cal .cal-viewport { border-radius: var(--radius, 0.625rem); }
+/* "All day" in a long word (German's "Ganztägig") breaks in the narrow corner rather than spilling under the days. */
+.bz-cal .cal-allday-label { font-size: 0.6875rem; hyphens: auto; overflow-wrap: anywhere; }
+/* Inside the timeline's framed box (the Timeline / Calendar switch): the toolbar off the frame, the view flush with it. */
+.bz-cal-switch-stage .bz-cal-toolbar { padding: 0.625rem 0.75rem 0; }
+.bz-cal-switch-stage .bz-cal .cal-viewport { border-width: 1px 0 0; border-radius: 0; }
 
 /* ---- BzSchedulerCalendar: the toolbar over the view; it fills its parent (a flex column) ------------------------------ */
 .bz-cal { display: flex; flex-direction: column; gap: 0.625rem; flex: 1 1 auto; min-height: 0; min-width: 0; }

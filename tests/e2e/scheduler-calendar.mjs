@@ -544,7 +544,7 @@ for (const lang of ['de', 'ja', 'ar']) {
     const today = await p.$eval(`${CAL} [data-scheduler=cal-today]`, (e) => e.textContent.trim());
     check(today && today !== 'Today', `${lang}: Today is not translated ("${today}")`);
     // Every word in the toolbar and the day heads: whole, on screen.
-    const clipped = await p.$$eval(`${CAL} .bz-cal-toolbar button, ${CAL} .bz-cal-toolbar [data-slot=select-value], ${CAL} .bz-cal-toolbar label, ${CAL} [data-scheduler=cal-title], ${CAL} .cal-dayhead`, (els) => els
+    const clipped = await p.$$eval(`${CAL} .bz-cal-toolbar button, ${CAL} .bz-cal-toolbar [data-slot=select-value], ${CAL} .bz-cal-toolbar label, ${CAL} [data-scheduler=cal-title], ${CAL} .cal-dayhead, ${CAL} .cal-allday-label`, (els) => els
       .filter((e) => e.offsetParent !== null && e.textContent.trim())
       .filter((e) => { const r = e.getBoundingClientRect(); return e.scrollWidth > e.clientWidth + 1 || r.left < -0.5 || r.right > innerWidth + 0.5; })
       .map((e) => `${e.dataset.scheduler ?? e.className.toString().slice(0, 30)} "${e.textContent.trim().slice(0, 30)}" ${e.scrollWidth}>${e.clientWidth}`));
