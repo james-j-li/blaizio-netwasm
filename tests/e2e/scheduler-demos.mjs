@@ -61,6 +61,8 @@ const groupCount = new Set(catalog.map((d) => d.group)).size;
 const chromeOf = {
   'read-only-veto': 'overlays', hooks: 'none', theming: 'none', 'link-select': 'none', 'big-data': 'none', 'conflict-prompts': 'none', 'row-menu': 'none',
   'click-hover': 'none', 'date-click': 'overlays', 'range-select': 'none', 'drag-lifecycle': 'overlays', 'selection-range': 'none',
+  // 0.9.0: My schedule's box is the person's phone screen, with no toolbar over it.
+  'my-day': 'none', 'my-week': 'none', 'my-progress': 'none', 'my-swap': 'none', 'my-time-off': 'none', 'my-changes': 'none',
 };
 // The expected counts come from the catalog's source too (DemoCatalog.Groups, and every demo its classes list), so a
 // submodule sync that adds demos or a group needs no edit here: every demo listed must still open and render.
@@ -74,7 +76,9 @@ const calendarViews = {
 };
 const isCalendar = (id) => catalog.find((d) => d.id === id)?.group === 'Calendars';
 // 0.8.0 part 2: the list's rows and the year's tinted days count as its events too.
-const EVENTS = '[data-demo-box] .bar, [data-demo-box] .cal-ev, [data-demo-box] .cal-dot, [data-demo-box] .cal-lrow, [data-demo-box] .cal-yday:not(.l0)';
+// 0.9.0: a My schedule demo's box is one person's phone screen (.my-root): its events are .my-item.
+const EVENTS = '[data-demo-box] .bar, [data-demo-box] .cal-ev, [data-demo-box] .cal-dot, [data-demo-box] .cal-lrow, [data-demo-box] .cal-yday:not(.l0), [data-demo-box] .my-item';
+const isMy = (id) => catalog.find((d) => d.id === id)?.group === 'MySchedule';
 
 const browser = pinClock(await chromium.launch());
 const errors = [];
@@ -187,7 +191,11 @@ for (const demo of catalog) {
         title: document.title,
         h1: document.querySelector('main h1')?.textContent ?? '',
         boxes: document.querySelectorAll('[data-demo-box]').length,
-        bars: document.querySelectorAll('[data-demo-box] .bar, [data-demo-box] .cal-ev, [data-demo-box] .cal-dot, [data-demo-box] .cal-lrow, [data-demo-box] .cal-yday:not(.l0)').length,
+        bars: document.querySelectorAll('[data-demo-box] .bar, [data-demo-box] .cal-ev, [data-demo-box] .cal-dot, [data-demo-box] .cal-lrow, [data-demo-box] .cal-yday:not(.l0), [data-demo-box] .my-item').length,
+        my: !!document.querySelector('[data-demo-box] .my-root'),
+        // 0.9.0: the answers of an Assistant demo, as Blaizio rows.
+        results: document.querySelectorAll('#demo-results [data-result]').length,
+        frame: (() => { const b = document.querySelector('[data-demo-my-frame] [data-demo-box]'); return b ? Math.round(b.getBoundingClientRect().width) : 0; })(),
         // 0.8.0 part 2: the calendar toolbar offers the demo's own views (list, year, 4 days, 2 weeks).
         views: [...document.querySelectorAll('#demo-toolbar [data-scheduler=cal-views] [data-value]')].map((e) => e.dataset.value).join(','),
         viewChecked: document.querySelector('#demo-toolbar [data-scheduler=cal-views] [aria-checked=true]')?.dataset.value ?? '',
@@ -209,7 +217,11 @@ for (const demo of catalog) {
     if (p.boxes !== 1) what.push(`${p.boxes} boxes`);
     if (!noTimeline.has(demo.id) && p.bars === 0) what.push('no bars');
     if (noTimeline.has(demo.id) && p.bars > 0) what.push('bars in a demo without a timeline');
-    if (p.calendar !== isCalendar(demo.id)) what.push(p.calendar ? 'a calendar in a timeline demo' : 'no calendar in a Calendar demo');
+    if (p.calendar !== isCalendar(demo.id) && !isMy(demo.id)) what.push(p.calendar ? 'a calendar in a timeline demo' : 'no calendar in a Calendar demo');
+    if (p.my !== isMy(demo.id)) what.push(p.my ? 'My schedule in another demo' : 'no My schedule screen in a My schedule demo');
+    // On a desktop the person's screen sits in a phone-sized frame (390 px and its 8 px border at most).
+    if (isMy(demo.id) && (p.frame < 300 || p.frame > 410)) what.push(`the My schedule frame is ${p.frame} px wide, a phone's width expected`);
+    if (catalog.find((d) => d.id === demo.id)?.group === 'Assistant' && demo.id !== 'assistant-explain' && demo.id !== 'assistant-preview' && p.results === 0) what.push('no results listed');
     if (p.expected < 0 || p.controls < p.expected) what.push(`${p.controls} of ${p.expected} controls`);
     if (p.code === 0 || !p.copy) what.push(`code: ${p.code} chars, copy button ${p.copy}`);
     if (p.h1 !== demo.title || !p.title.startsWith(demo.title)) what.push(`heading “${p.h1}”, title “${p.title}”`);
@@ -482,6 +494,16 @@ const touchPlays = [
   ['TimeAndLanguage', 'first-day-and-clock', 1, async (p, t) => t.tapOn('#demo-controls [data-control="week-starts"] [data-value="Sunday"]')],
   // The calendar toolbar's Next (Blaizio's chrome over the scheduler's calendar) goes on a month.
   ['Calendars', 'calendar-month', 1, async (p, t) => t.tapOn('#demo-toolbar [data-scheduler=cal-next]')],
+  // 0.9.0: Ask (a Blaizio button over QuickAsk) answers in the Blaizio result rows; a tap on a row selects its event.
+  ['Assistant', 'assistant-ask', 2, async (p, t) => {
+    await t.tapOn('#demo-controls [data-control="ask"]');
+    await p.waitForSelector('#demo-results button[data-result]');
+    await p.$eval('#demo-results', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await still(p);
+    await t.tapOn('#demo-results button[data-result]');
+  }],
+  // 0.9.0: the next thing up opens its sheet inside the phone screen.
+  ['MySchedule', 'my-day', 1, async (p, t) => { await boxInView(p); await t.tapOn('[data-demo-box] .my-next-main'); }],
 ];
 // 0.8.0 part 2: a step of each of the eight newer calendar demos, by touch through Blaizio's calendar chrome.
 const calendarCell = (p, sel) => p.evaluate((sel) => {
@@ -549,7 +571,7 @@ for (const phone of PHONES) {
       await open(p, demo.id);
       const w = await sideways(p);
       const m = await p.evaluate(() => {
-        const v = document.querySelector('[data-demo-box] .tl-viewport, [data-demo-box] .cal-viewport')?.getBoundingClientRect();
+        const v = document.querySelector('[data-demo-box] .tl-viewport, [data-demo-box] .cal-viewport, [data-demo-box] .my-root')?.getBoundingClientRect();
         const steps = [...document.querySelectorAll('#demo-steps [data-step-touch]')];
         return {
           timeline: !!v && v.width > 100 && v.height > 60 && v.left >= -0.5 && v.right <= document.documentElement.clientWidth + 0.5,
@@ -570,7 +592,7 @@ for (const phone of PHONES) {
       const what = [];
       if (since(mark).length) what.push('errors: ' + since(mark).join(' | '));
       if (w.over > 0) what.push(`the page scrolls ${w.over} px sideways (${w.who})`);
-      if (!noTimeline.has(demo.id) && !m.timeline) what.push(isCalendar(demo.id) ? 'the calendar is not on screen whole' : 'the timeline is not on screen whole');
+      if (!noTimeline.has(demo.id) && !m.timeline) what.push(isCalendar(demo.id) ? 'the calendar is not on screen whole' : isMy(demo.id) ? 'the My schedule screen is not on screen whole' : 'the timeline is not on screen whole');
       if (m.small.length) what.push(`controls a finger can miss (under 44 px, or a stretched switch): ${m.small.join(', ')}`);
       if (m.touchShown !== m.touchWords) what.push(`${m.touchShown} of ${m.touchWords} steps show their touch words`);
       if (what.length) bad.push(`${demo.id}: ${what.join('; ')}`);
