@@ -539,9 +539,12 @@ public sealed class BzMySchedule : Component
             // Ask to swap or hand it over.
             El("section", Class("bz-my-section"), Attr("data-my-shell", "swap"),
                 H2(Class("bz-my-label"), Text(() => T(ChromeText.MyAskSwap))),
+                Each(
+                    () => Requests.SwapState(id) is MyRequestState.Pending or MyRequestState.Approved ? new[] { Requests.SwapState(id) } : Array.Empty<MyRequestState>(),
+                    s => StateName(s),
+                    s => Div(Class("bz-my-row"), Attr("data-my-shell", "swap-state"), StateBadge(Timeline, s))),
                 When(
-                    () => Requests.SwapState(id) is MyRequestState.Pending or MyRequestState.Approved,
-                    () => Div(Class("bz-my-row"), Attr("data-my-shell", "swap-state"), StateBadge(Timeline, Requests.SwapState(id))),
+                    () => Requests.SwapState(id) is not (MyRequestState.Pending or MyRequestState.Approved),
                     () => Div(
                         Class("bz-my-swap"),
                         Label(Class("bz-my-sublabel"), Attr("for", swapId), Text(() => T(ChromeText.MySwapWith))),

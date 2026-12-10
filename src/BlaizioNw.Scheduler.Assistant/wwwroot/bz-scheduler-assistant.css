@@ -266,4 +266,7 @@
   .bz-assist-ask[data-slot="button"] { min-height: 44px; min-width: 44px; }
   .bz-assist-approval [data-slot="button"] { min-height: 44px; }
   .bz-assist [data-slot="tool-call"] > button, .bz-assist [data-slot="tool-call-trigger"] { min-height: 44px; }
+  .bz-assist [data-slot="prompt-input-field"] { min-height: 44px; }
+  .bz-assist [data-slot="prompt-input-send"], .bz-assist [data-slot="prompt-input-stop"] { width: 44px; height: 44px; }
+  .bz-assist [data-slot="message-scroller-button"] { width: 44px; height: 44px; }
 }

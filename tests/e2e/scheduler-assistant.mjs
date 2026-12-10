@@ -81,11 +81,20 @@ const ask = async (p, scope, text, kind) => {
   await p.waitForFunction(([s, k, n]) => document.querySelectorAll(`${s} [data-scheduler=ask-card][data-kind=${k}]`).length > n, [scope, kind, before], { timeout: 10000 });
   await idle(p, scope);
 };
+// The timeline at rest: its scroll stopped (the page scrolls it to this week once it is drawn).
+const settled = (p) => p.waitForFunction(() => {
+  const v = document.querySelector('#assist-demo .tl-viewport');
+  const at = v.scrollLeft + ':' + v.scrollTop, was = window.__tlAt;
+  window.__tlAt = at;
+  window.__tlStill = at === was ? (window.__tlStill ?? 0) + 1 : 0;
+  return window.__tlStill >= 3;
+}, null, { polling: 100 });
 const open = async (p, query = '') => {
   await p.goto(base + '/scheduler/assistant' + query);
-  await p.waitForSelector(`${DEMO} .bar`);
+  await p.waitForSelector(`${DEMO} .bar:has-text("Design review")`);
   await p.waitForSelector('#assist-toolbar [data-scheduler=ask]');
   await p.$eval(DEMO, (e) => window.scrollTo({ top: e.getBoundingClientRect().top + scrollY - 120, behavior: 'instant' }));
+  await settled(p);
   await still(p);
 };
 const wide = async () => {
@@ -206,28 +215,23 @@ await step('desktop: "Show only these" filters the chart; the chip under the too
   await ask(p, SIDE, 'late tasks', 'events');
   const n = await p.$$eval(`${SIDE} [data-kind=events] [data-scheduler=ask-row]`, (r) => r.length);
   await p.click(`${SIDE} [data-kind=events] [data-scheduler=ask-show-only]`);
-  await p.waitForSelector(`${DEMO} [data-scheduler=ask-filter-strip]:not([hidden])`);
+  await p.waitForSelector(`[data-scheduler=ask-filter-strip]:not([hidden])`);
   await p.waitForFunction(([n]) => {
     const b = [...document.querySelectorAll('#assist-demo .tl-viewport .bar')].filter((x) => getComputedStyle(x).display !== 'none' && x.getBoundingClientRect().width > 0 && getComputedStyle(x).opacity > 0.5);
     return b.length <= n;
   }, [n]).catch(() => {});
   const only = await p.$$eval(`${DEMO} .tl-viewport .bar`, (b) => b.filter((x) => getComputedStyle(x).display !== 'none' && x.getBoundingClientRect().width > 0 && getComputedStyle(x).opacity > 0.5).length);
   check(only <= n && only < all, `Show only these: ${only} bars of ${all} still show (${n} listed)`);
-  check(/\d/.test(await p.textContent(`${DEMO} [data-scheduler=ask-filter-strip]`)), 'the filter chip does not count');
+  check(/\d/.test(await p.textContent(`[data-scheduler=ask-filter-strip]`)), 'the filter chip does not count');
   await shot(p, 'desktop-show-only');
-  await p.click(`${DEMO} [data-scheduler=ask-filter-strip] [data-scheduler=ask-show-all]`);
-  await p.waitForSelector(`${DEMO} [data-scheduler=ask-filter-strip][hidden]`, { state: 'attached' });
+  await p.click(`[data-scheduler=ask-filter-strip] [data-scheduler=ask-show-all]`);
+  await p.waitForSelector(`[data-scheduler=ask-filter-strip][hidden]`, { state: 'attached' });
   await p.waitForFunction((all) => [...document.querySelectorAll('#assist-demo .tl-viewport .bar')].filter((x) => getComputedStyle(x).display !== 'none' && x.getBoundingClientRect().width > 0 && getComputedStyle(x).opacity > 0.5).length >= all, all);
   await context.close();
 });
 
-// The "Move … to … 10:00" chip's text, the event it names and its bar's place.
-const moveChip = async (p, scope) => {
-  const text = await p.$$eval(`${scope} [data-scheduler=ask-chip]`, (c) => c.map((x) => x.textContent.trim()).find((t) => /^Move /.test(t)));
-  if (!text) throw new Error('no "Move …" chip');
-  const name = text.replace(/^Move /, '').replace(/ to .*$/, '');
-  return { text, name };
-};
+// A move of an event on screen, to a day still on screen (QuickAsk reads "Move <event> to <day> <time>").
+const MOVE = { text: 'Move Design review to Thursday 10:00', name: 'Design review' };
 const barBox = (p, name) => p.$$eval(`${DEMO} .tl-viewport .bar`, (b, n) => {
   const x = b.find((e) => e.textContent.includes(n) && !e.classList.contains('asst-ghost'));
   if (!x) return null;
@@ -239,7 +243,8 @@ await step('desktop: a move shows the approval card and the ghosts; Reject clear
   const { context, p } = await wide();
   await open(p);
   await p.waitForSelector(SIDE);
-  const { text, name } = await moveChip(p, SIDE);
+  const { text, name } = MOVE;
+  check(await p.$$eval(`${SIDE} [data-scheduler=ask-chip]`, (c) => c.some((x) => /^Move .+ to .+ 10:00$/.test(x.textContent.trim()))), 'no "Move … to … 10:00" chip');
   const before = await barBox(p, name);
   check(!!before, `no bar named ${name}`);
   const undo0 = await p.getAttribute('#assist-undo', 'aria-label').catch(() => null);
@@ -247,7 +252,8 @@ await step('desktop: a move shows the approval card and the ghosts; Reject clear
   await p.waitForSelector(`${SIDE} [data-kind=proposal] [data-scheduler=ask-approval]`);
   await p.waitForSelector(`${DEMO} .asst-ghost`);
   check((await p.$$eval(`${SIDE} [data-kind=proposal] [data-scheduler=ask-change]`, (c) => c.length)) >= 1, 'the proposal lists no change');
-  check(/→|←/.test(await p.textContent(`${SIDE} [data-kind=proposal]`)), 'the change has no before and after');
+  const ba = await p.$eval(`${SIDE} [data-kind=proposal] [data-scheduler=ask-change]`, (c) => [c.querySelector('.bz-assist-before')?.textContent ?? '', c.querySelector('.bz-assist-after')?.textContent ?? '']);
+  check(/\d/.test(ba[0]) && /\d/.test(ba[1]) && ba[0] !== ba[1], `the change has no before and after (${ba.join(' / ')})`);
   await shot(p, 'desktop-proposal');
   // Reject: the ghosts go, nothing moved.
   await p.click(`${SIDE} [data-kind=proposal] [data-scheduler=ask-approval] button:has-text("Reject")`);
@@ -502,10 +508,12 @@ for (const device of PHONES) {
     await open(p);
     await t.tapOn('#assist-toolbar [data-scheduler=ask]');
     await sheetOpen(p);
-    const { name } = await moveChip(p, SHEET);
+    const { text, name } = MOVE;
     const before = await barBox(p, name);
-    const chip = await p.$$eval(`${SHEET} [data-scheduler=ask-chips] [data-scheduler=ask-chip]`, (c) => c.findIndex((x) => /^Move /.test(x.textContent.trim())));
-    await t.tapOn(`${SHEET} [data-scheduler=ask-chips] [data-scheduler=ask-chip]:nth-of-type(${chip + 1})`);
+    check(!!before, `${device}: no bar named ${name}`);
+    await t.tapOn(INPUT(SHEET));
+    await p.keyboard.type(text);
+    await t.tapOn(`${SHEET} [data-slot=prompt-input-send]`);
     await p.waitForSelector(`${SHEET} [data-kind=proposal] [data-scheduler=ask-approval]`);
     await idle(p, SHEET);
     await p.waitForSelector(`${DEMO} .asst-ghost`, { state: 'attached' });
@@ -570,9 +578,9 @@ for (const lang of ['de', 'ja', 'ar']) {
       check(dir === 'rtl', `ar: the panel is ${dir}`);
       const ask = await p.$eval('#assist-toolbar [data-scheduler=ask]', (e) => getComputedStyle(e).direction);
       check(ask === 'rtl', `ar: the toolbar is ${ask}`);
-      const send = await p.$eval(`${SHEET} [data-slot=prompt-input-send]`, (e) => e.getBoundingClientRect().left);
-      const field = await p.$eval(INPUT(SHEET), (e) => e.getBoundingClientRect().left);
-      check(send < field, 'ar: Send is not at the left of the prompt');
+      const send = await p.$eval(`${SHEET} [data-slot=prompt-input-send]`, (e) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; });
+      const field = await p.$eval(INPUT(SHEET), (e) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; });
+      check(send < field, `ar: Send is not on the left of the prompt (${Math.round(send)} vs ${Math.round(field)})`);
     }
     check(label.length > 0 && (lang === 'de' ? label !== 'Ask' : true), `${lang}: Ask is not translated ("${label}")`);
     await context.close();

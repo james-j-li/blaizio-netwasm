@@ -169,6 +169,7 @@ public static class SchedulerMyPage
             }
         }
 
+        schedule.ScheduleAll();
         return schedule;
     }
 }

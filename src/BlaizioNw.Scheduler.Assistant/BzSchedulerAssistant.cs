@@ -18,7 +18,20 @@ public sealed class SchedulerAssistantOptions
     /// Give it the tools (<see cref="BzSchedulerAssistant.Tools"/>: <c>DescribeJson()</c>) and run its calls through
     /// <c>Call</c> or <c>Invoke</c>; every change it proposes waits for the person's Accept.
     /// </summary>
-    public ChatResponder? Responder { get; set; }
+    public ChatResponder? Responder
+    {
+        get { _ = Revision.Value; return _responder; }
+        set { _responder = value; Revision.Value = Revision.Peek() + 1; }
+    }
+
+    private ChatResponder? _responder;
+    private Func<string>? _footer;
+
+    /// <summary>The responder, read without subscribing.</summary>
+    internal ChatResponder? ResponderNow => _responder;
+
+    /// <summary>Rises when <see cref="Responder"/> or <see cref="Footer"/> change, so the panel shows the change.</summary>
+    internal NetWasm.UI.Reactive.Signal<int> Revision { get; } = new(0);
 
     /// <summary>The assistant's own options (its clock, notes, <c>CanEdit</c>, hooks).</summary>
     public AssistantOptions? Assistant { get; init; }
@@ -45,7 +58,11 @@ public sealed class SchedulerAssistantOptions
     public bool Shortcut { get; init; } = true;
 
     /// <summary>The small line under the prompt; null: whether rules or a model answer, in the timeline's language.</summary>
-    public Func<string>? Footer { get; set; }
+    public Func<string>? Footer
+    {
+        get { _ = Revision.Value; return _footer; }
+        set { _footer = value; Revision.Value = Revision.Peek() + 1; }
+    }
 }
 
 /// <summary>Adds the assistant to the chrome.</summary>
@@ -656,7 +673,7 @@ public sealed class BzSchedulerAssistant : SchedulerChromePart
             yield break;
         }
 
-        if (_options.Responder is { } model)
+        if (_options.ResponderNow is { } model)
         {
             await foreach (var u in model(request, ct))
             {
