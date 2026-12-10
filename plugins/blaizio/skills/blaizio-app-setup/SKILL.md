@@ -193,7 +193,8 @@ see "The scheduler chrome" in the `blaizio-components` skill (its toasts need a 
 the page). Its optional parts are separate projects next to it, referenced only when used:
 `BlaizioNw.Scheduler.Data` (sources, Unplanned work, Export and calendar import),
 `BlaizioNw.Scheduler.Repeat` (repeating events), `BlaizioNw.Scheduler.Zones` (time zones) and
-`BlaizioNw.Scheduler.Calendar` (day, week and month views, and a Timeline / Calendar switch).
+`BlaizioNw.Scheduler.Calendar` (day, week, month, list, year and custom-span views, Print, and a Timeline /
+Calendar / Split switch) and `BlaizioNw.Scheduler.EventDialog` (the full event editor).
 
 ## Troubleshooting
 

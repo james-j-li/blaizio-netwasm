@@ -213,6 +213,20 @@ shows dots. No sideways scroll at 360 px in English, German, Japanese or Arabic,
 | "All day" | German's "Ganztägig" ran out of the corner under the days at 360 px. | It breaks in the corner (smaller type, hyphens). | `scheduler-calendar.mjs` |
 | Timeline / Calendar | The switch was another toolbar button off screen in the toolbar's sideways row. | The switch group comes first on a phone; the calendar's toolbar stands inside the timeline's frame. | `scheduler-calendar.mjs` |
 
+## The newer calendar views, Split and the full event editor
+
+The eight newer calendar demos (108 in 18 groups), `/scheduler/calendar` with List, Year, By person, Print and
+Split, and `/scheduler/event-dialog`, on the same two phones by touch (`scheduler-demos.mjs`,
+`scheduler-calendar.mjs`, `scheduler-event-dialog.mjs`).
+
+| Surface | Before | After | Checked by |
+|---|---|---|---|
+| View settings | List span, empty days, the year's tint and legend, By person and Print had no place in a phone toolbar. | A View sheet (the sliders icon) holds them, with the resources and Hide weekends; Print opens its dialog from it. | `scheduler-calendar.mjs`, `scheduler-demos.mjs` |
+| Split | Two views side by side do not fit 390 px. | One over the other, each half its own scroller; a long press lifts a block or a bar and carries it into the other; no sideways scroll. | `scheduler-calendar.mjs` |
+| Full event editor | A wide dialog with a rail. | A full-height sheet: the rail scrolls sideways as pills, a sticky header and Save bar that stay above the on-screen keyboard (`visualViewport`), one column of fields, 44 px fields, number boxes and segments, switches and list buttons with a 44 px hit area. | `scheduler-event-dialog.mjs` |
+| Its description | The rich text toolbar is wider than the sheet. | It scrolls inside its own box with arrows (the component's phone behaviour); nothing passes the sheet's edge. | `scheduler-event-dialog.mjs` |
+| Person rows | The share box took the row's width; the remove button went past the edge. | The share box is 4.75 rem; the row fits 360 px. | `scheduler-event-dialog.mjs` |
+
 Found in the scheduler's calendar, left to it: it ignores the timeline's event and row filters (the chrome
 wraps `EventFilter`); a range drawn in `SelectMode.Report` carries no rectangle and its draft goes when the
 range is kept; with a timeline on the same page, the calendar's Ctrl+Z also reaches the timeline's window
