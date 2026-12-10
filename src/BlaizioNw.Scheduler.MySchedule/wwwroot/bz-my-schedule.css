@@ -262,3 +262,7 @@
 
 /* Right to left: the sheet's grip and the rail mirror with the logical properties above; the pull arrow stays centred. */
 .bz-my[dir="rtl"] .bz-my-pull { margin-left: 0; margin-right: -1.125rem; left: auto; right: 50%; }
+
+/* A long word for "Mark all as seen" (German, wider fonts) breaks onto a second line instead of running out of its row. */
+.bz-my .my-changes-head > :first-child { min-width: 0; }
+.bz-my .my-changes-head .my-btn { flex: 0 1 auto; min-width: 44px; white-space: normal; text-align: end; line-height: 1.2; padding-block: 6px; overflow-wrap: anywhere; }

@@ -124,6 +124,8 @@ await step('desktop: an event opened from the agenda; Start, then Done; the plan
   await p.waitForSelector(SHEET('event'));
   check((await p.textContent(`${SHEET('event')} .bz-my-sheet-title`)).trim() === e.name, 'the sheet is for another event');
   await p.waitForFunction((s) => document.activeElement?.closest(s), SHEET('event'));
+  // (The planner draws the bar a moment after its rows settle on a slow runner: wait for it before reading it.)
+  await p.waitForSelector(`${PLANNER} .bar[data-id="${e.id}"]`, { timeout: 10000 }).catch(() => {});
   const before = await percentOnPlanner(p, e.id);
   check(before === 0, `the planner's bar is ${before}% done before Start`);
   await p.click(`${SHEET('event')} [data-my-shell=start]`);
