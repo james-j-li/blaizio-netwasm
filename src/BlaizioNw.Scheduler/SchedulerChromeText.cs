@@ -284,6 +284,33 @@ public enum ChromeText
     NoEventsDay,
     CalendarEmpty,
     LoadingCalendar,
+    ViewList,
+    ViewYear,
+    ViewDaysN,
+    ViewWeeksN,
+    ViewOptions,
+    ListSpan,
+    ShowEmptyDays,
+    TintBy,
+    TintHours,
+    TintCount,
+    LoadLess,
+    LoadMore,
+    LoadLegend,
+    ByPerson,
+    ByPersonHint,
+    PrintCalendar,
+    PrintHint,
+    PaperLetter,
+    PaperLegal,
+    PagesCount,
+    PageOne,
+    PrintPeriods,
+    NoEventsList,
+    SplitView,
+    MovedAcross,
+    RefusedAcross,
+    Legend,
 }
 
 /// <summary>
@@ -333,6 +360,8 @@ public static class SchedulerChromeText
         "OnRow", "Deleted", "LevelTip", "EmptyState",
         "NewEvent", "AddedEvent", "ShowAs", "TimelineView", "CalendarView", "ViewDay", "ViewWeek", "ViewMonth",
         "CalendarViewLabel", "PreviousPeriod", "NextPeriod", "GoToDate", "AllResources", "ResourcesShown", "ShowResources", "EventsOnDay", "NoEventsDay", "CalendarEmpty", "LoadingCalendar",
+        "ViewList", "ViewYear", "ViewDaysN", "ViewWeeksN", "ViewOptions", "ListSpan", "ShowEmptyDays", "TintBy", "TintHours", "TintCount", "LoadLess", "LoadMore", "LoadLegend", "ByPerson", "ByPersonHint", "PrintCalendar", "PrintHint", "PaperLetter", "PaperLegal", "PagesCount", "PageOne", "PrintPeriods", "NoEventsList", "SplitView", "MovedAcross", "RefusedAcross",
+        "Legend",
     ];
 
     private static readonly Dictionary<string, string[]> Tables = new(StringComparer.OrdinalIgnoreCase);
@@ -752,6 +781,33 @@ public static class SchedulerChromeText
         NoEventsDay = No events
         CalendarEmpty = Drag across the hours to add the first event.
         LoadingCalendar = Loading the calendar
+        ViewList = List
+        ViewYear = Year
+        ViewDaysN = {0} days
+        ViewWeeksN = {0} weeks
+        ViewOptions = View options
+        ListSpan = The list shows
+        ShowEmptyDays = Show empty days
+        TintBy = Shade days by
+        TintHours = Hours booked
+        TintCount = Number of events
+        LoadLess = Less
+        LoadMore = More
+        LoadLegend = Busier days are darker
+        ByPerson = By person
+        ByPersonHint = A column for each person in the day views
+        PrintCalendar = Print calendar
+        PrintHint = Pages as they will print, with the date, page numbers and a key to the colours
+        PaperLetter = Letter
+        PaperLegal = Legal
+        PagesCount = {0} pages
+        PageOne = 1 page
+        PrintPeriods = How many
+        NoEventsList = Nothing planned for these days
+        SplitView = Split
+        MovedAcross = {0} moved to {1}
+        RefusedAcross = {0} stays where it was: {1}
+        Legend = Key to the colours
         """;
 
     // German (de).
@@ -1025,6 +1081,33 @@ public static class SchedulerChromeText
         NoEventsDay = Keine Termine
         CalendarEmpty = Über die Stunden ziehen, um den ersten Termin anzulegen.
         LoadingCalendar = Kalender wird geladen
+        ViewList = Liste
+        ViewYear = Jahr
+        ViewDaysN = {0} Tage
+        ViewWeeksN = {0} Wochen
+        ViewOptions = Ansichtsoptionen
+        ListSpan = Die Liste zeigt
+        ShowEmptyDays = Leere Tage zeigen
+        TintBy = Tage färben nach
+        TintHours = Gebuchte Stunden
+        TintCount = Anzahl Termine
+        LoadLess = Weniger
+        LoadMore = Mehr
+        LoadLegend = Vollere Tage sind dunkler
+        ByPerson = Nach Person
+        ByPersonHint = Eine Spalte je Person in den Tagesansichten
+        PrintCalendar = Kalender drucken
+        PrintHint = Seiten wie gedruckt, mit Datum, Seitenzahlen und Farblegende
+        PaperLetter = Letter
+        PaperLegal = Legal
+        PagesCount = {0} Seiten
+        PageOne = 1 Seite
+        PrintPeriods = Wie viele
+        NoEventsList = Für diese Tage ist nichts geplant
+        SplitView = Geteilt
+        MovedAcross = {0} verschoben auf {1}
+        RefusedAcross = {0} bleibt, wo es war: {1}
+        Legend = Farblegende
         """;
 
     // French (fr).
@@ -1298,6 +1381,33 @@ public static class SchedulerChromeText
         NoEventsDay = Aucun événement
         CalendarEmpty = Glissez sur les heures pour ajouter le premier événement.
         LoadingCalendar = Chargement du calendrier
+        ViewList = Liste
+        ViewYear = Année
+        ViewDaysN = {0} jours
+        ViewWeeksN = {0} semaines
+        ViewOptions = Options d’affichage
+        ListSpan = La liste montre
+        ShowEmptyDays = Afficher les jours vides
+        TintBy = Teinter les jours selon
+        TintHours = Heures réservées
+        TintCount = Nombre d’événements
+        LoadLess = Moins
+        LoadMore = Plus
+        LoadLegend = Les jours chargés sont plus foncés
+        ByPerson = Par personne
+        ByPersonHint = Une colonne par personne dans les vues de jours
+        PrintCalendar = Imprimer le calendrier
+        PrintHint = Les pages telles qu’imprimées, avec la date, les numéros de page et la légende des couleurs
+        PaperLetter = Lettre US
+        PaperLegal = Légal US
+        PagesCount = {0} pages
+        PageOne = 1 page
+        PrintPeriods = Combien
+        NoEventsList = Rien de prévu pour ces jours
+        SplitView = Partagé
+        MovedAcross = {0} déplacé au {1}
+        RefusedAcross = {0} reste à sa place : {1}
+        Legend = Légende des couleurs
         """;
 
     // Spanish (es).
@@ -1571,6 +1681,33 @@ public static class SchedulerChromeText
         NoEventsDay = Sin eventos
         CalendarEmpty = Arrastra sobre las horas para añadir el primer evento.
         LoadingCalendar = Cargando el calendario
+        ViewList = Lista
+        ViewYear = Año
+        ViewDaysN = {0} días
+        ViewWeeksN = {0} semanas
+        ViewOptions = Opciones de vista
+        ListSpan = La lista muestra
+        ShowEmptyDays = Mostrar días vacíos
+        TintBy = Sombrear los días por
+        TintHours = Horas reservadas
+        TintCount = Número de eventos
+        LoadLess = Menos
+        LoadMore = Más
+        LoadLegend = Los días más ocupados son más oscuros
+        ByPerson = Por persona
+        ByPersonHint = Una columna por persona en las vistas de días
+        PrintCalendar = Imprimir el calendario
+        PrintHint = Las páginas tal como se imprimirán, con la fecha, los números de página y la leyenda de colores
+        PaperLetter = Carta
+        PaperLegal = Oficio
+        PagesCount = {0} páginas
+        PageOne = 1 página
+        PrintPeriods = Cuántos
+        NoEventsList = Nada previsto para estos días
+        SplitView = Dividido
+        MovedAcross = {0} movido a {1}
+        RefusedAcross = {0} se queda donde estaba: {1}
+        Legend = Leyenda de colores
         """;
 
     // Italian (it).
@@ -1844,6 +1981,33 @@ public static class SchedulerChromeText
         NoEventsDay = Nessun evento
         CalendarEmpty = Trascina sulle ore per aggiungere il primo evento.
         LoadingCalendar = Caricamento del calendario
+        ViewList = Elenco
+        ViewYear = Anno
+        ViewDaysN = {0} giorni
+        ViewWeeksN = {0} settimane
+        ViewOptions = Opzioni di visualizzazione
+        ListSpan = L’elenco mostra
+        ShowEmptyDays = Mostra i giorni vuoti
+        TintBy = Colora i giorni per
+        TintHours = Ore prenotate
+        TintCount = Numero di eventi
+        LoadLess = Meno
+        LoadMore = Più
+        LoadLegend = I giorni più pieni sono più scuri
+        ByPerson = Per persona
+        ByPersonHint = Una colonna per persona nelle viste dei giorni
+        PrintCalendar = Stampa il calendario
+        PrintHint = Le pagine come verranno stampate, con data, numeri di pagina e legenda dei colori
+        PaperLetter = Lettera
+        PaperLegal = Legale
+        PagesCount = {0} pagine
+        PageOne = 1 pagina
+        PrintPeriods = Quanti
+        NoEventsList = Niente in programma per questi giorni
+        SplitView = Diviso
+        MovedAcross = {0} spostato a {1}
+        RefusedAcross = {0} resta dov’era: {1}
+        Legend = Legenda dei colori
         """;
 
     // Portuguese (pt).
@@ -2117,6 +2281,33 @@ public static class SchedulerChromeText
         NoEventsDay = Sem eventos
         CalendarEmpty = Arraste sobre as horas para adicionar o primeiro evento.
         LoadingCalendar = A carregar o calendário
+        ViewList = Lista
+        ViewYear = Ano
+        ViewDaysN = {0} dias
+        ViewWeeksN = {0} semanas
+        ViewOptions = Opções de visualização
+        ListSpan = A lista mostra
+        ShowEmptyDays = Mostrar dias vazios
+        TintBy = Sombrear os dias por
+        TintHours = Horas reservadas
+        TintCount = Número de eventos
+        LoadLess = Menos
+        LoadMore = Mais
+        LoadLegend = Dias mais ocupados são mais escuros
+        ByPerson = Por pessoa
+        ByPersonHint = Uma coluna por pessoa nas vistas de dias
+        PrintCalendar = Imprimir o calendário
+        PrintHint = As páginas como serão impressas, com a data, os números de página e a legenda das cores
+        PaperLetter = Carta
+        PaperLegal = Ofício
+        PagesCount = {0} páginas
+        PageOne = 1 página
+        PrintPeriods = Quantos
+        NoEventsList = Nada previsto para estes dias
+        SplitView = Dividido
+        MovedAcross = {0} movido para {1}
+        RefusedAcross = {0} fica onde estava: {1}
+        Legend = Legenda das cores
         """;
 
     // Dutch (nl).
@@ -2390,6 +2581,33 @@ public static class SchedulerChromeText
         NoEventsDay = Geen afspraken
         CalendarEmpty = Sleep over de uren om de eerste afspraak toe te voegen.
         LoadingCalendar = Agenda wordt geladen
+        ViewList = Lijst
+        ViewYear = Jaar
+        ViewDaysN = {0} dagen
+        ViewWeeksN = {0} weken
+        ViewOptions = Weergaveopties
+        ListSpan = De lijst toont
+        ShowEmptyDays = Lege dagen tonen
+        TintBy = Dagen kleuren op
+        TintHours = Geboekte uren
+        TintCount = Aantal afspraken
+        LoadLess = Minder
+        LoadMore = Meer
+        LoadLegend = Drukkere dagen zijn donkerder
+        ByPerson = Per persoon
+        ByPersonHint = Een kolom per persoon in de dagweergaven
+        PrintCalendar = Agenda afdrukken
+        PrintHint = Pagina’s zoals ze worden afgedrukt, met datum, paginanummers en kleurlegenda
+        PaperLetter = Letter
+        PaperLegal = Legal
+        PagesCount = {0} pagina’s
+        PageOne = 1 pagina
+        PrintPeriods = Hoeveel
+        NoEventsList = Niets gepland voor deze dagen
+        SplitView = Gesplitst
+        MovedAcross = {0} verplaatst naar {1}
+        RefusedAcross = {0} blijft waar het was: {1}
+        Legend = Kleurlegenda
         """;
 
     // Swedish (sv).
@@ -2663,6 +2881,33 @@ public static class SchedulerChromeText
         NoEventsDay = Inga händelser
         CalendarEmpty = Dra över timmarna för att lägga till den första händelsen.
         LoadingCalendar = Kalendern laddas
+        ViewList = Lista
+        ViewYear = År
+        ViewDaysN = {0} dagar
+        ViewWeeksN = {0} veckor
+        ViewOptions = Visningsalternativ
+        ListSpan = Listan visar
+        ShowEmptyDays = Visa tomma dagar
+        TintBy = Färga dagar efter
+        TintHours = Bokade timmar
+        TintCount = Antal händelser
+        LoadLess = Mindre
+        LoadMore = Mer
+        LoadLegend = Fullare dagar är mörkare
+        ByPerson = Per person
+        ByPersonHint = En kolumn per person i dagvyerna
+        PrintCalendar = Skriv ut kalendern
+        PrintHint = Sidorna som de skrivs ut, med datum, sidnummer och färgförklaring
+        PaperLetter = Letter
+        PaperLegal = Legal
+        PagesCount = {0} sidor
+        PageOne = 1 sida
+        PrintPeriods = Hur många
+        NoEventsList = Inget planerat för de här dagarna
+        SplitView = Delad
+        MovedAcross = {0} flyttad till {1}
+        RefusedAcross = {0} stannar kvar: {1}
+        Legend = Färgförklaring
         """;
 
     // Chinese, Simplified (zh-Hans).
@@ -2936,6 +3181,33 @@ public static class SchedulerChromeText
         NoEventsDay = 没有事件
         CalendarEmpty = 在时间上拖动以添加第一个事件。
         LoadingCalendar = 正在加载日历
+        ViewList = 列表
+        ViewYear = 年
+        ViewDaysN = {0} 天
+        ViewWeeksN = {0} 周
+        ViewOptions = 视图选项
+        ListSpan = 列表显示
+        ShowEmptyDays = 显示空白日
+        TintBy = 日期着色依据
+        TintHours = 已安排小时
+        TintCount = 事件数量
+        LoadLess = 较少
+        LoadMore = 较多
+        LoadLegend = 越忙的日子颜色越深
+        ByPerson = 按人员
+        ByPersonHint = 在日视图中每人一列
+        PrintCalendar = 打印日历
+        PrintHint = 按打印效果显示页面，含日期、页码和颜色图例
+        PaperLetter = 信纸
+        PaperLegal = 法律用纸
+        PagesCount = {0} 页
+        PageOne = 1 页
+        PrintPeriods = 数量
+        NoEventsList = 这些日子没有安排
+        SplitView = 分屏
+        MovedAcross = {0} 已移到 {1}
+        RefusedAcross = {0} 保持原位：{1}
+        Legend = 颜色图例
         """;
 
     // Japanese (ja).
@@ -3209,6 +3481,33 @@ public static class SchedulerChromeText
         NoEventsDay = 予定はありません
         CalendarEmpty = 時間の上をドラッグして最初の予定を追加します。
         LoadingCalendar = カレンダーを読み込み中
+        ViewList = リスト
+        ViewYear = 年
+        ViewDaysN = {0}日間
+        ViewWeeksN = {0}週間
+        ViewOptions = 表示オプション
+        ListSpan = リストの期間
+        ShowEmptyDays = 予定のない日も表示
+        TintBy = 日の色分け
+        TintHours = 予定の時間
+        TintCount = 予定の数
+        LoadLess = 少ない
+        LoadMore = 多い
+        LoadLegend = 忙しい日ほど濃い色
+        ByPerson = 担当者別
+        ByPersonHint = 日の表示で担当者ごとに列を分ける
+        PrintCalendar = カレンダーを印刷
+        PrintHint = 印刷されるとおりのページ（日付、ページ番号、色の凡例つき）
+        PaperLetter = レター
+        PaperLegal = リーガル
+        PagesCount = {0} ページ
+        PageOne = 1 ページ
+        PrintPeriods = 期間の数
+        NoEventsList = この期間の予定はありません
+        SplitView = 分割
+        MovedAcross = {0} を {1} に移動しました
+        RefusedAcross = {0} は元の位置のままです: {1}
+        Legend = 色の凡例
         """;
 
     // Arabic (ar).
@@ -3482,5 +3781,32 @@ public static class SchedulerChromeText
         NoEventsDay = لا أحداث
         CalendarEmpty = اسحب على الساعات لإضافة الحدث الأول.
         LoadingCalendar = جارٍ تحميل التقويم
+        ViewList = قائمة
+        ViewYear = سنة
+        ViewDaysN = {0} أيام
+        ViewWeeksN = {0} أسابيع
+        ViewOptions = خيارات العرض
+        ListSpan = تعرض القائمة
+        ShowEmptyDays = إظهار الأيام الفارغة
+        TintBy = تظليل الأيام حسب
+        TintHours = الساعات المحجوزة
+        TintCount = عدد الأحداث
+        LoadLess = أقل
+        LoadMore = أكثر
+        LoadLegend = الأيام الأكثر انشغالًا أغمق
+        ByPerson = حسب الشخص
+        ByPersonHint = عمود لكل شخص في عروض الأيام
+        PrintCalendar = طباعة التقويم
+        PrintHint = الصفحات كما ستُطبع، مع التاريخ وأرقام الصفحات ومفتاح الألوان
+        PaperLetter = رسالة
+        PaperLegal = قانوني
+        PagesCount = {0} صفحات
+        PageOne = صفحة واحدة
+        PrintPeriods = كم عددها
+        NoEventsList = لا شيء مخطط لهذه الأيام
+        SplitView = مقسوم
+        MovedAcross = نُقل {0} إلى {1}
+        RefusedAcross = يبقى {0} في مكانه: {1}
+        Legend = مفتاح الألوان
         """;
 }

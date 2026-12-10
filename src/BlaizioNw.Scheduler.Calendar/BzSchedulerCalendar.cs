@@ -120,6 +120,8 @@ public sealed class BzSchedulerCalendar : Component
                     ShowSelection = ShowSelection,
                     ShowResources = ShowResources,
                     ShowHideWeekends = ShowHideWeekends,
+                    ShowByPerson = part.ByPerson,
+                    Printer = part.Printer,
                     Trailing = Trailing,
                 }
                 : Spread(),

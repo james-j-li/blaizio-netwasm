@@ -60,6 +60,12 @@ public sealed class SchedulerCalendarPart : SchedulerChromePart, ISchedulerView,
     /// <summary>The views the view switcher offers, in its order (all three by default).</summary>
     public IReadOnlyList<CalendarViewKind> Views { get; set; } = [CalendarViewKind.Month, CalendarViewKind.Week, CalendarViewKind.Day];
 
+    /// <summary>0.8.0 part 2: the toolbar's Print and its dialog (<see cref="SchedulerCalendarPrint.UsePrint"/>); null: no Print.</summary>
+    public SchedulerCalendarPrinter? Printer { get; set; }
+
+    /// <summary>0.8.0 part 2: "By person" in the toolbar, for the day and days views (a column per resource).</summary>
+    public bool ByPerson { get; set; }
+
     /// <summary>The calendar made by <see cref="Create"/>.</summary>
     public CalendarModel? Calendar { get; private set; }
 
@@ -145,7 +151,53 @@ public sealed class SchedulerCalendarPart : SchedulerChromePart, ISchedulerView,
             DaysOnPhone = o.DaysOnPhone,
             NarrowBelow = o.NarrowBelow,
             MilestonesAllDay = o.MilestonesAllDay,
+            // 0.8.0 part 2.
+            ListSpan = o.ListSpan,
+            ShowEmptyDays = o.ShowEmptyDays,
+            NoEventsText = o.NoEventsText,
+            DayCount = o.DayCount,
+            WeekCount = o.WeekCount,
+            // The year needs a scale: by hours booked unless the host chose one (the toolbar switches it).
+            YearScale = o.YearScale ?? (o.View == CalendarViewKind.Year || Views.Contains(CalendarViewKind.Year) ? SchedulerCalendarOptions.Hours : null),
+            ResourceColumns = o.ResourceColumns,
+            ResourceColumnWidth = o.ResourceColumnWidth,
+            DragWithTimeline = o.DragWithTimeline,
+            OnDragAcross = a =>
+            {
+                Across(a);
+                o.OnDragAcross?.Invoke(a);
+            },
         };
+    }
+
+    /// <summary>A drag between the calendar and the timeline ended: a refusal says why, a move offers Undo (the chrome's toasts).</summary>
+    private void Across(DragAcrossArgs a)
+    {
+        if (_timeline is not { } t || Chrome.ToastsOrNull is not { } toasts)
+        {
+            return;
+        }
+
+        if (a.Refused is { Length: > 0 } why)
+        {
+            toasts.Error(t.F(ChromeText.RefusedAcross, a.Name, why), new ToastOptions { RichColors = true });
+        }
+        else if (a.Moved)
+        {
+            // One undo for the move: that step, and only while it is the last one.
+            var label = t.History.NextUndo;
+            var where = a.ResourceId >= 0 && a.ResourceId < t.Schedule.Resources.Count ? t.Schedule.Resources[a.ResourceId].Name + ", " : "";
+            toasts.Show(t.F(ChromeText.MovedAcross, a.Name, where + SchedulerFormat.When(a.Start, a.Start, true)), new ToastOptions
+            {
+                Action = new ToastAction(t.T(ChromeText.Undo), () =>
+                {
+                    if (ReferenceEquals(t.History.NextUndo, label) && !t.ReadOnly.Peek())
+                    {
+                        t.Undo();
+                    }
+                }),
+            });
+        }
     }
 
     /// <summary>
@@ -367,6 +419,18 @@ internal static class CalendarIcons
 
     public static readonly Icon Timeline = new(
         "<path d=\"M4 6h9\" /><path d=\"M8 12h10\" /><path d=\"M6 18h8\" /><path d=\"M4 3v18\" />",
+        IconKind.Outline);
+
+    public static readonly Icon Printer = new(
+        "<path d=\"M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2\" /><path d=\"M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4\" /><path d=\"M7 15a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2z\" />",
+        IconKind.Outline);
+
+    public static readonly Icon Adjustments = new(
+        "<path d=\"M4 6l8 0\" /><path d=\"M16 6l4 0\" /><path d=\"M14 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /><path d=\"M4 12l2 0\" /><path d=\"M10 12l10 0\" /><path d=\"M8 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /><path d=\"M4 18l11 0\" /><path d=\"M19 18l1 0\" /><path d=\"M17 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" />",
+        IconKind.Outline);
+
+    public static readonly Icon Split = new(
+        "<path d=\"M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z\" /><path d=\"M12 4v16\" />",
         IconKind.Outline);
 
     public static readonly Icon Users = new(

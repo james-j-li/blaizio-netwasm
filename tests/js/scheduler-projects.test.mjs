@@ -17,7 +17,8 @@ const refs = (project) => [...readFileSync(join(root, 'src', project, `${project
 // Each project and what it may reference (besides NuGet packages).
 const expected = {
   'BlaizioNw.Scheduler': ['BlaizioNw.Ui', 'Scheduling.Timeline'],
-  'BlaizioNw.Scheduler.Calendar': ['BlaizioNw.Scheduler', 'Scheduling.Calendar'],
+  // Scheduling.Export for the calendar's Print, reached only through SchedulerCalendarPrint.Create (UsePrint).
+  'BlaizioNw.Scheduler.Calendar': ['BlaizioNw.Scheduler', 'Scheduling.Calendar', 'Scheduling.Export'],
   'BlaizioNw.Scheduler.Data': ['BlaizioNw.Scheduler', 'Scheduling.Export', 'Scheduling.Ics', 'Scheduling.Sources'],
   'BlaizioNw.Scheduler.Repeat': ['BlaizioNw.Scheduler', 'Scheduling.Recurrence'],
   'BlaizioNw.Scheduler.Zones': ['BlaizioNw.Scheduler', 'Scheduling.TimeZones'],

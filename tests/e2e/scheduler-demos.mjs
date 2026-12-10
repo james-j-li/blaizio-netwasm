@@ -67,8 +67,14 @@ const chromeOf = {
 const groupList = catalogSource.match(/Groups \{ get; \} = \[([^\]]*)\]/)?.[1].split(',').map((g) => g.trim()).filter(Boolean) ?? [];
 const DEMOS = catalog.length, GROUPS = groupList.length;
 // 0.8.0: the Calendar group's demos show calendars (CalendarView) in place of the timeline: their events are .cal-ev.
+// The views each part 2 demo offers (DemoInstance.CalendarViews), in the switcher's order.
+const calendarViews = {
+  'calendar-list': 'list,week,month', 'calendar-year': 'year,month,day', 'calendar-resources': 'day,days', 'calendar-days': 'days,week,day',
+  'calendar-weeks': 'weeks,month', 'calendar-timeline-drag': 'day,week,month',
+};
 const isCalendar = (id) => catalog.find((d) => d.id === id)?.group === 'Calendars';
-const EVENTS = '[data-demo-box] .bar, [data-demo-box] .cal-ev, [data-demo-box] .cal-dot';
+// 0.8.0 part 2: the list's rows and the year's tinted days count as its events too.
+const EVENTS = '[data-demo-box] .bar, [data-demo-box] .cal-ev, [data-demo-box] .cal-dot, [data-demo-box] .cal-lrow, [data-demo-box] .cal-yday:not(.l0)';
 
 const browser = pinClock(await chromium.launch());
 const errors = [];
@@ -181,7 +187,11 @@ for (const demo of catalog) {
         title: document.title,
         h1: document.querySelector('main h1')?.textContent ?? '',
         boxes: document.querySelectorAll('[data-demo-box]').length,
-        bars: document.querySelectorAll('[data-demo-box] .bar, [data-demo-box] .cal-ev, [data-demo-box] .cal-dot').length,
+        bars: document.querySelectorAll('[data-demo-box] .bar, [data-demo-box] .cal-ev, [data-demo-box] .cal-dot, [data-demo-box] .cal-lrow, [data-demo-box] .cal-yday:not(.l0)').length,
+        // 0.8.0 part 2: the calendar toolbar offers the demo's own views (list, year, 4 days, 2 weeks).
+        views: [...document.querySelectorAll('#demo-toolbar [data-scheduler=cal-views] [data-value]')].map((e) => e.dataset.value).join(','),
+        viewChecked: document.querySelector('#demo-toolbar [data-scheduler=cal-views] [aria-checked=true]')?.dataset.value ?? '',
+        shown: document.querySelector('[data-demo-box] .cal-viewport')?.dataset.view ?? '',
         calendar: !!document.querySelector('[data-demo-box] .cal-viewport'),
         controls: document.querySelectorAll('#demo-controls [data-control]').length,
         expected: Number(live?.getAttribute('data-controls') ?? -1),
@@ -208,6 +218,8 @@ for (const demo of catalog) {
     const chrome = chromeOf[demo.id] ?? 'full';
     if (p.chrome !== chrome) what.push(`chrome ${p.chrome}, ${chrome} expected`);
     if (p.toolbar !== (chrome === 'full')) what.push(p.toolbar ? 'a toolbar it should not have' : 'no toolbar');
+    if (calendarViews[demo.id] && p.views !== calendarViews[demo.id]) what.push(`the view switcher offers ${p.views}, ${calendarViews[demo.id]} expected`);
+    if (isCalendar(demo.id) && p.views && p.viewChecked !== p.shown) what.push(`the switcher marks ${p.viewChecked} while the calendar shows ${p.shown}`);
     check(what.length === 0, `${demo.id}: ${what.join('; ')}`);
   });
 }
@@ -471,6 +483,55 @@ const touchPlays = [
   // The calendar toolbar's Next (Blaizio's chrome over the scheduler's calendar) goes on a month.
   ['Calendars', 'calendar-month', 1, async (p, t) => t.tapOn('#demo-toolbar [data-scheduler=cal-next]')],
 ];
+// 0.8.0 part 2: a step of each of the eight newer calendar demos, by touch through Blaizio's calendar chrome.
+const calendarCell = (p, sel) => p.evaluate((sel) => {
+  const c = [...document.querySelectorAll(sel)].find((e) => { const r = e.getBoundingClientRect(); return r.width > 10 && r.top > 80 && r.bottom < innerHeight - 20; });
+  if (!c) return null;
+  c.setAttribute('data-test-cell', '');
+  return true;
+}, sel);
+const blockAcross = (p, box, target) => p.evaluate(([box, target]) => {
+  const g = document.querySelector(`${box} .cal-grid`), sc = document.querySelector(`${box} .cal-scroll`).getBoundingClientRect();
+  const b = [...document.querySelectorAll(`${box} .cal-block`)].find((x) => { const r = x.getBoundingClientRect(); return r.height >= 30 && r.top > Math.max(sc.top, 60) + 30 && r.bottom < Math.min(sc.bottom, innerHeight) - 30 && x.dataset.id; });
+  if (!b) return null;
+  const r = b.getBoundingClientRect(), w = +g.dataset.colW || r.width;
+  const from = { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + Math.min(14, r.height / 3)) };
+  if (target === 'column') {
+    const rtl = getComputedStyle(g).direction === 'rtl';
+    let x = from.x + (rtl ? -w : w);
+    if (x > sc.right - 8 || x < sc.left + 40) x = from.x - (rtl ? -w : w);
+    return { from, to: { x: Math.round(x), y: from.y } };
+  }
+  return { from, to: { x: from.x, y: from.y + 48 } };
+}, [box, target]);
+const calendarTouchPlays = [
+  ['calendar-list', 2, async (p, t) => t.tapOn('#demo-toolbar [data-scheduler=cal-next]')],
+  ['calendar-year', 3, async (p, t) => { if (await calendarCell(p, '[data-demo-box] .cal-yday:not(.outside)')) await t.tapOn('[data-test-cell]'); }],
+  ['calendar-resources', 1, async (p, t) => { const d = await blockAcross(p, '[data-demo-box]', 'column'); if (d) await t.press(d.from, [[d.to.x, d.to.y]]); }],
+  ['calendar-days', 1, async (p, t) => t.tapOn('#demo-toolbar [data-scheduler=cal-next]')],
+  ['calendar-weeks', 2, async (p, t) => { if (await calendarCell(p, '[data-demo-box] .cal-cell[data-day]:has(.cal-dot, .cal-bar)')) await t.tapOn('[data-test-cell]'); }],
+  ['calendar-sync', 2, async (p, t) => {
+    for (let i = 0; i < 3 && !(await done(p, 2)); i++) await t.tapOn('#demo-toolbar [data-scheduler=cal-previous]');
+  }],
+  ['calendar-print', 1, async (p, t) => t.tapOn('#demo-controls [data-control="print"] [data-value="Week"]')],
+  // A block held in the calendar and carried onto a row of the timeline under it (stacked on a phone): the page is scrolled
+  // so that the calendar's lower hours and the timeline's first rows are both on screen.
+  ['calendar-timeline-drag', 2, async (p, t) => {
+    const d = await p.evaluate(() => {
+      const box = document.querySelector('[data-demo-box]');
+      window.scrollBy({ top: box.getBoundingClientRect().bottom - 330, behavior: 'instant' });
+      const sc = box.querySelector('.cal-scroll').getBoundingClientRect();
+      const b = [...box.querySelectorAll('.cal-block')].find((x) => { const r = x.getBoundingClientRect(); return r.height >= 24 && r.top > Math.max(sc.top, 70) && r.bottom < Math.min(sc.bottom, 320); });
+      const v = document.querySelector('[data-demo-box2] .tl-viewport')?.getBoundingClientRect();
+      const row = [...document.querySelectorAll('[data-demo-box2] .tl-row')].find((r) => { const q = r.getBoundingClientRect(); return q.top > (v?.top ?? 0) + 30 && q.bottom < innerHeight - 20; })?.getBoundingClientRect();
+      const names = document.querySelector('[data-demo-box2] .tl-labels')?.getBoundingClientRect();
+      if (!b || !v || !row) return null;
+      const r = b.getBoundingClientRect();
+      return { from: { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + Math.min(12, r.height / 3)) }, to: { x: Math.round(((names?.right ?? v.left) + Math.min(v.right, innerWidth)) / 2), y: Math.round(row.top + row.height / 2) } };
+    });
+    if (d) await t.press(d.from, [[d.from.x, d.from.y + 40], [d.to.x, d.to.y]]);
+  }],
+];
 for (const phone of PHONES) {
   await step(`phone pass (${phone})`, async () => {
     const context = await browser.newContext({ ...devices[phone], reducedMotion: 'reduce' });
@@ -519,6 +580,14 @@ for (const phone of PHONES) {
       check(await tick(p, n), `${phone} ${group} (${id}): step ${n} does not tick by touch`);
       check(since(mark).length === 0, `${phone} ${group} (${id}): errors: ` + since(mark).join(' | '));
       if (id === 'create-delete' && phone === PHONES[0]) await shot(p, 'phone-touch-delete');
+    }
+    for (const [id, n, play] of calendarTouchPlays) {
+      const mark = errors.length;
+      await open(p, id);
+      await play(p, t);
+      check(await tick(p, n), `${phone} ${id}: step ${n} does not tick by touch`);
+      check(since(mark).length === 0, `${phone} ${id}: errors: ` + since(mark).join(' | '));
+      if (phone === PHONES[0]) await shot(p, `phone-${id}`);
     }
     await context.close();
   });

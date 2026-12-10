@@ -49,6 +49,19 @@ public sealed class BzSchedulerCalendarToolbar : Component
     /// <summary>Controls of the host's own, at the end.</summary>
     public Slot? Trailing { get; set; }
 
+    /// <summary>
+    /// 0.8.0 part 2: the settings of the view on screen: the list's span and "Show empty days", the year's tint and its legend,
+    /// and with <see cref="ShowByPerson"/> "By person" in the day views. A second row on a wide screen; on a phone they, the
+    /// resource picker, Hide weekends and Print are in a View sheet. On by default.
+    /// </summary>
+    public bool ShowViewOptions { get; set; } = true;
+
+    /// <summary>"By person": a column per resource in the day and days views (<see cref="CalendarModel.ResourceColumns"/>).</summary>
+    public bool ShowByPerson { get; set; }
+
+    /// <summary>Print, and the dialog it opens (<see cref="SchedulerCalendarPrint.Create"/>); null: no Print.</summary>
+    public SchedulerCalendarPrinter? Printer { get; set; }
+
     protected override Node Build()
     {
         var c = Calendar;
@@ -67,6 +80,15 @@ public sealed class BzSchedulerCalendarToolbar : Component
 
         var views = Views.Distinct().ToArray();
         var label = AriaLabel;
+        var byPerson = ShowByPerson;
+        var printer = Printer;
+        var options = ShowViewOptions && views.Any(v => SchedulerCalendarOptions.Any(v, byPerson));
+        var printOpen = new Signal<bool>(false);
+        var sheetOpen = new Signal<bool>(false);
+        // The View sheet's button shows on a phone when the sheet holds anything for the view on screen.
+        bool SheetHasAny() => (options && SchedulerCalendarOptions.Any(c.View.Value, byPerson)) || ShowResources || ShowHideWeekends || printer is not null;
+        var showResources = ShowResources;
+        var showWeekends = ShowHideWeekends;
         return Div(
             Attr("role", "toolbar"),
             Attr("aria-label", () => label ?? m.T(ChromeText.CalendarViewLabel)),
@@ -111,18 +133,86 @@ public sealed class BzSchedulerCalendarToolbar : Component
                     Attr("aria-live", "polite"),
                     IdOf("title"),
                     Text(() => c.Title)),
-                views.Length > 1 ? ViewSwitcher(c, views, All, IdOf) : Spread()),
-            ShowResources || ShowHideWeekends || ShowHistory || Trailing is not null
+                views.Length > 1 ? ViewSwitcher(c, views, All, IdOf) : Spread(),
+                options || ShowResources || ShowHideWeekends || printer is not null
+                    ? Div(
+                        Class("bz-cal-narrow-only bz-cal-options-open"),
+                        Attr("hidden", () => SheetHasAny() ? null : ""),
+                        new BzButton
+                        {
+                            Variant = ButtonVariant.Outline,
+                            Size = ButtonSize.IconSm,
+                            OnClick = () => sheetOpen.Value = true,
+                            Attributes =
+                            [
+                                IdOf("options"),
+                                Attr("data-scheduler", "cal-options"),
+                                Attr("aria-haspopup", "dialog"),
+                                Attr("aria-expanded", () => sheetOpen.Value ? "true" : "false"),
+                                Attr("aria-label", () => m.T(ChromeText.ViewOptions)),
+                            ],
+                            ChildContent = new Slot(() => new BzIcon { Icon = CalendarIcons.Adjustments }),
+                        })
+                    : Spread()),
+            options || ShowResources || ShowHideWeekends || ShowHistory || Trailing is not null || printer is not null
                 ? Div(
                     Class("bz-cal-toolbar-extra"),
-                    ShowResources ? Div(Class("bz-cal-extra-item"), new BzSchedulerResourcePicker { Calendar = c, Others = others, IdPrefix = prefix }) : Spread(),
-                    ShowHideWeekends ? Div(Class("bz-cal-extra-item"), HideWeekends(m, IdOf)) : Spread(),
+                    options ? Div(Class("bz-cal-extra-item bz-cal-wide-only bz-cal-options-row"), SchedulerCalendarOptions.Build(c, All, byPerson, others, "row")) : Spread(),
+                    ShowResources ? Div(Class("bz-cal-extra-item bz-cal-wide-only"), new BzSchedulerResourcePicker { Calendar = c, Others = others, IdPrefix = prefix }) : Spread(),
+                    ShowHideWeekends ? Div(Class("bz-cal-extra-item bz-cal-wide-only"), HideWeekends(m, IdOf)) : Spread(),
+                    printer is not null
+                        ? Div(Class("bz-cal-extra-item bz-cal-wide-only"), new BzButton
+                        {
+                            Variant = ButtonVariant.Outline,
+                            Size = ButtonSize.Sm,
+                            OnClick = () => printOpen.Value = true,
+                            Attributes = [IdOf("print"), Attr("data-scheduler", "cal-print"), Attr("aria-haspopup", "dialog")],
+                            ChildContent = new Slot(() => new Content[] { new BzIcon { Icon = CalendarIcons.Printer }, Span(Text(() => m.T(ChromeText.Print))) }),
+                        })
+                        : Spread(),
                     ShowHistory
                         ? Div(Class("bz-cal-extra-item bz-scheduler-edit"), Attr("data-part", "edit"), Attr("hidden", () => m.ReadOnly.Value ? "" : null), BzSchedulerToolbar.History(m, IdOf))
                         : Spread(),
                     Trailing is { } trailing ? Div(Class("bz-cal-extra-item"), Attr("data-part", "trailing"), trailing) : Spread())
                 : Spread(),
-            ShowSelection ? BzSchedulerToolbar.SelectionBar(m, IdOf) : Spread());
+            ShowSelection ? BzSchedulerToolbar.SelectionBar(m, IdOf) : Spread(),
+            options || ShowResources || ShowHideWeekends || printer is not null
+                ? new BzSchedulerSheet
+                {
+                    Open = sheetOpen,
+                    Model = m,
+                    Part = "cal-view-sheet",
+                    Attributes = [Class("bz-cal-view-sheet")],
+                    Title = new Slot(() => Text(() => m.T(ChromeText.ViewOptions))),
+                    ChildContent = new Slot(() => Each(
+                        () => sheetOpen.Value ? new[] { 1 } : Array.Empty<int>(),
+                        k => k,
+                        _ => Div(
+                            Class("bz-cal-sheet-options"),
+                            options ? SchedulerCalendarOptions.Build(c, All, byPerson, others, "sheet") : Spread(),
+                            showWeekends ? Div(Class("bz-cal-option-group"), HideWeekends(m, _ => Spread())) : Spread(),
+                            showResources
+                                ? Div(
+                                    Class("bz-cal-option-group bz-cal-sheet-resources"),
+                                    Div(Class("bz-scheduler-section-title"), Text(() => m.T(ChromeText.ShowResources))),
+                                    new BzSchedulerResourcePicker { Calendar = c, Others = others, Inline = true })
+                                : Spread(),
+                            printer is not null
+                                ? new BzButton
+                                {
+                                    Variant = ButtonVariant.Outline,
+                                    OnClick = () =>
+                                    {
+                                        sheetOpen.Value = false;
+                                        SchedulerChromeKit.AfterMore(() => printOpen.Value = true);
+                                    },
+                                    Attributes = [Class("bz-cal-sheet-print"), Attr("data-scheduler", "cal-print")],
+                                    ChildContent = new Slot(() => new Content[] { new BzIcon { Icon = CalendarIcons.Printer }, Span(Text(() => m.T(ChromeText.PrintCalendar))) }),
+                                }
+                                : Spread()))),
+                }
+                : Spread(),
+            printer is not null ? printer.Dialog(c, printOpen) : Spread());
     }
 
     // ---- the date jump ------------------------------------------------------------------------------------------------
@@ -218,9 +308,7 @@ public sealed class BzSchedulerCalendarToolbar : Component
 
     // ---- the view switcher ------------------------------------------------------------------------------------------
 
-    private static string Key(CalendarViewKind v) => v switch { CalendarViewKind.Month => "month", CalendarViewKind.Day => "day", _ => "week" };
-
-    private static ChromeText Word(CalendarViewKind v) => v switch { CalendarViewKind.Month => ChromeText.ViewMonth, CalendarViewKind.Day => ChromeText.ViewDay, _ => ChromeText.ViewWeek };
+    private static string Key(CalendarViewKind v) => SchedulerCalendarOptions.Key(v);
 
     private static Node ViewSwitcher(CalendarModel c, CalendarViewKind[] views, Action<Action<CalendarModel>> all, Func<string, Content> idOf)
     {
@@ -262,7 +350,7 @@ public sealed class BzSchedulerCalendarToolbar : Component
                         Value = value,
                         Label = m.T(ChromeText.CalendarViewLabel),
                         OnValueChange = Set,
-                        Options = [.. views.Select(v => new Segment(Key(v), m.T(Word(v))))],
+                        Options = [.. views.Select(v => new Segment(Key(v), SchedulerCalendarOptions.Label(c, v)))],
                         Attributes = [idOf("views"), Attr("data-scheduler", "cal-views"), m.Dir()],
                     }.Render())),
             // A phone: a select.
@@ -287,7 +375,7 @@ public sealed class BzSchedulerCalendarToolbar : Component
                             {
                                 Value = Key(v),
                                 Attributes = [Attr("data-value", Key(v))],
-                                ChildContent = new Slot(() => Text(() => m.T(Word(v)))),
+                                ChildContent = new Slot(() => Text(() => SchedulerCalendarOptions.Label(c, v))),
                             }).ToArray()),
                         },
                     }),
