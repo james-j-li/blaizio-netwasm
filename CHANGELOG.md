@@ -194,6 +194,9 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ### Fixed
 
+- Scheduler on a phone: while a scheduler sheet is open, a toast at the bottom (an Undo) shows at the top
+  of the screen instead of off it, and a toast's action is 44 px tall under a finger; the sheet's close
+  button is 44 px too.
 - A closing BzSheet or BzDrawer that holds a code block (or anything with a scroll-driven animation)
   now leaves the page; its backdrop used to stay and take every press. NetWasm.UI's `AnimateExit`
   waits for every animation in the closing subtree, so `blaizio.css` stops the descendants' animations
