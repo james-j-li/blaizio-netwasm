@@ -379,7 +379,7 @@ public sealed class BzSchedulerEventDialog : Component
             try
             {
                 using var handle = BrowserDom.GetHandle(root);
-                EventDialogJs.FocusField(handle, "tab-" + Key(s));
+                EventDialogJs.FocusSelector(handle, "[data-ed-tab=\"" + Key(s) + "\"]");
             }
             catch (InvalidOperationException)
             {

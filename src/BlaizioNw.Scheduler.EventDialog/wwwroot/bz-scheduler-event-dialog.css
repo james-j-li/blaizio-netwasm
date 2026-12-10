@@ -124,8 +124,8 @@
 
 .bz-ed-percent { display: flex; align-items: center; gap: 0.875rem; min-width: 0; }
 .bz-ed-percent-slider { flex: 1 1 auto; min-width: 6rem; }
-.bz-ed-percent > :nth-child(2) { flex: 0 0 5.5rem; width: 5.5rem; }
-.bz-ed-person-units > :nth-child(2) { flex: 0 0 4.75rem; width: 4.75rem; }
+.bz-ed-percent [data-bz-input-number-group] { flex: 0 0 5.5rem; width: 5.5rem; }
+.bz-ed-person-units [data-bz-input-number-group] { flex: 0 0 4.75rem; width: 4.75rem; }
 .bz-ed-lag { width: 100%; }
 
 .bz-ed-group { display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); min-width: 0; }
@@ -389,6 +389,22 @@
   .bz-ed-menu-item { min-height: 2.75rem; }
   .bz-ed-summary-item { min-height: 2.75rem; }
   .bz-ed-card { min-height: 3.25rem; }
+  .bz-ed [data-bz-input-number-group] { height: 2.75rem; }
+  .bz-ed [data-bz-input-number-step] { width: 2.75rem; }
+  .bz-ed [data-slot=segmented-control] { height: auto; }
+  .bz-ed [data-slot=segment] { min-height: 2.75rem; }
+  /* Small switches and a list's open button keep their look; their hit area grows to 44 px (as the chrome's sheets). */
+  .bz-ed :is([role=switch], [data-slot=combobox-trigger]) { position: relative; }
+  .bz-ed :is([role=switch], [data-slot=combobox-trigger])::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 2.75rem;
+    height: 2.75rem;
+    transform: translate(-50%, -50%);
+  }
+  .bz-ed-toggle { min-height: 2.75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

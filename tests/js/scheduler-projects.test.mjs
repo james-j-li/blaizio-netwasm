@@ -18,7 +18,8 @@ const refs = (project) => [...readFileSync(join(root, 'src', project, `${project
 const expected = {
   'BlaizioNw.Scheduler': ['BlaizioNw.Ui', 'Scheduling.Timeline'],
   // Scheduling.Export for the calendar's Print, reached only through SchedulerCalendarPrint.Create (UsePrint).
-  'BlaizioNw.Scheduler.Calendar': ['BlaizioNw.Scheduler', 'Scheduling.Calendar', 'Scheduling.Export'],
+  // Scheduling.Sources for Split's drags between the calendar and the timeline (ExternalDrag.Connect, from Split only).
+  'BlaizioNw.Scheduler.Calendar': ['BlaizioNw.Scheduler', 'Scheduling.Calendar', 'Scheduling.Export', 'Scheduling.Sources'],
   // The full event editor: the base chrome only (Repeat comes through the chrome's parts, the time zone through a hook).
   'BlaizioNw.Scheduler.EventDialog': ['BlaizioNw.Scheduler'],
   'BlaizioNw.Scheduler.Data': ['BlaizioNw.Scheduler', 'Scheduling.Export', 'Scheduling.Ics', 'Scheduling.Sources'],

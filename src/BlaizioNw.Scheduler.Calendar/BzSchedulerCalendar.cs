@@ -122,11 +122,42 @@ public sealed class BzSchedulerCalendar : Component
                     ShowHideWeekends = ShowHideWeekends,
                     ShowByPerson = part.ByPerson,
                     Printer = part.Printer,
-                    Trailing = Trailing,
+                    Trailing = SplitToggle(part, m, IdPrefix) is { } split
+                        ? new Slot(() => Trailing is { } host ? new Content[] { split, host } : new Content[] { split })
+                        : Trailing,
                 }
                 : Spread(),
-            stage);
+            part.AllowSplit && part.Mode == SchedulerCalendarMode.Only
+                ? Div(
+                    Class("bz-cal-split"),
+                    Attr("data-scheduler", "cal-split"),
+                    Attr("data-split", () => part.Splitting.Value ? "true" : null),
+                    // The timeline comes onto the page only while split (a page that never splits pays nothing for it).
+                    Each(
+                        () => part.Splitting.Value ? new[] { "timeline" } : Array.Empty<string>(),
+                        k => k,
+                        _ => Div(Class("bz-cal-split-timeline"), Attr("data-scheduler", "cal-split-timeline"), part.Chrome.View(m))),
+                    stage)
+                : stage);
         part.Root = root;
+
+        // With the calendar alone on the page: "Split" brings its timeline beside it (under it on a phone).
+        static Node? SplitToggle(SchedulerCalendarPart part, TimelineModel m, string? prefix) =>
+            !part.AllowSplit || part.Mode != SchedulerCalendarMode.Only
+                ? null
+                : new BzButton
+                {
+                    Variant = ButtonVariant.Outline,
+                    Size = ButtonSize.Sm,
+                    OnClick = () => part.Split(!part.Splitting.Peek()),
+                    Attributes =
+                    [
+                        Attr("data-scheduler", "cal-split-toggle"),
+                        prefix is null ? Spread() : Id(prefix + "-split"),
+                        Attr("aria-pressed", () => part.Splitting.Value ? "true" : "false"),
+                    ],
+                    ChildContent = new Slot(() => new Content[] { new BzIcon { Icon = CalendarIcons.Split }, Span(Text(() => m.T(ChromeText.SplitView))) }),
+                }.Render();
 
         static void TappedAgain(SchedulerCalendarPart part)
         {

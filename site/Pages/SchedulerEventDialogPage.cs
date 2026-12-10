@@ -139,7 +139,8 @@ public static class SchedulerEventDialogPage
                 {
                     Variant = ButtonVariant.Outline,
                     Size = ButtonSize.Sm,
-                    Attributes = [Id("event-dialog-template"), Splat(p.Attributes)],
+                    // The trigger keeps the menu's own id (its list is labelled by it).
+                    Attributes = [Splat(p.Attributes), Attr("data-event-dialog", "template")],
                     ChildContent = new Slot(() => new Content[] { Span("New from template"), new BzIcon { Icon = BzGlyphs.ChevronDown } }),
                 }),
             },

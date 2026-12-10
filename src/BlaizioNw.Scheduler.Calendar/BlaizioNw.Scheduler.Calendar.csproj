@@ -20,6 +20,9 @@
     <!-- The calendar's Print (CalendarPrint). Reached only through SchedulerCalendarPrint.Create / UsePrint: an app that never
          calls them carries none of it (the trimmer drops what nothing reaches). -->
     <ProjectReference Include="../../external/netwasm-scheduler/src/Scheduling.Export/Scheduling.Export.csproj" />
+    <!-- Split: Scheduling.Sources carries a drag between the calendar and the timeline (ExternalDrag.Connect), reached only
+         through SchedulerCalendarPart.Split. -->
+    <ProjectReference Include="../../external/netwasm-scheduler/src/Scheduling.Sources/Scheduling.Sources.csproj" />
     <NwUiAsset Include="wwwroot/bz-scheduler-calendar.css" />
     <NwUiAsset Include="bz-scheduler-calendar.mjs" Module="bz-scheduler-calendar" />
   </ItemGroup>

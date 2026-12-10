@@ -315,7 +315,7 @@ await step('desktop: Duplicate; a template saved and used', async () => {
   await p.click(`${DLG} [data-ed=cancel]`);
   await dialogClosed(p);
   // New from template: the saved one, with its details.
-  await p.click('#event-dialog-template');
+  await p.click('[data-event-dialog=template]');
   await p.waitForSelector('[data-template="Research round"]');
   check(await p.$('[data-template="Client workshop"]'), 'the host\'s templates are not offered');
   await p.click('[data-template="Research round"]');
@@ -335,11 +335,23 @@ await step('desktop: More options in the quick editor on /scheduler and /schedul
   await p.waitForSelector('#scheduler-demo .bar');
   await toTop(p, '#scheduler-demo');
   await still(p);
-  const id = await p.evaluate(() => {
+  // The timeline at rest (it scrolls to today and bars glide in), then a bar wholly on screen, pressed where it is now.
+  await p.waitForFunction(() => {
+    const v = document.querySelector('#scheduler-demo .tl-viewport');
+    const at = v.scrollLeft + ':' + v.scrollTop, was = window.__edAt;
+    window.__edAt = at;
+    window.__edStill = at === was ? (window.__edStill ?? 0) + 1 : 0;
+    return window.__edStill >= 3 && !v.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect?.target?.classList?.contains('bar'));
+  }, null, { polling: 100 });
+  const hit = await p.evaluate(() => {
     const v = document.querySelector('#scheduler-demo .tl-viewport').getBoundingClientRect();
-    return [...document.querySelectorAll('#scheduler-demo .bar')].find((x) => { const r = x.getBoundingClientRect(); return r.width > 30 && r.left > v.left + 8 && r.right < v.right - 8 && r.top > v.top + 40 && r.bottom < Math.min(v.bottom, innerHeight) - 8; })?.dataset.id;
+    const b = [...document.querySelectorAll('#scheduler-demo .bar:not(.locked)')].find((x) => { const r = x.getBoundingClientRect(); return r.width > 40 && r.left > v.left + 20 && r.right < v.right - 60 && r.top > v.top + 40 && r.bottom < Math.min(v.bottom, innerHeight) - 40; });
+    const r = b?.getBoundingClientRect();
+    return b && { id: b.dataset.id, x: r.left + 14, y: r.top + r.height / 2 };
   });
-  await p.click(`#scheduler-demo .bar[data-id="${id}"]`);
+  check(hit, '/scheduler: no bar on screen');
+  await p.mouse.click(hit.x, hit.y);
+  await p.waitForSelector(`#scheduler-demo .bar.selected[data-id="${hit.id}"]`);
   await p.keyboard.press('Shift+Enter');
   await p.waitForSelector('[data-scheduler=editor-more-options]');
   const name = await value(p, '[data-scheduler=editor-name]');
@@ -408,7 +420,16 @@ for (const device of PHONES) {
       if (!d) return '';
       const edge = d.getBoundingClientRect().right;
       return [...d.querySelectorAll('*')]
-        .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > edge + 0.5 && !e.closest('.bz-ed-rail') && getComputedStyle(e).visibility !== 'hidden'; })
+        // Past the edge and seen there: not inside a box of the dialog's that clips it and ends within the edge (the
+        // description's toolbar scrolls its own buttons, with arrows).
+        .filter((e) => {
+          const r = e.getBoundingClientRect();
+          if (!(r.width > 0 && r.right > edge + 0.5 && !e.closest('.bz-ed-rail') && getComputedStyle(e).visibility !== 'hidden')) return false;
+          for (let a = e.parentElement; a && a !== d; a = a.parentElement) {
+            if (getComputedStyle(a).overflowX !== 'visible' && a.getBoundingClientRect().right <= edge + 0.5) return false;
+          }
+          return true;
+        })
         .slice(0, 3)
         .map((e) => `${e.tagName.toLowerCase()}${e.dataset.ed ? '[' + e.dataset.ed + ']' : ''}${e.dataset.edField ? '{' + e.dataset.edField + '}' : ''}.${String(e.className.baseVal ?? e.className).slice(0, 40)} right ${e.getBoundingClientRect().right.toFixed(1)}`)
         .join('; ');
@@ -431,7 +452,13 @@ for (const device of PHONES) {
       await noSideways(p, s);
       const small = await p.$$eval(`${DLG} [data-ed-section] button:not([hidden]), ${DLG} [data-ed-section] [role=switch], ${DLG} [data-ed-section] input:not([type=hidden]), ${DLG} [data-ed=footer] button, ${DLG} [data-ed-tab]`, (els) => els
         .filter((e) => e.offsetParent !== null && !e.closest('[data-slot=rich-text-toolbar], .bz-rich-text-toolbar, [role=toolbar], [data-slot=input-date], [data-slot=input-time], [data-slot=input-tags], [data-slot=slider]'))
-        .filter((e) => { const r = e.getBoundingClientRect(); const box = e.closest('[data-slot=switch]') ?? e; const b = box.getBoundingClientRect(); return Math.max(r.height, b.height) < 43.5 && !(e.type === 'checkbox'); })
+        // The hit area: the element, or the 44 px square a small switch or button carries (::after, as the chrome's sheets).
+        .filter((e) => {
+          const r = e.getBoundingClientRect();
+          const after = getComputedStyle(e, '::after');
+          const hit = after.content !== 'none' && after.position === 'absolute' ? Math.min(parseFloat(after.height) || 0, parseFloat(after.width) || 0) : 0;
+          return Math.max(r.height, hit) < 43.5 && !(e.type === 'checkbox');
+        })
         .map((e) => `${e.dataset.ed ?? e.dataset.edField ?? e.dataset.edTab ?? e.dataset.slot ?? e.tagName} ${Math.round(e.getBoundingClientRect().height)}px`));
       check(small.length === 0, `${device}, ${s}: touch targets under 44 px: ${small.slice(0, 6).join(', ')}`);
       if (tag === 'iphone' || s === 'details') await shot(p, `${tag}-${s}`);
@@ -476,7 +503,9 @@ for (const device of PHONES) {
     await open(p);
     await p.$eval(bar('Prototype'), (e) => e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }));
     await still(p);
-    await t.tapOn(bar('Prototype'));
+    // (tapOn reads a plain CSS selector: the bar by its id.)
+    const protoId = await p.$eval(bar('Prototype'), (e) => e.dataset.id);
+    await t.tapOn(`${DEMO} .bar[data-id="${protoId}"]`);
     await p.waitForSelector(`${DEMO} .bar.selected:has-text("Prototype")`);
     await t.tapOn(`${DEMO} .bar.selected`);
     await p.waitForSelector('[data-scheduler=editor-more-options]');

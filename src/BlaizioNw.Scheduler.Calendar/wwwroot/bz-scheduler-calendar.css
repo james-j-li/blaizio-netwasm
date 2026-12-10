@@ -195,6 +195,23 @@
 .bz-cal-switch-stage > .bz-cal { flex: 1 1 auto; }
 .bz-cal-switch-wrap { display: inline-flex; }
 
+/* ---- Split: the timeline and the calendar together, side by side (one over the other on a phone) ---------------- */
+.bz-cal-switch-stage[data-showing="split"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.bz-cal-switch-stage[data-showing="split"] > .bz-cal-switch-timeline {
+  display: flex; flex-direction: column; min-width: 0; min-height: 0; border-inline-end: 1px solid var(--border);
+}
+.bz-cal-switch-stage[data-showing="split"] > .bz-cal-switch-timeline > * { flex: 1 1 auto; min-height: 0; }
+.bz-cal-switch-stage[data-showing="split"] > .bz-cal { min-width: 0; min-height: 0; }
+.bz-cal-split { display: flex; flex: 1 1 auto; min-height: 0; min-width: 0; }
+.bz-cal-split > .bz-cal-stage { flex: 1 1 auto; min-width: 0; }
+.bz-cal-split[data-split="true"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; }
+.bz-cal-split-timeline {
+  display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
+  border: 1px solid var(--border); border-radius: var(--radius);
+}
+.bz-cal-split-timeline > * { flex: 1 1 auto; min-height: 0; }
+.bz-cal [data-scheduler="cal-split-toggle"][aria-pressed="true"] { background: var(--accent); color: var(--accent-foreground); border-color: var(--primary); }
+
 /* ---- a phone ------------------------------------------------------------------------------------------------------- */
 @media (max-width: 639.98px), (pointer: coarse) and (max-height: 520px) {
   .bz-cal-title { order: -1; flex: 1 1 100%; margin-inline-start: 0; font-size: 1rem; }
@@ -204,6 +221,9 @@
   .bz-cal-wide-only { display: none !important; }
   .bz-cal-narrow-only { display: inline-flex; }
   .bz-cal-toolbar-extra { gap: 0.5rem 0.75rem; }
+  .bz-cal-switch-stage[data-showing="split"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+  .bz-cal-switch-stage[data-showing="split"] > .bz-cal-switch-timeline { border-inline-end: 0; border-bottom: 1px solid var(--border); }
+  .bz-cal-split[data-split="true"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem; }
   /* The switch is on screen before any sideways scrolling of the timeline's toolbar row. */
   .bz-scheduler-toolbar-row > .bz-scheduler-group:has(> .bz-cal-switch-wrap) { order: -2; }
 }

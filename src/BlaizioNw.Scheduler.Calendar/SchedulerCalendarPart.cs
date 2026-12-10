@@ -5,6 +5,7 @@ using NetWasm.UI.Browser;
 using NetWasm.UI.Reactive;
 using Scheduling;
 using Scheduling.Calendar;
+using Scheduling.Sources;
 using Scheduling.Timeline;
 using static NetWasm.UI.Html;
 
@@ -65,6 +66,22 @@ public sealed class SchedulerCalendarPart : SchedulerChromePart, ISchedulerView,
 
     /// <summary>0.8.0 part 2: "By person" in the toolbar, for the day and days views (a column per resource).</summary>
     public bool ByPerson { get; set; }
+
+    /// <summary>
+    /// 0.8.0 part 2: "Split", the timeline and the calendar together (side by side on a wide screen, one over the other on a
+    /// phone), kept on the same dates (<see cref="CalendarModel.Sync"/>) with events dragged between them
+    /// (<see cref="CalendarOptions.DragWithTimeline"/> and <see cref="ExternalDrag.Connect"/>; give the timeline's options
+    /// <c>AllowEventTransfer = true</c> so that its bars can be carried out). With <see cref="SchedulerCalendarMode.Switch"/> a
+    /// third choice in the Timeline / Calendar switch; with <see cref="SchedulerCalendarMode.Only"/> a Split toggle in the
+    /// calendar's toolbar that brings its timeline onto the page. Set it before <see cref="Create"/>.
+    /// </summary>
+    public bool AllowSplit { get; set; }
+
+    /// <summary>Whether the timeline and the calendar are shown together (<see cref="Split"/>).</summary>
+    public Signal<bool> Splitting { get; } = new(false);
+
+    private IDisposable? _sync;
+    private static readonly HashSet<TimelineModel> s_connected = [];
 
     /// <summary>The calendar made by <see cref="Create"/>.</summary>
     public CalendarModel? Calendar { get; private set; }
@@ -161,7 +178,8 @@ public sealed class SchedulerCalendarPart : SchedulerChromePart, ISchedulerView,
             YearScale = o.YearScale ?? (o.View == CalendarViewKind.Year || Views.Contains(CalendarViewKind.Year) ? SchedulerCalendarOptions.Hours : null),
             ResourceColumns = o.ResourceColumns,
             ResourceColumnWidth = o.ResourceColumnWidth,
-            DragWithTimeline = o.DragWithTimeline,
+            // Split carries events between the two.
+            DragWithTimeline = o.DragWithTimeline || AllowSplit,
             OnDragAcross = a =>
             {
                 Across(a);
@@ -227,7 +245,22 @@ public sealed class SchedulerCalendarPart : SchedulerChromePart, ISchedulerView,
     /// <summary>With <see cref="SchedulerCalendarMode.Switch"/>: shows the calendar or the timeline, keeping the selection and the date in view.</summary>
     public void Show(bool calendar)
     {
-        if (Calendar is not { } c || _timeline is not { } t || calendar == Showing.Peek())
+        if (Calendar is not { } c || _timeline is not { } t)
+        {
+            return;
+        }
+
+        if (Splitting.Peek())
+        {
+            // Out of Split: the view chosen alone (the timeline is already on the page).
+            Split(false);
+            if (!calendar)
+            {
+                return;
+            }
+        }
+
+        if (calendar == Showing.Peek())
         {
             return;
         }
@@ -265,6 +298,65 @@ public sealed class SchedulerCalendarPart : SchedulerChromePart, ISchedulerView,
         }
     }
 
+    /// <summary>
+    /// <see cref="AllowSplit"/>: shows the timeline and the calendar together (true), kept on the same dates and with drags
+    /// between them, or goes back to one view (false: the timeline with <see cref="SchedulerCalendarMode.Switch"/>, the calendar
+    /// alone with <see cref="SchedulerCalendarMode.Only"/>).
+    /// </summary>
+    public void Split(bool on)
+    {
+        if (!AllowSplit || Calendar is not { } c || _timeline is not { } t || on == Splitting.Peek())
+        {
+            return;
+        }
+
+        Chrome.Menu.Value = null;
+        Chrome.Editor.Value = null;
+        More.Value = null;
+        if (on)
+        {
+            if (Mode == SchedulerCalendarMode.Only || Showing.Peek())
+            {
+                // From the calendar: the timeline comes on the calendar's dates.
+                var (start, _) = c.VisibleRange;
+                var at = c.Back(c.View.Peek() == CalendarViewKind.Month ? c.Date.Peek() : start).AddHours(8);
+                Timers.After(30, () => t.GoTo(at));
+            }
+            else
+            {
+                var (from, to) = t.VisibleTime;
+                c.GoTo(c.Shown(from + TimeSpan.FromTicks((to - from).Ticks / 2)).Date);
+            }
+
+            if (Mode == SchedulerCalendarMode.Switch)
+            {
+                Showing.Value = false;
+            }
+
+            Splitting.Value = true;
+            // Scheduling.Sources carries a drag between them (a mouse or a pen at once, a finger after a long press).
+            if (s_connected.Add(t))
+            {
+                ExternalDrag.Connect(t);
+            }
+
+            // Once both are on the page: the dates in step, both ways.
+            Timers.After(60, () =>
+            {
+                if (Splitting.Peek() && _sync is null)
+                {
+                    _sync = c.Sync(t);
+                }
+            });
+        }
+        else
+        {
+            _sync?.Dispose();
+            _sync = null;
+            Splitting.Value = false;
+        }
+    }
+
     // ---- the chrome's part --------------------------------------------------------------------------------------------
 
     /// <inheritdoc />
@@ -286,11 +378,11 @@ public sealed class SchedulerCalendarPart : SchedulerChromePart, ISchedulerView,
         return Div(
             Class("bz-cal-switch-stage"),
             Attr("data-scheduler", "views"),
-            Attr("data-showing", () => Showing.Value ? "calendar" : "timeline"),
-            Div(Class("bz-cal-switch-timeline"), Attr("hidden", () => Showing.Value ? "" : null), timeline),
+            Attr("data-showing", () => Splitting.Value ? "split" : Showing.Value ? "calendar" : "timeline"),
+            Div(Class("bz-cal-switch-timeline"), Attr("hidden", () => Showing.Value && !Splitting.Value ? "" : null), timeline),
             // Built only while shown: a page that never opens the calendar pays nothing for it.
             Each(
-                () => Showing.Value && Calendar is not null ? new[] { "calendar" } : Array.Empty<string>(),
+                () => (Showing.Value || Splitting.Value) && Calendar is not null ? new[] { "calendar" } : Array.Empty<string>(),
                 k => k,
                 _ => new BzSchedulerCalendar { Part = this, ShowHistory = false, ShowSelection = false, IdPrefix = "scheduler-cal" }.Render()));
     }
@@ -301,10 +393,10 @@ public sealed class SchedulerCalendarPart : SchedulerChromePart, ISchedulerView,
     /// <summary>The Timeline / Calendar switch (a segmented control).</summary>
     private Node ViewSwitch(TimelineModel m)
     {
-        var value = new Signal<string>(Showing.Peek() ? "calendar" : "timeline");
+        var value = new Signal<string>(Splitting.Peek() ? "split" : Showing.Peek() ? "calendar" : "timeline");
         _ = new Effect(() =>
         {
-            var v = Showing.Value ? "calendar" : "timeline";
+            var v = Splitting.Value ? "split" : Showing.Value ? "calendar" : "timeline";
             if (value.Peek() != v)
             {
                 value.Value = v;
@@ -320,12 +412,29 @@ public sealed class SchedulerCalendarPart : SchedulerChromePart, ISchedulerView,
                 {
                     Value = value,
                     Label = m.T(ChromeText.ShowAs),
-                    OnValueChange = v => Show(v == "calendar"),
-                    Options =
-                    [
-                        new Segment("timeline", m.T(ChromeText.TimelineView), CalendarIcons.Timeline),
-                        new Segment("calendar", m.T(ChromeText.CalendarView), CalendarIcons.Calendar),
-                    ],
+                    OnValueChange = v =>
+                    {
+                        if (v == "split")
+                        {
+                            Split(true);
+                        }
+                        else
+                        {
+                            Show(v == "calendar");
+                        }
+                    },
+                    Options = AllowSplit
+                        ?
+                        [
+                            new Segment("timeline", m.T(ChromeText.TimelineView), CalendarIcons.Timeline),
+                            new Segment("calendar", m.T(ChromeText.CalendarView), CalendarIcons.Calendar),
+                            new Segment("split", m.T(ChromeText.SplitView), CalendarIcons.Split),
+                        ]
+                        :
+                        [
+                            new Segment("timeline", m.T(ChromeText.TimelineView), CalendarIcons.Timeline),
+                            new Segment("calendar", m.T(ChromeText.CalendarView), CalendarIcons.Calendar),
+                        ],
                     Attributes = [Class("bz-cal-switch"), Attr("data-scheduler", "view-switch"), m.Dir()],
                 }.Render()));
     }
