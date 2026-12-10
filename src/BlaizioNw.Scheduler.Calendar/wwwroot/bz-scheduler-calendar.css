@@ -143,7 +143,7 @@
 
 /* Under a finger: 44 px targets. */
 @media (pointer: coarse) {
-  .bz-cal-toolbar button,
+  .bz-cal-toolbar button:not([role="switch"]),
   .bz-cal-toolbar [data-slot="select-trigger"] { min-height: 2.75rem; }
   .bz-cal-toolbar [data-slot="button"] { min-width: 2.75rem; }
   .bz-cal-toolbar [data-slot="segmented-control"], .bz-cal-switch[data-slot="segmented-control"] { height: auto; }

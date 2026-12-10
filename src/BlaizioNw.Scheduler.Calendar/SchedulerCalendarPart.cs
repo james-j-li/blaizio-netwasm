@@ -76,18 +76,53 @@ public sealed class SchedulerCalendarPart : SchedulerChromePart, ISchedulerView,
     /// </summary>
     public CalendarModel Create(TimelineModel timeline, CalendarOptions? options = null)
     {
+        _timeline = timeline;
+        return Made(new CalendarModel(timeline, Wrap(options, () => timeline)));
+    }
+
+    /// <summary>
+    /// A calendar with no timeline on the page: the timeline model is made over <paramref name="schedule"/> with
+    /// <paramref name="timelineOptions"/> (pass them through <c>chrome.Options</c>) and kept out of sight; event sources and
+    /// repeating series attached to it load the dates the calendar shows. <see cref="CalendarModel.Timeline"/> is the model
+    /// to give <c>chrome.Overlays</c>.
+    /// </summary>
+    public CalendarModel Create(Schedule schedule, CalendarOptions? options, TimelineOptions timelineOptions)
+    {
+        CalendarModel? made = null;
+        var calendar = new CalendarModel(schedule, Wrap(options, () => made?.Timeline), timelineOptions);
+        made = calendar;
+        _timeline = calendar.Timeline;
+        return Made(calendar);
+    }
+
+    private CalendarModel Made(CalendarModel calendar)
+    {
+        Calendar = calendar;
+        Showing.Value = Mode == SchedulerCalendarMode.Only || Showing.Peek();
+        // The quick form let go of its range (saved or cancelled): the calendar lets go of it too.
+        _ = new Effect(() =>
+        {
+            if (Chrome.Range.Value is null && calendar.SelectionRange is not null)
+            {
+                calendar.ClearRange();
+            }
+        });
+        return calendar;
+    }
+
+    private CalendarOptions Wrap(CalendarOptions? options, Func<TimelineModel?> timeline)
+    {
         var o = options ?? new CalendarOptions();
         var hostMore = o.OnMoreClick;
         var hostFilter = o.EventFilter;
-        _timeline = timeline;
-        var calendar = new CalendarModel(timeline, new CalendarOptions
+        return new CalendarOptions
         {
             View = o.View,
             Date = o.Date,
             Resources = o.Resources,
             DefaultResource = o.DefaultResource,
             // The timeline's filters, read as signals so that the calendar lays out again when they change.
-            EventFilter = e => SharedFilter(timeline, e) && (hostFilter?.Invoke(e) ?? true),
+            EventFilter = e => (timeline() is not { } t || SharedFilter(t, e)) && (hostFilter?.Invoke(e) ?? true),
             SlotMinutes = o.SlotMinutes,
             SnapMinutes = o.SnapMinutes,
             HourHeight = o.HourHeight,
@@ -110,18 +145,7 @@ public sealed class SchedulerCalendarPart : SchedulerChromePart, ISchedulerView,
             DaysOnPhone = o.DaysOnPhone,
             NarrowBelow = o.NarrowBelow,
             MilestonesAllDay = o.MilestonesAllDay,
-        });
-        Calendar = calendar;
-        Showing.Value = Mode == SchedulerCalendarMode.Only || Showing.Peek();
-        // The quick form let go of its range (saved or cancelled): the calendar lets go of it too.
-        _ = new Effect(() =>
-        {
-            if (Chrome.Range.Value is null && calendar.SelectionRange is not null)
-            {
-                calendar.ClearRange();
-            }
-        });
-        return calendar;
+        };
     }
 
     /// <summary>

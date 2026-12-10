@@ -68,7 +68,7 @@ const groupList = catalogSource.match(/Groups \{ get; \} = \[([^\]]*)\]/)?.[1].s
 const DEMOS = catalog.length, GROUPS = groupList.length;
 // 0.8.0: the Calendar group's demos show calendars (CalendarView) in place of the timeline: their events are .cal-ev.
 const isCalendar = (id) => catalog.find((d) => d.id === id)?.group === 'Calendars';
-const EVENTS = '[data-demo-box] .bar, [data-demo-box] .cal-ev';
+const EVENTS = '[data-demo-box] .bar, [data-demo-box] .cal-ev, [data-demo-box] .cal-dot';
 
 const browser = pinClock(await chromium.launch());
 const errors = [];
@@ -181,7 +181,7 @@ for (const demo of catalog) {
         title: document.title,
         h1: document.querySelector('main h1')?.textContent ?? '',
         boxes: document.querySelectorAll('[data-demo-box]').length,
-        bars: document.querySelectorAll('[data-demo-box] .bar, [data-demo-box] .cal-ev').length,
+        bars: document.querySelectorAll('[data-demo-box] .bar, [data-demo-box] .cal-ev, [data-demo-box] .cal-dot').length,
         calendar: !!document.querySelector('[data-demo-box] .cal-viewport'),
         controls: document.querySelectorAll('#demo-controls [data-control]').length,
         expected: Number(live?.getAttribute('data-controls') ?? -1),
