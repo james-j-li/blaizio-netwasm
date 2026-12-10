@@ -36,5 +36,7 @@
     <!-- The full event editor's times, field checks, checklist share and details store (free of UI types). -->
     <Compile Include="../../src/BlaizioNw.Scheduler.EventDialog/SchedulerEventTime.cs" Link="Scheduler/SchedulerEventTime.cs" />
     <Compile Include="../../src/BlaizioNw.Scheduler.EventDialog/SchedulerEventStore.cs" Link="Scheduler/SchedulerEventStore.cs" />
+    <!-- The assistant panel's answers read from the tools' JSON, and its tool loop (free of UI and scheduler types). -->
+    <Compile Include="../../src/BlaizioNw.Scheduler.Assistant/SchedulerAnswer.cs" Link="Scheduler/SchedulerAnswer.cs" />
   </ItemGroup>
 </Project>

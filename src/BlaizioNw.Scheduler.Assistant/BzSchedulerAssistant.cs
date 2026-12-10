@@ -90,7 +90,8 @@ public sealed class BzSchedulerAssistant : SchedulerChromePart
     {
         _options = options;
         _width = new Signal<double>(options.Width);
-        Open = new Signal<bool>(options.StartOpen);
+        // Beside the chart on a wide screen only: a phone opens the sheet from the Ask button.
+        Open = new Signal<bool>(options.StartOpen && !SchedulerSurface.UseSheet());
         Session = new ChatSession(Respond);
     }
 
