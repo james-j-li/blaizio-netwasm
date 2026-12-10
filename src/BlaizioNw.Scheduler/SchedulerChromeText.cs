@@ -461,6 +461,111 @@ public enum ChromeText
     RepeatNewHint,
     NewEventFrom,
     Unchanged,
+    Ask,
+    AskTitle,
+    AskPlaceholder,
+    AskIntro,
+    AskEnglishOnly,
+    AskRules,
+    AskModel,
+    AskClear,
+    AskResize,
+    AskSuggestions,
+    AskNotUnderstood,
+    AskSelectAll,
+    AskShowOnly,
+    AskShowingOnly,
+    AskShowAll,
+    AskUseSlot,
+    AskSlotFor,
+    AskFreeTime,
+    AskLoad,
+    AskOver,
+    AskBooked,
+    AskConflicts,
+    AskShow,
+    AskProposeFix,
+    AskCritical,
+    AskSlack,
+    AskEnds,
+    AskChanges,
+    AskExplain,
+    AskProposal,
+    AskAccept,
+    AskReject,
+    AskAccepted,
+    AskRejected,
+    AskDropped,
+    AskClears,
+    AskMakes,
+    AskEndMoves,
+    AskMoreChanges,
+    AskWorking,
+    AskApplied,
+    AskRefused,
+    AskNothing,
+    AskMore,
+    AskRunning,
+    AskFailed,
+    AskArguments,
+    AskResult,
+    AskSend,
+    AskStop,
+    AskThinking,
+    AskEventsFound,
+    AskKnockOn,
+    AskOverlaps,
+    AskBrokenLinks,
+    AskMissedDeadlines,
+    AskOtherProblems,
+    AskWaitingForYou,
+    AskLate,
+    AskAtRisk,
+    AskInProgress,
+    AskNotStarted,
+    AskWas,
+    AskTools,
+    AskNoChanges,
+    AskPanelLabel,
+    AskYou,
+    MyRequests,
+    MyBell,
+    MyNothingNew,
+    MyStart,
+    MyNote,
+    MyNoteHint,
+    MyAcknowledge,
+    MyAskSwap,
+    MySwapWith,
+    MyAnyone,
+    MySendRequest,
+    MyAddToCalendar,
+    MyTimeOff,
+    MyAskTimeOff,
+    MyFirstDay,
+    MyLastDay,
+    MyReason,
+    MyReasonHint,
+    MyWaiting,
+    MyApproved,
+    MyDeclined,
+    MyNoRequests,
+    MySwapOf,
+    MyTimeOffOf,
+    MyApprove,
+    MyDecline,
+    MyReminder,
+    MyRefresh,
+    MyUpToDate,
+    MyRequestSent,
+    MyNoteSaved,
+    MyInbox,
+    MyInboxEmpty,
+    MyFrom,
+    MyPerson,
+    MyStarted,
+    MyMenu,
+    MyNoteFor,
 }
 
 /// <summary>
@@ -513,6 +618,7 @@ public static class SchedulerChromeText
         "ViewList", "ViewYear", "ViewDaysN", "ViewWeeksN", "ViewOptions", "ListSpan", "ShowEmptyDays", "TintBy", "TintHours", "TintCount", "LoadLess", "LoadMore", "LoadLegend", "ByPerson", "ByPersonHint", "PrintCalendar", "PrintHint", "PaperLetter", "PaperLegal", "PagesCount", "PageOne", "PrintPeriods", "NoEventsList", "SplitView", "MovedAcross", "RefusedAcross",
         "Legend",
         "MoreOptions", "OpenFullEditor", "FullEditorTitle", "SectionsLabel", "SecDetails", "SecTime", "SecPeople", "SecRules", "SecLinks", "SecChecklist", "SecNotes", "SecActivity", "SecFields", "EventType", "TypeTask", "TypeMeeting", "TypeShift", "Colour", "ColourAuto", "ColourN", "Status", "StatusTodo", "StatusDoing", "StatusDone", "StatusBlocked", "PercentDone", "Priority", "PriorityLow", "PriorityNormal", "PriorityHigh", "PriorityUrgent", "Location", "LocationHint", "Description", "DescriptionPlaceholder", "Tags", "TagsPlaceholder", "CreateTag", "StartLabel", "EndLabel", "Duration", "DurationHint", "Effort", "EffortHint", "HoursValue", "AllDay", "EndsDayOff", "EndsPartOff", "EndsOvernight", "StartsLater", "PartMorning", "PartAfternoon", "ConstraintLabel", "ConstraintAsap", "ConstraintAsapHint", "ConstraintMso", "ConstraintMsoHint", "ConstraintSnet", "ConstraintSnetHint", "ConstraintOther", "DeadlineLabel", "DeadlineHint", "TimesIn", "AssignedPeople", "AddPerson", "FindPerson", "NoPersonMatch", "Units", "RemovePerson", "LoadOver", "LoadFine", "EffortDriven", "FindFreeTime", "FreeTimeHint", "NoFreeTime", "UseThisTime", "NeedPerson", "CanMove", "CanResize", "CanReassign", "LockedLabel", "LockedHint", "KeepWithin", "KeepWithinHint", "NoOverlapLabel", "NoOverlapHint", "SchedulingMode", "Automatic", "AutomaticHint", "Manual", "ManualHint", "WaitsFor", "ThenComes", "LinkTypeLabel", "FinishToStart", "StartToStart", "FinishToFinish", "StartToFinish", "LagHours", "AddLink", "FindEventToLink", "LinkCycle", "NoLinks", "AddItem", "ItemPlaceholder", "ChecklistDrives", "ChecklistCount", "MoveUp", "MoveDown", "NoItems", "ReorderHint", "Files", "AttachFile", "NoFiles", "Comments", "AddComment", "Post", "NoComments", "NoActivity", "ActivityChanged", "ActivityCreated", "PlanHistory", "FieldRequired", "FieldNumber", "FieldMin", "FieldMax", "FieldOption", "FieldDate", "FixThese", "NameRequired", "EndBeforeStart", "PercentRange", "ErrorsCount", "Duplicate", "SaveAsTemplate", "TemplateName", "NewFromTemplate", "SavedTemplates", "TemplateSaved", "Duplicated", "MoreActions", "DiscardTitle", "DiscardText", "Discard", "KeepEditing", "You", "SaveKeys", "RepeatNewHint", "NewEventFrom", "Unchanged",
+        "Ask", "AskTitle", "AskPlaceholder", "AskIntro", "AskEnglishOnly", "AskRules", "AskModel", "AskClear", "AskResize", "AskSuggestions", "AskNotUnderstood", "AskSelectAll", "AskShowOnly", "AskShowingOnly", "AskShowAll", "AskUseSlot", "AskSlotFor", "AskFreeTime", "AskLoad", "AskOver", "AskBooked", "AskConflicts", "AskShow", "AskProposeFix", "AskCritical", "AskSlack", "AskEnds", "AskChanges", "AskExplain", "AskProposal", "AskAccept", "AskReject", "AskAccepted", "AskRejected", "AskDropped", "AskClears", "AskMakes", "AskEndMoves", "AskMoreChanges", "AskWorking", "AskApplied", "AskRefused", "AskNothing", "AskMore", "AskRunning", "AskFailed", "AskArguments", "AskResult", "AskSend", "AskStop", "AskThinking", "AskEventsFound", "AskKnockOn", "AskOverlaps", "AskBrokenLinks", "AskMissedDeadlines", "AskOtherProblems", "AskWaitingForYou", "AskLate", "AskAtRisk", "AskInProgress", "AskNotStarted", "AskWas", "AskTools", "AskNoChanges", "AskPanelLabel", "AskYou", "MyRequests", "MyBell", "MyNothingNew", "MyStart", "MyNote", "MyNoteHint", "MyAcknowledge", "MyAskSwap", "MySwapWith", "MyAnyone", "MySendRequest", "MyAddToCalendar", "MyTimeOff", "MyAskTimeOff", "MyFirstDay", "MyLastDay", "MyReason", "MyReasonHint", "MyWaiting", "MyApproved", "MyDeclined", "MyNoRequests", "MySwapOf", "MyTimeOffOf", "MyApprove", "MyDecline", "MyReminder", "MyRefresh", "MyUpToDate", "MyRequestSent", "MyNoteSaved", "MyInbox", "MyInboxEmpty", "MyFrom", "MyPerson", "MyStarted", "MyMenu", "MyNoteFor",
     ];
 
     private static readonly Dictionary<string, string[]> Tables = new(StringComparer.OrdinalIgnoreCase);
@@ -1109,6 +1215,111 @@ public static class SchedulerChromeText
         RepeatNewHint = Save it first, then set how it repeats
         NewEventFrom = New: {0}
         Unchanged = No changes
+        Ask = Ask
+        AskTitle = Ask the schedule
+        AskPlaceholder = Ask about the schedule
+        AskIntro = Ask about late work, conflicts, free time or load, or ask to move something. Nothing changes until you accept.
+        AskEnglishOnly = Questions are read in English here; the suggestions work as they are.
+        AskRules = Answered by rules on this page: no model, nothing sent.
+        AskModel = Answered by a model; every change waits for your Accept.
+        AskClear = Clear the conversation
+        AskResize = Resize the panel
+        AskSuggestions = Suggestions
+        AskNotUnderstood = I could not read that. Try one of these:
+        AskSelectAll = Select all
+        AskShowOnly = Show only these
+        AskShowingOnly = Showing only {0} events
+        AskShowAll = Show all
+        AskUseSlot = Use this slot
+        AskSlotFor = For “{0}”
+        AskFreeTime = Free time
+        AskLoad = Load
+        AskOver = Over capacity
+        AskBooked = {0} of {1} h
+        AskConflicts = Conflicts
+        AskShow = Show
+        AskProposeFix = Propose a fix
+        AskCritical = Critical path
+        AskSlack = {0} h slack
+        AskEnds = Ends {0}
+        AskChanges = What changed
+        AskExplain = Why it is here
+        AskProposal = Proposed change
+        AskAccept = Accept
+        AskReject = Reject
+        AskAccepted = Accepted
+        AskRejected = Rejected
+        AskDropped = No longer open
+        AskClears = Clears {0}
+        AskMakes = Makes {0}
+        AskEndMoves = The plan ends {0} (was {1})
+        AskMoreChanges = {0} more changes
+        AskWorking = Working out the change
+        AskApplied = Applied: {0}
+        AskRefused = Not possible: {0}
+        AskNothing = Nothing found.
+        AskMore = {0} more
+        AskRunning = Running
+        AskFailed = Failed
+        AskArguments = Arguments
+        AskResult = Result
+        AskSend = Send
+        AskStop = Stop
+        AskThinking = Thinking
+        AskEventsFound = {0} events
+        AskKnockOn = moves with it
+        AskOverlaps = Overlaps
+        AskBrokenLinks = Broken links
+        AskMissedDeadlines = Missed deadlines
+        AskOtherProblems = Other problems
+        AskWaitingForYou = Waiting for you to accept
+        AskLate = Late
+        AskAtRisk = At risk
+        AskInProgress = In progress
+        AskNotStarted = Not started
+        AskWas = was {0}
+        AskTools = What ran
+        AskNoChanges = Nothing changed.
+        AskPanelLabel = Assistant
+        AskYou = You
+        MyRequests = Requests
+        MyBell = {0} changes since you last looked
+        MyNothingNew = Nothing new since you last looked
+        MyStart = Start
+        MyNote = Note
+        MyNoteHint = A note for the planner
+        MyAcknowledge = Got it
+        MyAskSwap = Ask to swap
+        MySwapWith = Swap with
+        MyAnyone = Anyone
+        MySendRequest = Send request
+        MyAddToCalendar = Add to calendar (.ics)
+        MyTimeOff = Time off
+        MyAskTimeOff = Ask for time off
+        MyFirstDay = First day
+        MyLastDay = Last day
+        MyReason = Reason
+        MyReasonHint = Holiday, appointment…
+        MyWaiting = Waiting
+        MyApproved = Approved
+        MyDeclined = Declined
+        MyNoRequests = No requests yet
+        MySwapOf = Swap “{0}”
+        MyTimeOffOf = Time off {0}
+        MyApprove = Approve
+        MyDecline = Decline
+        MyReminder = “{0}” starts in {1} min
+        MyRefresh = Refresh
+        MyUpToDate = Up to date
+        MyRequestSent = Request sent
+        MyNoteSaved = Note saved
+        MyInbox = Requests to answer
+        MyInboxEmpty = Nothing waiting
+        MyFrom = From {0}
+        MyPerson = Person
+        MyStarted = Started
+        MyMenu = My schedule
+        MyNoteFor = Note on “{0}”
         """;
 
     // German (de).
@@ -1559,6 +1770,111 @@ public static class SchedulerChromeText
         RepeatNewHint = Erst speichern, dann die Wiederholung festlegen
         NewEventFrom = Neu: {0}
         Unchanged = Keine Änderungen
+        Ask = Fragen
+        AskTitle = Den Plan fragen
+        AskPlaceholder = Frage zum Plan
+        AskIntro = Frag nach verspäteter Arbeit, Konflikten, freier Zeit oder Auslastung, oder lass etwas verschieben. Nichts ändert sich, bevor du annimmst.
+        AskEnglishOnly = Fragen werden hier auf Englisch gelesen; die Vorschläge funktionieren so, wie sie sind.
+        AskRules = Beantwortet von Regeln auf dieser Seite: kein Modell, nichts wird gesendet.
+        AskModel = Beantwortet von einem Modell; jede Änderung wartet auf dein Annehmen.
+        AskClear = Unterhaltung leeren
+        AskResize = Bereich anpassen
+        AskSuggestions = Vorschläge
+        AskNotUnderstood = Das konnte ich nicht lesen. Versuch eines davon:
+        AskSelectAll = Alle auswählen
+        AskShowOnly = Nur diese zeigen
+        AskShowingOnly = Nur {0} Ereignisse sichtbar
+        AskShowAll = Alle zeigen
+        AskUseSlot = Diesen Termin nehmen
+        AskSlotFor = Für „{0}“
+        AskFreeTime = Freie Zeit
+        AskLoad = Auslastung
+        AskOver = Über Kapazität
+        AskBooked = {0} von {1} Std.
+        AskConflicts = Konflikte
+        AskShow = Zeigen
+        AskProposeFix = Lösung vorschlagen
+        AskCritical = Kritischer Pfad
+        AskSlack = {0} Std. Puffer
+        AskEnds = Endet {0}
+        AskChanges = Was sich geändert hat
+        AskExplain = Warum es hier liegt
+        AskProposal = Vorgeschlagene Änderung
+        AskAccept = Annehmen
+        AskReject = Ablehnen
+        AskAccepted = Angenommen
+        AskRejected = Abgelehnt
+        AskDropped = Nicht mehr offen
+        AskClears = Behebt {0}
+        AskMakes = Erzeugt {0}
+        AskEndMoves = Der Plan endet {0} (war {1})
+        AskMoreChanges = {0} weitere Änderungen
+        AskWorking = Änderung wird berechnet
+        AskApplied = Übernommen: {0}
+        AskRefused = Nicht möglich: {0}
+        AskNothing = Nichts gefunden.
+        AskMore = {0} weitere
+        AskRunning = Läuft
+        AskFailed = Fehlgeschlagen
+        AskArguments = Argumente
+        AskResult = Ergebnis
+        AskSend = Senden
+        AskStop = Stopp
+        AskThinking = Denkt nach
+        AskEventsFound = {0} Ereignisse
+        AskKnockOn = bewegt sich mit
+        AskOverlaps = Überschneidungen
+        AskBrokenLinks = Verletzte Abhängigkeiten
+        AskMissedDeadlines = Verpasste Fristen
+        AskOtherProblems = Weitere Probleme
+        AskWaitingForYou = Wartet auf dein Annehmen
+        AskLate = Verspätet
+        AskAtRisk = Gefährdet
+        AskInProgress = In Arbeit
+        AskNotStarted = Nicht begonnen
+        AskWas = war {0}
+        AskTools = Was ausgeführt wurde
+        AskNoChanges = Nichts geändert.
+        AskPanelLabel = Assistent
+        AskYou = Du
+        MyRequests = Anfragen
+        MyBell = {0} Änderungen seit deinem letzten Blick
+        MyNothingNew = Nichts Neues seit deinem letzten Blick
+        MyStart = Beginnen
+        MyNote = Notiz
+        MyNoteHint = Eine Notiz für die Planung
+        MyAcknowledge = Verstanden
+        MyAskSwap = Tausch anfragen
+        MySwapWith = Tauschen mit
+        MyAnyone = Egal wer
+        MySendRequest = Anfrage senden
+        MyAddToCalendar = Zum Kalender (.ics)
+        MyTimeOff = Freie Tage
+        MyAskTimeOff = Freie Tage beantragen
+        MyFirstDay = Erster Tag
+        MyLastDay = Letzter Tag
+        MyReason = Grund
+        MyReasonHint = Urlaub, Termin…
+        MyWaiting = Offen
+        MyApproved = Genehmigt
+        MyDeclined = Abgelehnt
+        MyNoRequests = Noch keine Anfragen
+        MySwapOf = Tausch „{0}“
+        MyTimeOffOf = Frei {0}
+        MyApprove = Genehmigen
+        MyDecline = Ablehnen
+        MyReminder = „{0}“ beginnt in {1} Min.
+        MyRefresh = Aktualisieren
+        MyUpToDate = Aktuell
+        MyRequestSent = Anfrage gesendet
+        MyNoteSaved = Notiz gespeichert
+        MyInbox = Offene Anfragen
+        MyInboxEmpty = Nichts offen
+        MyFrom = Von {0}
+        MyPerson = Person
+        MyStarted = Begonnen
+        MyMenu = Mein Plan
+        MyNoteFor = Notiz zu „{0}“
         """;
 
     // French (fr).
@@ -2009,6 +2325,111 @@ public static class SchedulerChromeText
         RepeatNewHint = Enregistrez d’abord, puis réglez la répétition
         NewEventFrom = Nouveau : {0}
         Unchanged = Aucune modification
+        Ask = Demander
+        AskTitle = Interroger le planning
+        AskPlaceholder = Une question sur le planning
+        AskIntro = Demandez le travail en retard, les conflits, le temps libre ou la charge, ou faites déplacer quelque chose. Rien ne change avant que vous acceptiez.
+        AskEnglishOnly = Les questions sont lues en anglais ici ; les suggestions fonctionnent telles quelles.
+        AskRules = Réponses par des règles sur cette page : aucun modèle, rien n'est envoyé.
+        AskModel = Réponses d'un modèle ; chaque changement attend votre acceptation.
+        AskClear = Effacer la conversation
+        AskResize = Redimensionner le panneau
+        AskSuggestions = Suggestions
+        AskNotUnderstood = Je n'ai pas compris. Essayez l'une de celles-ci :
+        AskSelectAll = Tout sélectionner
+        AskShowOnly = N'afficher que ceux-ci
+        AskShowingOnly = Seulement {0} événements affichés
+        AskShowAll = Tout afficher
+        AskUseSlot = Utiliser ce créneau
+        AskSlotFor = Pour « {0} »
+        AskFreeTime = Temps libre
+        AskLoad = Charge
+        AskOver = Surchargé
+        AskBooked = {0} sur {1} h
+        AskConflicts = Conflits
+        AskShow = Afficher
+        AskProposeFix = Proposer une solution
+        AskCritical = Chemin critique
+        AskSlack = {0} h de marge
+        AskEnds = Fin {0}
+        AskChanges = Ce qui a changé
+        AskExplain = Pourquoi il est ici
+        AskProposal = Changement proposé
+        AskAccept = Accepter
+        AskReject = Refuser
+        AskAccepted = Accepté
+        AskRejected = Refusé
+        AskDropped = Plus ouvert
+        AskClears = Résout {0}
+        AskMakes = Crée {0}
+        AskEndMoves = Le plan finit {0} (avant {1})
+        AskMoreChanges = {0} autres changements
+        AskWorking = Calcul du changement
+        AskApplied = Appliqué : {0}
+        AskRefused = Impossible : {0}
+        AskNothing = Rien trouvé.
+        AskMore = {0} de plus
+        AskRunning = En cours
+        AskFailed = Échec
+        AskArguments = Arguments
+        AskResult = Résultat
+        AskSend = Envoyer
+        AskStop = Arrêter
+        AskThinking = Réflexion
+        AskEventsFound = {0} événements
+        AskKnockOn = suit le mouvement
+        AskOverlaps = Chevauchements
+        AskBrokenLinks = Liens non respectés
+        AskMissedDeadlines = Échéances manquées
+        AskOtherProblems = Autres problèmes
+        AskWaitingForYou = En attente de votre accord
+        AskLate = En retard
+        AskAtRisk = À risque
+        AskInProgress = En cours
+        AskNotStarted = Pas commencé
+        AskWas = avant {0}
+        AskTools = Ce qui a été exécuté
+        AskNoChanges = Rien n'a changé.
+        AskPanelLabel = Assistant
+        AskYou = Vous
+        MyRequests = Demandes
+        MyBell = {0} changements depuis votre dernière visite
+        MyNothingNew = Rien de nouveau depuis votre dernière visite
+        MyStart = Commencer
+        MyNote = Note
+        MyNoteHint = Une note pour le planificateur
+        MyAcknowledge = Compris
+        MyAskSwap = Demander un échange
+        MySwapWith = Échanger avec
+        MyAnyone = N'importe qui
+        MySendRequest = Envoyer la demande
+        MyAddToCalendar = Ajouter au calendrier (.ics)
+        MyTimeOff = Congés
+        MyAskTimeOff = Demander un congé
+        MyFirstDay = Premier jour
+        MyLastDay = Dernier jour
+        MyReason = Motif
+        MyReasonHint = Vacances, rendez-vous…
+        MyWaiting = En attente
+        MyApproved = Approuvé
+        MyDeclined = Refusé
+        MyNoRequests = Aucune demande pour l'instant
+        MySwapOf = Échange « {0} »
+        MyTimeOffOf = Congé {0}
+        MyApprove = Approuver
+        MyDecline = Refuser
+        MyReminder = « {0} » commence dans {1} min
+        MyRefresh = Actualiser
+        MyUpToDate = À jour
+        MyRequestSent = Demande envoyée
+        MyNoteSaved = Note enregistrée
+        MyInbox = Demandes à traiter
+        MyInboxEmpty = Rien en attente
+        MyFrom = De {0}
+        MyPerson = Personne
+        MyStarted = Commencé
+        MyMenu = Mon planning
+        MyNoteFor = Note sur « {0} »
         """;
 
     // Spanish (es).
@@ -2459,6 +2880,111 @@ public static class SchedulerChromeText
         RepeatNewHint = Guárdalo primero y luego configura la repetición
         NewEventFrom = Nuevo: {0}
         Unchanged = Sin cambios
+        Ask = Preguntar
+        AskTitle = Preguntar al plan
+        AskPlaceholder = Pregunta sobre el plan
+        AskIntro = Pregunta por trabajo atrasado, conflictos, tiempo libre o carga, o pide mover algo. Nada cambia hasta que aceptes.
+        AskEnglishOnly = Aquí las preguntas se leen en inglés; las sugerencias funcionan tal cual.
+        AskRules = Respondido por reglas en esta página: sin modelo, nada se envía.
+        AskModel = Responde un modelo; cada cambio espera a que aceptes.
+        AskClear = Borrar la conversación
+        AskResize = Cambiar el tamaño del panel
+        AskSuggestions = Sugerencias
+        AskNotUnderstood = No pude entenderlo. Prueba una de estas:
+        AskSelectAll = Seleccionar todo
+        AskShowOnly = Mostrar solo estos
+        AskShowingOnly = Solo se muestran {0} eventos
+        AskShowAll = Mostrar todo
+        AskUseSlot = Usar este hueco
+        AskSlotFor = Para «{0}»
+        AskFreeTime = Tiempo libre
+        AskLoad = Carga
+        AskOver = Sobre capacidad
+        AskBooked = {0} de {1} h
+        AskConflicts = Conflictos
+        AskShow = Mostrar
+        AskProposeFix = Proponer una solución
+        AskCritical = Ruta crítica
+        AskSlack = {0} h de holgura
+        AskEnds = Termina {0}
+        AskChanges = Qué cambió
+        AskExplain = Por qué está aquí
+        AskProposal = Cambio propuesto
+        AskAccept = Aceptar
+        AskReject = Rechazar
+        AskAccepted = Aceptado
+        AskRejected = Rechazado
+        AskDropped = Ya no está abierto
+        AskClears = Resuelve {0}
+        AskMakes = Crea {0}
+        AskEndMoves = El plan termina {0} (antes {1})
+        AskMoreChanges = {0} cambios más
+        AskWorking = Calculando el cambio
+        AskApplied = Aplicado: {0}
+        AskRefused = No es posible: {0}
+        AskNothing = No se encontró nada.
+        AskMore = {0} más
+        AskRunning = En curso
+        AskFailed = Falló
+        AskArguments = Argumentos
+        AskResult = Resultado
+        AskSend = Enviar
+        AskStop = Detener
+        AskThinking = Pensando
+        AskEventsFound = {0} eventos
+        AskKnockOn = se mueve con él
+        AskOverlaps = Solapamientos
+        AskBrokenLinks = Vínculos rotos
+        AskMissedDeadlines = Plazos incumplidos
+        AskOtherProblems = Otros problemas
+        AskWaitingForYou = Esperando a que aceptes
+        AskLate = Atrasado
+        AskAtRisk = En riesgo
+        AskInProgress = En curso
+        AskNotStarted = Sin empezar
+        AskWas = antes {0}
+        AskTools = Qué se ejecutó
+        AskNoChanges = Nada cambió.
+        AskPanelLabel = Asistente
+        AskYou = Tú
+        MyRequests = Solicitudes
+        MyBell = {0} cambios desde tu última visita
+        MyNothingNew = Nada nuevo desde tu última visita
+        MyStart = Empezar
+        MyNote = Nota
+        MyNoteHint = Una nota para quien planifica
+        MyAcknowledge = Entendido
+        MyAskSwap = Pedir un cambio
+        MySwapWith = Cambiar con
+        MyAnyone = Cualquiera
+        MySendRequest = Enviar solicitud
+        MyAddToCalendar = Añadir al calendario (.ics)
+        MyTimeOff = Días libres
+        MyAskTimeOff = Pedir días libres
+        MyFirstDay = Primer día
+        MyLastDay = Último día
+        MyReason = Motivo
+        MyReasonHint = Vacaciones, cita…
+        MyWaiting = Pendiente
+        MyApproved = Aprobado
+        MyDeclined = Rechazado
+        MyNoRequests = Aún no hay solicitudes
+        MySwapOf = Cambio «{0}»
+        MyTimeOffOf = Días libres {0}
+        MyApprove = Aprobar
+        MyDecline = Rechazar
+        MyReminder = «{0}» empieza en {1} min
+        MyRefresh = Actualizar
+        MyUpToDate = Actualizado
+        MyRequestSent = Solicitud enviada
+        MyNoteSaved = Nota guardada
+        MyInbox = Solicitudes por responder
+        MyInboxEmpty = Nada pendiente
+        MyFrom = De {0}
+        MyPerson = Persona
+        MyStarted = Empezado
+        MyMenu = Mi horario
+        MyNoteFor = Nota sobre «{0}»
         """;
 
     // Italian (it).
@@ -2909,6 +3435,111 @@ public static class SchedulerChromeText
         RepeatNewHint = Salvalo prima, poi imposta la ripetizione
         NewEventFrom = Nuovo: {0}
         Unchanged = Nessuna modifica
+        Ask = Chiedi
+        AskTitle = Chiedi al piano
+        AskPlaceholder = Una domanda sul piano
+        AskIntro = Chiedi del lavoro in ritardo, dei conflitti, del tempo libero o del carico, o fai spostare qualcosa. Nulla cambia finché non accetti.
+        AskEnglishOnly = Qui le domande sono lette in inglese; i suggerimenti funzionano così come sono.
+        AskRules = Risposte da regole in questa pagina: nessun modello, nulla viene inviato.
+        AskModel = Risponde un modello; ogni modifica attende la tua accettazione.
+        AskClear = Cancella la conversazione
+        AskResize = Ridimensiona il pannello
+        AskSuggestions = Suggerimenti
+        AskNotUnderstood = Non sono riuscito a capirlo. Prova una di queste:
+        AskSelectAll = Seleziona tutto
+        AskShowOnly = Mostra solo questi
+        AskShowingOnly = Mostrati solo {0} eventi
+        AskShowAll = Mostra tutto
+        AskUseSlot = Usa questo spazio
+        AskSlotFor = Per «{0}»
+        AskFreeTime = Tempo libero
+        AskLoad = Carico
+        AskOver = Oltre capacità
+        AskBooked = {0} di {1} h
+        AskConflicts = Conflitti
+        AskShow = Mostra
+        AskProposeFix = Proponi una soluzione
+        AskCritical = Percorso critico
+        AskSlack = {0} h di margine
+        AskEnds = Finisce {0}
+        AskChanges = Cosa è cambiato
+        AskExplain = Perché è qui
+        AskProposal = Modifica proposta
+        AskAccept = Accetta
+        AskReject = Rifiuta
+        AskAccepted = Accettato
+        AskRejected = Rifiutato
+        AskDropped = Non più aperto
+        AskClears = Risolve {0}
+        AskMakes = Crea {0}
+        AskEndMoves = Il piano finisce {0} (prima {1})
+        AskMoreChanges = altre {0} modifiche
+        AskWorking = Calcolo della modifica
+        AskApplied = Applicato: {0}
+        AskRefused = Non possibile: {0}
+        AskNothing = Nessun risultato.
+        AskMore = altri {0}
+        AskRunning = In corso
+        AskFailed = Non riuscito
+        AskArguments = Argomenti
+        AskResult = Risultato
+        AskSend = Invia
+        AskStop = Ferma
+        AskThinking = Sto pensando
+        AskEventsFound = {0} eventi
+        AskKnockOn = si sposta con esso
+        AskOverlaps = Sovrapposizioni
+        AskBrokenLinks = Collegamenti violati
+        AskMissedDeadlines = Scadenze mancate
+        AskOtherProblems = Altri problemi
+        AskWaitingForYou = In attesa della tua accettazione
+        AskLate = In ritardo
+        AskAtRisk = A rischio
+        AskInProgress = In corso
+        AskNotStarted = Non iniziato
+        AskWas = prima {0}
+        AskTools = Cosa è stato eseguito
+        AskNoChanges = Nulla è cambiato.
+        AskPanelLabel = Assistente
+        AskYou = Tu
+        MyRequests = Richieste
+        MyBell = {0} modifiche dall'ultima volta
+        MyNothingNew = Niente di nuovo dall'ultima volta
+        MyStart = Inizia
+        MyNote = Nota
+        MyNoteHint = Una nota per chi pianifica
+        MyAcknowledge = Ricevuto
+        MyAskSwap = Chiedi uno scambio
+        MySwapWith = Scambia con
+        MyAnyone = Chiunque
+        MySendRequest = Invia richiesta
+        MyAddToCalendar = Aggiungi al calendario (.ics)
+        MyTimeOff = Ferie
+        MyAskTimeOff = Chiedi ferie
+        MyFirstDay = Primo giorno
+        MyLastDay = Ultimo giorno
+        MyReason = Motivo
+        MyReasonHint = Vacanza, appuntamento…
+        MyWaiting = In attesa
+        MyApproved = Approvato
+        MyDeclined = Rifiutato
+        MyNoRequests = Ancora nessuna richiesta
+        MySwapOf = Scambio «{0}»
+        MyTimeOffOf = Ferie {0}
+        MyApprove = Approva
+        MyDecline = Rifiuta
+        MyReminder = «{0}» inizia tra {1} min
+        MyRefresh = Aggiorna
+        MyUpToDate = Aggiornato
+        MyRequestSent = Richiesta inviata
+        MyNoteSaved = Nota salvata
+        MyInbox = Richieste da gestire
+        MyInboxEmpty = Niente in attesa
+        MyFrom = Da {0}
+        MyPerson = Persona
+        MyStarted = Iniziato
+        MyMenu = Il mio piano
+        MyNoteFor = Nota su «{0}»
         """;
 
     // Portuguese (pt).
@@ -3359,6 +3990,111 @@ public static class SchedulerChromeText
         RepeatNewHint = Guarde primeiro e depois defina a repetição
         NewEventFrom = Novo: {0}
         Unchanged = Sem alterações
+        Ask = Perguntar
+        AskTitle = Perguntar ao plano
+        AskPlaceholder = Pergunte sobre o plano
+        AskIntro = Pergunte por trabalho atrasado, conflitos, tempo livre ou carga, ou peça para mover algo. Nada muda até você aceitar.
+        AskEnglishOnly = Aqui as perguntas são lidas em inglês; as sugestões funcionam como estão.
+        AskRules = Respondido por regras nesta página: sem modelo, nada é enviado.
+        AskModel = Responde um modelo; cada alteração espera o seu Aceitar.
+        AskClear = Limpar a conversa
+        AskResize = Redimensionar o painel
+        AskSuggestions = Sugestões
+        AskNotUnderstood = Não consegui entender. Experimente uma destas:
+        AskSelectAll = Selecionar tudo
+        AskShowOnly = Mostrar só estes
+        AskShowingOnly = A mostrar só {0} eventos
+        AskShowAll = Mostrar tudo
+        AskUseSlot = Usar este horário
+        AskSlotFor = Para «{0}»
+        AskFreeTime = Tempo livre
+        AskLoad = Carga
+        AskOver = Acima da capacidade
+        AskBooked = {0} de {1} h
+        AskConflicts = Conflitos
+        AskShow = Mostrar
+        AskProposeFix = Propor uma solução
+        AskCritical = Caminho crítico
+        AskSlack = {0} h de folga
+        AskEnds = Termina {0}
+        AskChanges = O que mudou
+        AskExplain = Porque está aqui
+        AskProposal = Alteração proposta
+        AskAccept = Aceitar
+        AskReject = Rejeitar
+        AskAccepted = Aceite
+        AskRejected = Rejeitado
+        AskDropped = Já não está aberto
+        AskClears = Resolve {0}
+        AskMakes = Cria {0}
+        AskEndMoves = O plano termina {0} (antes {1})
+        AskMoreChanges = mais {0} alterações
+        AskWorking = A calcular a alteração
+        AskApplied = Aplicado: {0}
+        AskRefused = Não é possível: {0}
+        AskNothing = Nada encontrado.
+        AskMore = mais {0}
+        AskRunning = A correr
+        AskFailed = Falhou
+        AskArguments = Argumentos
+        AskResult = Resultado
+        AskSend = Enviar
+        AskStop = Parar
+        AskThinking = A pensar
+        AskEventsFound = {0} eventos
+        AskKnockOn = move-se com ele
+        AskOverlaps = Sobreposições
+        AskBrokenLinks = Ligações quebradas
+        AskMissedDeadlines = Prazos falhados
+        AskOtherProblems = Outros problemas
+        AskWaitingForYou = À espera que aceite
+        AskLate = Atrasado
+        AskAtRisk = Em risco
+        AskInProgress = Em curso
+        AskNotStarted = Não iniciado
+        AskWas = antes {0}
+        AskTools = O que foi executado
+        AskNoChanges = Nada mudou.
+        AskPanelLabel = Assistente
+        AskYou = Você
+        MyRequests = Pedidos
+        MyBell = {0} alterações desde a última vez
+        MyNothingNew = Nada de novo desde a última vez
+        MyStart = Começar
+        MyNote = Nota
+        MyNoteHint = Uma nota para o planeamento
+        MyAcknowledge = Entendido
+        MyAskSwap = Pedir troca
+        MySwapWith = Trocar com
+        MyAnyone = Qualquer pessoa
+        MySendRequest = Enviar pedido
+        MyAddToCalendar = Adicionar ao calendário (.ics)
+        MyTimeOff = Folgas
+        MyAskTimeOff = Pedir folga
+        MyFirstDay = Primeiro dia
+        MyLastDay = Último dia
+        MyReason = Motivo
+        MyReasonHint = Férias, consulta…
+        MyWaiting = Pendente
+        MyApproved = Aprovado
+        MyDeclined = Recusado
+        MyNoRequests = Ainda sem pedidos
+        MySwapOf = Troca «{0}»
+        MyTimeOffOf = Folga {0}
+        MyApprove = Aprovar
+        MyDecline = Recusar
+        MyReminder = «{0}» começa em {1} min
+        MyRefresh = Atualizar
+        MyUpToDate = Atualizado
+        MyRequestSent = Pedido enviado
+        MyNoteSaved = Nota guardada
+        MyInbox = Pedidos por responder
+        MyInboxEmpty = Nada pendente
+        MyFrom = De {0}
+        MyPerson = Pessoa
+        MyStarted = Iniciado
+        MyMenu = O meu horário
+        MyNoteFor = Nota sobre «{0}»
         """;
 
     // Dutch (nl).
@@ -3809,6 +4545,111 @@ public static class SchedulerChromeText
         RepeatNewHint = Sla het eerst op, stel daarna de herhaling in
         NewEventFrom = Nieuw: {0}
         Unchanged = Geen wijzigingen
+        Ask = Vragen
+        AskTitle = Vraag het rooster
+        AskPlaceholder = Vraag iets over het rooster
+        AskIntro = Vraag naar werk dat te laat is, conflicten, vrije tijd of belasting, of laat iets verplaatsen. Er verandert niets tot je accepteert.
+        AskEnglishOnly = Vragen worden hier in het Engels gelezen; de suggesties werken zoals ze zijn.
+        AskRules = Beantwoord door regels op deze pagina: geen model, er wordt niets verstuurd.
+        AskModel = Beantwoord door een model; elke wijziging wacht op jouw akkoord.
+        AskClear = Gesprek wissen
+        AskResize = Paneelgrootte wijzigen
+        AskSuggestions = Suggesties
+        AskNotUnderstood = Dat kon ik niet lezen. Probeer een van deze:
+        AskSelectAll = Alles selecteren
+        AskShowOnly = Alleen deze tonen
+        AskShowingOnly = Alleen {0} items zichtbaar
+        AskShowAll = Alles tonen
+        AskUseSlot = Dit tijdslot gebruiken
+        AskSlotFor = Voor ‘{0}’
+        AskFreeTime = Vrije tijd
+        AskLoad = Belasting
+        AskOver = Overbelast
+        AskBooked = {0} van {1} u
+        AskConflicts = Conflicten
+        AskShow = Tonen
+        AskProposeFix = Oplossing voorstellen
+        AskCritical = Kritiek pad
+        AskSlack = {0} u speling
+        AskEnds = Eindigt {0}
+        AskChanges = Wat er veranderde
+        AskExplain = Waarom het hier staat
+        AskProposal = Voorgestelde wijziging
+        AskAccept = Accepteren
+        AskReject = Afwijzen
+        AskAccepted = Geaccepteerd
+        AskRejected = Afgewezen
+        AskDropped = Niet meer open
+        AskClears = Lost {0} op
+        AskMakes = Maakt {0}
+        AskEndMoves = Het plan eindigt {0} (was {1})
+        AskMoreChanges = nog {0} wijzigingen
+        AskWorking = Wijziging wordt berekend
+        AskApplied = Toegepast: {0}
+        AskRefused = Niet mogelijk: {0}
+        AskNothing = Niets gevonden.
+        AskMore = nog {0}
+        AskRunning = Bezig
+        AskFailed = Mislukt
+        AskArguments = Argumenten
+        AskResult = Resultaat
+        AskSend = Versturen
+        AskStop = Stoppen
+        AskThinking = Denkt na
+        AskEventsFound = {0} items
+        AskKnockOn = schuift mee
+        AskOverlaps = Overlappingen
+        AskBrokenLinks = Geschonden koppelingen
+        AskMissedDeadlines = Gemiste deadlines
+        AskOtherProblems = Andere problemen
+        AskWaitingForYou = Wacht op jouw akkoord
+        AskLate = Te laat
+        AskAtRisk = Risico
+        AskInProgress = Bezig
+        AskNotStarted = Niet begonnen
+        AskWas = was {0}
+        AskTools = Wat er draaide
+        AskNoChanges = Er is niets veranderd.
+        AskPanelLabel = Assistent
+        AskYou = Jij
+        MyRequests = Verzoeken
+        MyBell = {0} wijzigingen sinds je laatste blik
+        MyNothingNew = Niets nieuws sinds je laatste blik
+        MyStart = Beginnen
+        MyNote = Notitie
+        MyNoteHint = Een notitie voor de planner
+        MyAcknowledge = Begrepen
+        MyAskSwap = Ruil aanvragen
+        MySwapWith = Ruilen met
+        MyAnyone = Iedereen
+        MySendRequest = Verzoek versturen
+        MyAddToCalendar = Aan agenda toevoegen (.ics)
+        MyTimeOff = Vrij
+        MyAskTimeOff = Vrij aanvragen
+        MyFirstDay = Eerste dag
+        MyLastDay = Laatste dag
+        MyReason = Reden
+        MyReasonHint = Vakantie, afspraak…
+        MyWaiting = In afwachting
+        MyApproved = Goedgekeurd
+        MyDeclined = Afgewezen
+        MyNoRequests = Nog geen verzoeken
+        MySwapOf = Ruil ‘{0}’
+        MyTimeOffOf = Vrij {0}
+        MyApprove = Goedkeuren
+        MyDecline = Afwijzen
+        MyReminder = ‘{0}’ begint over {1} min
+        MyRefresh = Vernieuwen
+        MyUpToDate = Bijgewerkt
+        MyRequestSent = Verzoek verstuurd
+        MyNoteSaved = Notitie opgeslagen
+        MyInbox = Te beantwoorden verzoeken
+        MyInboxEmpty = Niets in afwachting
+        MyFrom = Van {0}
+        MyPerson = Persoon
+        MyStarted = Begonnen
+        MyMenu = Mijn rooster
+        MyNoteFor = Notitie bij ‘{0}’
         """;
 
     // Swedish (sv).
@@ -4259,6 +5100,111 @@ public static class SchedulerChromeText
         RepeatNewHint = Spara först, ställ sedan in upprepningen
         NewEventFrom = Ny: {0}
         Unchanged = Inga ändringar
+        Ask = Fråga
+        AskTitle = Fråga schemat
+        AskPlaceholder = Fråga om schemat
+        AskIntro = Fråga om försenat arbete, konflikter, ledig tid eller belastning, eller be att flytta något. Inget ändras förrän du godkänner.
+        AskEnglishOnly = Frågor läses på engelska här; förslagen fungerar som de är.
+        AskRules = Besvaras av regler på sidan: ingen modell, inget skickas.
+        AskModel = Besvaras av en modell; varje ändring väntar på att du godkänner.
+        AskClear = Rensa konversationen
+        AskResize = Ändra panelens storlek
+        AskSuggestions = Förslag
+        AskNotUnderstood = Det kunde jag inte läsa. Prova någon av dessa:
+        AskSelectAll = Markera alla
+        AskShowOnly = Visa bara dessa
+        AskShowingOnly = Visar bara {0} händelser
+        AskShowAll = Visa alla
+        AskUseSlot = Använd den här tiden
+        AskSlotFor = För ”{0}”
+        AskFreeTime = Ledig tid
+        AskLoad = Belastning
+        AskOver = Överbelastad
+        AskBooked = {0} av {1} h
+        AskConflicts = Konflikter
+        AskShow = Visa
+        AskProposeFix = Föreslå en lösning
+        AskCritical = Kritisk linje
+        AskSlack = {0} h marginal
+        AskEnds = Slutar {0}
+        AskChanges = Vad som ändrats
+        AskExplain = Varför den ligger här
+        AskProposal = Föreslagen ändring
+        AskAccept = Godkänn
+        AskReject = Avvisa
+        AskAccepted = Godkänd
+        AskRejected = Avvisad
+        AskDropped = Inte längre öppen
+        AskClears = Löser {0}
+        AskMakes = Skapar {0}
+        AskEndMoves = Planen slutar {0} (var {1})
+        AskMoreChanges = {0} ändringar till
+        AskWorking = Räknar ut ändringen
+        AskApplied = Tillämpat: {0}
+        AskRefused = Inte möjligt: {0}
+        AskNothing = Inget hittades.
+        AskMore = {0} till
+        AskRunning = Körs
+        AskFailed = Misslyckades
+        AskArguments = Argument
+        AskResult = Resultat
+        AskSend = Skicka
+        AskStop = Stoppa
+        AskThinking = Tänker
+        AskEventsFound = {0} händelser
+        AskKnockOn = flyttas med
+        AskOverlaps = Överlappningar
+        AskBrokenLinks = Brutna länkar
+        AskMissedDeadlines = Missade deadlines
+        AskOtherProblems = Andra problem
+        AskWaitingForYou = Väntar på att du godkänner
+        AskLate = Försenad
+        AskAtRisk = I riskzonen
+        AskInProgress = Pågår
+        AskNotStarted = Inte påbörjad
+        AskWas = var {0}
+        AskTools = Vad som kördes
+        AskNoChanges = Inget har ändrats.
+        AskPanelLabel = Assistent
+        AskYou = Du
+        MyRequests = Förfrågningar
+        MyBell = {0} ändringar sedan du tittade senast
+        MyNothingNew = Inget nytt sedan du tittade senast
+        MyStart = Starta
+        MyNote = Anteckning
+        MyNoteHint = En anteckning till planeraren
+        MyAcknowledge = Uppfattat
+        MyAskSwap = Be om byte
+        MySwapWith = Byt med
+        MyAnyone = Vem som helst
+        MySendRequest = Skicka förfrågan
+        MyAddToCalendar = Lägg till i kalendern (.ics)
+        MyTimeOff = Ledighet
+        MyAskTimeOff = Ansök om ledighet
+        MyFirstDay = Första dagen
+        MyLastDay = Sista dagen
+        MyReason = Anledning
+        MyReasonHint = Semester, besök…
+        MyWaiting = Väntar
+        MyApproved = Godkänd
+        MyDeclined = Avslagen
+        MyNoRequests = Inga förfrågningar än
+        MySwapOf = Byte ”{0}”
+        MyTimeOffOf = Ledigt {0}
+        MyApprove = Godkänn
+        MyDecline = Avslå
+        MyReminder = ”{0}” börjar om {1} min
+        MyRefresh = Uppdatera
+        MyUpToDate = Uppdaterad
+        MyRequestSent = Förfrågan skickad
+        MyNoteSaved = Anteckningen sparad
+        MyInbox = Förfrågningar att besvara
+        MyInboxEmpty = Inget väntar
+        MyFrom = Från {0}
+        MyPerson = Person
+        MyStarted = Påbörjad
+        MyMenu = Mitt schema
+        MyNoteFor = Anteckning om ”{0}”
         """;
 
     // Chinese, Simplified (zh-Hans).
@@ -4709,6 +5655,111 @@ public static class SchedulerChromeText
         RepeatNewHint = 请先保存，再设置重复
         NewEventFrom = 新建：{0}
         Unchanged = 无更改
+        Ask = 提问
+        AskTitle = 询问日程
+        AskPlaceholder = 询问日程相关问题
+        AskIntro = 询问延误的工作、冲突、空闲时间或负荷，或要求移动某项。在你接受之前不会有任何更改。
+        AskEnglishOnly = 此处按英语理解问题；下面的建议可直接使用。
+        AskRules = 由本页规则回答：不使用模型，不发送任何内容。
+        AskModel = 由模型回答；每项更改都等待你接受。
+        AskClear = 清除对话
+        AskResize = 调整面板大小
+        AskSuggestions = 建议
+        AskNotUnderstood = 我没能理解。试试这些：
+        AskSelectAll = 全选
+        AskShowOnly = 仅显示这些
+        AskShowingOnly = 仅显示 {0} 个事件
+        AskShowAll = 显示全部
+        AskUseSlot = 使用此时段
+        AskSlotFor = 用于“{0}”
+        AskFreeTime = 空闲时间
+        AskLoad = 负荷
+        AskOver = 超出容量
+        AskBooked = {0} / {1} 小时
+        AskConflicts = 冲突
+        AskShow = 显示
+        AskProposeFix = 提出修复
+        AskCritical = 关键路径
+        AskSlack = {0} 小时余量
+        AskEnds = 结束于 {0}
+        AskChanges = 有哪些变化
+        AskExplain = 为何在此
+        AskProposal = 建议的更改
+        AskAccept = 接受
+        AskReject = 拒绝
+        AskAccepted = 已接受
+        AskRejected = 已拒绝
+        AskDropped = 已不再开放
+        AskClears = 消除 {0} 个
+        AskMakes = 新增 {0} 个
+        AskEndMoves = 计划结束于 {0}（原为 {1}）
+        AskMoreChanges = 另有 {0} 项更改
+        AskWorking = 正在计算更改
+        AskApplied = 已应用：{0}
+        AskRefused = 无法执行：{0}
+        AskNothing = 未找到任何内容。
+        AskMore = 另有 {0} 个
+        AskRunning = 运行中
+        AskFailed = 失败
+        AskArguments = 参数
+        AskResult = 结果
+        AskSend = 发送
+        AskStop = 停止
+        AskThinking = 思考中
+        AskEventsFound = {0} 个事件
+        AskKnockOn = 随之移动
+        AskOverlaps = 重叠
+        AskBrokenLinks = 依赖被破坏
+        AskMissedDeadlines = 错过截止日期
+        AskOtherProblems = 其他问题
+        AskWaitingForYou = 等待你接受
+        AskLate = 延误
+        AskAtRisk = 有风险
+        AskInProgress = 进行中
+        AskNotStarted = 未开始
+        AskWas = 原为 {0}
+        AskTools = 运行了什么
+        AskNoChanges = 没有变化。
+        AskPanelLabel = 助手
+        AskYou = 你
+        MyRequests = 申请
+        MyBell = 自你上次查看以来有 {0} 项变化
+        MyNothingNew = 自你上次查看以来没有新变化
+        MyStart = 开始
+        MyNote = 备注
+        MyNoteHint = 给计划人员的备注
+        MyAcknowledge = 知道了
+        MyAskSwap = 申请调换
+        MySwapWith = 与谁调换
+        MyAnyone = 任何人
+        MySendRequest = 发送申请
+        MyAddToCalendar = 添加到日历 (.ics)
+        MyTimeOff = 休假
+        MyAskTimeOff = 申请休假
+        MyFirstDay = 第一天
+        MyLastDay = 最后一天
+        MyReason = 原因
+        MyReasonHint = 度假、预约……
+        MyWaiting = 待处理
+        MyApproved = 已批准
+        MyDeclined = 已拒绝
+        MyNoRequests = 暂无申请
+        MySwapOf = 调换“{0}”
+        MyTimeOffOf = 休假 {0}
+        MyApprove = 批准
+        MyDecline = 拒绝
+        MyReminder = “{0}”将在 {1} 分钟后开始
+        MyRefresh = 刷新
+        MyUpToDate = 已是最新
+        MyRequestSent = 申请已发送
+        MyNoteSaved = 备注已保存
+        MyInbox = 待处理的申请
+        MyInboxEmpty = 没有待处理的
+        MyFrom = 来自 {0}
+        MyPerson = 人员
+        MyStarted = 已开始
+        MyMenu = 我的日程
+        MyNoteFor = 关于“{0}”的备注
         """;
 
     // Japanese (ja).
@@ -5159,6 +6210,111 @@ public static class SchedulerChromeText
         RepeatNewHint = 先に保存してから繰り返しを設定してください
         NewEventFrom = 新規: {0}
         Unchanged = 変更なし
+        Ask = 質問
+        AskTitle = スケジュールに質問
+        AskPlaceholder = スケジュールについて質問
+        AskIntro = 遅れている作業、競合、空き時間、負荷について質問したり、移動を頼んだりできます。承認するまで何も変わりません。
+        AskEnglishOnly = ここでは質問を英語で読み取ります。候補はそのまま使えます。
+        AskRules = このページのルールで回答：モデルなし、送信なし。
+        AskModel = モデルが回答します。変更はすべて承認を待ちます。
+        AskClear = 会話を消去
+        AskResize = パネルのサイズを変更
+        AskSuggestions = 候補
+        AskNotUnderstood = 読み取れませんでした。次のどれかを試してください：
+        AskSelectAll = すべて選択
+        AskShowOnly = これだけ表示
+        AskShowingOnly = {0} 件のみ表示中
+        AskShowAll = すべて表示
+        AskUseSlot = この枠を使う
+        AskSlotFor = 「{0}」用
+        AskFreeTime = 空き時間
+        AskLoad = 負荷
+        AskOver = 容量超過
+        AskBooked = {0} / {1} 時間
+        AskConflicts = 競合
+        AskShow = 表示
+        AskProposeFix = 修正を提案
+        AskCritical = クリティカルパス
+        AskSlack = 余裕 {0} 時間
+        AskEnds = 終了 {0}
+        AskChanges = 変更点
+        AskExplain = ここにある理由
+        AskProposal = 提案された変更
+        AskAccept = 承認
+        AskReject = 却下
+        AskAccepted = 承認済み
+        AskRejected = 却下済み
+        AskDropped = もう開いていません
+        AskClears = {0} 件を解消
+        AskMakes = {0} 件が発生
+        AskEndMoves = 計画の終了 {0}（以前 {1}）
+        AskMoreChanges = ほか {0} 件の変更
+        AskWorking = 変更を計算中
+        AskApplied = 適用しました：{0}
+        AskRefused = できません：{0}
+        AskNothing = 見つかりませんでした。
+        AskMore = ほか {0} 件
+        AskRunning = 実行中
+        AskFailed = 失敗
+        AskArguments = 引数
+        AskResult = 結果
+        AskSend = 送信
+        AskStop = 停止
+        AskThinking = 考え中
+        AskEventsFound = {0} 件
+        AskKnockOn = 連動して移動
+        AskOverlaps = 重なり
+        AskBrokenLinks = 依存関係の違反
+        AskMissedDeadlines = 期限超過
+        AskOtherProblems = その他の問題
+        AskWaitingForYou = 承認待ち
+        AskLate = 遅延
+        AskAtRisk = リスクあり
+        AskInProgress = 進行中
+        AskNotStarted = 未着手
+        AskWas = 以前 {0}
+        AskTools = 実行した処理
+        AskNoChanges = 変更はありません。
+        AskPanelLabel = アシスタント
+        AskYou = あなた
+        MyRequests = 申請
+        MyBell = 前回から {0} 件の変更
+        MyNothingNew = 前回から変更はありません
+        MyStart = 開始
+        MyNote = メモ
+        MyNoteHint = 計画担当へのメモ
+        MyAcknowledge = 了解
+        MyAskSwap = 交代を依頼
+        MySwapWith = 交代相手
+        MyAnyone = 誰でも
+        MySendRequest = 申請を送信
+        MyAddToCalendar = カレンダーに追加 (.ics)
+        MyTimeOff = 休暇
+        MyAskTimeOff = 休暇を申請
+        MyFirstDay = 初日
+        MyLastDay = 最終日
+        MyReason = 理由
+        MyReasonHint = 休暇、予定など
+        MyWaiting = 保留中
+        MyApproved = 承認済み
+        MyDeclined = 却下
+        MyNoRequests = 申請はまだありません
+        MySwapOf = 「{0}」の交代
+        MyTimeOffOf = 休暇 {0}
+        MyApprove = 承認
+        MyDecline = 却下
+        MyReminder = 「{0}」まであと {1} 分
+        MyRefresh = 更新
+        MyUpToDate = 最新です
+        MyRequestSent = 申請を送信しました
+        MyNoteSaved = メモを保存しました
+        MyInbox = 対応待ちの申請
+        MyInboxEmpty = 保留中なし
+        MyFrom = {0} から
+        MyPerson = 担当者
+        MyStarted = 開始済み
+        MyMenu = マイスケジュール
+        MyNoteFor = 「{0}」へのメモ
         """;
 
     // Arabic (ar).
@@ -5609,5 +6765,110 @@ public static class SchedulerChromeText
         RepeatNewHint = احفظه أولًا ثم اضبط التكرار
         NewEventFrom = جديد: {0}
         Unchanged = لا تغييرات
+        Ask = اسأل
+        AskTitle = اسأل الجدول
+        AskPlaceholder = اسأل عن الجدول
+        AskIntro = اسأل عن العمل المتأخر أو التعارضات أو الوقت المتاح أو الحِمل، أو اطلب نقل شيء. لا يتغير شيء حتى تقبل.
+        AskEnglishOnly = تُقرأ الأسئلة هنا بالإنجليزية؛ الاقتراحات تعمل كما هي.
+        AskRules = تجيب قواعد في هذه الصفحة: لا نموذج ولا يُرسَل شيء.
+        AskModel = يجيب نموذج؛ كل تغيير ينتظر قبولك.
+        AskClear = مسح المحادثة
+        AskResize = تغيير حجم اللوحة
+        AskSuggestions = اقتراحات
+        AskNotUnderstood = لم أفهم ذلك. جرّب أحد هذه:
+        AskSelectAll = تحديد الكل
+        AskShowOnly = إظهار هذه فقط
+        AskShowingOnly = عرض {0} أحداث فقط
+        AskShowAll = إظهار الكل
+        AskUseSlot = استخدم هذه الفترة
+        AskSlotFor = لـ «{0}»
+        AskFreeTime = الوقت المتاح
+        AskLoad = الحِمل
+        AskOver = فوق السعة
+        AskBooked = {0} من {1} س
+        AskConflicts = التعارضات
+        AskShow = إظهار
+        AskProposeFix = اقترح حلًا
+        AskCritical = المسار الحرج
+        AskSlack = هامش {0} س
+        AskEnds = ينتهي {0}
+        AskChanges = ما الذي تغيّر
+        AskExplain = لماذا هو هنا
+        AskProposal = تغيير مقترح
+        AskAccept = قبول
+        AskReject = رفض
+        AskAccepted = تم القبول
+        AskRejected = تم الرفض
+        AskDropped = لم يعد مفتوحًا
+        AskClears = يحل {0}
+        AskMakes = يُنشئ {0}
+        AskEndMoves = تنتهي الخطة {0} (كانت {1})
+        AskMoreChanges = {0} تغييرات أخرى
+        AskWorking = جارٍ حساب التغيير
+        AskApplied = تم التطبيق: {0}
+        AskRefused = غير ممكن: {0}
+        AskNothing = لم يُعثر على شيء.
+        AskMore = {0} أخرى
+        AskRunning = قيد التشغيل
+        AskFailed = فشل
+        AskArguments = المُدخلات
+        AskResult = النتيجة
+        AskSend = إرسال
+        AskStop = إيقاف
+        AskThinking = يفكّر
+        AskEventsFound = {0} أحداث
+        AskKnockOn = يتحرك معه
+        AskOverlaps = تداخلات
+        AskBrokenLinks = روابط مكسورة
+        AskMissedDeadlines = مواعيد نهائية فائتة
+        AskOtherProblems = مشكلات أخرى
+        AskWaitingForYou = بانتظار قبولك
+        AskLate = متأخر
+        AskAtRisk = معرّض للخطر
+        AskInProgress = قيد التنفيذ
+        AskNotStarted = لم يبدأ
+        AskWas = كان {0}
+        AskTools = ما الذي جرى تشغيله
+        AskNoChanges = لم يتغير شيء.
+        AskPanelLabel = المساعد
+        AskYou = أنت
+        MyRequests = الطلبات
+        MyBell = {0} تغييرات منذ آخر مرة
+        MyNothingNew = لا جديد منذ آخر مرة
+        MyStart = ابدأ
+        MyNote = ملاحظة
+        MyNoteHint = ملاحظة للمخطِّط
+        MyAcknowledge = فهمت
+        MyAskSwap = اطلب تبديلًا
+        MySwapWith = التبديل مع
+        MyAnyone = أي شخص
+        MySendRequest = إرسال الطلب
+        MyAddToCalendar = أضف إلى التقويم (.ics)
+        MyTimeOff = إجازة
+        MyAskTimeOff = اطلب إجازة
+        MyFirstDay = اليوم الأول
+        MyLastDay = اليوم الأخير
+        MyReason = السبب
+        MyReasonHint = عطلة، موعد…
+        MyWaiting = قيد الانتظار
+        MyApproved = تمت الموافقة
+        MyDeclined = مرفوض
+        MyNoRequests = لا طلبات بعد
+        MySwapOf = تبديل «{0}»
+        MyTimeOffOf = إجازة {0}
+        MyApprove = موافقة
+        MyDecline = رفض
+        MyReminder = «{0}» يبدأ بعد {1} دقيقة
+        MyRefresh = تحديث
+        MyUpToDate = محدَّث
+        MyRequestSent = تم إرسال الطلب
+        MyNoteSaved = تم حفظ الملاحظة
+        MyInbox = طلبات بانتظار الرد
+        MyInboxEmpty = لا شيء بانتظار الرد
+        MyFrom = من {0}
+        MyPerson = الشخص
+        MyStarted = بدأ
+        MyMenu = جدولي
+        MyNoteFor = ملاحظة على «{0}»
         """;
 }

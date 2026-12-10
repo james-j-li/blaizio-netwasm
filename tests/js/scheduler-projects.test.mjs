@@ -25,6 +25,8 @@ const expected = {
   'BlaizioNw.Scheduler.Data': ['BlaizioNw.Scheduler', 'Scheduling.Export', 'Scheduling.Ics', 'Scheduling.Sources'],
   'BlaizioNw.Scheduler.Repeat': ['BlaizioNw.Scheduler', 'Scheduling.Recurrence'],
   'BlaizioNw.Scheduler.Zones': ['BlaizioNw.Scheduler', 'Scheduling.TimeZones'],
+  // The assistant panel: the base chrome and the scheduler's assistant (the calendar comes in through a Func, not a reference).
+  'BlaizioNw.Scheduler.Assistant': ['BlaizioNw.Scheduler', 'Scheduling.Assistant'],
 };
 
 for (const [project, want] of Object.entries(expected)) {
@@ -35,7 +37,7 @@ for (const [project, want] of Object.entries(expected)) {
 
 test('the base chrome names no optional scheduler namespace', () => {
   const dir = join(root, 'src', 'BlaizioNw.Scheduler');
-  const optional = /\b(?:using|global using)\s+Scheduling\.(Sources|Export|Ics|Recurrence|TimeZones|Locales|Calendar)\b/;
+  const optional = /\b(?:using|global using)\s+Scheduling\.(Sources|Export|Ics|Recurrence|TimeZones|Locales|Calendar|Assistant|MySchedule)\b/;
   const found = readdirSync(dir).filter((f) => f.endsWith('.cs')).filter((f) => optional.test(readFileSync(join(dir, f), 'utf8')));
   assert.deepEqual(found, []);
 });

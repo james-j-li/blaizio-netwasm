@@ -198,6 +198,9 @@ public static class SchedulerPage
         var calendarPart = chrome.UseCalendar(SchedulerCalendarMode.Switch);
         // Split: the timeline and the calendar together, on the same dates, with bars and blocks dragged between them.
         calendarPart.AllowSplit = true;
+        // 0.9.0: Ask the schedule (BlaizioNw.Scheduler.Assistant): the toolbar's Ask (or Ctrl+/) opens the panel beside the chart;
+        // questions are read by rule, with no model. A proposal is previewed on the calendar while it shows.
+        chrome.UseAssistant(new SchedulerAssistantOptions { Calendar = () => calendarPart.ActiveView is not null ? calendarPart.Calendar : null });
         var backlog = chrome.UseBacklog(empty ? [] : Unplanned.Jobs(), new SchedulerBacklogOptions
         {
             Title = "Unplanned jobs",
