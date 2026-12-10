@@ -441,10 +441,11 @@ await step('desktop: Split, the timeline beside the calendar on the same dates, 
   // A bar out of the timeline onto empty time in the calendar.
   await still(p);
   const e = await splitPoints(p);
-  const to = await emptyTime(p, 40);
+  // (Clear of the first slot under the all-day strip.)
+  const to = await emptyTime(p, 40, await p.$eval(`${CAL} .cal-scroll`, (x) => x.getBoundingClientRect().top + 120));
   check(e && to, 'split: no bar or no empty time');
-  // (Undo closed the first toast: the second one is counted from here.)
-  const toastsBefore = await p.$$eval('[data-bz-toast]', (t) => t.filter((x) => /moved/i.test(x.textContent)).length);
+  // The toast that names this bar (the first one may still be leaving).
+  const barName = await p.$eval(`${SPLIT_TL} .bar[data-id="${e.bar}"]`, (b) => (b.getAttribute('aria-label') ?? '').split(' · ')[0].split(',')[0].trim());
   await p.mouse.move(e.barAt.x, e.barAt.y);
   await p.mouse.down();
   await p.mouse.move(e.barAt.x, e.barAt.y + 6, { steps: 3 });
@@ -452,9 +453,14 @@ await step('desktop: Split, the timeline beside the calendar on the same dates, 
   // The ghost shows where it lands, then it is let go.
   await p.waitForSelector(`${CAL} .cal-ghost`, { timeout: 3000 }).catch(() => fail('split: no ghost in the calendar under the bar'));
   await p.mouse.up();
-  await p.waitForFunction((n) => [...document.querySelectorAll('[data-bz-toast]')].filter((t) => /moved/i.test(t.textContent)).length > n, toastsBefore, { timeout: 8000 })
-    .catch(async () => fail(`split: the bar was not moved into the calendar: ${await p.$$eval('[data-bz-toast]', (t) => t.map((x) => x.textContent).join(' | '))} / ${await status(p)} / ${await p.evaluate(() => document.querySelector('#calendar-toasts')?.outerHTML.slice(0, 600))}`));
+  await p.waitForFunction((n) => [...document.querySelectorAll('[data-bz-toast]')].some((t) => /moved/i.test(t.textContent) && t.textContent.includes(n)), barName, { timeout: 8000 })
+    .catch(async () => fail(`split: the bar was not moved into the calendar: ${await p.$$eval('[data-bz-toast]', (t) => t.map((x) => x.textContent).join(' | '))} / ${await status(p)}`));
   // Out of Split: the calendar alone again.
+  // A drop that overlaps someone's meeting asks what to do (the conflict dialog): keep it as it is.
+  if (await p.$('[data-slot=dialog-overlay][data-state=open]')) {
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('[data-slot=dialog-overlay][data-state=open]', { state: 'detached' });
+  }
   await p.click(`${CAL} [data-scheduler=cal-split-toggle]`);
   await p.waitForSelector(SPLIT_TL, { state: 'detached' });
   await p.close();
