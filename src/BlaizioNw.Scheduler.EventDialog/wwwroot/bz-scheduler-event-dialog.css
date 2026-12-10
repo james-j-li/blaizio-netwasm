@@ -389,7 +389,8 @@
   .bz-ed-menu-item { min-height: 2.75rem; }
   .bz-ed-summary-item { min-height: 2.75rem; }
   .bz-ed-card { min-height: 3.25rem; }
-  .bz-ed [data-bz-input-number-group] { height: 2.75rem; }
+  /* 44 px inside its border. */
+  .bz-ed [data-bz-input-number-group] { height: calc(2.75rem + 2px); }
   .bz-ed [data-bz-input-number-step] { width: 2.75rem; }
   .bz-ed [data-slot=segmented-control] { height: auto; }
   .bz-ed [data-slot=segment] { min-height: 2.75rem; }

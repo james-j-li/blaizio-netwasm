@@ -199,23 +199,35 @@ public sealed class SchedulerCalendarPart : SchedulerChromePart, ISchedulerView,
         if (a.Refused is { Length: > 0 } why)
         {
             toasts.Error(t.F(ChromeText.RefusedAcross, a.Name, why), new ToastOptions { RichColors = true });
+            return;
         }
-        else if (a.Moved)
+
+        // (A drop the timeline's own drag already made can come back "not moved" with no reason: the event is where it
+        // was asked to go, so it did move.)
+        var live = a.EventId >= 0 && a.EventId < t.Schedule.Events.Count && !t.Schedule.Events[a.EventId].IsRemoved;
+        var landed = live && t.Schedule.Events[a.EventId] is var e
+            && (e.ResourceId == a.ResourceId || a.ResourceId < 0)
+            && Math.Abs((e.Start - a.Start).TotalMinutes) < 1;
+        if (!a.Moved && !landed)
         {
-            // One undo for the move: that step, and only while it is the last one.
-            var label = t.History.NextUndo;
-            var where = a.ResourceId >= 0 && a.ResourceId < t.Schedule.Resources.Count ? t.Schedule.Resources[a.ResourceId].Name + ", " : "";
-            toasts.Show(t.F(ChromeText.MovedAcross, a.Name, where + SchedulerFormat.When(a.Start, a.Start, true)), new ToastOptions
-            {
-                Action = new ToastAction(t.T(ChromeText.Undo), () =>
-                {
-                    if (ReferenceEquals(t.History.NextUndo, label) && !t.ReadOnly.Peek())
-                    {
-                        t.Undo();
-                    }
-                }),
-            });
+            return;
         }
+
+        // One undo for the move: that step, and only while it is the last one. The words are the timeline's own (its
+        // language): who it went to, and when it now starts.
+        var label = t.History.NextUndo;
+        var who = a.ResourceId >= 0 && a.ResourceId < t.Schedule.Resources.Count ? t.Schedule.Resources[a.ResourceId].Name : a.Name;
+        toasts.Show(t.F(ChromeText.MovedAcross, a.Name, who), new ToastOptions
+        {
+            Description = t.LastAction.Peek() is { Length: > 0 } said ? said : null,
+            Action = new ToastAction(t.T(ChromeText.Undo), () =>
+            {
+                if (ReferenceEquals(t.History.NextUndo, label) && !t.ReadOnly.Peek())
+                {
+                    t.Undo();
+                }
+            }),
+        });
     }
 
     /// <summary>
@@ -320,7 +332,17 @@ public sealed class SchedulerCalendarPart : SchedulerChromePart, ISchedulerView,
                 // From the calendar: the timeline comes on the calendar's dates.
                 var (start, _) = c.VisibleRange;
                 var at = c.Back(c.View.Peek() == CalendarViewKind.Month ? c.Date.Peek() : start).AddHours(8);
-                Timers.After(30, () => t.GoTo(at));
+                Timers.After(30, () =>
+                {
+                    // The calendar alone had the timeline out of sight: it comes in at the hours (its first preset), where
+                    // a meeting is a bar wide enough to take hold of, rather than the days the calendar already shows.
+                    if (Mode == SchedulerCalendarMode.Only)
+                    {
+                        t.ZoomToPreset(0);
+                    }
+
+                    t.GoTo(at);
+                });
             }
             else
             {
@@ -340,8 +362,8 @@ public sealed class SchedulerCalendarPart : SchedulerChromePart, ISchedulerView,
                 ExternalDrag.Connect(t);
             }
 
-            // Once both are on the page: the dates in step, both ways.
-            Timers.After(60, () =>
+            // Once both are on the page and the timeline has glided to the dates: the dates in step, both ways.
+            Timers.After(600, () =>
             {
                 if (Splitting.Peek() && _sync is null)
                 {
