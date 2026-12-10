@@ -1,0 +1,24 @@
+<Project Sdk="NetWasm.Sdk">
+  <!--
+    The scheduler chrome's full event editor: a wide dialog with a rail of sections (Details, Time, People, Rules, Links,
+    Checklist, Files and notes, Activity, More fields), a full-height sheet on a phone, opened from the quick editor's
+    "More options", from the event menu and by the host. A project of its own so that an app with the quick editor alone does
+    not carry it. It needs the base chrome only: the Repeat section comes through the chrome's parts, the time zone through a
+    hook. Add it, then call chrome.UseEventDialog(options) (see docs/website-and-scheduler.md).
+
+    SchedulerEventTime.cs and SchedulerEventStore.cs have no UI types: the unit tests compile them on their own.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-netwasm</TargetFramework>
+    <OutputType>Library</OutputType>
+    <RootNamespace>BlaizioNw.Scheduler</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NwUi.Browser" />
+    <ProjectReference Include="../BlaizioNw.Scheduler/BlaizioNw.Scheduler.csproj" />
+    <NwUiAsset Include="wwwroot/bz-scheduler-event-dialog.css" />
+    <NwUiAsset Include="bz-scheduler-event-dialog.mjs" Module="bz-scheduler-event-dialog" />
+  </ItemGroup>
+</Project>

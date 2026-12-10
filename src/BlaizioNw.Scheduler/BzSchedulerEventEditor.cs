@@ -371,6 +371,21 @@ public sealed class BzSchedulerEventEditor : Component
                     ChildContent = new Slot(() => Text(() => m.T(ChromeText.Delete))),
                 },
                 Div(Class("bz-scheduler-spacer")),
+                // A part's fuller editor (BlaizioNw.Scheduler.EventDialog): this one closes, that one opens on the event.
+                chromeParts.Select(p => p.FullEditor(m)).FirstOrDefault(f => f is not null) is { } full
+                    ? new BzButton
+                    {
+                        Variant = ButtonVariant.Ghost,
+                        Size = ButtonSize.Sm,
+                        OnClick = () =>
+                        {
+                            Close(focus: false);
+                            Timers.After(260, () => full(id));
+                        },
+                        Attributes = [Class("bz-scheduler-more-options"), Attr("data-scheduler", "editor-more-options"), Attr("aria-haspopup", "dialog")],
+                        ChildContent = new Slot(() => Text(() => m.T(ChromeText.MoreOptions))),
+                    }
+                    : Spread(),
                 new BzButton
                 {
                     Variant = ButtonVariant.Outline,

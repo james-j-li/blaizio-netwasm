@@ -10,6 +10,7 @@
     <Project Path="src/BlaizioNw.Plot/BlaizioNw.Plot.csproj" />
     <Project Path="src/BlaizioNw.Scheduler.Calendar/BlaizioNw.Scheduler.Calendar.csproj" />
     <Project Path="src/BlaizioNw.Scheduler.Data/BlaizioNw.Scheduler.Data.csproj" />
+    <Project Path="src/BlaizioNw.Scheduler.EventDialog/BlaizioNw.Scheduler.EventDialog.csproj" />
     <Project Path="src/BlaizioNw.Scheduler.Repeat/BlaizioNw.Scheduler.Repeat.csproj" />
     <Project Path="src/BlaizioNw.Scheduler.Zones/BlaizioNw.Scheduler.Zones.csproj" />
     <Project Path="src/BlaizioNw.Scheduler/BlaizioNw.Scheduler.csproj" />

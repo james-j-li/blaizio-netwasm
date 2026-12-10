@@ -19,6 +19,8 @@ const expected = {
   'BlaizioNw.Scheduler': ['BlaizioNw.Ui', 'Scheduling.Timeline'],
   // Scheduling.Export for the calendar's Print, reached only through SchedulerCalendarPrint.Create (UsePrint).
   'BlaizioNw.Scheduler.Calendar': ['BlaizioNw.Scheduler', 'Scheduling.Calendar', 'Scheduling.Export'],
+  // The full event editor: the base chrome only (Repeat comes through the chrome's parts, the time zone through a hook).
+  'BlaizioNw.Scheduler.EventDialog': ['BlaizioNw.Scheduler'],
   'BlaizioNw.Scheduler.Data': ['BlaizioNw.Scheduler', 'Scheduling.Export', 'Scheduling.Ics', 'Scheduling.Sources'],
   'BlaizioNw.Scheduler.Repeat': ['BlaizioNw.Scheduler', 'Scheduling.Recurrence'],
   'BlaizioNw.Scheduler.Zones': ['BlaizioNw.Scheduler', 'Scheduling.TimeZones'],

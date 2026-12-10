@@ -29,6 +29,7 @@
     <InternalsVisibleTo Include="BlaizioNw.Scheduler.Repeat" />
     <InternalsVisibleTo Include="BlaizioNw.Scheduler.Zones" />
     <InternalsVisibleTo Include="BlaizioNw.Scheduler.Calendar" />
+    <InternalsVisibleTo Include="BlaizioNw.Scheduler.EventDialog" />
     <NwUiAsset Include="bz-scheduler.mjs" Module="bz-scheduler" />
   </ItemGroup>
 </Project>

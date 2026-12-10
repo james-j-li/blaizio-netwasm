@@ -33,5 +33,8 @@
     <!-- The chrome's words in eleven languages, and the Repeat section's form and one-line summary (both free of UI types). -->
     <Compile Include="../../src/BlaizioNw.Scheduler/SchedulerChromeText.cs" Link="Scheduler/SchedulerChromeText.cs" />
     <Compile Include="../../src/BlaizioNw.Scheduler.Repeat/SchedulerRepeatForm.cs" Link="Scheduler/SchedulerRepeatForm.cs" />
+    <!-- The full event editor's times, field checks, checklist share and details store (free of UI types). -->
+    <Compile Include="../../src/BlaizioNw.Scheduler.EventDialog/SchedulerEventTime.cs" Link="Scheduler/SchedulerEventTime.cs" />
+    <Compile Include="../../src/BlaizioNw.Scheduler.EventDialog/SchedulerEventStore.cs" Link="Scheduler/SchedulerEventStore.cs" />
   </ItemGroup>
 </Project>

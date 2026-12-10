@@ -311,6 +311,156 @@ public enum ChromeText
     MovedAcross,
     RefusedAcross,
     Legend,
+    MoreOptions,
+    OpenFullEditor,
+    FullEditorTitle,
+    SectionsLabel,
+    SecDetails,
+    SecTime,
+    SecPeople,
+    SecRules,
+    SecLinks,
+    SecChecklist,
+    SecNotes,
+    SecActivity,
+    SecFields,
+    EventType,
+    TypeTask,
+    TypeMeeting,
+    TypeShift,
+    Colour,
+    ColourAuto,
+    ColourN,
+    Status,
+    StatusTodo,
+    StatusDoing,
+    StatusDone,
+    StatusBlocked,
+    PercentDone,
+    Priority,
+    PriorityLow,
+    PriorityNormal,
+    PriorityHigh,
+    PriorityUrgent,
+    Location,
+    LocationHint,
+    Description,
+    DescriptionPlaceholder,
+    Tags,
+    TagsPlaceholder,
+    CreateTag,
+    StartLabel,
+    EndLabel,
+    Duration,
+    DurationHint,
+    Effort,
+    EffortHint,
+    HoursValue,
+    AllDay,
+    EndsDayOff,
+    EndsPartOff,
+    EndsOvernight,
+    StartsLater,
+    PartMorning,
+    PartAfternoon,
+    ConstraintLabel,
+    ConstraintAsap,
+    ConstraintAsapHint,
+    ConstraintMso,
+    ConstraintMsoHint,
+    ConstraintSnet,
+    ConstraintSnetHint,
+    ConstraintOther,
+    DeadlineLabel,
+    DeadlineHint,
+    TimesIn,
+    AssignedPeople,
+    AddPerson,
+    FindPerson,
+    NoPersonMatch,
+    Units,
+    RemovePerson,
+    LoadOver,
+    LoadFine,
+    EffortDriven,
+    FindFreeTime,
+    FreeTimeHint,
+    NoFreeTime,
+    UseThisTime,
+    NeedPerson,
+    CanMove,
+    CanResize,
+    CanReassign,
+    LockedLabel,
+    LockedHint,
+    KeepWithin,
+    KeepWithinHint,
+    NoOverlapLabel,
+    NoOverlapHint,
+    SchedulingMode,
+    Automatic,
+    AutomaticHint,
+    Manual,
+    ManualHint,
+    WaitsFor,
+    ThenComes,
+    LinkTypeLabel,
+    FinishToStart,
+    StartToStart,
+    FinishToFinish,
+    StartToFinish,
+    LagHours,
+    AddLink,
+    FindEventToLink,
+    LinkCycle,
+    NoLinks,
+    AddItem,
+    ItemPlaceholder,
+    ChecklistDrives,
+    ChecklistCount,
+    MoveUp,
+    MoveDown,
+    NoItems,
+    ReorderHint,
+    Files,
+    AttachFile,
+    NoFiles,
+    Comments,
+    AddComment,
+    Post,
+    NoComments,
+    NoActivity,
+    ActivityChanged,
+    ActivityCreated,
+    PlanHistory,
+    FieldRequired,
+    FieldNumber,
+    FieldMin,
+    FieldMax,
+    FieldOption,
+    FieldDate,
+    FixThese,
+    NameRequired,
+    EndBeforeStart,
+    PercentRange,
+    ErrorsCount,
+    Duplicate,
+    SaveAsTemplate,
+    TemplateName,
+    NewFromTemplate,
+    SavedTemplates,
+    TemplateSaved,
+    Duplicated,
+    MoreActions,
+    DiscardTitle,
+    DiscardText,
+    Discard,
+    KeepEditing,
+    You,
+    SaveKeys,
+    RepeatNewHint,
+    NewEventFrom,
+    Unchanged,
 }
 
 /// <summary>
@@ -362,6 +512,7 @@ public static class SchedulerChromeText
         "CalendarViewLabel", "PreviousPeriod", "NextPeriod", "GoToDate", "AllResources", "ResourcesShown", "ShowResources", "EventsOnDay", "NoEventsDay", "CalendarEmpty", "LoadingCalendar",
         "ViewList", "ViewYear", "ViewDaysN", "ViewWeeksN", "ViewOptions", "ListSpan", "ShowEmptyDays", "TintBy", "TintHours", "TintCount", "LoadLess", "LoadMore", "LoadLegend", "ByPerson", "ByPersonHint", "PrintCalendar", "PrintHint", "PaperLetter", "PaperLegal", "PagesCount", "PageOne", "PrintPeriods", "NoEventsList", "SplitView", "MovedAcross", "RefusedAcross",
         "Legend",
+        "MoreOptions", "OpenFullEditor", "FullEditorTitle", "SectionsLabel", "SecDetails", "SecTime", "SecPeople", "SecRules", "SecLinks", "SecChecklist", "SecNotes", "SecActivity", "SecFields", "EventType", "TypeTask", "TypeMeeting", "TypeShift", "Colour", "ColourAuto", "ColourN", "Status", "StatusTodo", "StatusDoing", "StatusDone", "StatusBlocked", "PercentDone", "Priority", "PriorityLow", "PriorityNormal", "PriorityHigh", "PriorityUrgent", "Location", "LocationHint", "Description", "DescriptionPlaceholder", "Tags", "TagsPlaceholder", "CreateTag", "StartLabel", "EndLabel", "Duration", "DurationHint", "Effort", "EffortHint", "HoursValue", "AllDay", "EndsDayOff", "EndsPartOff", "EndsOvernight", "StartsLater", "PartMorning", "PartAfternoon", "ConstraintLabel", "ConstraintAsap", "ConstraintAsapHint", "ConstraintMso", "ConstraintMsoHint", "ConstraintSnet", "ConstraintSnetHint", "ConstraintOther", "DeadlineLabel", "DeadlineHint", "TimesIn", "AssignedPeople", "AddPerson", "FindPerson", "NoPersonMatch", "Units", "RemovePerson", "LoadOver", "LoadFine", "EffortDriven", "FindFreeTime", "FreeTimeHint", "NoFreeTime", "UseThisTime", "NeedPerson", "CanMove", "CanResize", "CanReassign", "LockedLabel", "LockedHint", "KeepWithin", "KeepWithinHint", "NoOverlapLabel", "NoOverlapHint", "SchedulingMode", "Automatic", "AutomaticHint", "Manual", "ManualHint", "WaitsFor", "ThenComes", "LinkTypeLabel", "FinishToStart", "StartToStart", "FinishToFinish", "StartToFinish", "LagHours", "AddLink", "FindEventToLink", "LinkCycle", "NoLinks", "AddItem", "ItemPlaceholder", "ChecklistDrives", "ChecklistCount", "MoveUp", "MoveDown", "NoItems", "ReorderHint", "Files", "AttachFile", "NoFiles", "Comments", "AddComment", "Post", "NoComments", "NoActivity", "ActivityChanged", "ActivityCreated", "PlanHistory", "FieldRequired", "FieldNumber", "FieldMin", "FieldMax", "FieldOption", "FieldDate", "FixThese", "NameRequired", "EndBeforeStart", "PercentRange", "ErrorsCount", "Duplicate", "SaveAsTemplate", "TemplateName", "NewFromTemplate", "SavedTemplates", "TemplateSaved", "Duplicated", "MoreActions", "DiscardTitle", "DiscardText", "Discard", "KeepEditing", "You", "SaveKeys", "RepeatNewHint", "NewEventFrom", "Unchanged",
     ];
 
     private static readonly Dictionary<string, string[]> Tables = new(StringComparer.OrdinalIgnoreCase);
@@ -808,6 +959,156 @@ public static class SchedulerChromeText
         MovedAcross = {0} moved to {1}
         RefusedAcross = {0} stays where it was: {1}
         Legend = Key to the colours
+        MoreOptions = More options
+        OpenFullEditor = Open in the full editor
+        FullEditorTitle = Event
+        SectionsLabel = Sections
+        SecDetails = Details
+        SecTime = Time
+        SecPeople = People
+        SecRules = Rules
+        SecLinks = Links
+        SecChecklist = Checklist
+        SecNotes = Files and notes
+        SecActivity = Activity
+        SecFields = More fields
+        EventType = Type
+        TypeTask = Task
+        TypeMeeting = Meeting
+        TypeShift = Shift
+        Colour = Colour
+        ColourAuto = Automatic
+        ColourN = Colour {0}
+        Status = Status
+        StatusTodo = Not started
+        StatusDoing = In progress
+        StatusDone = Done
+        StatusBlocked = Blocked
+        PercentDone = Percent done
+        Priority = Priority
+        PriorityLow = Low
+        PriorityNormal = Normal
+        PriorityHigh = High
+        PriorityUrgent = Urgent
+        Location = Location
+        LocationHint = A room, an address or a call link
+        Description = Description
+        DescriptionPlaceholder = Notes, an agenda, links…
+        Tags = Tags
+        TagsPlaceholder = Add a tag
+        CreateTag = Create “{0}”
+        StartLabel = Start
+        EndLabel = End
+        Duration = Duration
+        DurationHint = Working hours from start to end
+        Effort = Effort
+        EffortHint = Person-hours: duration × people
+        HoursValue = {0} h
+        AllDay = All day
+        EndsDayOff = Ends {0} because {1} is not a working day
+        EndsPartOff = Ends {0} because {1} is not working time
+        EndsOvernight = Ends {0}: work stops at {1} and goes on the next working day
+        StartsLater = Starts {0}, the first working time after {1}
+        PartMorning = {0} morning
+        PartAfternoon = {0} afternoon
+        ConstraintLabel = Scheduling rule
+        ConstraintAsap = As soon as possible
+        ConstraintAsapHint = Starts as soon as its links and people allow
+        ConstraintMso = Must start on
+        ConstraintMsoHint = Starts exactly then, whatever else moves
+        ConstraintSnet = Not earlier than
+        ConstraintSnetHint = Starts then or later
+        ConstraintOther = Another rule (kept)
+        DeadlineLabel = Deadline
+        DeadlineHint = A warning shows if it ends later
+        TimesIn = Times are shown in {0}
+        AssignedPeople = Who is on it
+        AddPerson = Add a person
+        FindPerson = Find a person
+        NoPersonMatch = No one matches.
+        Units = Share of their time
+        RemovePerson = Remove {0}
+        LoadOver = {0} is at {1} on {2}
+        LoadFine = {0} has room on these days
+        EffortDriven = More people finish sooner
+        FindFreeTime = Find a free time
+        FreeTimeHint = The next times when everyone here is free for {0}
+        NoFreeTime = No free time in the next four weeks
+        UseThisTime = Use this time
+        NeedPerson = Add someone first
+        CanMove = Can move
+        CanResize = Can change length
+        CanReassign = Can change person
+        LockedLabel = Locked
+        LockedHint = Nothing changes it until it is unlocked
+        KeepWithin = Keep within
+        KeepWithinHint = It cannot be moved outside these dates
+        NoOverlapLabel = No overlap
+        NoOverlapHint = A move onto someone’s busy time is refused
+        SchedulingMode = Scheduling
+        Automatic = Automatic
+        AutomaticHint = Moves with its links and people
+        Manual = Manual
+        ManualHint = Stays where it is put
+        WaitsFor = Waits for
+        ThenComes = Then comes
+        LinkTypeLabel = How they link
+        FinishToStart = Finish to start
+        StartToStart = Start to start
+        FinishToFinish = Finish to finish
+        StartToFinish = Start to finish
+        LagHours = Lag (hours)
+        AddLink = Add a link
+        FindEventToLink = Find an event
+        LinkCycle = Linking these would make a loop
+        NoLinks = No links yet
+        AddItem = Add an item
+        ItemPlaceholder = What needs doing
+        ChecklistDrives = Ticking sets percent done
+        ChecklistCount = {0} of {1} done
+        MoveUp = Move up
+        MoveDown = Move down
+        NoItems = Nothing on the list yet
+        ReorderHint = Drag the grip, or press Space on it and use the arrows, to reorder
+        Files = Files
+        AttachFile = Attach a file
+        NoFiles = No files yet
+        Comments = Comments
+        AddComment = Add a comment
+        Post = Post
+        NoComments = No comments yet
+        NoActivity = No changes yet
+        ActivityChanged = {0} changed {1}
+        ActivityCreated = {0} created it
+        PlanHistory = Recent edits on the plan
+        FieldRequired = Required
+        FieldNumber = Enter a number
+        FieldMin = At least {0}
+        FieldMax = At most {0}
+        FieldOption = Choose one of the options
+        FieldDate = Enter a date
+        FixThese = Fix these before saving
+        NameRequired = Give it a name
+        EndBeforeStart = The end must be after the start
+        PercentRange = Between 0 and 100
+        ErrorsCount = {0} things to fix
+        Duplicate = Duplicate
+        SaveAsTemplate = Save as template
+        TemplateName = Template name
+        NewFromTemplate = New from template
+        SavedTemplates = Saved templates
+        TemplateSaved = Saved “{0}” as a template
+        Duplicated = Duplicated “{0}”
+        MoreActions = More actions
+        DiscardTitle = Discard your changes?
+        DiscardText = What you changed here is not saved yet.
+        Discard = Discard
+        KeepEditing = Keep editing
+        You = You
+        SaveKeys = Ctrl+Enter saves
+        RepeatNewHint = Save it first, then set how it repeats
+        NewEventFrom = New: {0}
+        Unchanged = No changes
         """;
 
     // German (de).
@@ -1108,6 +1409,156 @@ public static class SchedulerChromeText
         MovedAcross = {0} verschoben auf {1}
         RefusedAcross = {0} bleibt, wo es war: {1}
         Legend = Farblegende
+        MoreOptions = Weitere Optionen
+        OpenFullEditor = Im vollen Editor öffnen
+        FullEditorTitle = Termin
+        SectionsLabel = Abschnitte
+        SecDetails = Details
+        SecTime = Zeit
+        SecPeople = Personen
+        SecRules = Regeln
+        SecLinks = Verknüpfungen
+        SecChecklist = Checkliste
+        SecNotes = Dateien und Notizen
+        SecActivity = Verlauf
+        SecFields = Weitere Felder
+        EventType = Art
+        TypeTask = Aufgabe
+        TypeMeeting = Besprechung
+        TypeShift = Schicht
+        Colour = Farbe
+        ColourAuto = Automatisch
+        ColourN = Farbe {0}
+        Status = Status
+        StatusTodo = Nicht begonnen
+        StatusDoing = In Arbeit
+        StatusDone = Erledigt
+        StatusBlocked = Blockiert
+        PercentDone = Prozent erledigt
+        Priority = Priorität
+        PriorityLow = Niedrig
+        PriorityNormal = Normal
+        PriorityHigh = Hoch
+        PriorityUrgent = Dringend
+        Location = Ort
+        LocationHint = Ein Raum, eine Adresse oder ein Anruflink
+        Description = Beschreibung
+        DescriptionPlaceholder = Notizen, eine Tagesordnung, Links …
+        Tags = Schlagwörter
+        TagsPlaceholder = Schlagwort hinzufügen
+        CreateTag = „{0}“ anlegen
+        StartLabel = Beginn
+        EndLabel = Ende
+        Duration = Dauer
+        DurationHint = Arbeitsstunden von Beginn bis Ende
+        Effort = Aufwand
+        EffortHint = Personenstunden: Dauer × Personen
+        HoursValue = {0} Std.
+        AllDay = Ganztägig
+        EndsDayOff = Endet {0}, weil {1} kein Arbeitstag ist
+        EndsPartOff = Endet {0}, weil {1} keine Arbeitszeit ist
+        EndsOvernight = Endet {0}: Die Arbeit ruht ab {1} und geht am nächsten Arbeitstag weiter
+        StartsLater = Beginnt {0}, der ersten Arbeitszeit nach {1}
+        PartMorning = {0} Vormittag
+        PartAfternoon = {0} Nachmittag
+        ConstraintLabel = Terminregel
+        ConstraintAsap = So früh wie möglich
+        ConstraintAsapHint = Beginnt, sobald Verknüpfungen und Personen es erlauben
+        ConstraintMso = Muss beginnen am
+        ConstraintMsoHint = Beginnt genau dann, egal was sich sonst verschiebt
+        ConstraintSnet = Nicht früher als
+        ConstraintSnetHint = Beginnt dann oder später
+        ConstraintOther = Andere Regel (bleibt)
+        DeadlineLabel = Frist
+        DeadlineHint = Eine Warnung erscheint, wenn es später endet
+        TimesIn = Zeiten in {0}
+        AssignedPeople = Wer daran arbeitet
+        AddPerson = Person hinzufügen
+        FindPerson = Person suchen
+        NoPersonMatch = Niemand passt.
+        Units = Anteil ihrer Zeit
+        RemovePerson = {0} entfernen
+        LoadOver = {0} ist am {2} zu {1} ausgelastet
+        LoadFine = {0} hat an diesen Tagen Zeit
+        EffortDriven = Mehr Personen sind schneller fertig
+        FindFreeTime = Freie Zeit finden
+        FreeTimeHint = Die nächsten Zeiten, an denen alle hier {0} frei sind
+        NoFreeTime = Keine freie Zeit in den nächsten vier Wochen
+        UseThisTime = Diese Zeit nehmen
+        NeedPerson = Erst jemanden hinzufügen
+        CanMove = Verschiebbar
+        CanResize = Länge änderbar
+        CanReassign = Person änderbar
+        LockedLabel = Gesperrt
+        LockedHint = Nichts ändert es, bis es entsperrt ist
+        KeepWithin = Nur zwischen
+        KeepWithinHint = Es kann nicht außerhalb dieser Daten liegen
+        NoOverlapLabel = Keine Überschneidung
+        NoOverlapHint = Ein Verschieben in belegte Zeit wird abgelehnt
+        SchedulingMode = Planung
+        Automatic = Automatisch
+        AutomaticHint = Folgt Verknüpfungen und Personen
+        Manual = Manuell
+        ManualHint = Bleibt, wo es steht
+        WaitsFor = Wartet auf
+        ThenComes = Danach kommt
+        LinkTypeLabel = Art der Verknüpfung
+        FinishToStart = Ende–Anfang
+        StartToStart = Anfang–Anfang
+        FinishToFinish = Ende–Ende
+        StartToFinish = Anfang–Ende
+        LagHours = Versatz (Std.)
+        AddLink = Verknüpfung hinzufügen
+        FindEventToLink = Termin suchen
+        LinkCycle = Diese Verknüpfung würde einen Kreis bilden
+        NoLinks = Noch keine Verknüpfungen
+        AddItem = Eintrag hinzufügen
+        ItemPlaceholder = Was zu tun ist
+        ChecklistDrives = Abhaken setzt den Fortschritt
+        ChecklistCount = {0} von {1} erledigt
+        MoveUp = Nach oben
+        MoveDown = Nach unten
+        NoItems = Noch nichts auf der Liste
+        ReorderHint = Zum Sortieren am Griff ziehen oder Leertaste und Pfeiltasten nutzen
+        Files = Dateien
+        AttachFile = Datei anhängen
+        NoFiles = Noch keine Dateien
+        Comments = Kommentare
+        AddComment = Kommentar schreiben
+        Post = Senden
+        NoComments = Noch keine Kommentare
+        NoActivity = Noch keine Änderungen
+        ActivityChanged = {0} änderte {1}
+        ActivityCreated = {0} hat es angelegt
+        PlanHistory = Letzte Änderungen am Plan
+        FieldRequired = Pflichtfeld
+        FieldNumber = Eine Zahl eingeben
+        FieldMin = Mindestens {0}
+        FieldMax = Höchstens {0}
+        FieldOption = Eine der Optionen wählen
+        FieldDate = Ein Datum eingeben
+        FixThese = Vor dem Speichern beheben
+        NameRequired = Einen Namen angeben
+        EndBeforeStart = Das Ende muss nach dem Beginn liegen
+        PercentRange = Zwischen 0 und 100
+        ErrorsCount = {0} Punkte zu beheben
+        Duplicate = Duplizieren
+        SaveAsTemplate = Als Vorlage speichern
+        TemplateName = Name der Vorlage
+        NewFromTemplate = Neu aus Vorlage
+        SavedTemplates = Gespeicherte Vorlagen
+        TemplateSaved = „{0}“ als Vorlage gespeichert
+        Duplicated = „{0}“ dupliziert
+        MoreActions = Weitere Aktionen
+        DiscardTitle = Änderungen verwerfen?
+        DiscardText = Was Sie hier geändert haben, ist noch nicht gespeichert.
+        Discard = Verwerfen
+        KeepEditing = Weiter bearbeiten
+        You = Sie
+        SaveKeys = Strg+Eingabe speichert
+        RepeatNewHint = Erst speichern, dann die Wiederholung festlegen
+        NewEventFrom = Neu: {0}
+        Unchanged = Keine Änderungen
         """;
 
     // French (fr).
@@ -1408,6 +1859,156 @@ public static class SchedulerChromeText
         MovedAcross = {0} déplacé au {1}
         RefusedAcross = {0} reste à sa place : {1}
         Legend = Légende des couleurs
+        MoreOptions = Plus d’options
+        OpenFullEditor = Ouvrir dans l’éditeur complet
+        FullEditorTitle = Événement
+        SectionsLabel = Sections
+        SecDetails = Détails
+        SecTime = Horaire
+        SecPeople = Personnes
+        SecRules = Règles
+        SecLinks = Liens
+        SecChecklist = Liste de contrôle
+        SecNotes = Fichiers et notes
+        SecActivity = Activité
+        SecFields = Autres champs
+        EventType = Type
+        TypeTask = Tâche
+        TypeMeeting = Réunion
+        TypeShift = Service
+        Colour = Couleur
+        ColourAuto = Automatique
+        ColourN = Couleur {0}
+        Status = Statut
+        StatusTodo = Pas commencé
+        StatusDoing = En cours
+        StatusDone = Terminé
+        StatusBlocked = Bloqué
+        PercentDone = Pourcentage fait
+        Priority = Priorité
+        PriorityLow = Basse
+        PriorityNormal = Normale
+        PriorityHigh = Haute
+        PriorityUrgent = Urgente
+        Location = Lieu
+        LocationHint = Une salle, une adresse ou un lien d’appel
+        Description = Description
+        DescriptionPlaceholder = Notes, ordre du jour, liens…
+        Tags = Étiquettes
+        TagsPlaceholder = Ajouter une étiquette
+        CreateTag = Créer « {0} »
+        StartLabel = Début
+        EndLabel = Fin
+        Duration = Durée
+        DurationHint = Heures ouvrées du début à la fin
+        Effort = Effort
+        EffortHint = Heures-personnes : durée × personnes
+        HoursValue = {0} h
+        AllDay = Toute la journée
+        EndsDayOff = Se termine {0} car {1} n’est pas un jour ouvré
+        EndsPartOff = Se termine {0} car {1} n’est pas travaillé
+        EndsOvernight = Se termine {0} : le travail s’arrête à {1} et reprend le jour ouvré suivant
+        StartsLater = Commence {0}, premier moment travaillé après {1}
+        PartMorning = {0} matin
+        PartAfternoon = {0} après-midi
+        ConstraintLabel = Règle de planification
+        ConstraintAsap = Dès que possible
+        ConstraintAsapHint = Commence dès que ses liens et ses personnes le permettent
+        ConstraintMso = Doit commencer le
+        ConstraintMsoHint = Commence exactement à cette date, quoi qu’il arrive
+        ConstraintSnet = Pas avant
+        ConstraintSnetHint = Commence à cette date ou plus tard
+        ConstraintOther = Autre règle (conservée)
+        DeadlineLabel = Échéance
+        DeadlineHint = Un avertissement s’affiche s’il finit plus tard
+        TimesIn = Heures affichées en {0}
+        AssignedPeople = Qui s’en occupe
+        AddPerson = Ajouter une personne
+        FindPerson = Trouver une personne
+        NoPersonMatch = Personne ne correspond.
+        Units = Part de leur temps
+        RemovePerson = Retirer {0}
+        LoadOver = {0} est à {1} le {2}
+        LoadFine = {0} est disponible ces jours-là
+        EffortDriven = Plus de personnes finissent plus tôt
+        FindFreeTime = Trouver un créneau libre
+        FreeTimeHint = Les prochains moments où tous sont libres pendant {0}
+        NoFreeTime = Aucun créneau libre dans les quatre prochaines semaines
+        UseThisTime = Prendre ce créneau
+        NeedPerson = Ajoutez d’abord quelqu’un
+        CanMove = Peut être déplacé
+        CanResize = Durée modifiable
+        CanReassign = Personne modifiable
+        LockedLabel = Verrouillé
+        LockedHint = Rien ne le modifie tant qu’il est verrouillé
+        KeepWithin = Garder entre
+        KeepWithinHint = Il ne peut pas sortir de ces dates
+        NoOverlapLabel = Pas de chevauchement
+        NoOverlapHint = Un déplacement sur un créneau occupé est refusé
+        SchedulingMode = Planification
+        Automatic = Automatique
+        AutomaticHint = Suit ses liens et ses personnes
+        Manual = Manuelle
+        ManualHint = Reste où il est placé
+        WaitsFor = Attend
+        ThenComes = Ensuite vient
+        LinkTypeLabel = Type de lien
+        FinishToStart = Fin à début
+        StartToStart = Début à début
+        FinishToFinish = Fin à fin
+        StartToFinish = Début à fin
+        LagHours = Décalage (h)
+        AddLink = Ajouter un lien
+        FindEventToLink = Trouver un événement
+        LinkCycle = Ce lien créerait une boucle
+        NoLinks = Aucun lien pour l’instant
+        AddItem = Ajouter un élément
+        ItemPlaceholder = Ce qu’il faut faire
+        ChecklistDrives = Cocher règle le pourcentage fait
+        ChecklistCount = {0} sur {1} faits
+        MoveUp = Monter
+        MoveDown = Descendre
+        NoItems = Rien dans la liste pour l’instant
+        ReorderHint = Faites glisser la poignée, ou Espace puis les flèches, pour réordonner
+        Files = Fichiers
+        AttachFile = Joindre un fichier
+        NoFiles = Aucun fichier pour l’instant
+        Comments = Commentaires
+        AddComment = Ajouter un commentaire
+        Post = Publier
+        NoComments = Aucun commentaire pour l’instant
+        NoActivity = Aucune modification pour l’instant
+        ActivityChanged = {0} a modifié {1}
+        ActivityCreated = {0} l’a créé
+        PlanHistory = Dernières modifications du plan
+        FieldRequired = Obligatoire
+        FieldNumber = Saisissez un nombre
+        FieldMin = Au moins {0}
+        FieldMax = Au plus {0}
+        FieldOption = Choisissez une des options
+        FieldDate = Saisissez une date
+        FixThese = À corriger avant d’enregistrer
+        NameRequired = Donnez-lui un nom
+        EndBeforeStart = La fin doit être après le début
+        PercentRange = Entre 0 et 100
+        ErrorsCount = {0} points à corriger
+        Duplicate = Dupliquer
+        SaveAsTemplate = Enregistrer comme modèle
+        TemplateName = Nom du modèle
+        NewFromTemplate = Nouveau depuis un modèle
+        SavedTemplates = Modèles enregistrés
+        TemplateSaved = « {0} » enregistré comme modèle
+        Duplicated = « {0} » dupliqué
+        MoreActions = Plus d’actions
+        DiscardTitle = Abandonner vos modifications ?
+        DiscardText = Vos modifications ici ne sont pas encore enregistrées.
+        Discard = Abandonner
+        KeepEditing = Continuer
+        You = Vous
+        SaveKeys = Ctrl+Entrée enregistre
+        RepeatNewHint = Enregistrez d’abord, puis réglez la répétition
+        NewEventFrom = Nouveau : {0}
+        Unchanged = Aucune modification
         """;
 
     // Spanish (es).
@@ -1708,6 +2309,156 @@ public static class SchedulerChromeText
         MovedAcross = {0} movido a {1}
         RefusedAcross = {0} se queda donde estaba: {1}
         Legend = Leyenda de colores
+        MoreOptions = Más opciones
+        OpenFullEditor = Abrir en el editor completo
+        FullEditorTitle = Evento
+        SectionsLabel = Secciones
+        SecDetails = Detalles
+        SecTime = Horario
+        SecPeople = Personas
+        SecRules = Reglas
+        SecLinks = Vínculos
+        SecChecklist = Lista de tareas
+        SecNotes = Archivos y notas
+        SecActivity = Actividad
+        SecFields = Más campos
+        EventType = Tipo
+        TypeTask = Tarea
+        TypeMeeting = Reunión
+        TypeShift = Turno
+        Colour = Color
+        ColourAuto = Automático
+        ColourN = Color {0}
+        Status = Estado
+        StatusTodo = Sin empezar
+        StatusDoing = En curso
+        StatusDone = Hecho
+        StatusBlocked = Bloqueado
+        PercentDone = Porcentaje hecho
+        Priority = Prioridad
+        PriorityLow = Baja
+        PriorityNormal = Normal
+        PriorityHigh = Alta
+        PriorityUrgent = Urgente
+        Location = Lugar
+        LocationHint = Una sala, una dirección o un enlace de llamada
+        Description = Descripción
+        DescriptionPlaceholder = Notas, orden del día, enlaces…
+        Tags = Etiquetas
+        TagsPlaceholder = Añadir etiqueta
+        CreateTag = Crear «{0}»
+        StartLabel = Inicio
+        EndLabel = Fin
+        Duration = Duración
+        DurationHint = Horas laborables de inicio a fin
+        Effort = Esfuerzo
+        EffortHint = Horas-persona: duración × personas
+        HoursValue = {0} h
+        AllDay = Todo el día
+        EndsDayOff = Termina {0} porque {1} no es laborable
+        EndsPartOff = Termina {0} porque {1} no es horario laboral
+        EndsOvernight = Termina {0}: el trabajo se detiene a las {1} y sigue el siguiente día laborable
+        StartsLater = Empieza {0}, la primera hora laborable tras {1}
+        PartMorning = {0} por la mañana
+        PartAfternoon = {0} por la tarde
+        ConstraintLabel = Regla de programación
+        ConstraintAsap = Lo antes posible
+        ConstraintAsapHint = Empieza en cuanto sus vínculos y personas lo permiten
+        ConstraintMso = Debe empezar el
+        ConstraintMsoHint = Empieza exactamente entonces, pase lo que pase
+        ConstraintSnet = No antes de
+        ConstraintSnetHint = Empieza entonces o más tarde
+        ConstraintOther = Otra regla (se mantiene)
+        DeadlineLabel = Fecha límite
+        DeadlineHint = Aparece un aviso si termina más tarde
+        TimesIn = Horas mostradas en {0}
+        AssignedPeople = Quién se encarga
+        AddPerson = Añadir una persona
+        FindPerson = Buscar una persona
+        NoPersonMatch = Nadie coincide.
+        Units = Parte de su tiempo
+        RemovePerson = Quitar a {0}
+        LoadOver = {0} está al {1} el {2}
+        LoadFine = {0} tiene hueco esos días
+        EffortDriven = Más personas acaban antes
+        FindFreeTime = Buscar un hueco libre
+        FreeTimeHint = Los próximos momentos en que todos están libres durante {0}
+        NoFreeTime = Ningún hueco libre en las próximas cuatro semanas
+        UseThisTime = Usar este hueco
+        NeedPerson = Añade a alguien primero
+        CanMove = Se puede mover
+        CanResize = Duración modificable
+        CanReassign = Persona modificable
+        LockedLabel = Bloqueado
+        LockedHint = Nada lo cambia hasta desbloquearlo
+        KeepWithin = Mantener entre
+        KeepWithinHint = No se puede mover fuera de estas fechas
+        NoOverlapLabel = Sin solapamiento
+        NoOverlapHint = Se rechaza mover a una hora ocupada
+        SchedulingMode = Programación
+        Automatic = Automática
+        AutomaticHint = Sigue a sus vínculos y personas
+        Manual = Manual
+        ManualHint = Se queda donde se pone
+        WaitsFor = Espera a
+        ThenComes = Después viene
+        LinkTypeLabel = Tipo de vínculo
+        FinishToStart = Fin a inicio
+        StartToStart = Inicio a inicio
+        FinishToFinish = Fin a fin
+        StartToFinish = Inicio a fin
+        LagHours = Desfase (h)
+        AddLink = Añadir un vínculo
+        FindEventToLink = Buscar un evento
+        LinkCycle = Este vínculo crearía un bucle
+        NoLinks = Aún no hay vínculos
+        AddItem = Añadir un elemento
+        ItemPlaceholder = Qué hay que hacer
+        ChecklistDrives = Marcar fija el porcentaje hecho
+        ChecklistCount = {0} de {1} hechos
+        MoveUp = Subir
+        MoveDown = Bajar
+        NoItems = Aún no hay nada en la lista
+        ReorderHint = Arrastra el asa, o pulsa Espacio y las flechas, para reordenar
+        Files = Archivos
+        AttachFile = Adjuntar un archivo
+        NoFiles = Aún no hay archivos
+        Comments = Comentarios
+        AddComment = Añadir un comentario
+        Post = Publicar
+        NoComments = Aún no hay comentarios
+        NoActivity = Aún no hay cambios
+        ActivityChanged = {0} cambió {1}
+        ActivityCreated = {0} lo creó
+        PlanHistory = Últimos cambios del plan
+        FieldRequired = Obligatorio
+        FieldNumber = Escribe un número
+        FieldMin = Al menos {0}
+        FieldMax = Como máximo {0}
+        FieldOption = Elige una de las opciones
+        FieldDate = Escribe una fecha
+        FixThese = Corrige esto antes de guardar
+        NameRequired = Ponle un nombre
+        EndBeforeStart = El fin debe ser posterior al inicio
+        PercentRange = Entre 0 y 100
+        ErrorsCount = {0} cosas por corregir
+        Duplicate = Duplicar
+        SaveAsTemplate = Guardar como plantilla
+        TemplateName = Nombre de la plantilla
+        NewFromTemplate = Nuevo desde plantilla
+        SavedTemplates = Plantillas guardadas
+        TemplateSaved = «{0}» guardado como plantilla
+        Duplicated = «{0}» duplicado
+        MoreActions = Más acciones
+        DiscardTitle = ¿Descartar los cambios?
+        DiscardText = Lo que cambiaste aquí aún no está guardado.
+        Discard = Descartar
+        KeepEditing = Seguir editando
+        You = Tú
+        SaveKeys = Ctrl+Intro guarda
+        RepeatNewHint = Guárdalo primero y luego configura la repetición
+        NewEventFrom = Nuevo: {0}
+        Unchanged = Sin cambios
         """;
 
     // Italian (it).
@@ -2008,6 +2759,156 @@ public static class SchedulerChromeText
         MovedAcross = {0} spostato a {1}
         RefusedAcross = {0} resta dov’era: {1}
         Legend = Legenda dei colori
+        MoreOptions = Altre opzioni
+        OpenFullEditor = Apri nell’editor completo
+        FullEditorTitle = Evento
+        SectionsLabel = Sezioni
+        SecDetails = Dettagli
+        SecTime = Orario
+        SecPeople = Persone
+        SecRules = Regole
+        SecLinks = Collegamenti
+        SecChecklist = Lista di controllo
+        SecNotes = File e note
+        SecActivity = Attività
+        SecFields = Altri campi
+        EventType = Tipo
+        TypeTask = Attività
+        TypeMeeting = Riunione
+        TypeShift = Turno
+        Colour = Colore
+        ColourAuto = Automatico
+        ColourN = Colore {0}
+        Status = Stato
+        StatusTodo = Non iniziato
+        StatusDoing = In corso
+        StatusDone = Fatto
+        StatusBlocked = Bloccato
+        PercentDone = Percentuale completata
+        Priority = Priorità
+        PriorityLow = Bassa
+        PriorityNormal = Normale
+        PriorityHigh = Alta
+        PriorityUrgent = Urgente
+        Location = Luogo
+        LocationHint = Una sala, un indirizzo o un link di chiamata
+        Description = Descrizione
+        DescriptionPlaceholder = Note, ordine del giorno, link…
+        Tags = Etichette
+        TagsPlaceholder = Aggiungi etichetta
+        CreateTag = Crea «{0}»
+        StartLabel = Inizio
+        EndLabel = Fine
+        Duration = Durata
+        DurationHint = Ore lavorative dall’inizio alla fine
+        Effort = Impegno
+        EffortHint = Ore-persona: durata × persone
+        HoursValue = {0} h
+        AllDay = Tutto il giorno
+        EndsDayOff = Finisce {0} perché {1} non è lavorativo
+        EndsPartOff = Finisce {0} perché {1} non è orario di lavoro
+        EndsOvernight = Finisce {0}: il lavoro si ferma alle {1} e riprende il giorno lavorativo successivo
+        StartsLater = Inizia {0}, il primo orario di lavoro dopo {1}
+        PartMorning = {0} mattina
+        PartAfternoon = {0} pomeriggio
+        ConstraintLabel = Regola di pianificazione
+        ConstraintAsap = Il prima possibile
+        ConstraintAsapHint = Inizia appena collegamenti e persone lo consentono
+        ConstraintMso = Deve iniziare il
+        ConstraintMsoHint = Inizia esattamente allora, qualunque cosa si sposti
+        ConstraintSnet = Non prima di
+        ConstraintSnetHint = Inizia allora o più tardi
+        ConstraintOther = Altra regola (mantenuta)
+        DeadlineLabel = Scadenza
+        DeadlineHint = Compare un avviso se finisce più tardi
+        TimesIn = Orari mostrati in {0}
+        AssignedPeople = Chi se ne occupa
+        AddPerson = Aggiungi una persona
+        FindPerson = Cerca una persona
+        NoPersonMatch = Nessuno corrisponde.
+        Units = Quota del loro tempo
+        RemovePerson = Rimuovi {0}
+        LoadOver = {0} è al {1} il {2}
+        LoadFine = {0} ha spazio in quei giorni
+        EffortDriven = Più persone finiscono prima
+        FindFreeTime = Trova un orario libero
+        FreeTimeHint = I prossimi orari in cui tutti sono liberi per {0}
+        NoFreeTime = Nessun orario libero nelle prossime quattro settimane
+        UseThisTime = Usa questo orario
+        NeedPerson = Aggiungi prima qualcuno
+        CanMove = Si può spostare
+        CanResize = Durata modificabile
+        CanReassign = Persona modificabile
+        LockedLabel = Bloccato
+        LockedHint = Nulla lo cambia finché non è sbloccato
+        KeepWithin = Tenere tra
+        KeepWithinHint = Non può uscire da queste date
+        NoOverlapLabel = Nessuna sovrapposizione
+        NoOverlapHint = Uno spostamento su un orario occupato è rifiutato
+        SchedulingMode = Pianificazione
+        Automatic = Automatica
+        AutomaticHint = Segue collegamenti e persone
+        Manual = Manuale
+        ManualHint = Resta dove viene messo
+        WaitsFor = Attende
+        ThenComes = Poi viene
+        LinkTypeLabel = Tipo di collegamento
+        FinishToStart = Fine-inizio
+        StartToStart = Inizio-inizio
+        FinishToFinish = Fine-fine
+        StartToFinish = Inizio-fine
+        LagHours = Ritardo (h)
+        AddLink = Aggiungi un collegamento
+        FindEventToLink = Cerca un evento
+        LinkCycle = Questo collegamento creerebbe un ciclo
+        NoLinks = Ancora nessun collegamento
+        AddItem = Aggiungi un elemento
+        ItemPlaceholder = Cosa c’è da fare
+        ChecklistDrives = Spuntare imposta la percentuale
+        ChecklistCount = {0} di {1} fatti
+        MoveUp = Sposta su
+        MoveDown = Sposta giù
+        NoItems = Ancora niente in lista
+        ReorderHint = Trascina la maniglia, o premi Spazio e le frecce, per riordinare
+        Files = File
+        AttachFile = Allega un file
+        NoFiles = Ancora nessun file
+        Comments = Commenti
+        AddComment = Aggiungi un commento
+        Post = Pubblica
+        NoComments = Ancora nessun commento
+        NoActivity = Ancora nessuna modifica
+        ActivityChanged = {0} ha modificato {1}
+        ActivityCreated = {0} l’ha creato
+        PlanHistory = Ultime modifiche al piano
+        FieldRequired = Obbligatorio
+        FieldNumber = Inserisci un numero
+        FieldMin = Almeno {0}
+        FieldMax = Al massimo {0}
+        FieldOption = Scegli una delle opzioni
+        FieldDate = Inserisci una data
+        FixThese = Correggi prima di salvare
+        NameRequired = Dagli un nome
+        EndBeforeStart = La fine deve essere dopo l’inizio
+        PercentRange = Tra 0 e 100
+        ErrorsCount = {0} cose da correggere
+        Duplicate = Duplica
+        SaveAsTemplate = Salva come modello
+        TemplateName = Nome del modello
+        NewFromTemplate = Nuovo da modello
+        SavedTemplates = Modelli salvati
+        TemplateSaved = «{0}» salvato come modello
+        Duplicated = «{0}» duplicato
+        MoreActions = Altre azioni
+        DiscardTitle = Scartare le modifiche?
+        DiscardText = Ciò che hai cambiato qui non è ancora salvato.
+        Discard = Scarta
+        KeepEditing = Continua a modificare
+        You = Tu
+        SaveKeys = Ctrl+Invio salva
+        RepeatNewHint = Salvalo prima, poi imposta la ripetizione
+        NewEventFrom = Nuovo: {0}
+        Unchanged = Nessuna modifica
         """;
 
     // Portuguese (pt).
@@ -2308,6 +3209,156 @@ public static class SchedulerChromeText
         MovedAcross = {0} movido para {1}
         RefusedAcross = {0} fica onde estava: {1}
         Legend = Legenda das cores
+        MoreOptions = Mais opções
+        OpenFullEditor = Abrir no editor completo
+        FullEditorTitle = Evento
+        SectionsLabel = Secções
+        SecDetails = Detalhes
+        SecTime = Horário
+        SecPeople = Pessoas
+        SecRules = Regras
+        SecLinks = Ligações
+        SecChecklist = Lista de verificação
+        SecNotes = Ficheiros e notas
+        SecActivity = Atividade
+        SecFields = Mais campos
+        EventType = Tipo
+        TypeTask = Tarefa
+        TypeMeeting = Reunião
+        TypeShift = Turno
+        Colour = Cor
+        ColourAuto = Automática
+        ColourN = Cor {0}
+        Status = Estado
+        StatusTodo = Não iniciado
+        StatusDoing = Em curso
+        StatusDone = Concluído
+        StatusBlocked = Bloqueado
+        PercentDone = Percentagem concluída
+        Priority = Prioridade
+        PriorityLow = Baixa
+        PriorityNormal = Normal
+        PriorityHigh = Alta
+        PriorityUrgent = Urgente
+        Location = Local
+        LocationHint = Uma sala, uma morada ou um link de chamada
+        Description = Descrição
+        DescriptionPlaceholder = Notas, agenda, links…
+        Tags = Etiquetas
+        TagsPlaceholder = Adicionar etiqueta
+        CreateTag = Criar «{0}»
+        StartLabel = Início
+        EndLabel = Fim
+        Duration = Duração
+        DurationHint = Horas úteis do início ao fim
+        Effort = Esforço
+        EffortHint = Horas-pessoa: duração × pessoas
+        HoursValue = {0} h
+        AllDay = Todo o dia
+        EndsDayOff = Termina {0} porque {1} não é dia útil
+        EndsPartOff = Termina {0} porque {1} não é horário de trabalho
+        EndsOvernight = Termina {0}: o trabalho para às {1} e continua no dia útil seguinte
+        StartsLater = Começa {0}, o primeiro horário útil depois de {1}
+        PartMorning = {0} de manhã
+        PartAfternoon = {0} à tarde
+        ConstraintLabel = Regra de agendamento
+        ConstraintAsap = O mais cedo possível
+        ConstraintAsapHint = Começa assim que as ligações e as pessoas o permitem
+        ConstraintMso = Tem de começar em
+        ConstraintMsoHint = Começa exatamente nessa altura, aconteça o que acontecer
+        ConstraintSnet = Não antes de
+        ConstraintSnetHint = Começa nessa altura ou mais tarde
+        ConstraintOther = Outra regra (mantida)
+        DeadlineLabel = Prazo
+        DeadlineHint = Aparece um aviso se terminar mais tarde
+        TimesIn = Horas mostradas em {0}
+        AssignedPeople = Quem está envolvido
+        AddPerson = Adicionar uma pessoa
+        FindPerson = Procurar uma pessoa
+        NoPersonMatch = Ninguém corresponde.
+        Units = Parte do seu tempo
+        RemovePerson = Remover {0}
+        LoadOver = {0} está a {1} em {2}
+        LoadFine = {0} tem espaço nesses dias
+        EffortDriven = Mais pessoas acabam mais cedo
+        FindFreeTime = Encontrar um horário livre
+        FreeTimeHint = Os próximos horários em que todos estão livres durante {0}
+        NoFreeTime = Nenhum horário livre nas próximas quatro semanas
+        UseThisTime = Usar este horário
+        NeedPerson = Adicione alguém primeiro
+        CanMove = Pode ser movido
+        CanResize = Duração alterável
+        CanReassign = Pessoa alterável
+        LockedLabel = Bloqueado
+        LockedHint = Nada o altera até ser desbloqueado
+        KeepWithin = Manter entre
+        KeepWithinHint = Não pode sair destas datas
+        NoOverlapLabel = Sem sobreposição
+        NoOverlapHint = Mover para um horário ocupado é recusado
+        SchedulingMode = Agendamento
+        Automatic = Automático
+        AutomaticHint = Acompanha as ligações e as pessoas
+        Manual = Manual
+        ManualHint = Fica onde é colocado
+        WaitsFor = Espera por
+        ThenComes = Depois vem
+        LinkTypeLabel = Tipo de ligação
+        FinishToStart = Fim a início
+        StartToStart = Início a início
+        FinishToFinish = Fim a fim
+        StartToFinish = Início a fim
+        LagHours = Desfasamento (h)
+        AddLink = Adicionar uma ligação
+        FindEventToLink = Procurar um evento
+        LinkCycle = Esta ligação criaria um ciclo
+        NoLinks = Ainda sem ligações
+        AddItem = Adicionar um item
+        ItemPlaceholder = O que é preciso fazer
+        ChecklistDrives = Marcar define a percentagem concluída
+        ChecklistCount = {0} de {1} concluídos
+        MoveUp = Mover para cima
+        MoveDown = Mover para baixo
+        NoItems = Ainda nada na lista
+        ReorderHint = Arraste a pega, ou prima Espaço e as setas, para reordenar
+        Files = Ficheiros
+        AttachFile = Anexar um ficheiro
+        NoFiles = Ainda sem ficheiros
+        Comments = Comentários
+        AddComment = Adicionar um comentário
+        Post = Publicar
+        NoComments = Ainda sem comentários
+        NoActivity = Ainda sem alterações
+        ActivityChanged = {0} alterou {1}
+        ActivityCreated = {0} criou-o
+        PlanHistory = Últimas alterações ao plano
+        FieldRequired = Obrigatório
+        FieldNumber = Introduza um número
+        FieldMin = Pelo menos {0}
+        FieldMax = No máximo {0}
+        FieldOption = Escolha uma das opções
+        FieldDate = Introduza uma data
+        FixThese = Corrija antes de guardar
+        NameRequired = Dê-lhe um nome
+        EndBeforeStart = O fim tem de ser depois do início
+        PercentRange = Entre 0 e 100
+        ErrorsCount = {0} coisas a corrigir
+        Duplicate = Duplicar
+        SaveAsTemplate = Guardar como modelo
+        TemplateName = Nome do modelo
+        NewFromTemplate = Novo a partir de modelo
+        SavedTemplates = Modelos guardados
+        TemplateSaved = «{0}» guardado como modelo
+        Duplicated = «{0}» duplicado
+        MoreActions = Mais ações
+        DiscardTitle = Descartar as alterações?
+        DiscardText = O que alterou aqui ainda não está guardado.
+        Discard = Descartar
+        KeepEditing = Continuar a editar
+        You = Você
+        SaveKeys = Ctrl+Enter guarda
+        RepeatNewHint = Guarde primeiro e depois defina a repetição
+        NewEventFrom = Novo: {0}
+        Unchanged = Sem alterações
         """;
 
     // Dutch (nl).
@@ -2608,6 +3659,156 @@ public static class SchedulerChromeText
         MovedAcross = {0} verplaatst naar {1}
         RefusedAcross = {0} blijft waar het was: {1}
         Legend = Kleurlegenda
+        MoreOptions = Meer opties
+        OpenFullEditor = Openen in de volledige editor
+        FullEditorTitle = Afspraak
+        SectionsLabel = Onderdelen
+        SecDetails = Details
+        SecTime = Tijd
+        SecPeople = Personen
+        SecRules = Regels
+        SecLinks = Koppelingen
+        SecChecklist = Checklist
+        SecNotes = Bestanden en notities
+        SecActivity = Activiteit
+        SecFields = Meer velden
+        EventType = Soort
+        TypeTask = Taak
+        TypeMeeting = Vergadering
+        TypeShift = Dienst
+        Colour = Kleur
+        ColourAuto = Automatisch
+        ColourN = Kleur {0}
+        Status = Status
+        StatusTodo = Niet begonnen
+        StatusDoing = Bezig
+        StatusDone = Klaar
+        StatusBlocked = Geblokkeerd
+        PercentDone = Percentage klaar
+        Priority = Prioriteit
+        PriorityLow = Laag
+        PriorityNormal = Normaal
+        PriorityHigh = Hoog
+        PriorityUrgent = Dringend
+        Location = Locatie
+        LocationHint = Een ruimte, een adres of een beltoets-link
+        Description = Beschrijving
+        DescriptionPlaceholder = Notities, agenda, links…
+        Tags = Labels
+        TagsPlaceholder = Label toevoegen
+        CreateTag = „{0}” maken
+        StartLabel = Begin
+        EndLabel = Einde
+        Duration = Duur
+        DurationHint = Werkuren van begin tot einde
+        Effort = Inspanning
+        EffortHint = Persoonsuren: duur × personen
+        HoursValue = {0} u
+        AllDay = Hele dag
+        EndsDayOff = Eindigt {0} omdat {1} geen werkdag is
+        EndsPartOff = Eindigt {0} omdat {1} geen werktijd is
+        EndsOvernight = Eindigt {0}: het werk stopt om {1} en gaat de volgende werkdag verder
+        StartsLater = Begint {0}, de eerste werktijd na {1}
+        PartMorning = {0}ochtend
+        PartAfternoon = {0}middag
+        ConstraintLabel = Planningsregel
+        ConstraintAsap = Zo snel mogelijk
+        ConstraintAsapHint = Begint zodra koppelingen en personen het toelaten
+        ConstraintMso = Moet beginnen op
+        ConstraintMsoHint = Begint precies dan, wat er ook verschuift
+        ConstraintSnet = Niet eerder dan
+        ConstraintSnetHint = Begint dan of later
+        ConstraintOther = Andere regel (blijft)
+        DeadlineLabel = Deadline
+        DeadlineHint = Er verschijnt een waarschuwing als het later eindigt
+        TimesIn = Tijden in {0}
+        AssignedPeople = Wie eraan werkt
+        AddPerson = Persoon toevoegen
+        FindPerson = Persoon zoeken
+        NoPersonMatch = Niemand gevonden.
+        Units = Deel van hun tijd
+        RemovePerson = {0} verwijderen
+        LoadOver = {0} zit op {1} op {2}
+        LoadFine = {0} heeft op deze dagen ruimte
+        EffortDriven = Meer mensen zijn sneller klaar
+        FindFreeTime = Vrije tijd zoeken
+        FreeTimeHint = De eerstvolgende momenten waarop iedereen {0} vrij is
+        NoFreeTime = Geen vrije tijd in de komende vier weken
+        UseThisTime = Deze tijd gebruiken
+        NeedPerson = Voeg eerst iemand toe
+        CanMove = Verplaatsbaar
+        CanResize = Duur aanpasbaar
+        CanReassign = Persoon wijzigbaar
+        LockedLabel = Vergrendeld
+        LockedHint = Niets wijzigt het tot het ontgrendeld is
+        KeepWithin = Binnen houden
+        KeepWithinHint = Het kan niet buiten deze data
+        NoOverlapLabel = Geen overlap
+        NoOverlapHint = Verplaatsen naar bezette tijd wordt geweigerd
+        SchedulingMode = Planning
+        Automatic = Automatisch
+        AutomaticHint = Volgt koppelingen en personen
+        Manual = Handmatig
+        ManualHint = Blijft waar het staat
+        WaitsFor = Wacht op
+        ThenComes = Daarna komt
+        LinkTypeLabel = Soort koppeling
+        FinishToStart = Einde–begin
+        StartToStart = Begin–begin
+        FinishToFinish = Einde–einde
+        StartToFinish = Begin–einde
+        LagHours = Vertraging (u)
+        AddLink = Koppeling toevoegen
+        FindEventToLink = Afspraak zoeken
+        LinkCycle = Deze koppeling zou een kring maken
+        NoLinks = Nog geen koppelingen
+        AddItem = Item toevoegen
+        ItemPlaceholder = Wat er moet gebeuren
+        ChecklistDrives = Afvinken zet het percentage klaar
+        ChecklistCount = {0} van {1} klaar
+        MoveUp = Omhoog
+        MoveDown = Omlaag
+        NoItems = Nog niets op de lijst
+        ReorderHint = Sleep de greep, of druk op Spatie en de pijlen, om te ordenen
+        Files = Bestanden
+        AttachFile = Bestand bijvoegen
+        NoFiles = Nog geen bestanden
+        Comments = Opmerkingen
+        AddComment = Opmerking toevoegen
+        Post = Plaatsen
+        NoComments = Nog geen opmerkingen
+        NoActivity = Nog geen wijzigingen
+        ActivityChanged = {0} wijzigde {1}
+        ActivityCreated = {0} heeft het gemaakt
+        PlanHistory = Recente wijzigingen in de planning
+        FieldRequired = Verplicht
+        FieldNumber = Voer een getal in
+        FieldMin = Minstens {0}
+        FieldMax = Hoogstens {0}
+        FieldOption = Kies een van de opties
+        FieldDate = Voer een datum in
+        FixThese = Los dit op voor het opslaan
+        NameRequired = Geef het een naam
+        EndBeforeStart = Het einde moet na het begin liggen
+        PercentRange = Tussen 0 en 100
+        ErrorsCount = {0} punten op te lossen
+        Duplicate = Dupliceren
+        SaveAsTemplate = Opslaan als sjabloon
+        TemplateName = Naam van het sjabloon
+        NewFromTemplate = Nieuw uit sjabloon
+        SavedTemplates = Opgeslagen sjablonen
+        TemplateSaved = „{0}” opgeslagen als sjabloon
+        Duplicated = „{0}” gedupliceerd
+        MoreActions = Meer acties
+        DiscardTitle = Wijzigingen weggooien?
+        DiscardText = Wat je hier hebt gewijzigd, is nog niet opgeslagen.
+        Discard = Weggooien
+        KeepEditing = Verder bewerken
+        You = Jij
+        SaveKeys = Ctrl+Enter slaat op
+        RepeatNewHint = Sla het eerst op, stel daarna de herhaling in
+        NewEventFrom = Nieuw: {0}
+        Unchanged = Geen wijzigingen
         """;
 
     // Swedish (sv).
@@ -2908,6 +4109,156 @@ public static class SchedulerChromeText
         MovedAcross = {0} flyttad till {1}
         RefusedAcross = {0} stannar kvar: {1}
         Legend = Färgförklaring
+        MoreOptions = Fler alternativ
+        OpenFullEditor = Öppna i den fullständiga redigeraren
+        FullEditorTitle = Händelse
+        SectionsLabel = Avsnitt
+        SecDetails = Detaljer
+        SecTime = Tid
+        SecPeople = Personer
+        SecRules = Regler
+        SecLinks = Länkar
+        SecChecklist = Checklista
+        SecNotes = Filer och anteckningar
+        SecActivity = Aktivitet
+        SecFields = Fler fält
+        EventType = Typ
+        TypeTask = Uppgift
+        TypeMeeting = Möte
+        TypeShift = Pass
+        Colour = Färg
+        ColourAuto = Automatisk
+        ColourN = Färg {0}
+        Status = Status
+        StatusTodo = Inte påbörjad
+        StatusDoing = Pågår
+        StatusDone = Klar
+        StatusBlocked = Blockerad
+        PercentDone = Procent klart
+        Priority = Prioritet
+        PriorityLow = Låg
+        PriorityNormal = Normal
+        PriorityHigh = Hög
+        PriorityUrgent = Brådskande
+        Location = Plats
+        LocationHint = Ett rum, en adress eller en samtalslänk
+        Description = Beskrivning
+        DescriptionPlaceholder = Anteckningar, dagordning, länkar …
+        Tags = Taggar
+        TagsPlaceholder = Lägg till tagg
+        CreateTag = Skapa ”{0}”
+        StartLabel = Start
+        EndLabel = Slut
+        Duration = Varaktighet
+        DurationHint = Arbetstimmar från start till slut
+        Effort = Arbetsinsats
+        EffortHint = Persontimmar: varaktighet × personer
+        HoursValue = {0} h
+        AllDay = Heldag
+        EndsDayOff = Slutar {0} eftersom {1} inte är en arbetsdag
+        EndsPartOff = Slutar {0} eftersom {1} inte är arbetstid
+        EndsOvernight = Slutar {0}: arbetet stannar {1} och fortsätter nästa arbetsdag
+        StartsLater = Börjar {0}, första arbetstiden efter {1}
+        PartMorning = {0} förmiddag
+        PartAfternoon = {0} eftermiddag
+        ConstraintLabel = Planeringsregel
+        ConstraintAsap = Så snart som möjligt
+        ConstraintAsapHint = Börjar så snart länkar och personer tillåter
+        ConstraintMso = Måste börja
+        ConstraintMsoHint = Börjar exakt då, vad som än flyttas
+        ConstraintSnet = Inte tidigare än
+        ConstraintSnetHint = Börjar då eller senare
+        ConstraintOther = Annan regel (behålls)
+        DeadlineLabel = Deadline
+        DeadlineHint = En varning visas om den slutar senare
+        TimesIn = Tider visas i {0}
+        AssignedPeople = Vem som arbetar med det
+        AddPerson = Lägg till en person
+        FindPerson = Hitta en person
+        NoPersonMatch = Ingen matchar.
+        Units = Andel av deras tid
+        RemovePerson = Ta bort {0}
+        LoadOver = {0} är på {1} {2}
+        LoadFine = {0} har tid de här dagarna
+        EffortDriven = Fler personer blir klara fortare
+        FindFreeTime = Hitta en ledig tid
+        FreeTimeHint = Nästa tider då alla här är lediga i {0}
+        NoFreeTime = Ingen ledig tid de kommande fyra veckorna
+        UseThisTime = Använd den här tiden
+        NeedPerson = Lägg till någon först
+        CanMove = Kan flyttas
+        CanResize = Längd kan ändras
+        CanReassign = Person kan ändras
+        LockedLabel = Låst
+        LockedHint = Inget ändrar det förrän det låses upp
+        KeepWithin = Håll inom
+        KeepWithinHint = Det kan inte flyttas utanför datumen
+        NoOverlapLabel = Ingen överlappning
+        NoOverlapHint = En flytt till upptagen tid nekas
+        SchedulingMode = Planering
+        Automatic = Automatisk
+        AutomaticHint = Följer länkar och personer
+        Manual = Manuell
+        ManualHint = Stannar där det läggs
+        WaitsFor = Väntar på
+        ThenComes = Sedan kommer
+        LinkTypeLabel = Länktyp
+        FinishToStart = Slut till start
+        StartToStart = Start till start
+        FinishToFinish = Slut till slut
+        StartToFinish = Start till slut
+        LagHours = Fördröjning (h)
+        AddLink = Lägg till en länk
+        FindEventToLink = Hitta en händelse
+        LinkCycle = Länken skulle skapa en slinga
+        NoLinks = Inga länkar än
+        AddItem = Lägg till en punkt
+        ItemPlaceholder = Vad som behöver göras
+        ChecklistDrives = Bockar sätter procent klart
+        ChecklistCount = {0} av {1} klara
+        MoveUp = Flytta upp
+        MoveDown = Flytta ned
+        NoItems = Inget på listan än
+        ReorderHint = Dra i greppet, eller tryck Blanksteg och pilarna, för att ordna om
+        Files = Filer
+        AttachFile = Bifoga en fil
+        NoFiles = Inga filer än
+        Comments = Kommentarer
+        AddComment = Skriv en kommentar
+        Post = Skicka
+        NoComments = Inga kommentarer än
+        NoActivity = Inga ändringar än
+        ActivityChanged = {0} ändrade {1}
+        ActivityCreated = {0} skapade det
+        PlanHistory = Senaste ändringarna i planen
+        FieldRequired = Obligatoriskt
+        FieldNumber = Ange ett tal
+        FieldMin = Minst {0}
+        FieldMax = Högst {0}
+        FieldOption = Välj ett av alternativen
+        FieldDate = Ange ett datum
+        FixThese = Åtgärda innan du sparar
+        NameRequired = Ge det ett namn
+        EndBeforeStart = Slutet måste vara efter starten
+        PercentRange = Mellan 0 och 100
+        ErrorsCount = {0} saker att åtgärda
+        Duplicate = Duplicera
+        SaveAsTemplate = Spara som mall
+        TemplateName = Mallens namn
+        NewFromTemplate = Ny från mall
+        SavedTemplates = Sparade mallar
+        TemplateSaved = ”{0}” sparad som mall
+        Duplicated = ”{0}” duplicerad
+        MoreActions = Fler åtgärder
+        DiscardTitle = Kasta ändringarna?
+        DiscardText = Det du ändrade här är inte sparat än.
+        Discard = Kasta
+        KeepEditing = Fortsätt redigera
+        You = Du
+        SaveKeys = Ctrl+Enter sparar
+        RepeatNewHint = Spara först, ställ sedan in upprepningen
+        NewEventFrom = Ny: {0}
+        Unchanged = Inga ändringar
         """;
 
     // Chinese, Simplified (zh-Hans).
@@ -3208,6 +4559,156 @@ public static class SchedulerChromeText
         MovedAcross = {0} 已移到 {1}
         RefusedAcross = {0} 保持原位：{1}
         Legend = 颜色图例
+        MoreOptions = 更多选项
+        OpenFullEditor = 在完整编辑器中打开
+        FullEditorTitle = 事件
+        SectionsLabel = 分区
+        SecDetails = 详情
+        SecTime = 时间
+        SecPeople = 人员
+        SecRules = 规则
+        SecLinks = 依赖
+        SecChecklist = 清单
+        SecNotes = 文件和备注
+        SecActivity = 动态
+        SecFields = 更多字段
+        EventType = 类型
+        TypeTask = 任务
+        TypeMeeting = 会议
+        TypeShift = 班次
+        Colour = 颜色
+        ColourAuto = 自动
+        ColourN = 颜色 {0}
+        Status = 状态
+        StatusTodo = 未开始
+        StatusDoing = 进行中
+        StatusDone = 已完成
+        StatusBlocked = 受阻
+        PercentDone = 完成百分比
+        Priority = 优先级
+        PriorityLow = 低
+        PriorityNormal = 普通
+        PriorityHigh = 高
+        PriorityUrgent = 紧急
+        Location = 地点
+        LocationHint = 房间、地址或通话链接
+        Description = 描述
+        DescriptionPlaceholder = 备注、议程、链接…
+        Tags = 标签
+        TagsPlaceholder = 添加标签
+        CreateTag = 创建“{0}”
+        StartLabel = 开始
+        EndLabel = 结束
+        Duration = 工期
+        DurationHint = 从开始到结束的工作小时数
+        Effort = 工作量
+        EffortHint = 人时：工期 × 人数
+        HoursValue = {0} 小时
+        AllDay = 全天
+        EndsDayOff = 于 {0} 结束，因为 {1} 不是工作日
+        EndsPartOff = 于 {0} 结束，因为 {1} 不是工作时间
+        EndsOvernight = 于 {0} 结束：工作在 {1} 停止，下一个工作日继续
+        StartsLater = 于 {0} 开始，即 {1} 之后的第一个工作时间
+        PartMorning = {0}上午
+        PartAfternoon = {0}下午
+        ConstraintLabel = 排程规则
+        ConstraintAsap = 尽早
+        ConstraintAsapHint = 在依赖和人员允许时立即开始
+        ConstraintMso = 必须开始于
+        ConstraintMsoHint = 无论其他如何变化，都在此时开始
+        ConstraintSnet = 不早于
+        ConstraintSnetHint = 在此时或之后开始
+        ConstraintOther = 其他规则（保留）
+        DeadlineLabel = 截止日期
+        DeadlineHint = 如果晚于此结束会显示警告
+        TimesIn = 时间以 {0} 显示
+        AssignedPeople = 负责人
+        AddPerson = 添加人员
+        FindPerson = 查找人员
+        NoPersonMatch = 没有匹配的人员。
+        Units = 投入比例
+        RemovePerson = 移除 {0}
+        LoadOver = {0} 在 {2} 的负荷为 {1}
+        LoadFine = {0} 这几天有空
+        EffortDriven = 人越多完成越快
+        FindFreeTime = 查找空闲时间
+        FreeTimeHint = 下一次所有人都有 {0} 空闲的时间
+        NoFreeTime = 未来四周内没有空闲时间
+        UseThisTime = 使用此时间
+        NeedPerson = 请先添加人员
+        CanMove = 可移动
+        CanResize = 可改时长
+        CanReassign = 可改人员
+        LockedLabel = 已锁定
+        LockedHint = 解锁前无法更改
+        KeepWithin = 限定在
+        KeepWithinHint = 不能移到这些日期之外
+        NoOverlapLabel = 不允许重叠
+        NoOverlapHint = 不能移到他人已占用的时间
+        SchedulingMode = 排程方式
+        Automatic = 自动
+        AutomaticHint = 随依赖和人员移动
+        Manual = 手动
+        ManualHint = 固定在放置的位置
+        WaitsFor = 等待
+        ThenComes = 之后
+        LinkTypeLabel = 依赖类型
+        FinishToStart = 完成-开始
+        StartToStart = 开始-开始
+        FinishToFinish = 完成-完成
+        StartToFinish = 开始-完成
+        LagHours = 延迟（小时）
+        AddLink = 添加依赖
+        FindEventToLink = 查找事件
+        LinkCycle = 这样链接会形成循环
+        NoLinks = 尚无依赖
+        AddItem = 添加条目
+        ItemPlaceholder = 需要做什么
+        ChecklistDrives = 勾选决定完成百分比
+        ChecklistCount = 已完成 {0}/{1}
+        MoveUp = 上移
+        MoveDown = 下移
+        NoItems = 清单还是空的
+        ReorderHint = 拖动手柄，或按空格键后用方向键，来调整顺序
+        Files = 文件
+        AttachFile = 添加附件
+        NoFiles = 尚无文件
+        Comments = 评论
+        AddComment = 添加评论
+        Post = 发布
+        NoComments = 尚无评论
+        NoActivity = 尚无更改
+        ActivityChanged = {0} 更改了 {1}
+        ActivityCreated = {0} 创建了它
+        PlanHistory = 计划的最近编辑
+        FieldRequired = 必填
+        FieldNumber = 请输入数字
+        FieldMin = 至少 {0}
+        FieldMax = 最多 {0}
+        FieldOption = 请选择一个选项
+        FieldDate = 请输入日期
+        FixThese = 保存前请修正
+        NameRequired = 请填写名称
+        EndBeforeStart = 结束必须晚于开始
+        PercentRange = 介于 0 到 100 之间
+        ErrorsCount = {0} 处需要修正
+        Duplicate = 复制
+        SaveAsTemplate = 另存为模板
+        TemplateName = 模板名称
+        NewFromTemplate = 从模板新建
+        SavedTemplates = 已保存的模板
+        TemplateSaved = 已将“{0}”另存为模板
+        Duplicated = 已复制“{0}”
+        MoreActions = 更多操作
+        DiscardTitle = 放弃更改？
+        DiscardText = 这里的更改尚未保存。
+        Discard = 放弃
+        KeepEditing = 继续编辑
+        You = 你
+        SaveKeys = Ctrl+Enter 保存
+        RepeatNewHint = 请先保存，再设置重复
+        NewEventFrom = 新建：{0}
+        Unchanged = 无更改
         """;
 
     // Japanese (ja).
@@ -3508,6 +5009,156 @@ public static class SchedulerChromeText
         MovedAcross = {0} を {1} に移動しました
         RefusedAcross = {0} は元の位置のままです: {1}
         Legend = 色の凡例
+        MoreOptions = その他のオプション
+        OpenFullEditor = 詳細エディターで開く
+        FullEditorTitle = 予定
+        SectionsLabel = セクション
+        SecDetails = 詳細
+        SecTime = 日時
+        SecPeople = 担当者
+        SecRules = ルール
+        SecLinks = リンク
+        SecChecklist = チェックリスト
+        SecNotes = ファイルとメモ
+        SecActivity = アクティビティ
+        SecFields = その他の項目
+        EventType = 種類
+        TypeTask = タスク
+        TypeMeeting = 会議
+        TypeShift = シフト
+        Colour = 色
+        ColourAuto = 自動
+        ColourN = 色 {0}
+        Status = 状態
+        StatusTodo = 未着手
+        StatusDoing = 進行中
+        StatusDone = 完了
+        StatusBlocked = 保留中
+        PercentDone = 進捗率
+        Priority = 優先度
+        PriorityLow = 低
+        PriorityNormal = 普通
+        PriorityHigh = 高
+        PriorityUrgent = 緊急
+        Location = 場所
+        LocationHint = 会議室、住所、通話リンクなど
+        Description = 説明
+        DescriptionPlaceholder = メモ、議題、リンクなど
+        Tags = タグ
+        TagsPlaceholder = タグを追加
+        CreateTag = 「{0}」を作成
+        StartLabel = 開始
+        EndLabel = 終了
+        Duration = 期間
+        DurationHint = 開始から終了までの稼働時間
+        Effort = 工数
+        EffortHint = 人時：期間 × 人数
+        HoursValue = {0} 時間
+        AllDay = 終日
+        EndsDayOff = {1} は稼働日ではないため、終了は {0}
+        EndsPartOff = {1} は稼働時間外のため、終了は {0}
+        EndsOvernight = 終了は {0}：作業は {1} に止まり、次の稼働日に続きます
+        StartsLater = 開始は {0}（{1} 以降の最初の稼働時間）
+        PartMorning = {0}の午前
+        PartAfternoon = {0}の午後
+        ConstraintLabel = スケジュールの規則
+        ConstraintAsap = できるだけ早く
+        ConstraintAsapHint = リンクと担当者が許せばすぐ開始
+        ConstraintMso = 開始日を固定
+        ConstraintMsoHint = 他が動いても、この日時に開始
+        ConstraintSnet = これより前には開始しない
+        ConstraintSnetHint = この日時かそれ以降に開始
+        ConstraintOther = その他の規則（維持）
+        DeadlineLabel = 期限
+        DeadlineHint = これより遅く終わると警告
+        TimesIn = 時刻は {0} で表示
+        AssignedPeople = 担当者
+        AddPerson = 担当者を追加
+        FindPerson = 担当者を検索
+        NoPersonMatch = 該当する担当者はいません。
+        Units = 稼働割合
+        RemovePerson = {0} を外す
+        LoadOver = {0} は {2} に {1} の稼働です
+        LoadFine = {0} はこの期間に余裕があります
+        EffortDriven = 人数が多いほど早く終わる
+        FindFreeTime = 空き時間を探す
+        FreeTimeHint = 全員が {0} 空いている次の時間
+        NoFreeTime = 今後4週間に空き時間はありません
+        UseThisTime = この時間にする
+        NeedPerson = 先に担当者を追加してください
+        CanMove = 移動可
+        CanResize = 長さ変更可
+        CanReassign = 担当者変更可
+        LockedLabel = ロック
+        LockedHint = ロックを解除するまで変更できません
+        KeepWithin = この期間内に限る
+        KeepWithinHint = この期間外へは移動できません
+        NoOverlapLabel = 重複なし
+        NoOverlapHint = 埋まっている時間への移動は拒否
+        SchedulingMode = スケジューリング
+        Automatic = 自動
+        AutomaticHint = リンクと担当者に合わせて動く
+        Manual = 手動
+        ManualHint = 置いた位置に留まる
+        WaitsFor = 先行
+        ThenComes = 後続
+        LinkTypeLabel = リンクの種類
+        FinishToStart = 終了→開始
+        StartToStart = 開始→開始
+        FinishToFinish = 終了→終了
+        StartToFinish = 開始→終了
+        LagHours = ラグ（時間）
+        AddLink = リンクを追加
+        FindEventToLink = 予定を検索
+        LinkCycle = このリンクは循環になります
+        NoLinks = リンクはまだありません
+        AddItem = 項目を追加
+        ItemPlaceholder = やること
+        ChecklistDrives = チェックで進捗率を設定
+        ChecklistCount = {1} 件中 {0} 件完了
+        MoveUp = 上へ
+        MoveDown = 下へ
+        NoItems = リストはまだ空です
+        ReorderHint = ハンドルをドラッグ、または Space と矢印キーで並べ替え
+        Files = ファイル
+        AttachFile = ファイルを添付
+        NoFiles = ファイルはまだありません
+        Comments = コメント
+        AddComment = コメントを追加
+        Post = 投稿
+        NoComments = コメントはまだありません
+        NoActivity = 変更はまだありません
+        ActivityChanged = {0} が {1} を変更
+        ActivityCreated = {0} が作成
+        PlanHistory = 計画の最近の編集
+        FieldRequired = 必須
+        FieldNumber = 数値を入力してください
+        FieldMin = {0} 以上
+        FieldMax = {0} 以下
+        FieldOption = 選択肢から選んでください
+        FieldDate = 日付を入力してください
+        FixThese = 保存する前に修正してください
+        NameRequired = 名前を入力してください
+        EndBeforeStart = 終了は開始より後にしてください
+        PercentRange = 0〜100 の範囲
+        ErrorsCount = 修正が必要な項目: {0}
+        Duplicate = 複製
+        SaveAsTemplate = テンプレートとして保存
+        TemplateName = テンプレート名
+        NewFromTemplate = テンプレートから作成
+        SavedTemplates = 保存したテンプレート
+        TemplateSaved = 「{0}」をテンプレートとして保存しました
+        Duplicated = 「{0}」を複製しました
+        MoreActions = その他の操作
+        DiscardTitle = 変更を破棄しますか？
+        DiscardText = ここでの変更はまだ保存されていません。
+        Discard = 破棄
+        KeepEditing = 編集を続ける
+        You = あなた
+        SaveKeys = Ctrl+Enter で保存
+        RepeatNewHint = 先に保存してから繰り返しを設定してください
+        NewEventFrom = 新規: {0}
+        Unchanged = 変更なし
         """;
 
     // Arabic (ar).
@@ -3808,5 +5459,155 @@ public static class SchedulerChromeText
         MovedAcross = نُقل {0} إلى {1}
         RefusedAcross = يبقى {0} في مكانه: {1}
         Legend = مفتاح الألوان
+        MoreOptions = خيارات أخرى
+        OpenFullEditor = فتح في المحرر الكامل
+        FullEditorTitle = حدث
+        SectionsLabel = الأقسام
+        SecDetails = التفاصيل
+        SecTime = الوقت
+        SecPeople = الأشخاص
+        SecRules = القواعد
+        SecLinks = الروابط
+        SecChecklist = قائمة المهام
+        SecNotes = الملفات والملاحظات
+        SecActivity = النشاط
+        SecFields = حقول أخرى
+        EventType = النوع
+        TypeTask = مهمة
+        TypeMeeting = اجتماع
+        TypeShift = نوبة
+        Colour = اللون
+        ColourAuto = تلقائي
+        ColourN = اللون {0}
+        Status = الحالة
+        StatusTodo = لم يبدأ
+        StatusDoing = قيد التنفيذ
+        StatusDone = منجز
+        StatusBlocked = محظور
+        PercentDone = نسبة الإنجاز
+        Priority = الأولوية
+        PriorityLow = منخفضة
+        PriorityNormal = عادية
+        PriorityHigh = عالية
+        PriorityUrgent = عاجلة
+        Location = المكان
+        LocationHint = غرفة أو عنوان أو رابط مكالمة
+        Description = الوصف
+        DescriptionPlaceholder = ملاحظات، جدول أعمال، روابط…
+        Tags = الوسوم
+        TagsPlaceholder = أضف وسمًا
+        CreateTag = إنشاء «{0}»
+        StartLabel = البداية
+        EndLabel = النهاية
+        Duration = المدة
+        DurationHint = ساعات العمل من البداية إلى النهاية
+        Effort = الجهد
+        EffortHint = ساعات العمل للأشخاص: المدة × الأشخاص
+        HoursValue = {0} س
+        AllDay = طوال اليوم
+        EndsDayOff = ينتهي {0} لأن {1} ليس يوم عمل
+        EndsPartOff = ينتهي {0} لأن {1} ليس وقت عمل
+        EndsOvernight = ينتهي {0}: يتوقف العمل عند {1} ويستأنف في يوم العمل التالي
+        StartsLater = يبدأ {0}، أول وقت عمل بعد {1}
+        PartMorning = صباح {0}
+        PartAfternoon = ظهيرة {0}
+        ConstraintLabel = قاعدة الجدولة
+        ConstraintAsap = في أقرب وقت ممكن
+        ConstraintAsapHint = يبدأ بمجرد أن تسمح روابطه والأشخاص
+        ConstraintMso = يجب أن يبدأ في
+        ConstraintMsoHint = يبدأ في هذا الوقت تمامًا مهما تحرك غيره
+        ConstraintSnet = ليس قبل
+        ConstraintSnetHint = يبدأ في هذا الوقت أو بعده
+        ConstraintOther = قاعدة أخرى (محفوظة)
+        DeadlineLabel = الموعد النهائي
+        DeadlineHint = يظهر تحذير إذا انتهى لاحقًا
+        TimesIn = تُعرض الأوقات بتوقيت {0}
+        AssignedPeople = من يعمل عليه
+        AddPerson = أضف شخصًا
+        FindPerson = ابحث عن شخص
+        NoPersonMatch = لا أحد يطابق.
+        Units = حصة من وقته
+        RemovePerson = إزالة {0}
+        LoadOver = {0} عند {1} يوم {2}
+        LoadFine = لدى {0} متسع في هذه الأيام
+        EffortDriven = المزيد من الأشخاص ينهون أسرع
+        FindFreeTime = ابحث عن وقت فراغ
+        FreeTimeHint = الأوقات التالية التي يكون فيها الجميع متفرغين لمدة {0}
+        NoFreeTime = لا يوجد وقت فراغ في الأسابيع الأربعة القادمة
+        UseThisTime = استخدم هذا الوقت
+        NeedPerson = أضف شخصًا أولًا
+        CanMove = قابل للنقل
+        CanResize = يمكن تغيير المدة
+        CanReassign = يمكن تغيير الشخص
+        LockedLabel = مقفل
+        LockedHint = لا يتغير شيء حتى يُلغى القفل
+        KeepWithin = ضمن الفترة
+        KeepWithinHint = لا يمكن نقله خارج هذه التواريخ
+        NoOverlapLabel = بلا تداخل
+        NoOverlapHint = يُرفض النقل إلى وقت مشغول
+        SchedulingMode = الجدولة
+        Automatic = تلقائية
+        AutomaticHint = يتحرك مع روابطه والأشخاص
+        Manual = يدوية
+        ManualHint = يبقى حيث يوضع
+        WaitsFor = ينتظر
+        ThenComes = يليه
+        LinkTypeLabel = نوع الربط
+        FinishToStart = نهاية إلى بداية
+        StartToStart = بداية إلى بداية
+        FinishToFinish = نهاية إلى نهاية
+        StartToFinish = بداية إلى نهاية
+        LagHours = التأخير (ساعات)
+        AddLink = أضف رابطًا
+        FindEventToLink = ابحث عن حدث
+        LinkCycle = هذا الربط سيصنع حلقة
+        NoLinks = لا روابط بعد
+        AddItem = أضف بندًا
+        ItemPlaceholder = ما يجب فعله
+        ChecklistDrives = التأشير يحدد نسبة الإنجاز
+        ChecklistCount = أُنجز {0} من {1}
+        MoveUp = تحريك لأعلى
+        MoveDown = تحريك لأسفل
+        NoItems = لا شيء في القائمة بعد
+        ReorderHint = اسحب المقبض، أو اضغط المسافة ثم الأسهم، لإعادة الترتيب
+        Files = الملفات
+        AttachFile = أرفق ملفًا
+        NoFiles = لا ملفات بعد
+        Comments = التعليقات
+        AddComment = أضف تعليقًا
+        Post = نشر
+        NoComments = لا تعليقات بعد
+        NoActivity = لا تغييرات بعد
+        ActivityChanged = غيّر {0} {1}
+        ActivityCreated = أنشأه {0}
+        PlanHistory = أحدث التعديلات على الخطة
+        FieldRequired = مطلوب
+        FieldNumber = أدخل رقمًا
+        FieldMin = على الأقل {0}
+        FieldMax = على الأكثر {0}
+        FieldOption = اختر أحد الخيارات
+        FieldDate = أدخل تاريخًا
+        FixThese = أصلح هذه قبل الحفظ
+        NameRequired = أعطه اسمًا
+        EndBeforeStart = يجب أن تكون النهاية بعد البداية
+        PercentRange = بين 0 و100
+        ErrorsCount = {0} أمور للإصلاح
+        Duplicate = تكرار
+        SaveAsTemplate = حفظ كقالب
+        TemplateName = اسم القالب
+        NewFromTemplate = جديد من قالب
+        SavedTemplates = القوالب المحفوظة
+        TemplateSaved = حُفظ «{0}» كقالب
+        Duplicated = كُرر «{0}»
+        MoreActions = إجراءات أخرى
+        DiscardTitle = تجاهل التغييرات؟
+        DiscardText = ما غيّرته هنا لم يُحفظ بعد.
+        Discard = تجاهل
+        KeepEditing = متابعة التحرير
+        You = أنت
+        SaveKeys = Ctrl+Enter للحفظ
+        RepeatNewHint = احفظه أولًا ثم اضبط التكرار
+        NewEventFrom = جديد: {0}
+        Unchanged = لا تغييرات
         """;
 }
