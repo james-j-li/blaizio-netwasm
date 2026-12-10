@@ -252,6 +252,7 @@ await step('desktop: a decline; another person; dark and Nova Calm', async () =>
   for (const cls of [[], ['dark'], ['preset-calm'], ['preset-calm', 'dark']]) {
     await p.evaluate((cls) => { document.documentElement.classList.remove('dark', 'preset-calm'); for (const c of cls) document.documentElement.classList.add(c); }, cls);
     await frames(p);
+    await still(p); // the colours' transitions end before they are read and shot
     seen[cls.join('+') || 'nova'] = await p.$eval(APP, (e) => ({ bg: getComputedStyle(e).backgroundColor, tab: getComputedStyle(e.querySelector('.bz-my-tab.active .bz-my-tab-icon')).backgroundColor }));
     await shot(p, 'theme-' + (cls.join('-') || 'nova'));
   }

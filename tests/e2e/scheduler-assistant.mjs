@@ -402,6 +402,7 @@ await step('desktop: dark and Nova Calm restyle the panel and the proposal colou
   for (const cls of [[], ['dark'], ['preset-calm'], ['preset-calm', 'dark']]) {
     await p.evaluate((cls) => { document.documentElement.classList.remove('dark', 'preset-calm'); for (const c of cls) document.documentElement.classList.add(c); }, cls);
     await frames(p);
+    await still(p); // the colours' transitions end before they are read and shot
     seen[cls.join('+') || 'nova'] = await p.$eval(SIDE, (e) => ({ bg: getComputedStyle(e).backgroundColor, proposal: getComputedStyle(e).getPropertyValue('--tl-proposal').trim(), chip: getComputedStyle(e.querySelector('[data-scheduler=ask-chip]')).borderRadius }));
     await shot(p, 'theme-' + (cls.join('-') || 'nova'));
   }
