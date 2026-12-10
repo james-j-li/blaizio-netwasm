@@ -1,0 +1,24 @@
+<Project Sdk="NetWasm.Sdk">
+  <!--
+    The scheduler chrome's My schedule app (Scheduling.MySchedule): the person's own schedule on their phone, in an app
+    shell (an app bar with the person, the date and a bell of changes; tabs at the bottom of a phone and a rail at the side
+    of a wide screen: Today, Week, Month, Requests), with Blaizio sheets for an event (progress, Start, Done, a note, Got
+    it, a swap, the calendar file) and for time off; and the planner's side: BzSchedulerRequests, the inbox where a
+    request is approved or declined. Both share one SchedulerRequests. A project of its own, so that an app without it
+    carries none of it. Add it, then render BzMySchedule and BzSchedulerRequests.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-netwasm</TargetFramework>
+    <OutputType>Library</OutputType>
+    <RootNamespace>BlaizioNw.Scheduler</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NwUi.Browser" />
+    <ProjectReference Include="../BlaizioNw.Scheduler/BlaizioNw.Scheduler.csproj" />
+    <ProjectReference Include="../../external/netwasm-scheduler/src/Scheduling.MySchedule/Scheduling.MySchedule.csproj" />
+    <NwUiAsset Include="wwwroot/bz-my-schedule.css" />
+    <NwUiAsset Include="bz-my-schedule.mjs" Module="bz-my-schedule" />
+  </ItemGroup>
+</Project>

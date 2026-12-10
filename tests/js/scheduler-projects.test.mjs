@@ -27,6 +27,9 @@ const expected = {
   'BlaizioNw.Scheduler.Zones': ['BlaizioNw.Scheduler', 'Scheduling.TimeZones'],
   // The assistant panel: the base chrome and the scheduler's assistant (the calendar comes in through a Func, not a reference).
   'BlaizioNw.Scheduler.Assistant': ['BlaizioNw.Scheduler', 'Scheduling.Assistant'],
+  // My schedule as an app and the planner's requests inbox: the base chrome and the scheduler's My schedule (the calendar
+  // file comes from the host, through BzMySchedule.CalendarFile).
+  'BlaizioNw.Scheduler.MySchedule': ['BlaizioNw.Scheduler', 'Scheduling.MySchedule'],
 };
 
 for (const [project, want] of Object.entries(expected)) {

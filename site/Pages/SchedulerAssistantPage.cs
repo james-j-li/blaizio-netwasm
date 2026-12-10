@@ -51,7 +51,7 @@ public static class SchedulerAssistantPage
             Now = () => now,
             EditOnDoubleClick = true,
         }));
-        m.SetScale(5);
+        m.SetScale(7); // above the overview (canvas) threshold: the bars are elements with their names
         calendarPart.Create(m, new Scheduling.Calendar.CalendarOptions { View = Scheduling.Calendar.CalendarViewKind.Week, ScrollToHour = 8 });
         if (SiteJs.Query("lang") is { Length: > 0 } lang && TimelineLocale.Find(lang) is { } locale)
         {
@@ -86,8 +86,8 @@ public static class SchedulerAssistantPage
                     "the switch below plays a model's part with a script, to show tool calls and a written summary."),
                 Div(Class("flex flex-wrap gap-2 pt-1"),
                     PageLink("/scheduler", "assist-scheduler-link", "The full scheduler"),
-                    PageLink("/scheduler/my", "assist-my-link", "My schedule"),
-                    PageLink("/scheduler/showcase", "assist-showcase-link", "Everything together"))),
+                    PageLink(SchedulerMyPage.Href, "assist-my-link", "My schedule"),
+                    PageLink(SchedulerShowcasePage.Href, "assist-showcase-link", "Everything together"))),
             Div(Id("assist-settings"), Class("mb-4 flex flex-wrap items-end gap-x-6 gap-y-3"),
                 Label(Class("flex min-h-11 items-center gap-2 text-sm sm:min-h-0"),
                     new BzSwitch

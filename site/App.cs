@@ -48,6 +48,8 @@ public sealed class App : Component
             Route(SchedulerCalendarPage.Href, SchedulerCalendarPage.Build),
             Route(SchedulerEventDialogPage.Href, SchedulerEventDialogPage.Build),
             Route(SchedulerAssistantPage.Href, SchedulerAssistantPage.Build),
+            Route(SchedulerMyPage.Href, SchedulerMyPage.Build),
+            Route(SchedulerShowcasePage.Href, SchedulerShowcasePage.Build),
             Route("/scheduler/demos", SchedulerDemosPage.Build),
             Route("/scheduler/demos/{id}", p => DemoCatalog.Find(p.Get("id")) is { } demo
                 ? SchedulerDemoPage.Build(demo)
