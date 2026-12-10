@@ -235,6 +235,7 @@ await step('desktop: a link moves the bar', async () => {
 await step('desktop: New; a problem blocks Save and is announced; focus stays in and goes back', async () => {
   const { context, p } = await wide();
   await open(p);
+  await shot(p, 'page');
   await p.click('#event-dialog-new');
   await dialogOpen(p);
   await p.waitForFunction(() => document.activeElement?.dataset.edField === 'name');
@@ -513,6 +514,11 @@ for (const device of PHONES) {
     await t.tapOn('[data-scheduler=editor-more-options]');
     await dialogOpen(p);
     check((await value(p, `${DLG} [data-ed-field=name]`)) === 'Prototype', `${device}: More options opened another event`);
+    await t.tapOn(`${DLG} [data-ed-tab=activity]`);
+    await p.waitForSelector(`${DLG} [data-ed-section=activity]`);
+    await still(p);
+    await noSideways(p, 'activity');
+    await shot(p, `${tag}-activity`);
     await t.tapOn(`${DLG} [data-ed-tab=checklist]`);
     await p.waitForSelector(`${DLG} [data-ed-section=checklist]`);
     await t.tapOn(`${DLG} [data-ed=item-done]`);

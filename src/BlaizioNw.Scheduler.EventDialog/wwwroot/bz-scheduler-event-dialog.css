@@ -360,7 +360,7 @@
     overscroll-behavior-x: contain;
   }
   .bz-ed-rail::-webkit-scrollbar { display: none; }
-  .bz-ed-tab { flex: none; min-height: 2.75rem; padding: 0 0.875rem; border-radius: 999px; border: 1px solid var(--border); background: var(--background); }
+  .bz-ed-tab { -webkit-tap-highlight-color: transparent; flex: none; min-height: 2.75rem; padding: 0 0.875rem; border-radius: 999px; border: 1px solid var(--border); background: var(--background); }
   .bz-ed-tab[aria-selected=true] { background: var(--primary); color: var(--primary-foreground); box-shadow: none; border-color: var(--primary); }
   .bz-ed-tab[aria-selected=true] .bz-ed-tab-icon { color: inherit; }
   .bz-ed-tab[aria-selected=true] .bz-ed-tab-badge { background: color-mix(in oklab, var(--primary-foreground) 22%, transparent); color: inherit; }

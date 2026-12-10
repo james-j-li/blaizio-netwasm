@@ -532,9 +532,8 @@ internal static class EventDialogSections
                     null, () => m.T(ChromeText.EffortHint))),
             Toggle(c, "all-day", () => m.T(ChromeText.AllDay), d.AllDay, null, d.AllDayChanged),
             c.O.TimeZoneField is { } zone
-                ? Div(Class("bz-ed-field bz-ed-zone"), Attr("data-ed", "zone"),
-                    Div(Class("bz-ed-label"), Text(() => m.T(ChromeText.TimeZone))),
-                    zone(m))
+                // The host's control brings its own label (the zone picker's "Time zone").
+                ? Div(Class("bz-ed-field bz-ed-zone"), Attr("data-ed", "zone"), zone(m))
                 : Spread(),
             Group("constraint", () => m.T(ChromeText.ConstraintLabel), Constraint(c)),
             Field(c, "deadline", () => m.T(ChromeText.DeadlineLabel), a => new BzInputDate

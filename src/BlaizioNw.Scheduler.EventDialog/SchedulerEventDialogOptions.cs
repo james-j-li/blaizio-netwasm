@@ -161,7 +161,7 @@ public sealed class SchedulerEventDialogOptions
     /// <summary>A comment was posted (the host may store it elsewhere too).</summary>
     public Action<int, SchedulerEventComment>? OnComment { get; init; }
 
-    /// <summary>The time zone control in Time (pass <c>m => new BzSchedulerZonePicker { Model = m }.Render()</c> with BlaizioNw.Scheduler.Zones).</summary>
+    /// <summary>The time zone control in Time, with its own label (pass <c>m => new BzSchedulerZonePicker { Model = m }.Render()</c> with BlaizioNw.Scheduler.Zones).</summary>
     public Func<TimelineModel, Node>? TimeZoneField { get; init; }
 
     /// <summary>The section shown first (Details).</summary>
