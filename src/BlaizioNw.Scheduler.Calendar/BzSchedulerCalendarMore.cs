@@ -98,6 +98,27 @@ public sealed class BzSchedulerCalendarMore : Component
 
         string Title() => m.Locale.LongDay(a.Date);
 
+        // The day's name opens the day (on a phone a month day's tap lists it, so this is the way to its day view).
+        void OpenDay()
+        {
+            Close(focus: true);
+            c.GoTo(a.Date);
+            c.SetView(CalendarViewKind.Day);
+        }
+
+        Node DayLink() => new BzButton
+        {
+            Variant = ButtonVariant.Link,
+            OnClick = OpenDay,
+            Attributes =
+            [
+                Class("bz-cal-more-day"),
+                Attr("data-scheduler", "cal-more-day"),
+                Attr("title", () => m.T(ChromeText.ViewDay)),
+            ],
+            ChildContent = new Slot(() => Title()),
+        }.Render();
+
         Node Body() => Div(
             Class("bz-cal-more-body tl-tokens"),
             a.Events.Count == 0
@@ -144,7 +165,7 @@ public sealed class BzSchedulerCalendarMore : Component
                 OnOpenChange = Changed,
                 Part = "cal-more-surface",
                 Attributes = [Class("bz-cal-more-sheet"), Attr("aria-label", () => m.F(ChromeText.EventsOnDay, Title()))],
-                Title = new Slot(() => Span(Class("bz-scheduler-sheet-title-text"), Title())),
+                Title = new Slot(() => Span(Class("bz-scheduler-sheet-title-text"), DayLink())),
                 ChildContent = new Slot(() => Body()),
             }.Render();
         }
@@ -179,7 +200,7 @@ public sealed class BzSchedulerCalendarMore : Component
                         new BzPopoverHeader
                         {
                             Attributes = [Class("bz-cal-more-header")],
-                            ChildContent = new Slot(() => new BzPopoverTitle { Attributes = [Class("bz-cal-more-title")], ChildContent = new Slot(() => Title()) }),
+                            ChildContent = new Slot(() => new BzPopoverTitle { Attributes = [Class("bz-cal-more-title")], ChildContent = new Slot(() => DayLink()) }),
                         },
                         Body(),
                     }),

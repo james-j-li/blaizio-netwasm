@@ -109,6 +109,7 @@ public sealed class BzSchedulerCalendar : Component
             m.Dir(),
             m.Lang(),
             Splat(Attributes, "bz-cal"),
+            On("bz-cal-edit", () => TappedAgain(part)),
             ShowToolbar
                 ? new BzSchedulerCalendarToolbar
                 {
@@ -124,6 +125,28 @@ public sealed class BzSchedulerCalendar : Component
                 : Spread(),
             stage);
         part.Root = root;
+
+        static void TappedAgain(SchedulerCalendarPart part)
+        {
+            if (part.Root is not { } r)
+            {
+                return;
+            }
+
+            try
+            {
+                using var handle = BrowserDom.GetHandle(r);
+                var id = CalendarChromeJs.TakeEdit(handle);
+                if (id >= 0)
+                {
+                    ((ISchedulerView)part).RequestEdit(id);
+                }
+            }
+            catch (InvalidOperationException)
+            {
+            }
+        }
+
         OnMount(() =>
         {
             try

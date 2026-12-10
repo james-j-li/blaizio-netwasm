@@ -15,6 +15,10 @@ internal static partial class CalendarChromeJs
     [JSImport("anchor", Module)]
     public static partial string Anchor(JSObject root);
 
+    /// <summary>The event a finger tapped again (its id, or -1), taken once: read on the root's bz-cal-edit event.</summary>
+    [JSImport("takeEdit", Module)]
+    public static partial int TakeEdit(JSObject root);
+
     /// <summary>Focuses the calendar's grid or month.</summary>
     [JSImport("focus", Module)]
     public static partial void Focus(JSObject root);
