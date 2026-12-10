@@ -448,16 +448,17 @@ public sealed class SchedulerCalendarPart : SchedulerChromePart, ISchedulerView,
                     Options = AllowSplit
                         ?
                         [
-                            new Segment("timeline", m.T(ChromeText.TimelineView), CalendarIcons.Timeline),
-                            new Segment("calendar", m.T(ChromeText.CalendarView), CalendarIcons.Calendar),
-                            new Segment("split", m.T(ChromeText.SplitView), CalendarIcons.Split),
+                            // (On a phone the three show their icons alone, each still named by its aria-label.)
+                            new Segment("timeline", m.T(ChromeText.TimelineView), CalendarIcons.Timeline) { AriaLabel = m.T(ChromeText.TimelineView) },
+                            new Segment("calendar", m.T(ChromeText.CalendarView), CalendarIcons.Calendar) { AriaLabel = m.T(ChromeText.CalendarView) },
+                            new Segment("split", m.T(ChromeText.SplitView), CalendarIcons.Split) { AriaLabel = m.T(ChromeText.SplitView) },
                         ]
                         :
                         [
                             new Segment("timeline", m.T(ChromeText.TimelineView), CalendarIcons.Timeline),
                             new Segment("calendar", m.T(ChromeText.CalendarView), CalendarIcons.Calendar),
                         ],
-                    Attributes = [Class("bz-cal-switch"), Attr("data-scheduler", "view-switch"), m.Dir()],
+                    Attributes = [Class(AllowSplit ? "bz-cal-switch bz-cal-switch-3" : "bz-cal-switch"), Attr("data-scheduler", "view-switch"), m.Dir()],
                 }.Render()));
     }
 

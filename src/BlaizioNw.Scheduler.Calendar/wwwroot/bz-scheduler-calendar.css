@@ -221,6 +221,9 @@
   .bz-cal-wide-only { display: none !important; }
   .bz-cal-narrow-only { display: inline-flex; }
   .bz-cal-toolbar-extra { gap: 0.5rem 0.75rem; }
+  /* Timeline, Calendar and Split: icons alone (each button keeps its name), so Undo and Redo stay on screen. */
+  .bz-cal-switch-3 [data-slot="segment"] > span { display: none; }
+  .bz-cal-switch-3 [data-slot="segment"] { min-width: 2.75rem; }
   .bz-cal-switch-stage[data-showing="split"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
   .bz-cal-switch-stage[data-showing="split"] > .bz-cal-switch-timeline { border-inline-end: 0; border-bottom: 1px solid var(--border); }
   .bz-cal-split[data-split="true"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem; }
