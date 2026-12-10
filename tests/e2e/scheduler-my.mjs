@@ -360,6 +360,8 @@ for (const device of PHONES) {
     await t.swipe({ x: s.x + 110, y: s.y }, { x: s.x - 110, y: s.y });
     await p.waitForFunction(([app, t0]) => document.querySelector(app + ' .my-nav-title').textContent !== t0, [APP, title0]);
     await noSideways(p, 'swiped');
+    // The quick swipe leaves a fling behind; a tap while it runs only stops it (as on a phone), so the finger lifts a moment.
+    await p.waitForTimeout(600);
     await t.tapOn(`${APP} [data-my-shell-tab=requests]`);
     await t.tapOn(`${APP} [data-my-shell=ask-time-off]`);
     await p.waitForSelector(SHEET('time-off'));
