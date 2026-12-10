@@ -1,6 +1,6 @@
 <Project Sdk="NetWasm.Sdk">
   <!--
-    The scheduler chrome's calendar (Scheduling.Calendar): week, day and month views of the timeline's own model, with
+    The scheduler chrome's calendar (Scheduling.Calendar): week, day, month, days, weeks, list and year views of the timeline's own model, with
     Blaizio's title, arrows, date jump, view switcher, resource picker and "+n more" list around them, and a Timeline /
     Calendar switch for the timeline's toolbar. A project of its own so that an app that shows only the timeline does not
     carry the calendar. Add it, then call chrome.UseCalendar() and make the calendar with its Create (see
@@ -17,6 +17,12 @@
     <PackageReference Include="NwUi.Browser" />
     <ProjectReference Include="../BlaizioNw.Scheduler/BlaizioNw.Scheduler.csproj" />
     <ProjectReference Include="../../external/netwasm-scheduler/src/Scheduling.Calendar/Scheduling.Calendar.csproj" />
+    <!-- The calendar's Print (CalendarPrint). Reached only through SchedulerCalendarPrint.Create / UsePrint: an app that never
+         calls them carries none of it (the trimmer drops what nothing reaches). -->
+    <ProjectReference Include="../../external/netwasm-scheduler/src/Scheduling.Export/Scheduling.Export.csproj" />
+    <!-- Split: Scheduling.Sources carries a drag between the calendar and the timeline (ExternalDrag.Connect), reached only
+         through SchedulerCalendarPart.Split. -->
+    <ProjectReference Include="../../external/netwasm-scheduler/src/Scheduling.Sources/Scheduling.Sources.csproj" />
     <NwUiAsset Include="wwwroot/bz-scheduler-calendar.css" />
     <NwUiAsset Include="bz-scheduler-calendar.mjs" Module="bz-scheduler-calendar" />
   </ItemGroup>

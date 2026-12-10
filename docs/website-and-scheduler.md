@@ -18,7 +18,8 @@ node tests/e2e/erp.mjs artifacts/site                      # the ERP example, de
 node tests/e2e/scheduler.mjs artifacts/site                # the scheduler page and its chrome
 node tests/e2e/scheduler-demos.mjs artifacts/site          # the scheduler's feature demos
 node tests/e2e/scheduler-data.mjs artifacts/site           # /scheduler/data: sources, loading, Retry, Save
-node tests/e2e/scheduler-calendar.mjs artifacts/site       # /scheduler/calendar and the Timeline / Calendar switch
+node tests/e2e/scheduler-calendar.mjs artifacts/site       # /scheduler/calendar, the Timeline / Calendar switch, List, Year, Print, Split
+node tests/e2e/scheduler-event-dialog.mjs artifacts/site   # /scheduler/event-dialog: the full event editor
 node tests/e2e/pawtrace.mjs artifacts/site                 # the links to Pawtrace's demos, desktop and phones
 ```
 
@@ -257,7 +258,8 @@ its strip under the toolbar and its overlays through `SchedulerChromePart`.
 | `BlaizioNw.Scheduler.Data` | `Scheduling.Sources`, `.Export`, `.Ics` | `UseSources`, `UseBacklog`, `UseExport` |
 | `BlaizioNw.Scheduler.Repeat` | `Scheduling.Recurrence` | `UseRepeats` |
 | `BlaizioNw.Scheduler.Zones` | `Scheduling.TimeZones` | `UseZones` |
-| `BlaizioNw.Scheduler.Calendar` | `Scheduling.Calendar` | `UseCalendar`, `BzSchedulerCalendar`, `BzSchedulerCalendarToolbar` |
+| `BlaizioNw.Scheduler.Calendar` | `Scheduling.Calendar`, `.Export` (Print), `.Sources` (Split's drags) | `UseCalendar`, `BzSchedulerCalendar`, `BzSchedulerCalendarToolbar`, `UsePrint` |
+| `BlaizioNw.Scheduler.EventDialog` | none beyond the base | `UseEventDialog`, `BzSchedulerEventDialog` |
 
 ```csharp
 var sources = chrome.UseSources(loader, new SchedulerSourcesOptions { OnSave = SendChanges });
@@ -339,6 +341,46 @@ var model = new TimelineModel(schedule, chrome.Options(new TimelineOptions { /* 
   [`/scheduler/calendar`](https://james-j-li.github.io/blaizio-netwasm/scheduler/calendar) (`?view=day|month`,
   `?lang=ar`, `?empty=1`, `?loading=1`) and as the switch on `/scheduler` (`?view=calendar`), checked by
   `tests/e2e/scheduler-calendar.mjs`.
+
+- **The newer calendar views** (Timeline 0.8.0 part 2): `part.Views` lists what the switcher offers, now
+  also `CalendarViewKind.List`, `.Year`, `.Days` ("4 days", `DayCount`) and `.Weeks` ("2 weeks", `WeekCount`).
+  Their settings sit in a second toolbar row on a wide screen and in a **View** sheet on a phone
+  (`SchedulerCalendarOptions`): the list's span (day, week, month) and **Show empty days**; the year's tint
+  (hours booked or the number of events, `SetYearScale`) with a legend of the five steps (`--cal-load-1..5`,
+  `--cal-load-ink`, mapped from the primary); **By person** (`part.ByPerson`: the day views a column per
+  resource, `ResourceColumns`) with the resource picker. **Print** (`part.UsePrint(title)`, reached only
+  through it, so `Scheduling.Export` is trimmed away otherwise) opens a dialog with paper, orientation, how
+  many periods, the key and a preview of the pages (`CalendarPrint.Pages`). Empty list days say so
+  (`NoEventsText`).
+- **Split** (`part.AllowSplit = true`, with `AllowEventTransfer = true` in the timeline's options): the
+  timeline and the calendar together, side by side on a wide screen and one over the other on a phone. With
+  `SchedulerCalendarMode.Switch` it is the third choice of the Timeline / Calendar switch (`part.Split(true)`);
+  with `Only` a **Split** toggle in the calendar's toolbar brings the calendar's own timeline onto the page at
+  the hours. Both keep the same dates (`CalendarModel.Sync`), and an event is carried between them
+  (`DragWithTimeline`, `ExternalDrag.Connect`: a mouse at once, a finger after a long press): a move says
+  where it went in a toast with **Undo** (one step), a refusal says why. `/scheduler?view=split`,
+  `/scheduler/calendar?split=1`.
+- **The full event editor** (`BlaizioNw.Scheduler.EventDialog`, `chrome.UseEventDialog(options)`): the
+  quick editor stays; its **More options**, the event menu's **Open in the full editor**, and the host
+  (`BzSchedulerEventDialog.Open(eventId)`, `OpenNew(defaults)`) open a wide dialog with a section rail (a
+  full-height sheet with a sticky header and Save bar on a phone, following the on-screen keyboard):
+  **Details** (name, type, colour, status with percent done, priority, location, a `BzRichTextEditor`
+  description, tags with create), **Time** (start and end, duration and effort kept in step with the
+  working calendar and a line that says what moved and why, all day, the time zone through
+  `TimeZoneField`, the date rule in plain words, Repeat when the Repeat part is there), **People** (avatars,
+  units, a search to add, each one's load on those days, **Find a free time** for everyone), **Rules** (can
+  move / resize / reassign, locked, keep within, no overlap, manual or automatic), **Links** (predecessors
+  and successors with type and lag; a loop is refused), **Checklist** (reorder by drag and keys; it can drive
+  the percent), **Files and notes** (`OnAttach`, `OnComment`), **Activity** (from the edits, `Who`) and
+  custom **Fields** (`EventField`: text, number, select, date, switch, custom render; checked). Problems
+  show inline, in a summary (`role=alert`) and as dots on the rail; Save (or Ctrl/Cmd+Enter) is one undo
+  step, its conflicts go to the chrome's conflict dialog and a repeating event's to "which ones?"; Cancel or
+  Escape with changes asks; Duplicate, Delete and Save as template in the footer's menu; templates
+  (`Templates`, `SavedTemplates`, `OnSaveTemplate`) for New from template. `Hidden` leaves sections out
+  (their data is kept), `PeopleLookup` and `AvatarOf` find people. Details beyond the engine's fields live
+  in `SchedulerEventStore` (one undo step with the edit). Live at
+  [`/scheduler/event-dialog`](https://james-j-li.github.io/blaizio-netwasm/scheduler/event-dialog) and behind
+  More options on `/scheduler` and `/scheduler/calendar`, checked by `tests/e2e/scheduler-event-dialog.mjs`.
 
 The new tokens (`--tl-loading`, `--tl-drop`, `--tl-drop-refused`, `--tl-repeat`, `--tl-dst`,
 `--tl-dst-text`) are mapped for Nova and Nova Calm, light and dark, in `styles/scheduler.css`.

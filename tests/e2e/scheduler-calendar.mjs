@@ -5,7 +5,8 @@
 // number opening the day; the switch keeping the selection and the date both ways; the --cal-* tokens on Nova and Nova
 // Calm, light and dark. On an iPhone 13 and a Pixel 7 by real touch: the same through the phone's own controls (the view
 // select, the date sheet, a long press that draws, moves and resizes, a second tap for the editor, a month day's list in
-// a sheet), 44 px targets, and no sideways scroll. At 360 px in German, Japanese and Arabic: no word clipped, Arabic
+// a sheet), 44 px targets, and no sideways scroll. 0.8.0 part 2: List, Year (its tint and legend), By person, the Print
+// preview, and Split (the timeline beside the calendar, stacked on a phone) with a drag each way by mouse and by touch. At 360 px in German, Japanese and Arabic: no word clipped, Arabic
 // mirrored. Every position comes from the page (no day of the week assumed; the clock is pinned all the same).
 // Usage (from the repo root):
 //   dotnet publish site -c Release -o artifacts/site
@@ -333,6 +334,156 @@ await step('desktop: the Timeline / Calendar switch keeps the selection and the 
   await p.close();
 });
 
+await step('desktop: List, Year, By person and the Print preview', async () => {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  watch(p);
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await open(p);
+  const views = `${CAL} [data-scheduler=cal-views]`;
+  // List: the days' rows, with its span and "Show empty days".
+  await p.click(`${views} [data-value=list]`);
+  await viewIs(p, 'list');
+  await p.waitForSelector(`${CAL} .cal-lrow`);
+  check(await p.isVisible(`${CAL} [data-scheduler=cal-list-options]`), 'list: no span / empty days options');
+  await still(p);
+  await shot(p, 'list');
+  // Year: tinted days and a legend of the five steps.
+  await p.click(`${views} [data-value=year]`);
+  await viewIs(p, 'year');
+  await p.waitForSelector(`${CAL} .cal-yday:not(.l0)`);
+  await p.waitForSelector(`${CAL} [data-scheduler=cal-year-legend]`, { state: 'visible' });
+  check(await p.isVisible(`${CAL} [data-scheduler=cal-tint]`), 'year: no tint choice');
+  await still(p);
+  await shot(p, 'year');
+  // By person: the day a column each.
+  await p.click(`${views} [data-value=day]`);
+  await viewIs(p, 'day');
+  await p.click(`${CAL} [data-scheduler=cal-person-options]:not([hidden]) [data-scheduler=cal-by-person]`);
+  await p.waitForFunction(() => document.querySelectorAll('#calendar-demo .cal-resname').length >= 2);
+  await still(p);
+  await shot(p, 'by-person');
+  await p.click(`${CAL} [data-scheduler=cal-person-options]:not([hidden]) [data-scheduler=cal-by-person]`);
+  await p.waitForFunction(() => document.querySelectorAll('#calendar-demo .cal-resname').length === 0);
+  // Print: a dialog with the pages previewed.
+  await p.click(`${CAL} [data-scheduler=cal-print]`);
+  await p.waitForSelector('[data-scheduler=cal-print-surface]', { state: 'visible' });
+  await p.waitForFunction(() => (document.querySelector('[data-scheduler=cal-print-preview]')?.children.length ?? 0) > 0);
+  await still(p);
+  await shot(p, 'print-preview');
+  await p.keyboard.press('Escape');
+  await p.waitForSelector('[data-scheduler=cal-print-surface]', { state: 'detached' });
+  await p.close();
+});
+
+// Split: a block carried out of the calendar onto a timeline row, and a bar out of the timeline onto empty calendar time;
+// each says where it went (a toast with Undo, one step).
+const SPLIT_TL = `${CAL} [data-scheduler=cal-split-timeline]`;
+const splitPoints = (p) => p.evaluate(() => {
+  const sc = document.querySelector('#calendar-demo .cal-scroll').getBoundingClientRect();
+  const block = [...document.querySelectorAll('#calendar-demo .cal-block')].find((x) => { const r = x.getBoundingClientRect(); return r.height >= 24 && r.top > sc.top + 20 && r.bottom < Math.min(sc.bottom, innerHeight) - 20; });
+  const v = document.querySelector('#calendar-demo [data-scheduler=cal-split-timeline] .tl-viewport').getBoundingClientRect();
+  const names = document.querySelector('#calendar-demo [data-scheduler=cal-split-timeline] .tl-labels')?.getBoundingClientRect();
+  const rows = [...document.querySelectorAll('#calendar-demo [data-scheduler=cal-split-timeline] .tl-row')].map((r) => r.getBoundingClientRect()).filter((q) => q.top > v.top + 30 && q.bottom < Math.min(v.bottom, innerHeight) - 4);
+  const bar = [...document.querySelectorAll('#calendar-demo [data-scheduler=cal-split-timeline] .bar')].sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width).find((b) => { const r = b.getBoundingClientRect(); return r.width >= 28 && r.left > (names?.right ?? v.left) + 4 && r.right < Math.min(v.right, innerWidth) - 4 && r.top > v.top + 30 && r.bottom < Math.min(v.bottom, innerHeight) - 4; });
+  if (!block || !rows.length || !bar) return null;
+  const b = block.getBoundingClientRect(), row = rows[rows.length - 1], br = bar.getBoundingClientRect();
+  const left = Math.max(names?.right ?? v.left, v.left);
+  return {
+    block: block.dataset.id, from: { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + Math.min(12, b.height / 3)) },
+    row: { x: Math.round(left + (Math.min(v.right, innerWidth) - left) * 0.4), y: Math.round(row.top + row.height / 2) },
+    bar: bar.dataset.id, barAt: { x: Math.round(br.left + br.width / 2), y: Math.round(br.top + br.height / 2) },
+  };
+});
+const movedToast = (p, n) => p.waitForFunction((n) => [...document.querySelectorAll('[data-bz-toast]')].filter((t) => /moved|stays/i.test(t.textContent)).length >= n, n, { timeout: 8000 });
+const openSplit = async (p) => {
+  await open(p);
+  await p.click(`${CAL} [data-scheduler=cal-split-toggle]`);
+  await p.waitForSelector(`${SPLIT_TL} .bar`);
+  check((await p.getAttribute(`${CAL} [data-scheduler=cal-split-toggle]`, 'aria-pressed')) === 'true', 'split: the toggle is not pressed');
+  // The timeline at rest: it glides to the calendar's dates and hours first.
+  await p.waitForFunction(() => {
+    const v = document.querySelector('#calendar-demo [data-scheduler=cal-split-timeline] .tl-viewport');
+    const at = v.scrollLeft + ':' + v.scrollTop + ':' + document.querySelector('#calendar-demo [data-scheduler=cal-split-timeline] .tl-body')?.dataset.pxPerHour, was = window.__splitAt;
+    window.__splitAt = at;
+    window.__splitStill = at === was ? (window.__splitStill ?? 0) + 1 : 0;
+    return window.__splitStill >= 4;
+  }, null, { polling: 100 });
+  await still(p);
+};
+
+await step('desktop: Split, the timeline beside the calendar on the same dates, a drag each way, one Undo', async () => {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  watch(p);
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await openSplit(p);
+  // Side by side.
+  const [tl, cal] = await Promise.all([SPLIT_TL, `${CAL} .bz-cal-stage`].map((s) => p.$eval(s, (e) => e.getBoundingClientRect().toJSON())));
+  check(tl.right <= cal.left + 1 && Math.abs(tl.top - cal.top) < 2, `split: not side by side (${Math.round(tl.right)} / ${Math.round(cal.left)})`);
+  await shot(p, 'split');
+  const d = await splitPoints(p);
+  check(d, 'split: no block, row or bar on screen');
+  // A block out of the calendar onto a row of the timeline (a mouse carries it at once).
+  const before = await p.$eval(`${CAL} .cal-ev[data-id="${d.block}"]`, (e) => e.getBoundingClientRect().toJSON());
+  await p.mouse.move(d.from.x, d.from.y);
+  await p.mouse.down();
+  for (let i = 1; i <= 20; i++) { await p.mouse.move(d.from.x + ((d.row.x - d.from.x) * i) / 20, d.from.y + ((d.row.y - d.from.y) * i) / 20); await frames(p); }
+  await p.mouse.up();
+  await movedToast(p, 1);
+  const said = await p.$$eval('[data-bz-toast]', (t) => t.map((x) => x.textContent).join(' | '));
+  check(/moved/i.test(said), `split: the drag to the timeline was refused: ${said}`);
+  await still(p);
+  const after = await p.$eval(`${CAL} .cal-ev[data-id="${d.block}"]`, (e) => e.getBoundingClientRect().toJSON()).catch(() => null);
+  check(!after || Math.abs(after.top - before.top) > 2 || Math.abs(after.left - before.left) > 2, 'split: the block did not move');
+  // One Undo puts it back.
+  await p.click('[data-bz-toast] button:has-text("Undo")');
+  await p.waitForFunction(([id, t, l]) => { const r = document.querySelector(`#calendar-demo .cal-ev[data-id="${id}"]`)?.getBoundingClientRect(); return r && Math.abs(r.top - t) < 2 && Math.abs(r.left - l) < 2; }, [d.block, before.top, before.left], { timeout: 5000 })
+    .catch(() => fail('split: Undo did not put the block back'));
+  // A bar out of the timeline onto empty time in the calendar.
+  await still(p);
+  const e = await splitPoints(p);
+  // (Clear of the first slot under the all-day strip.)
+  const to = await emptyTime(p, 40, await p.$eval(`${CAL} .cal-scroll`, (x) => x.getBoundingClientRect().top + 120));
+  check(e && to, 'split: no bar or no empty time');
+  // The toast that names this bar (the first one may still be leaving).
+  const barName = await p.$eval(`${SPLIT_TL} .bar[data-id="${e.bar}"]`, (b) => (b.getAttribute('aria-label') ?? '').split(' · ')[0].split(',')[0].trim());
+  await p.mouse.move(e.barAt.x, e.barAt.y);
+  await p.mouse.down();
+  await p.mouse.move(e.barAt.x, e.barAt.y + 6, { steps: 3 });
+  await p.mouse.move(to.x, to.y + 8, { steps: 25 });
+  // The ghost shows where it lands, then it is let go.
+  await p.waitForSelector(`${CAL} .cal-ghost`, { timeout: 3000 }).catch(() => fail('split: no ghost in the calendar under the bar'));
+  await p.mouse.up();
+  await p.waitForFunction((n) => [...document.querySelectorAll('[data-bz-toast]')].some((t) => /moved/i.test(t.textContent) && t.textContent.includes(n)), barName, { timeout: 8000 })
+    .catch(async () => fail(`split: the bar was not moved into the calendar: ${await p.$$eval('[data-bz-toast]', (t) => t.map((x) => x.textContent).join(' | '))} / ${await status(p)}`));
+  // Out of Split: the calendar alone again.
+  // A drop that overlaps someone's meeting asks what to do (the conflict dialog): keep it as it is.
+  // (It opens a moment after the toast, later still on a slow runner: give it time to come before deciding it will not.)
+  if (await p.waitForSelector('[data-slot=dialog-overlay][data-state=open]', { timeout: 2500 }).then(() => true, () => false)) {
+    await p.waitForFunction(() => document.querySelector('[role=dialog], [role=alertdialog]')?.contains(document.activeElement), null, { timeout: 3000 }).catch(() => {});
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('[data-slot=dialog-overlay][data-state=open]', { state: 'detached' });
+  }
+  await p.click(`${CAL} [data-scheduler=cal-split-toggle]`);
+  await p.waitForSelector(SPLIT_TL, { state: 'detached' });
+  await p.close();
+});
+
+await step('desktop: Split beside the Timeline / Calendar switch on /scheduler', async () => {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  watch(p);
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await openScheduler(p);
+  await p.click('[data-scheduler=view-switch] [data-value=split]');
+  await p.waitForSelector('[data-scheduler=views][data-showing=split] .cal-viewport');
+  check(await p.isVisible('#scheduler-demo .tl-viewport'), 'split: the timeline is gone');
+  await still(p);
+  await shot(p, 'scheduler-split');
+  await p.click('[data-scheduler=view-switch] [data-value=timeline]');
+  await p.waitForSelector('[data-scheduler=views][data-showing=timeline]');
+  await p.waitForSelector('[data-scheduler=views] .cal-viewport', { state: 'detached' });
+  await p.close();
+});
+
 await step('desktop: Nova and Nova Calm, light and dark', async () => {
   const p = await browser.newPage({ viewport: { width: 1280, height: 860 } });
   watch(p);
@@ -527,6 +678,33 @@ for (const device of PHONES) {
     await t.tapOn(`${sw} [data-value=timeline]`);
     await p.waitForSelector('[data-scheduler=views][data-showing=timeline]');
     await p.waitForSelector(`#scheduler-demo .bar.selected[data-id="${id}"]`, { state: 'attached' });
+    await context.close();
+  });
+
+  await step(`${device}: Split by touch: one over the other, a long-press drag each way`, async () => {
+    const { context, p, t } = await phone();
+    await openSplit(p);
+    // Both halves on screen (the page scrolled, not the views).
+    await p.$eval(`${CAL} [data-scheduler=cal-split]`, (e) => e.scrollIntoView({ block: 'end', behavior: 'instant' }));
+    await still(p);
+    const [tl, cal] = await Promise.all([SPLIT_TL, `${CAL} .bz-cal-stage`].map((s) => p.$eval(s, (e) => e.getBoundingClientRect().toJSON())));
+    check(tl.bottom <= cal.top + 1, `${device}: split is not stacked (${Math.round(tl.bottom)} / ${Math.round(cal.top)})`);
+    await noSideways(p, 'split');
+    await shot(p, `${tag}-split`);
+    const d = await splitPoints(p);
+    check(d, `${device}: split: no block, row or bar on screen`);
+    await t.press(d.from, [[d.from.x, d.from.y - 30], [d.row.x, d.row.y]]);
+    await movedToast(p, 1);
+    const said = await p.$$eval('[data-bz-toast]', (x) => x.map((y) => y.textContent).join(' | '));
+    check(/moved/i.test(said), `${device}: split: the drag to the timeline was refused: ${said}`);
+    await still(p);
+    const e = await splitPoints(p);
+    const to = await emptyTime(p, 30);
+    check(e && to, `${device}: split: no bar or no empty time`);
+    await t.press(e.barAt, [[e.barAt.x, e.barAt.y + 30], [to.x, to.y + 8]]);
+    await p.waitForFunction(() => [...document.querySelectorAll('[data-bz-toast]')].filter((x) => /moved/i.test(x.textContent)).length >= 2, null, { timeout: 8000 })
+      .catch(async () => fail(`${device}: split: the bar was not moved into the calendar: ${await p.$$eval('[data-bz-toast]', (x) => x.map((y) => y.textContent).join(' | '))} / ${await status(p)}`));
+    await noSideways(p, 'split after the drags');
     await context.close();
   });
 }

@@ -170,7 +170,10 @@ carries `.tl-tokens`, so every `--tl-*` above applies). `BlaizioNw.Scheduler.Cal
 `bz-scheduler-calendar.css` maps them from the theme: `--cal-today-disc` / `--cal-today-text` the primary,
 `--cal-draft`, `--cal-draft-edge` and `--cal-picked` tints of it, `--cal-strip`, `--cal-quiet` and
 `--cal-quiet-text` the muted surface and text, `--cal-skip` and `--cal-half` from the muted text and border;
-Nova Calm's `--tl-*` values are repeated for `.cal-viewport`, light and dark. Here `color-mix()` is fine: these
+Nova Calm's `--tl-*` values are repeated for `.cal-viewport`, light and dark. The year's five load steps
+`--cal-load-1`..`--cal-load-5` are tints of the primary and `--cal-load-ink` the text on the darkest. The full
+event editor (`bz-scheduler-event-dialog.css`) uses the theme's own tokens and the `--tl-step-*` colours for
+its swatches. Here `color-mix()` is fine: these
 are read once per paint, not per bar while dragging.
 
 The scheduler chrome (`BlaizioNw.Scheduler`: toolbar, menus, editors, conflict dialog, toasts, skeleton) is Blaizio

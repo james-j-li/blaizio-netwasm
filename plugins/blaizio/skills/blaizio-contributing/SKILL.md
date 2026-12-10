@@ -91,7 +91,9 @@ a Pixel 7, gestures through CDP touch, never the mouse), and keep the phone pass
 green. When a pin brings new demos, add them to that table (and to the
 e2e's `chromeOf` if not `Full`) and let the e2e read its counts (it takes the number of demos and groups from the catalog's source, 100 in
 eighteen now). The calendar views' chrome (`BlaizioNw.Scheduler.Calendar`) is checked by
-`tests/e2e/scheduler-calendar.mjs` (desktop, both phones by touch, German, Japanese and Arabic at 360 px).
+`tests/e2e/scheduler-calendar.mjs` (desktop, both phones by touch, German, Japanese and Arabic at 360 px; List,
+Year, By person, Print and Split with a drag each way), the full event editor (`BlaizioNw.Scheduler.EventDialog`)
+by `tests/e2e/scheduler-event-dialog.mjs`; register a new script in `.github/workflows/ci.yml`'s site list.
 The e2e opens `/scheduler?group=0` (ungrouped) so bars sit on resource rows. `BlaizioNw.Scheduler` is `net10.0-netwasm`, so only its
 scheduler-free `SchedulerFormat.cs` is unit tested (compiled into the test project); its own classes
 are plain CSS in `wwwroot/bz-scheduler.css`, so it needs no Tailwind build. The timeline's Nova Calm

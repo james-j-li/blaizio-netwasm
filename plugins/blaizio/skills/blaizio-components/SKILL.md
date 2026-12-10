@@ -310,6 +310,17 @@ Div(toolbar,
     date kept). `BzSchedulerCalendarToolbar` works alone too: title, Previous / Today / Next, Go to date, the
     view switcher, resources, Hide weekends. "+n more" lists a day (a sheet on a phone), a second tap by
     finger edits. Ui's date picker is `BzCalendar`; the scheduler's are `BzSchedulerCalendar*`.
+    Timeline 0.8.0 part 2: `part.Views` may add `CalendarViewKind.List`, `.Year`, `.Days`, `.Weeks` (their
+    settings in a second row or a View sheet: list span, Show empty days, the year's tint and legend);
+    `part.ByPerson = true` for a column per resource; `part.UsePrint(title)` for Print with a page preview;
+    `part.AllowSplit = true` (and `AllowEventTransfer = true` in the timeline's options) for **Split**: the
+    timeline and the calendar together, kept on the same dates, events dragged between them, one Undo.
+  - `BlaizioNw.Scheduler.EventDialog` (no scheduler assembly beyond the base): `chrome.UseEventDialog(new
+    SchedulerEventDialogOptions { Fields, Templates, Hidden, PeopleLookup, OnAttach, OnComment, Who,
+    TimeZoneField })` adds the full event editor behind the quick editor's More options and the event menu;
+    `BzSchedulerEventDialog.Open(eventId)` / `OpenNew(new EventDefaults { ... })` open it from code. Sections:
+    Details, Time, People, Rules, Links, Checklist, Files and notes, Activity, Fields; Save is one undo step;
+    details beyond the engine's live in `options.Store` (`SchedulerEventStore`).
   - In the base chrome: `UseLanguages(locales)` adds View's Language picker (register
     `Scheduling.Locales` with `TimelineLocales.RegisterAll()`); the chrome's words come in eleven languages
     (`SchedulerChromeText`) and a right-to-left locale mirrors it.

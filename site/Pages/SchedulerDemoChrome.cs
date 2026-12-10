@@ -236,6 +236,11 @@ internal sealed class SchedulerDemoChrome
         {
             Calendar = run.Calendars[0],
             Others = [.. run.Calendars.Skip(1)],
+            // 0.8.0 part 2: the views the demo offers (list, year, days, weeks), the list's and year's settings, By person
+            // where the demo has resource columns, and Print in the print demo.
+            Views = run.CalendarViews ?? [CalendarViewKind.Month, CalendarViewKind.Week, CalendarViewKind.Day],
+            ShowByPerson = _id == "calendar-resources",
+            Printer = _id == "calendar-print" ? SchedulerCalendarPrint.Create("Team calendar") : null,
             IdPrefix = "demo-cal",
             ShowHistory = true,
             Attributes = [Id("demo-toolbar")],

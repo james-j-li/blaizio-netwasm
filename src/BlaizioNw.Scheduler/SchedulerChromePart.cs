@@ -73,6 +73,12 @@ public abstract class SchedulerChromePart
     /// <summary>A section of its own in the event editor's Schedule tab, one per opening of the editor. Null: none.</summary>
     public virtual SchedulerEditorSection? EditorSection(TimelineModel m, int eventId) => null;
 
+    /// <summary>
+    /// A fuller editor of its own (BlaizioNw.Scheduler.EventDialog's): the quick editor then offers "More options", which closes
+    /// it and calls this with the event. Null: none.
+    /// </summary>
+    public virtual Action<int>? FullEditor(TimelineModel m) => null;
+
     /// <summary>Its dialogs and sheets, rendered once with the chrome's other overlays. Null: none.</summary>
     public virtual Node? Overlay(TimelineModel m) => null;
 

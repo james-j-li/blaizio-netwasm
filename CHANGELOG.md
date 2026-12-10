@@ -133,6 +133,22 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   zone pickers); `/scheduler` gains the switch (`?view=calendar`); the feature demos show all 100 in 18
   groups, the calendar demos with the calendar toolbar. Checked by `tests/e2e/scheduler-calendar.mjs`.
 
+- **Scheduler: the newer calendar views and Split** (`BlaizioNw.Scheduler.Calendar`, Timeline 0.8.0 part 2,
+  scheduler pinned at 9f295a4 with 108 demos): the view switcher offers List, Year and custom spans ("4
+  days", "2 weeks") when the host lists them; the list's span and "Show empty days", the year's tint (hours
+  or count) with a legend of the five steps, and "By person" (a column per resource) with the resource
+  picker sit in a second row, or a View sheet on a phone; Print (`part.UsePrint`) with paper, orientation
+  and a preview of the pages. **Split** (`part.AllowSplit`) shows the timeline and the calendar together
+  (stacked on a phone), on the same dates, with events dragged between them by mouse or long press; a move
+  offers one Undo, a refusal says why. `/scheduler/calendar` gains List, Year, By person, Print and Split;
+  `/scheduler`'s switch gains Split. The eight newer demos get the calendar chrome and touch plays.
+- **Scheduler: the full event editor** (`BlaizioNw.Scheduler.EventDialog`, `chrome.UseEventDialog`,
+  `BzSchedulerEventDialog.Open` / `OpenNew`): a wide dialog with a section rail (a full-height sheet on a
+  phone) for Details, Time (what moved and why), People (load hints, find a free time), Rules, Links,
+  Checklist, Files and notes, Activity and custom fields; validated, one undo step, Cancel asks, Duplicate,
+  Delete, templates. Opened from the quick editor's More options, the event menu and the host. New page
+  `/scheduler/event-dialog`. Checked by `tests/e2e/scheduler-event-dialog.mjs`.
+
 - **Website: Pawtrace's demos** (site only, no package changes): the AI category lists three demos
   of [Pawtrace](https://github.com/james-j-li/Pawtrace), the family's AI agent UI kit: Agent Flow (a
   scripted support agent beside its live flow, waterfall, replay, approval and guardrails), Ask Your

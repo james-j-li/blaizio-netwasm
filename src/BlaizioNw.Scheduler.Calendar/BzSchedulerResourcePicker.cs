@@ -20,6 +20,9 @@ public sealed class BzSchedulerResourcePicker : Component
 
     public string? IdPrefix { get; set; }
 
+    /// <summary>The list of checkboxes itself, with no button (inside a sheet of the toolbar's own).</summary>
+    public bool Inline { get; set; }
+
     protected override Node Build()
     {
         var c = Calendar;
@@ -116,6 +119,11 @@ public sealed class BzSchedulerResourcePicker : Component
                 Attr("data-value", key),
                 new BzCheckbox { Checked = state, OnCheckedChange = s => change(s == CheckedState.Checked) },
                 Span(Class("bz-cal-resource-name"), Text(text)));
+        }
+
+        if (Inline)
+        {
+            return List();
         }
 
         var button = new BzButton

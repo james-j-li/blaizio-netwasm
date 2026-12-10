@@ -40,7 +40,14 @@ public static class SchedulerCalendarPage
     {
         SiteJs.SetTitle("Team calendar - Scheduler - BlaizioNw");
         // ?view=day|month opens in that view; ?lang=de in a language; ?empty=1 with no events; ?loading=1 shows the loading state.
-        var view = SiteJs.Query("view") switch { "day" => CalendarViewKind.Day, "month" => CalendarViewKind.Month, _ => CalendarViewKind.Week };
+        var view = SiteJs.Query("view") switch
+        {
+            "day" => CalendarViewKind.Day,
+            "month" => CalendarViewKind.Month,
+            "list" => CalendarViewKind.List,
+            "year" => CalendarViewKind.Year,
+            _ => CalendarViewKind.Week,
+        };
         var empty = SiteJs.Query("empty") == "1";
         var loading = SiteJs.Query("loading") == "1";
         var today = TimelineModel.LocalNow().Date;
@@ -70,7 +77,15 @@ public static class SchedulerCalendarPage
         var chrome = new BzSchedulerChrome { TopInset = 57, SelectMode = SelectMode.Report };
         TimelineLocales.RegisterAll();
         var repeats = chrome.UseRepeats();
+        // "More options" in the editor opens the full event editor (BlaizioNw.Scheduler.EventDialog).
+        chrome.UseEventDialog();
         var part = chrome.UseCalendar();
+        // 0.8.0 part 2: the list and the year in the switcher, "By person" (a column each) in the day view, Print with a
+        // preview, and Split (its timeline beside it, on the same dates, with events dragged between the two).
+        part.Views = [CalendarViewKind.Month, CalendarViewKind.Week, CalendarViewKind.Day, CalendarViewKind.List, CalendarViewKind.Year];
+        part.ByPerson = true;
+        part.UsePrint("Team calendar");
+        part.AllowSplit = true;
         var calendar = part.Create(schedule, new CalendarOptions
         {
             View = view,
@@ -81,7 +96,13 @@ public static class SchedulerCalendarPage
             ColourOf = e => e.ResourceId,
             Now = TimelineModel.LocalNow,
             EditOnDoubleClick = true,
+            // Split: a bar may be carried out of the timeline into the calendar.
+            AllowEventTransfer = true,
         }));
+        if (SiteJs.Query("split") == "1")
+        {
+            Timers.After(1, () => part.Split(true));
+        }
         var m = calendar.Timeline;
         if (SiteJs.Query("lang") is { Length: > 0 } lang && TimelineLocale.Find(lang) is { } locale)
         {
@@ -123,6 +144,12 @@ public static class SchedulerCalendarPage
                         Variant = ButtonVariant.Outline,
                         Size = ButtonSize.Sm,
                         RenderAs = new Slot<BzRenderProps>(p => Link(SchedulerDemosPage.Href + "#group-calendar", Spread(p.Attributes), "Calendar demos")),
+                    }.Render(),
+                    new BzButton
+                    {
+                        Variant = ButtonVariant.Outline,
+                        Size = ButtonSize.Sm,
+                        RenderAs = new Slot<BzRenderProps>(p => Link(SchedulerEventDialogPage.Href, Id("calendar-event-dialog-link"), Spread(p.Attributes), "Full event editor")),
                     }.Render())),
             // The language and the zone the times are shown in.
             Div(Id("calendar-settings"), Class("mb-4 grid max-w-xl gap-4 sm:grid-cols-2"),

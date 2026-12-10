@@ -189,8 +189,15 @@ public static class SchedulerPage
         chrome.UseLanguages();
         chrome.UseZones();
         var repeats = chrome.UseRepeats();
+        // The full event editor behind the quick editor's "More options" and the event menu (BlaizioNw.Scheduler.EventDialog).
+        chrome.UseEventDialog(new SchedulerEventDialogOptions
+        {
+            TimeZoneField = mm => new BzSchedulerZonePicker { Model = mm, Part = "editor-zone" }.Render(),
+        });
         // One planner, two views: a Timeline / Calendar switch in the toolbar, on the same model (built when first shown).
         var calendarPart = chrome.UseCalendar(SchedulerCalendarMode.Switch);
+        // Split: the timeline and the calendar together, on the same dates, with bars and blocks dragged between them.
+        calendarPart.AllowSplit = true;
         var backlog = chrome.UseBacklog(empty ? [] : Unplanned.Jobs(), new SchedulerBacklogOptions
         {
             Title = "Unplanned jobs",
@@ -221,6 +228,8 @@ public static class SchedulerPage
             // The minimap needs the room of a wide screen; View turns it on anywhere.
             Minimap = wide,
             Summary = SummaryMode.Events,
+            // A bar may be carried out of the timeline into the calendar beside it (Split).
+            AllowEventTransfer = true,
         }));
         m.SetRanges(Ranges(schedule, monday, shipBy));
         if (SiteJs.Query("lang") is { Length: > 0 } lang && TimelineLocale.Find(lang) is { } locale)
@@ -245,6 +254,10 @@ public static class SchedulerPage
         if (SiteJs.Query("view") == "calendar")
         {
             calendarPart.Show(true);
+        }
+        else if (SiteJs.Query("view") == "split")
+        {
+            Timers.After(1, () => calendarPart.Split(true));
         }
 
         // Open on today (the timeline opens at the project's start), once it is on the page and has a size.
@@ -311,6 +324,12 @@ public static class SchedulerPage
                         Variant = ButtonVariant.Outline,
                         Size = ButtonSize.Sm,
                         RenderAs = new Slot<BzRenderProps>(p => Link(SchedulerDataPage.Href, Id("scheduler-data-link"), Spread(p.Attributes), "Data from a server")),
+                    }.Render(),
+                    new BzButton
+                    {
+                        Variant = ButtonVariant.Outline,
+                        Size = ButtonSize.Sm,
+                        RenderAs = new Slot<BzRenderProps>(p => Link(SchedulerEventDialogPage.Href, Id("scheduler-event-dialog-link"), Spread(p.Attributes), "Full event editor")),
                     }.Render(),
                     LinkButton(Links.SchedulerDemo, "Full demo: 20,000 events", ButtonVariant.Outline),
                     LinkButton(Links.Scheduler, "Source on GitHub", ButtonVariant.Outline))),
