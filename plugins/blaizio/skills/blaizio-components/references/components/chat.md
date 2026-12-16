@@ -63,6 +63,7 @@ class in `src/BlaizioNw.Ui/Components/Chat/BzChat.cs`. A complete chat panel for
 - `string Placeholder` = `"Ask anything"`
 - `string AriaLabel` = `"Conversation"`: Accessible name of the transcript. Defaults to "Conversation".
 - `string ThinkingLabel` = `"Thinking"`: The thinking indicator's text while no status has arrived. Defaults to "Thinking".
+- `ChatLabels Labels` = `ChatLabels.English`: The chat's words (greeting, Retry, tool call and approval states, run summary, prompt buttons). Defaults to `ChatLabels.English`. `Placeholder`, `AriaLabel` and `ThinkingLabel` stay their own.
 - `bool AllowAttachments` = `true`: Show the prompt's attach button. Defaults to true.
 - `string? Accept`: Native `accept` list for attachments.
 - `long? MaxFileSize`
@@ -131,8 +132,47 @@ class in `src/BlaizioNw.Ui/Components/Chat/BzToolCall.cs`. One tool call as a co
 - `string ArgumentsLabel` = `"Arguments"`
 - `string ResultLabel` = `"Result"`
 - `string WaitingLabel` = `"Waiting for the result"`: Shown in place of the result while the call runs.
+- `string NoneLabel` = `"None"`: Shown for a section with nothing in it. Defaults to "None".
 - `static string Duration(TimeSpan span)`: A short duration: "420 ms", "1.2 s", "2 min 5 s".
 - `static string Count(long n)`: A compact count: "999", "1.8k", "12k", "1.2M".
+
+### ChatLabels
+
+class in `src/BlaizioNw.Ui/Components/Chat/ChatLabels.cs`. The words `BzChat` uses: its own (the greeting, Retry, Copy reply, Stopped) and those of the parts it draws (`BzPromptInput`, `BzToolCall`, `BzApproval`, `BzRunSummary`, `BzChatView`, reasoning). Defaults are English; set the ones you translate with an object initializer, `new ChatLabels { Retry = "Erneut versuchen", … }`, and give it to `BzChat.Labels`.
+
+- `string Greeting` = `"How can I help?"`
+- `string Suggestions` = `"Suggestions"`
+- `string Retry` = `"Retry"`
+- `string CopyReply` = `"Copy reply"`
+- `string Stopped` = `"Stopped"`
+- `string Error` = `"Something went wrong."`
+- `string Reasoning` = `"Reasoning"`
+- `string Send` = `"Send"`
+- `string Stop` = `"Stop"`
+- `string Attach` = `"Attach files"`
+- `string ToolAwaitingApproval` = `"Awaiting approval"`
+- `string ToolRunning` = `"Running"`
+- `string ToolDone` = `"Done"`
+- `string ToolFailed` = `"Failed"`
+- `string ToolStopped` = `"Stopped"`
+- `string ToolStoppedResult` = `"Stopped before it returned"`
+- `string ToolSkipped` = `"Skipped"`
+- `string ToolSkippedResult` = `"Not run"`
+- `string ToolArguments` = `"Arguments"`
+- `string ToolResult` = `"Result"`
+- `string ToolWaiting` = `"Waiting for the result"`
+- `string ToolNone` = `"None"`
+- `string Approve` = `"Approve"`
+- `string Reject` = `"Reject"`
+- `string Approved` = `"Approved"`
+- `string Rejected` = `"Rejected"`
+- `string NotAnswered` = `"Not answered"`
+- `string RunDetails` = `"Run details"`
+- `string Guardrails` = `"Guardrails"`
+- `string GuardrailPassed` = `"passed"`
+- `string GuardrailBlocked` = `"blocked"`
+- `string Expand` = `"Expand"`
+- `string ViewUnavailable` = `"This view is not available here"`
 
 ### ChatPart
 

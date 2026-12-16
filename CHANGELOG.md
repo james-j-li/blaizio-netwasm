@@ -19,6 +19,11 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ### Added
 
+- **`ChatLabels`** and `BzChat.Labels`: every word the chat shows or reads out (greeting, Retry, Copy reply,
+  Stopped, the tool call and approval states, the run summary, the prompt's Send, Stop and Attach, the view
+  card) in one object, so an app can put the whole chat in its own language. Defaults stay English.
+  `BzToolCall.NoneLabel` replaces a hard-coded "None".
+
 - **Scheduler 0.9.0** (pin `df3338a`): the feature demos are 120 in twenty groups, with the new
   Assistant and My schedule groups (the assistant demos' answers as buttons under the chart, the My schedule
   demos in a phone-wide frame on a desktop, both played by touch in `scheduler-demos.mjs`). `--tl-proposal`,
