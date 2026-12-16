@@ -58,7 +58,7 @@ public sealed class SchedulerAssistantTools
                 }
             },
         });
-        _flow = new SchedulerToolFlow(_tools.Invoke);
+        _flow = new SchedulerToolFlow(_tools.Invoke, _tools.InvokeAsync);
     }
 
     /// <summary>The assistant the tools ask (its questions, proposals and words).</summary>
@@ -93,8 +93,8 @@ public sealed class SchedulerAssistantTools
 
     /// <summary>
     /// Runs one tool call as the updates of a chat reply: the call (<see cref="BzToolCall"/>, with its arguments and JSON
-    /// answer), then the answer's card. A proposal first says it is being worked out and yields a frame, so a large one
-    /// (levelling hundreds of events) shows progress instead of freezing the page.
+    /// answer), then the answer's card. A proposal first says it is being worked out and is then worked out a slice a frame
+    /// (<c>ScheduleTools.InvokeAsync</c>), so a large one (levelling hundreds of events) never freezes the page.
     /// </summary>
     public async IAsyncEnumerable<ChatUpdate> Call(string name, string? jsonArguments, string? callId = null, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
@@ -108,7 +108,8 @@ public sealed class SchedulerAssistantTools
             await Task.Delay(32, cancellationToken);
         }
 
-        var (step, card) = Run(name, args);
+        // The async form works a large proposal out a slice a frame (levelling hundreds of events no longer blocks the page).
+        var (step, card) = Show(await _flow.CallAsync(name, args, cancellationToken));
         yield return ChatUpdate.ToolEnded(id, step.Result, step.IsError);
         yield return new ChatUpdate(Status: "");
         if (card is not null)
@@ -118,9 +119,12 @@ public sealed class SchedulerAssistantTools
     }
 
     /// <summary>One call: its step and the card to show (null for a tool with nothing to show).</summary>
-    internal (SchedulerToolStep Step, SchedulerAnswerCard? Card) Run(string name, string? jsonArguments)
+    internal (SchedulerToolStep Step, SchedulerAnswerCard? Card) Run(string name, string? jsonArguments) =>
+        Show(_flow.Call(name, jsonArguments));
+
+    /// <summary>A call made: keeps its proposal and makes its card.</summary>
+    private (SchedulerToolStep Step, SchedulerAnswerCard? Card) Show(SchedulerToolStep step)
     {
-        var step = _flow.Call(name, jsonArguments);
         var answer = step.Answer;
         if (answer.Kind == SchedulerAnswerKind.Proposal && _tools.LastResult is Proposal proposal && answer.ProposalId is { } pid)
         {

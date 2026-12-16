@@ -10,6 +10,13 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ## [Unreleased]
 
+### Changed
+
+- **Ask the schedule**: `propose_level`, `propose_resolve` and `propose_fit` now run through the scheduler's
+  `ScheduleTools.InvokeAsync` (0.9.1), so a proposal over hundreds of events is worked out a slice a frame
+  instead of blocking the page for one long frame. `SchedulerToolFlow` gains `CallAsync` and an optional async
+  invoke; `Call` and `Invoke` keep their synchronous answers.
+
 ### Added
 
 - **Scheduler 0.9.0** (pin `df3338a`): the feature demos are 120 in twenty groups, with the new

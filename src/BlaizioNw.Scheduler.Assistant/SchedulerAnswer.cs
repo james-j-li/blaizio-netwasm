@@ -412,7 +412,7 @@ public sealed class SchedulerAnswer
 /// <c>ScheduleTools.Invoke</c>), its answer is read into a <see cref="SchedulerAnswer"/>, the proposals are kept by id, and an
 /// <c>accept_proposal</c> that waits for the person (<c>RequireHumanAccept</c>) names the proposal to show for approval.
 /// </summary>
-public sealed class SchedulerToolFlow(Func<string, string?, string> invoke)
+public sealed class SchedulerToolFlow(Func<string, string?, string> invoke, Func<string, string?, CancellationToken, Task<string>>? invokeAsync = null)
 {
     private readonly Dictionary<string, SchedulerAnswer> _proposals = new(StringComparer.Ordinal);
 
@@ -426,7 +426,22 @@ public sealed class SchedulerToolFlow(Func<string, string?, string> invoke)
     public SchedulerToolStep Call(string name, string? arguments)
     {
         var args = string.IsNullOrWhiteSpace(arguments) ? "{}" : arguments!;
-        var result = invoke(name, args);
+        return Read(name, args, invoke(name, args));
+    }
+
+    /// <summary>
+    /// Runs one tool call without holding up the page: with <c>invokeAsync</c> (the scheduler's <c>ScheduleTools.InvokeAsync</c>)
+    /// a large proposal is worked out a slice a frame; without it, the same as <see cref="Call"/>.
+    /// </summary>
+    public async Task<SchedulerToolStep> CallAsync(string name, string? arguments, CancellationToken cancellationToken = default)
+    {
+        var args = string.IsNullOrWhiteSpace(arguments) ? "{}" : arguments!;
+        var result = invokeAsync is null ? invoke(name, args) : await invokeAsync(name, args, cancellationToken);
+        return Read(name, args, result);
+    }
+
+    private SchedulerToolStep Read(string name, string args, string result)
+    {
         var answer = SchedulerAnswer.FromTool(name, result);
         if (answer.Kind == SchedulerAnswerKind.Proposal && answer.ProposalId is { Length: > 0 } id)
         {
