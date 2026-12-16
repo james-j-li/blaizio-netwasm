@@ -213,4 +213,25 @@ public class SchedulerAnswerTests
         Assert.NotNull(flow.Call("accept_proposal", """{"proposal":"p1"}""").Approval);
         Assert.Null(flow.Call("accept_proposal", """{"proposal":"p9"}""").Approval);
     }
+
+    [Fact]
+    public async Task CallAsync_uses_the_async_tools_and_reads_the_same_answers()
+    {
+        var sync = 0;
+        var async = 0;
+        var flow = new SchedulerToolFlow(
+            (name, _) => { sync++; return Proposal; },
+            async (name, args, ct) => { async++; await Task.Yield(); return name == "accept_proposal" ? """{"summary":"Waiting.","status":"waiting_for_person","proposal":"p1"}""" : Proposal; });
+
+        var proposed = await flow.CallAsync("propose_level", null);
+        Assert.Equal(SchedulerAnswerKind.Proposal, proposed.Answer.Kind);
+        Assert.Equal("{}", proposed.Arguments);
+        Assert.True(flow.Proposals.ContainsKey("p1"));
+        Assert.Same(flow.Proposals["p1"], (await flow.CallAsync("accept_proposal", """{"proposal":"p1"}""")).Approval);
+        Assert.Equal((0, 2), (sync, async));
+
+        // Without an async form, CallAsync falls back to the plain one.
+        var plain = new SchedulerToolFlow((_, _) => Proposal);
+        Assert.Equal(SchedulerAnswerKind.Proposal, (await plain.CallAsync("propose_fit", "{}")).Answer.Kind);
+    }
 }
