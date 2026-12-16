@@ -559,6 +559,33 @@ public class ChatPartsTests
     }
 
     [Fact]
+    public async Task Labels_put_the_chat_in_another_language()
+    {
+        var de = new ChatLabels
+        {
+            ToolAwaitingApproval = "Wartet auf Freigabe",
+            ToolSkipped = "Übersprungen",
+            ToolSkippedResult = "Nicht ausgeführt",
+            Reject = "Ablehnen",
+            Rejected = "Abgelehnt",
+            Send = "Senden",
+        };
+        var (session, _) = Session(Gated);
+        using var r = Render(new BzChat { Session = session, Labels = de });
+        var sending = session.SendAsync("email it");
+        Assert.Equal("Wartet auf Freigabe", r.Find("[data-slot=tool-call-status]").Text);
+        Assert.Contains("Ablehnen", r.Find("[data-slot=approval-reject]").Text);
+        r.Click(r.Find("[data-slot=approval-reject]"));
+        await sending;
+
+        Assert.Contains("Abgelehnt", r.Find("[data-role=assistant] [data-slot=approval]").Text);
+        Assert.Equal("Übersprungen", r.Find("[data-slot=tool-call-status]").Text);
+        r.Click(r.Find("[data-slot=tool-call-trigger]"));
+        Assert.Contains("Nicht ausgeführt", r.Find("[data-slot=tool-call-result]").Text);
+        Assert.NotNull(r.FindAll("[aria-label=Senden]").FirstOrDefault());
+    }
+
+    [Fact]
     public async Task Rejecting_in_the_panel_shows_the_gated_tool_as_skipped()
     {
         var (session, _) = Session(Gated);

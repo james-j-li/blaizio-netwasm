@@ -82,6 +82,12 @@ public sealed class BzChat : Component
     /// <summary>The thinking indicator's text while no status has arrived. Defaults to "Thinking".</summary>
     public string ThinkingLabel { get; set; } = "Thinking";
 
+    /// <summary>
+    /// The chat's words (greeting, Retry, tool call and approval states, run summary, prompt buttons). Defaults to
+    /// <see cref="ChatLabels.English"/>. <see cref="Placeholder"/>, <see cref="AriaLabel"/> and <see cref="ThinkingLabel"/> stay their own.
+    /// </summary>
+    public ChatLabels Labels { get; set; } = ChatLabels.English;
+
     /// <summary>Show the prompt's attach button. Defaults to true.</summary>
     public bool AllowAttachments { get; set; } = true;
 
@@ -133,6 +139,7 @@ public sealed class BzChat : Component
         var (userVariant, assistantVariant, thinkingLabel) = (UserVariant, AssistantVariant, ThinkingLabel);
         var (usageDetail, pricing, onRunOpen) = (UsageDetail, Pricing, OnRunOpen);
         var views = Views ?? ChatViews.Default;
+        var t = Labels ?? ChatLabels.English;
 
         Node Attachments(ChatMessage m) => new BzAttachmentGroup
         {
@@ -188,11 +195,11 @@ public sealed class BzChat : Component
                 // With a run summary, the summary says "Stopped" itself.
                 usageDetail != ChatUsageDetail.None && m.Run is not null
                     ? Spread()
-                    : When(() => m.State.Value == ChatMessageState.Stopped, () => Span(Attr("data-slot", "chat-stopped"), Class("me-1"), "Stopped")),
+                    : When(() => m.State.Value == ChatMessageState.Stopped, () => Span(Attr("data-slot", "chat-stopped"), Class("me-1"), t.Stopped)),
                 When(
                     () => m.State.Value is ChatMessageState.Done or ChatMessageState.Stopped && m.Text.Value.Length > 0,
-                    () => new BzCodeBlockCopyButton { Value = m.Text.Peek(), AriaLabel = "Copy reply", Attributes = [Class(TouchIconClasses)] }.Render()),
-                When(() => m.State.Value is ChatMessageState.Stopped or ChatMessageState.Error, () => RetryButton(session)),
+                    () => new BzCodeBlockCopyButton { Value = m.Text.Peek(), AriaLabel = t.CopyReply, Attributes = [Class(TouchIconClasses)] }.Render()),
+                When(() => m.State.Value is ChatMessageState.Stopped or ChatMessageState.Error, () => RetryButton(session, t)),
                 When(() => m.State.Value == ChatMessageState.Done && replyActions is not null, () => Span(Class("contents"), replyActions!.With(m))),
                 usageDetail != ChatUsageDetail.None && m.Run is { } run
                     ? new BzRunSummary
@@ -201,6 +208,11 @@ public sealed class BzChat : Component
                         Pricing = pricing,
                         ShowModel = usageDetail == ChatUsageDetail.Full,
                         OnOpen = usageDetail == ChatUsageDetail.Full && onRunOpen is not null ? () => onRunOpen(m) : null,
+                        OpenLabel = t.RunDetails,
+                        StoppedLabel = t.Stopped,
+                        GuardrailPassedLabel = t.GuardrailPassed,
+                        GuardrailBlockedLabel = t.GuardrailBlocked,
+                        GuardrailsLabel = t.Guardrails,
                         Attributes = [Class("ms-auto")],
                     }
                     : Spread(),
@@ -230,7 +242,7 @@ public sealed class BzChat : Component
         // A reply of text and reasoning only: one reasoning fold, the indicator, one text bubble.
         Node PlainBody(ChatMessage m) => Div(
             Class("contents"),
-            When(() => m.Thinking.Value.Length > 0, () => new BzReasoning { Text = new Prop<string>(() => m.Thinking.Value) }.Render()),
+            When(() => m.Thinking.Value.Length > 0, () => new BzReasoning { Label = t.Reasoning, Text = new Prop<string>(() => m.Thinking.Value) }.Render()),
             Indicator(m),
             When(() => m.Text.Value.Length > 0, () => TextBubble(m, () => m.Text.Value, () => m.State.Value == ChatMessageState.Streaming, m)));
 
@@ -241,14 +253,35 @@ public sealed class BzChat : Component
                 () => text.Text.Value,
                 () => m.State.Value == ChatMessageState.Streaming && m.Parts.Value is { Count: > 0 } parts && ReferenceEquals(parts[parts.Count - 1], text),
                 m.ViewOf(text)))),
-            ReasoningPart reasoning => new BzReasoning { Text = new Prop<string>(() => reasoning.Text.Value) }.Render(),
-            ToolCallPart tool => new BzToolCall { Part = tool, AwaitingApproval = new Prop<bool>(() => Gated(m, tool)) }.Render(),
+            ReasoningPart reasoning => new BzReasoning { Label = t.Reasoning, Text = new Prop<string>(() => reasoning.Text.Value) }.Render(),
+            ToolCallPart tool => new BzToolCall
+            {
+                Part = tool,
+                AwaitingApproval = new Prop<bool>(() => Gated(m, tool)),
+                AwaitingApprovalLabel = t.ToolAwaitingApproval,
+                RunningLabel = t.ToolRunning,
+                DoneLabel = t.ToolDone,
+                ErrorLabel = t.ToolFailed,
+                StoppedLabel = t.ToolStopped,
+                StoppedResultLabel = t.ToolStoppedResult,
+                SkippedLabel = t.ToolSkipped,
+                SkippedResultLabel = t.ToolSkippedResult,
+                ArgumentsLabel = t.ToolArguments,
+                ResultLabel = t.ToolResult,
+                WaitingLabel = t.ToolWaiting,
+                NoneLabel = t.ToolNone,
+            }.Render(),
             ApprovalPart approval => new BzApproval
             {
                 Part = approval,
+                ApproveLabel = t.Approve,
+                RejectLabel = t.Reject,
+                ApprovedLabel = t.Approved,
+                RejectedLabel = t.Rejected,
+                CancelledLabel = t.NotAnswered,
                 OnAnswer = yes => _ = yes ? session.Approve(approval.ApprovalId) : session.Reject(approval.ApprovalId),
             }.Render(),
-            ViewPart view => new BzChatView { Part = view, Views = views }.Render(),
+            ViewPart view => new BzChatView { Part = view, Views = views, ExpandLabel = t.Expand, UnavailableLabel = t.ViewUnavailable }.Render(),
             _ => Div(Class("contents")),
         };
 
@@ -273,7 +306,7 @@ public sealed class BzChat : Component
                         ChildContent = new Slot(() => new BzBubbleContent
                         {
                             Attributes = [Attr("role", "alert")],
-                            ChildContent = new Slot(() => Text(() => m.Error.Value ?? "Something went wrong.")),
+                            ChildContent = new Slot(() => Text(() => m.Error.Value ?? t.Error)),
                         }),
                     }.Render()),
                     When(() => m.State.Value is not (ChatMessageState.Pending or ChatMessageState.Streaming), () => ReplyFooter(m)),
@@ -295,7 +328,7 @@ public sealed class BzChat : Component
                 ? empty
                 : Div(Class("flex flex-col items-center gap-2"),
                     new BzIcon { Icon = BzGlyphs.Sparkles, Attributes = [Class("size-6 text-muted-foreground")] },
-                    P(Class("text-sm text-muted-foreground"), "How can I help?")),
+                    P(Class("text-sm text-muted-foreground"), t.Greeting)),
             suggestions is { Count: > 0 }
                 ? Div(Attr("data-slot", "chat-suggestions"), Class("flex max-w-xl flex-wrap justify-center gap-2"),
                     Spread(suggestions.Select(s => (Content)new BzButton
@@ -340,6 +373,9 @@ public sealed class BzChat : Component
             MaxFiles = MaxFiles,
             Toolbar = Toolbar,
             AutoFocus = AutoFocus,
+            SendLabel = t.Send,
+            StopLabel = t.Stop,
+            AttachLabel = t.Attach,
         };
 
         return Div(
@@ -354,7 +390,7 @@ public sealed class BzChat : Component
             Div(Attr("data-slot", "chat-composer"), Class("mx-auto w-full min-w-0 max-w-3xl shrink-0 p-3 pt-0"),
                 abovePrompt is null ? Spread() : Div(Attr("data-slot", "chat-above-prompt"), Class("mb-2 min-w-0"), abovePrompt),
                 keepSuggestions && suggestions is { Count: > 0 }
-                    ? When(() => !session.Messages.Value.All(m => m.Role == ChatRole.System), () => SuggestionChips(session, suggestions))
+                    ? When(() => !session.Messages.Value.All(m => m.Role == ChatRole.System), () => SuggestionChips(session, suggestions, t.Suggestions))
                     : Spread(),
                 _input));
     }
@@ -370,10 +406,10 @@ public sealed class BzChat : Component
         "max-w-72 shrink-0 snap-start rounded-full font-normal text-muted-foreground hover:text-foreground pointer-coarse:h-11 pointer-coarse:px-4";
 
     // The suggestions kept after the first message: one row of chips that scrolls sideways.
-    private static Node SuggestionChips(ChatSession session, IReadOnlyList<string> suggestions) => Div(
+    private static Node SuggestionChips(ChatSession session, IReadOnlyList<string> suggestions, string label) => Div(
         Attr("data-slot", "chat-suggestion-chips"),
         Attr("role", "group"),
-        Attr("aria-label", "Suggestions"),
+        Attr("aria-label", label),
         Class(ChipRowClasses),
         Spread(suggestions.Select(s => (Content)new BzButton
         {
@@ -385,11 +421,11 @@ public sealed class BzChat : Component
             ChildContent = new Slot(() => Span(Class("min-w-0 truncate"), s)),
         }).ToArray()));
 
-    private static Node RetryButton(ChatSession session) => new BzButton
+    private static Node RetryButton(ChatSession session, ChatLabels t) => new BzButton
     {
         Variant = ButtonVariant.Ghost,
         Size = ButtonSize.IconXs,
-        Attributes = [Attr("aria-label", "Retry"), Attr("title", "Retry"), Attr("data-slot", "chat-retry"), Class(TouchIconClasses)],
+        Attributes = [Attr("aria-label", t.Retry), Attr("title", t.Retry), Attr("data-slot", "chat-retry"), Class(TouchIconClasses)],
         OnClick = () => _ = session.RetryAsync(),
         ChildContent = new Slot(() => new BzIcon { Icon = BzGlyphs.Refresh }),
     }.Render();

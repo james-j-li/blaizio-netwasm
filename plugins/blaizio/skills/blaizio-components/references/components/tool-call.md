@@ -54,6 +54,7 @@ class in `src/BlaizioNw.Ui/Components/Chat/BzChat.cs`. A complete chat panel for
 - `string Placeholder` = `"Ask anything"`
 - `string AriaLabel` = `"Conversation"`: Accessible name of the transcript. Defaults to "Conversation".
 - `string ThinkingLabel` = `"Thinking"`: The thinking indicator's text while no status has arrived. Defaults to "Thinking".
+- `ChatLabels Labels` = `ChatLabels.English`: The chat's words (greeting, Retry, tool call and approval states, run summary, prompt buttons). Defaults to `ChatLabels.English`. `Placeholder`, `AriaLabel` and `ThinkingLabel` stay their own.
 - `bool AllowAttachments` = `true`: Show the prompt's attach button. Defaults to true.
 - `string? Accept`: Native `accept` list for attachments.
 - `long? MaxFileSize`
@@ -85,6 +86,7 @@ class in `src/BlaizioNw.Ui/Components/Chat/BzToolCall.cs`. One tool call as a co
 - `string ArgumentsLabel` = `"Arguments"`
 - `string ResultLabel` = `"Result"`
 - `string WaitingLabel` = `"Waiting for the result"`: Shown in place of the result while the call runs.
+- `string NoneLabel` = `"None"`: Shown for a section with nothing in it. Defaults to "None".
 - `static string Duration(TimeSpan span)`: A short duration: "420 ms", "1.2 s", "2 min 5 s".
 - `static string Count(long n)`: A compact count: "999", "1.8k", "12k", "1.2M".
 

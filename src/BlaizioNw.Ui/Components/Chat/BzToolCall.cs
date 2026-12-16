@@ -57,6 +57,9 @@ public sealed class BzToolCall : Component
     /// <summary>Shown in place of the result while the call runs.</summary>
     public string WaitingLabel { get; set; } = "Waiting for the result";
 
+    /// <summary>Shown for a section with nothing in it. Defaults to "None".</summary>
+    public string NoneLabel { get; set; } = "None";
+
     internal const string BaseClasses =
         "bz-tool-call w-full min-w-0 rounded-lg border bg-background text-sm " +
         "data-[status=error]:border-destructive/30 data-[status=cancelled]:border-dashed data-[status=skipped]:border-dashed";
@@ -82,6 +85,7 @@ public sealed class BzToolCall : Component
         var (argumentsLabel, resultLabel, waiting, stoppedResult) = (ArgumentsLabel, ResultLabel, WaitingLabel, StoppedResultLabel);
         var (skipped, skippedResult) = (SkippedLabel, SkippedResultLabel);
         var (awaiting, awaitingLabel) = (AwaitingApproval, AwaitingApprovalLabel);
+        var none = NoneLabel;
         bool Awaiting() => part.Status.Value == ToolCallStatus.Running && awaiting.Value;
 
         string StatusText() => part.Status.Value switch
@@ -99,7 +103,7 @@ public sealed class BzToolCall : Component
             ToolCallStatus.Running => awaiting.Value ? awaitingLabel : waiting,
             ToolCallStatus.Cancelled => stoppedResult,
             ToolCallStatus.Skipped => skippedResult,
-            _ => "None",
+            _ => none,
         };
 
         Node Section(string label, Func<string?> code, bool result) => Div(
@@ -125,7 +129,7 @@ public sealed class BzToolCall : Component
                         }),
                     }.Render();
                 },
-                () => Div(Class("text-xs text-muted-foreground"), result ? Text(NoResult) : Text("None"))));
+                () => Div(Class("text-xs text-muted-foreground"), result ? Text(NoResult) : Text(none))));
 
         return Div(
             Attr("data-slot", "tool-call"),
