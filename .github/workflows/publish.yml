@@ -16,7 +16,8 @@ name: Publish
 # No API key is stored: nuget.org's Trusted Publishing trusts this workflow file (publish.yml) in this
 # repository, and NuGet/login trades the run's OIDC token for a short-lived key. Keep the release in
 # this file: a reusable workflow would be a different file to nuget.org.
-# A pull request that changes the packaging only packs, so a broken package shows up before a release.
+# Nothing is pushed unless the unit tests pass at the packed commit. A pull request that changes the
+# packaging only tests and packs, so a broken package shows up before a release.
 
 on:
   workflow_dispatch:
@@ -135,6 +136,11 @@ jobs:
       - name: Version from Run workflow
         if: needs.prepare.outputs.version
         run: echo "PACK_ARGS=-p:Version=${{ needs.prepare.outputs.version }}" >> "$GITHUB_ENV"
+
+      # A release must pass the unit tests at the exact commit it packs, even when it skipped CI
+      # (a hand-pushed tag, or the version commit made above).
+      - name: Test
+        run: dotnet test tests/BlaizioNw.Tests -c Release
 
       - name: Pack
         run: |

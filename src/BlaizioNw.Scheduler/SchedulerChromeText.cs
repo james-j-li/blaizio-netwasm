@@ -424,6 +424,7 @@ public enum ChromeText
     ReorderHint,
     Files,
     AttachFile,
+    AttachFailed,
     NoFiles,
     Comments,
     AddComment,
@@ -617,7 +618,7 @@ public static class SchedulerChromeText
         "CalendarViewLabel", "PreviousPeriod", "NextPeriod", "GoToDate", "AllResources", "ResourcesShown", "ShowResources", "EventsOnDay", "NoEventsDay", "CalendarEmpty", "LoadingCalendar",
         "ViewList", "ViewYear", "ViewDaysN", "ViewWeeksN", "ViewOptions", "ListSpan", "ShowEmptyDays", "TintBy", "TintHours", "TintCount", "LoadLess", "LoadMore", "LoadLegend", "ByPerson", "ByPersonHint", "PrintCalendar", "PrintHint", "PaperLetter", "PaperLegal", "PagesCount", "PageOne", "PrintPeriods", "NoEventsList", "SplitView", "MovedAcross", "RefusedAcross",
         "Legend",
-        "MoreOptions", "OpenFullEditor", "FullEditorTitle", "SectionsLabel", "SecDetails", "SecTime", "SecPeople", "SecRules", "SecLinks", "SecChecklist", "SecNotes", "SecActivity", "SecFields", "EventType", "TypeTask", "TypeMeeting", "TypeShift", "Colour", "ColourAuto", "ColourN", "Status", "StatusTodo", "StatusDoing", "StatusDone", "StatusBlocked", "PercentDone", "Priority", "PriorityLow", "PriorityNormal", "PriorityHigh", "PriorityUrgent", "Location", "LocationHint", "Description", "DescriptionPlaceholder", "Tags", "TagsPlaceholder", "CreateTag", "StartLabel", "EndLabel", "Duration", "DurationHint", "Effort", "EffortHint", "HoursValue", "AllDay", "EndsDayOff", "EndsPartOff", "EndsOvernight", "StartsLater", "PartMorning", "PartAfternoon", "ConstraintLabel", "ConstraintAsap", "ConstraintAsapHint", "ConstraintMso", "ConstraintMsoHint", "ConstraintSnet", "ConstraintSnetHint", "ConstraintOther", "DeadlineLabel", "DeadlineHint", "TimesIn", "AssignedPeople", "AddPerson", "FindPerson", "NoPersonMatch", "Units", "RemovePerson", "LoadOver", "LoadFine", "EffortDriven", "FindFreeTime", "FreeTimeHint", "NoFreeTime", "UseThisTime", "NeedPerson", "CanMove", "CanResize", "CanReassign", "LockedLabel", "LockedHint", "KeepWithin", "KeepWithinHint", "NoOverlapLabel", "NoOverlapHint", "SchedulingMode", "Automatic", "AutomaticHint", "Manual", "ManualHint", "WaitsFor", "ThenComes", "LinkTypeLabel", "FinishToStart", "StartToStart", "FinishToFinish", "StartToFinish", "LagHours", "AddLink", "FindEventToLink", "LinkCycle", "NoLinks", "AddItem", "ItemPlaceholder", "ChecklistDrives", "ChecklistCount", "MoveUp", "MoveDown", "NoItems", "ReorderHint", "Files", "AttachFile", "NoFiles", "Comments", "AddComment", "Post", "NoComments", "NoActivity", "ActivityChanged", "ActivityCreated", "PlanHistory", "FieldRequired", "FieldNumber", "FieldMin", "FieldMax", "FieldOption", "FieldDate", "FixThese", "NameRequired", "EndBeforeStart", "PercentRange", "ErrorsCount", "Duplicate", "SaveAsTemplate", "TemplateName", "NewFromTemplate", "SavedTemplates", "TemplateSaved", "Duplicated", "MoreActions", "DiscardTitle", "DiscardText", "Discard", "KeepEditing", "You", "SaveKeys", "RepeatNewHint", "NewEventFrom", "Unchanged",
+        "MoreOptions", "OpenFullEditor", "FullEditorTitle", "SectionsLabel", "SecDetails", "SecTime", "SecPeople", "SecRules", "SecLinks", "SecChecklist", "SecNotes", "SecActivity", "SecFields", "EventType", "TypeTask", "TypeMeeting", "TypeShift", "Colour", "ColourAuto", "ColourN", "Status", "StatusTodo", "StatusDoing", "StatusDone", "StatusBlocked", "PercentDone", "Priority", "PriorityLow", "PriorityNormal", "PriorityHigh", "PriorityUrgent", "Location", "LocationHint", "Description", "DescriptionPlaceholder", "Tags", "TagsPlaceholder", "CreateTag", "StartLabel", "EndLabel", "Duration", "DurationHint", "Effort", "EffortHint", "HoursValue", "AllDay", "EndsDayOff", "EndsPartOff", "EndsOvernight", "StartsLater", "PartMorning", "PartAfternoon", "ConstraintLabel", "ConstraintAsap", "ConstraintAsapHint", "ConstraintMso", "ConstraintMsoHint", "ConstraintSnet", "ConstraintSnetHint", "ConstraintOther", "DeadlineLabel", "DeadlineHint", "TimesIn", "AssignedPeople", "AddPerson", "FindPerson", "NoPersonMatch", "Units", "RemovePerson", "LoadOver", "LoadFine", "EffortDriven", "FindFreeTime", "FreeTimeHint", "NoFreeTime", "UseThisTime", "NeedPerson", "CanMove", "CanResize", "CanReassign", "LockedLabel", "LockedHint", "KeepWithin", "KeepWithinHint", "NoOverlapLabel", "NoOverlapHint", "SchedulingMode", "Automatic", "AutomaticHint", "Manual", "ManualHint", "WaitsFor", "ThenComes", "LinkTypeLabel", "FinishToStart", "StartToStart", "FinishToFinish", "StartToFinish", "LagHours", "AddLink", "FindEventToLink", "LinkCycle", "NoLinks", "AddItem", "ItemPlaceholder", "ChecklistDrives", "ChecklistCount", "MoveUp", "MoveDown", "NoItems", "ReorderHint", "Files", "AttachFile", "AttachFailed", "NoFiles", "Comments", "AddComment", "Post", "NoComments", "NoActivity", "ActivityChanged", "ActivityCreated", "PlanHistory", "FieldRequired", "FieldNumber", "FieldMin", "FieldMax", "FieldOption", "FieldDate", "FixThese", "NameRequired", "EndBeforeStart", "PercentRange", "ErrorsCount", "Duplicate", "SaveAsTemplate", "TemplateName", "NewFromTemplate", "SavedTemplates", "TemplateSaved", "Duplicated", "MoreActions", "DiscardTitle", "DiscardText", "Discard", "KeepEditing", "You", "SaveKeys", "RepeatNewHint", "NewEventFrom", "Unchanged",
         "Ask", "AskTitle", "AskPlaceholder", "AskIntro", "AskEnglishOnly", "AskRules", "AskModel", "AskClear", "AskResize", "AskSuggestions", "AskNotUnderstood", "AskSelectAll", "AskShowOnly", "AskShowingOnly", "AskShowAll", "AskUseSlot", "AskSlotFor", "AskFreeTime", "AskLoad", "AskOver", "AskBooked", "AskConflicts", "AskShow", "AskProposeFix", "AskCritical", "AskSlack", "AskEnds", "AskChanges", "AskExplain", "AskProposal", "AskAccept", "AskReject", "AskAccepted", "AskRejected", "AskDropped", "AskClears", "AskMakes", "AskEndMoves", "AskMoreChanges", "AskWorking", "AskApplied", "AskRefused", "AskNothing", "AskMore", "AskRunning", "AskFailed", "AskArguments", "AskResult", "AskSend", "AskStop", "AskThinking", "AskEventsFound", "AskKnockOn", "AskOverlaps", "AskBrokenLinks", "AskMissedDeadlines", "AskOtherProblems", "AskWaitingForYou", "AskLate", "AskAtRisk", "AskInProgress", "AskNotStarted", "AskWas", "AskTools", "AskNoChanges", "AskPanelLabel", "AskYou", "MyRequests", "MyBell", "MyNothingNew", "MyStart", "MyNote", "MyNoteHint", "MyAcknowledge", "MyAskSwap", "MySwapWith", "MyAnyone", "MySendRequest", "MyAddToCalendar", "MyTimeOff", "MyAskTimeOff", "MyFirstDay", "MyLastDay", "MyReason", "MyReasonHint", "MyWaiting", "MyApproved", "MyDeclined", "MyNoRequests", "MySwapOf", "MyTimeOffOf", "MyApprove", "MyDecline", "MyReminder", "MyRefresh", "MyUpToDate", "MyRequestSent", "MyNoteSaved", "MyInbox", "MyInboxEmpty", "MyFrom", "MyPerson", "MyStarted", "MyMenu", "MyNoteFor",
     ];
 
@@ -1178,6 +1179,7 @@ public static class SchedulerChromeText
         ReorderHint = Drag the grip, or press Space on it and use the arrows, to reorder
         Files = Files
         AttachFile = Attach a file
+        AttachFailed = Could not attach the file: {0}
         NoFiles = No files yet
         Comments = Comments
         AddComment = Add a comment
@@ -1733,6 +1735,7 @@ public static class SchedulerChromeText
         ReorderHint = Zum Sortieren am Griff ziehen oder Leertaste und Pfeiltasten nutzen
         Files = Dateien
         AttachFile = Datei anhängen
+        AttachFailed = Datei konnte nicht angehängt werden: {0}
         NoFiles = Noch keine Dateien
         Comments = Kommentare
         AddComment = Kommentar schreiben
@@ -2288,6 +2291,7 @@ public static class SchedulerChromeText
         ReorderHint = Faites glisser la poignée, ou Espace puis les flèches, pour réordonner
         Files = Fichiers
         AttachFile = Joindre un fichier
+        AttachFailed = Impossible de joindre le fichier : {0}
         NoFiles = Aucun fichier pour l’instant
         Comments = Commentaires
         AddComment = Ajouter un commentaire
@@ -2843,6 +2847,7 @@ public static class SchedulerChromeText
         ReorderHint = Arrastra el asa, o pulsa Espacio y las flechas, para reordenar
         Files = Archivos
         AttachFile = Adjuntar un archivo
+        AttachFailed = No se pudo adjuntar el archivo: {0}
         NoFiles = Aún no hay archivos
         Comments = Comentarios
         AddComment = Añadir un comentario
@@ -3398,6 +3403,7 @@ public static class SchedulerChromeText
         ReorderHint = Trascina la maniglia, o premi Spazio e le frecce, per riordinare
         Files = File
         AttachFile = Allega un file
+        AttachFailed = Impossibile allegare il file: {0}
         NoFiles = Ancora nessun file
         Comments = Commenti
         AddComment = Aggiungi un commento
@@ -3953,6 +3959,7 @@ public static class SchedulerChromeText
         ReorderHint = Arraste a pega, ou prima Espaço e as setas, para reordenar
         Files = Ficheiros
         AttachFile = Anexar um ficheiro
+        AttachFailed = Não foi possível anexar o ficheiro: {0}
         NoFiles = Ainda sem ficheiros
         Comments = Comentários
         AddComment = Adicionar um comentário
@@ -4508,6 +4515,7 @@ public static class SchedulerChromeText
         ReorderHint = Sleep de greep, of druk op Spatie en de pijlen, om te ordenen
         Files = Bestanden
         AttachFile = Bestand bijvoegen
+        AttachFailed = Bestand kon niet worden bijgevoegd: {0}
         NoFiles = Nog geen bestanden
         Comments = Opmerkingen
         AddComment = Opmerking toevoegen
@@ -5063,6 +5071,7 @@ public static class SchedulerChromeText
         ReorderHint = Dra i greppet, eller tryck Blanksteg och pilarna, för att ordna om
         Files = Filer
         AttachFile = Bifoga en fil
+        AttachFailed = Det gick inte att bifoga filen: {0}
         NoFiles = Inga filer än
         Comments = Kommentarer
         AddComment = Skriv en kommentar
@@ -5618,6 +5627,7 @@ public static class SchedulerChromeText
         ReorderHint = 拖动手柄，或按空格键后用方向键，来调整顺序
         Files = 文件
         AttachFile = 添加附件
+        AttachFailed = 无法添加附件：{0}
         NoFiles = 尚无文件
         Comments = 评论
         AddComment = 添加评论
@@ -6173,6 +6183,7 @@ public static class SchedulerChromeText
         ReorderHint = ハンドルをドラッグ、または Space と矢印キーで並べ替え
         Files = ファイル
         AttachFile = ファイルを添付
+        AttachFailed = ファイルを添付できませんでした: {0}
         NoFiles = ファイルはまだありません
         Comments = コメント
         AddComment = コメントを追加
@@ -6728,6 +6739,7 @@ public static class SchedulerChromeText
         ReorderHint = اسحب المقبض، أو اضغط المسافة ثم الأسهم، لإعادة الترتيب
         Files = الملفات
         AttachFile = أرفق ملفًا
+        AttachFailed = تعذّر إرفاق الملف: {0}
         NoFiles = لا ملفات بعد
         Comments = التعليقات
         AddComment = أضف تعليقًا

@@ -157,6 +157,19 @@ public sealed class SchedulerAssistantTools
 
     internal TimelineModel Timeline => _timeline;
 
+    // An answered proposal is kept no longer (a later accept_proposal for it is answered by the tools as not open).
+    internal void Forget(Proposal proposal)
+    {
+        foreach (var (id, p) in _proposals)
+        {
+            if (ReferenceEquals(p, proposal))
+            {
+                _proposals.Remove(id);
+                return;
+            }
+        }
+    }
+
     internal CalendarModel? Calendar => _calendar?.Invoke();
 }
 
@@ -213,10 +226,17 @@ public sealed class SchedulerProposalCard : SchedulerAnswerCard
         Preview = _tools.Preview(Proposal);
         var preview = Preview;
         // Another edit, another preview or a reject elsewhere closes it: the card says so.
+        // Once answered it reads nothing more, so its next run lets go of the (static) signal and the card can be collected.
         _ = new Effect(() =>
         {
+            if (Approval.State.Peek() != ApprovalState.Waiting)
+            {
+                _tools.Forget(Proposal);
+                return;
+            }
+
             _ = ProposalPreview.Changed.Value;
-            if (!_answering && Approval.State.Peek() == ApprovalState.Waiting && (!preview.IsOpen || !ReferenceEquals(ProposalPreview.Current, preview)))
+            if (!_answering && (!preview.IsOpen || !ReferenceEquals(ProposalPreview.Current, preview)))
             {
                 Approval.State.Value = ApprovalState.Cancelled;
             }
@@ -239,6 +259,7 @@ public sealed class SchedulerProposalCard : SchedulerAnswerCard
         finally
         {
             _answering = false;
+            _tools.Forget(Proposal);
         }
     }
 
