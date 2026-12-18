@@ -154,7 +154,7 @@ public sealed class SchedulerEventDialogOptions
 
     /// <summary>
     /// "Attach a file" was pressed: the host picks and stores the file and returns what to list (null: nothing attached).
-    /// Without it, Attach adds a sample file in memory.
+    /// Without it, Attach adds a sample file in memory. If the task throws, the dialog shows the error as a toast and lists nothing.
     /// </summary>
     public Func<int, Task<SchedulerEventFile?>>? OnAttach { get; init; }
 

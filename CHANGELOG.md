@@ -10,6 +10,17 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ## [Unreleased]
 
+### Fixed
+
+- **Chat**: Retry shows only under the last reply. Retrying an older one rewrote the conversation from the end
+  while the button sat on an earlier answer.
+- **Ask the schedule**: a proposal card stops watching its proposal once it is approved, declined or gone, and
+  the tools forget it, so a long session no longer keeps every card and its subscription alive.
+- **Event dialog**: if the host's `OnAttach` task throws, the dialog shows "Could not attach the file" as a
+  toast (in all eleven languages) instead of the exception escaping an `async void`.
+- **Release workflow**: `publish.yml` runs the unit tests at the commit it packs, so a tag pushed by hand
+  can no longer publish packages that fail them.
+
 ### Changed
 
 - **Ask the schedule**: `propose_level`, `propose_resolve` and `propose_fit` now run through the scheduler's

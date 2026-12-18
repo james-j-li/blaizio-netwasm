@@ -1334,6 +1334,11 @@ internal static class EventDialogSections
                     d.Files.Value = [.. d.Files.Peek(), file];
                 }
             }
+            catch (Exception e)
+            {
+                // An async void that throws would take the page down: the app's upload hook failing is the user's news.
+                c.Part.Chrome.ToastsOrNull?.Error(m.F(ChromeText.AttachFailed, e.Message));
+            }
             finally
             {
                 attaching.Value = false;

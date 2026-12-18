@@ -199,7 +199,8 @@ public sealed class BzChat : Component
                 When(
                     () => m.State.Value is ChatMessageState.Done or ChatMessageState.Stopped && m.Text.Value.Length > 0,
                     () => new BzCodeBlockCopyButton { Value = m.Text.Peek(), AriaLabel = t.CopyReply, Attributes = [Class(TouchIconClasses)] }.Render()),
-                When(() => m.State.Value is ChatMessageState.Stopped or ChatMessageState.Error, () => RetryButton(session, t)),
+                // Retry regenerates the last reply, so only the last reply offers it (an older stopped one would replace a newer one).
+                When(() => m.State.Value is ChatMessageState.Stopped or ChatMessageState.Error && IsLast(session, m), () => RetryButton(session, t)),
                 When(() => m.State.Value == ChatMessageState.Done && replyActions is not null, () => Span(Class("contents"), replyActions!.With(m))),
                 usageDetail != ChatUsageDetail.None && m.Run is { } run
                     ? new BzRunSummary
@@ -420,6 +421,9 @@ public sealed class BzChat : Component
             OnClick = () => _ = session.SendAsync(s),
             ChildContent = new Slot(() => Span(Class("min-w-0 truncate"), s)),
         }).ToArray()));
+
+    private static bool IsLast(ChatSession session, ChatMessage m) =>
+        session.Messages.Value is { Count: > 0 } all && ReferenceEquals(all[all.Count - 1], m);
 
     private static Node RetryButton(ChatSession session, ChatLabels t) => new BzButton
     {
