@@ -10,6 +10,12 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ## [Unreleased]
 
+### Changed
+
+- **NetWasm.UI 0.22**: the packages now need `NwUi` / `NwUi.Browser` 0.22.x and NetWasm.Sdk **0.17.0**.
+  Set `"NetWasm.Sdk": "0.17.0"` under `msbuild-sdks` in your `global.json`. The site's WebAssembly is
+  smaller with the new SDK.
+
 ### Fixed
 
 - **Chat**: Retry shows only under the last reply. Retrying an older one rewrote the conversation from the end
