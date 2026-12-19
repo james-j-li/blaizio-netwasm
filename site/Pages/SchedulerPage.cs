@@ -209,8 +209,6 @@ public static class SchedulerPage
         // Shut at first (its button in the toolbar counts the jobs): the chart keeps the page's whole width.
         backlog.Open.Value = false;
         TimelineModel? model = null;
-        var wide = BrowserReadings.MatchMedia?.Invoke("(min-width: 1024px)") ?? true;
-        var narrow = !(BrowserReadings.MatchMedia?.Invoke("(min-width: 768px)") ?? true);
         // The demo's jobs are four steps, created in order: colour each bar by its step, milestones amber.
         var m = model = new TimelineModel(schedule, chrome.Options(new TimelineOptions
         {
@@ -218,18 +216,16 @@ public static class SchedulerPage
             Now = TimelineModel.LocalNow,
             // With the critical path shown: "Late" on a critical event that ends after the "Ship by" deadline.
             BarContent = e => new BarContent(e.Name, Badge: model is { } tm && tm.ShowCritical.Peek() && e.Critical && e.End > shipBy ? "Late" : null),
-            // On a phone, the crew alone: the grid must leave room for the bars.
-            Columns = narrow
-                ? [SchedulerColumns.Avatar("Crew", r => ((CrewInfo)r.Tag!).Role, width: 150)]
-                :
-                [
-                    SchedulerColumns.Avatar("Crew", r => ((CrewInfo)r.Tag!).Role),
-                    SchedulerColumns.Badge("status", "Status", r => (((CrewInfo)r.Tag!).Status, ((CrewInfo)r.Tag!).Tone)),
-                    SchedulerColumns.Load(),
-                ],
+            // The same columns on every screen: the page is prerendered, where there is no screen to measure, and
+            // the first render must match it. On a phone the timeline is compact (TimelineOptions.CompactBelow): the
+            // grid shows the crew alone, leaving room for the bars, and its header's handle opens the rest.
+            Columns =
+            [
+                SchedulerColumns.Avatar("Crew", r => ((CrewInfo)r.Tag!).Role),
+                SchedulerColumns.Badge("status", "Status", r => (((CrewInfo)r.Tag!).Status, ((CrewInfo)r.Tag!).Tone)),
+                SchedulerColumns.Load(),
+            ],
             GroupBy = grouped ? CrewInfo.ByDepartment : null,
-            // The minimap needs the room of a wide screen; View turns it on anywhere.
-            Minimap = wide,
             Summary = SummaryMode.Events,
             // A bar may be carried out of the timeline into the calendar beside it (Split).
             AllowEventTransfer = true,
@@ -262,6 +258,16 @@ public static class SchedulerPage
         {
             Timers.After(1, () => calendarPart.Split(true));
         }
+
+        // The minimap needs the room of a wide screen (View turns it on anywhere): read on mount, as the first
+        // render must match the prerendered page, which has no screen.
+        OnMount(() =>
+        {
+            if (BrowserReadings.MatchMedia?.Invoke("(min-width: 1024px)") == true)
+            {
+                m.SetMinimap(true);
+            }
+        });
 
         // Open on today (the timeline opens at the project's start), once it is on the page and has a size.
         if (!loading && !empty)
