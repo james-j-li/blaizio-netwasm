@@ -28,6 +28,13 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   answers defaults where there is no page (Node), instead of raw `globalThis.document`/`localStorage`
   imports that could not be bound there. The theme is still read on mount only, so the first render
   is the same on the server and in the browser.
+- Without a page (publish-time prerendering in Node), `BrowserScripts` behaves as `BzScripts.None`, and
+  `BzDataGrid`'s and `BzPlot`'s browser halves make surfaces that do nothing; the browser starts the
+  real ones when the app hydrates.
+- The website is prerendered at publish time and hydrated (`NetWasmUIPrerender`, `NetWasmUIHydrate`):
+  the landing page, the components index and every component page, /plot, /grid, /scheduler/demos and
+  the examples show their content from the first response. The scheduler pages stay client-rendered
+  until the scheduler's timeline module can start without a page.
 - **API (binary-breaking, source-compatible):** `ThemeService.Shared`, `ToastStore.Shared` and
   `ToastService.Shared` are now static properties instead of static readonly fields. Recompile code
   that uses them.

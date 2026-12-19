@@ -17,7 +17,7 @@
 // `title` and `baseURI`, and there is no `window`), Blaizio's modules are not loaded: a handle does
 // nothing and a call whose result C# awaits answers null. The app hydrates in the browser, where
 // OnMount runs again and the modules start.
-const hasDom = typeof window !== 'undefined' && typeof document !== 'undefined' && !!document.documentElement;
+const hasDom = typeof window !== 'undefined' && typeof document !== 'undefined' && typeof document.createElement === 'function';
 
 const modules = new Map();
 const moduleBase = new URL('_content/BlaizioNw.Browser/wwwroot/dist/', typeof document !== 'undefined' ? document.baseURI : 'http://localhost/');
@@ -226,6 +226,11 @@ export function callAsync(module, fn, json, e0, e1, e2, result) {
 
 // ---- synchronous readings (BrowserThemeState, BrowserReadingsJs) ----------------------------------
 // Guarded, so they answer a default where there is no page instead of failing.
+
+/** Whether there is a page (false while prerendering in Node). */
+export function hasPage() {
+  return hasDom;
+}
 
 /** "preference,resolved" for the theme: the stored choice and the dark class on <html>; null without a page. */
 export function themeState() {

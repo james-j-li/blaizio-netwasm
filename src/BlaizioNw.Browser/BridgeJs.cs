@@ -11,6 +11,9 @@ internal static class BridgeJs
 {
     private const string Module = "blaizio.bridge";
 
+    [JSImport("hasPage", Module)]
+    public static extern bool HasPage();
+
     [JSImport("onDispatch", Module)]
     public static extern JSSubscription OnDispatch(Action<string> handler);
 

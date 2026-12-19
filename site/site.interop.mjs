@@ -18,7 +18,8 @@ export function mark(name) {
 
 // A query-string parameter of the current URL, or "" (for /grid/bench/{n}?cols=100).
 export function query(name) {
-  return new URLSearchParams(location.search).get(name) ?? '';
+  // No location while prerendering in Node: the page renders its defaults, and the browser reads the query when it hydrates.
+  return typeof location === 'undefined' ? '' : new URLSearchParams(location.search).get(name) ?? '';
 }
 
 // A search result that opens another site (Pawtrace's live demos): a click on the result's own link has

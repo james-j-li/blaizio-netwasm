@@ -12,6 +12,9 @@ internal static class PlotJs
 {
     private const string Module = "blaizio.plot";
 
+    [JSImport("hasPage", Module)]
+    public static extern bool HasPage();
+
     [JSImport("create", Module)]
     public static extern int Create(JSObject host);
 

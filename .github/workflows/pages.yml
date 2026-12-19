@@ -34,17 +34,22 @@ jobs:
       # after changing a component's or a page's classes, run `npm run build` in styles/ and commit.
       # The scheduler (a submodule) is compiled with the site: same SDK, NetWasm.Sdk and NetWasm.UI.
       - run: node tools/scheduler-sync.mjs check
-      - run: dotnet publish site -c Release -o publish
+      # The publish prerenders the main pages (site/BlaizioNw.Site.csproj: NetWasmUIPrerender): each listed
+      # route's first screen is written into its own page (components/button.html, which Pages serves for
+      # /components/button), and the app hydrates it. They render under the path the site is served from,
+      # so their links are right before the app starts. 404.html is the bare shell, written by the publish.
+      - run: dotnet publish site -c Release -o publish -p:NetWasmUIPrerenderBasePath=/${{ github.event.repository.name }}/
 
       # A project site lives at https://<owner>.github.io/<repo>/, so every page's <base href> becomes
       # /<repo>/ (routes, links, fetched sources and assets are all relative to it). Pages answers any
-      # unknown path with 404.html: a copy of the app's page, so a deep link opens the app and the
-      # router renders it. .nojekyll keeps _content/ (underscore folder) from being dropped.
+      # unknown path with 404.html: the bare app page, so a deep link opens the app and the router renders
+      # it. .nojekyll keeps _content/ (underscore folder) from being dropped.
       - name: Prepare for GitHub Pages
         run: |
-          cp publish/index.html publish/404.html
-          sed -i 's|<base href="/" />|<base href="/${{ github.event.repository.name }}/" />|' publish/*.html
+          test -f publish/404.html
+          find publish -name '*.html' -exec sed -i 's|<base href="/" />|<base href="/${{ github.event.repository.name }}/" />|' {} +
           grep -q '<base href="/${{ github.event.repository.name }}/" />' publish/index.html
+          grep -q '<base href="/${{ github.event.repository.name }}/" />' publish/components/button.html
           touch publish/.nojekyll
 
       # include-hidden-files: since v4 the action leaves out dotfiles, .nojekyll among them.

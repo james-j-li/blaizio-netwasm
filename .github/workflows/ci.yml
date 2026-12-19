@@ -58,8 +58,9 @@ jobs:
       - name: Publish the gallery and the site
         run: |
           dotnet publish samples/Gallery -c Debug -o artifacts/gallery
+          # Prerendered (NetWasmUIPrerender): one page per listed route, and 404.html, the bare shell
+          # GitHub Pages answers other paths with, written by the publish.
           dotnet publish site -c Release -o artifacts/site
-          cp artifacts/site/index.html artifacts/site/404.html
           # The published page, as served: its inline script runs before the app.
           cat artifacts/site/index.html
 
