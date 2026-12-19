@@ -52,7 +52,7 @@ at `/scheduler`: its timeline component, live and in this theme. It is a git sub
 `git submodule update --init` in an existing clone) before building the site or the solution.
 
 **Feature demos.** [`/scheduler/demos`](https://james-j-li.github.io/blaizio-netwasm/scheduler/demos)
-lists every demo of the scheduler's `Scheduling.Demos` catalog (120, in twenty groups: Editing, Look,
+lists every demo of the scheduler's `Scheduling.Demos` catalog (122, in twenty groups: Editing, Look,
 Links, Rules, Rich events, Work, Engine, Grid, Navigation, Touch, Callbacks, Limits, Sources, Drag in,
 Import and export, Repeating, Time and language, Calendars, Assistant, My schedule; the calendar demos get
 `BzSchedulerCalendarToolbar`, the assistant demos show their tool answers as Blaizio buttons under the chart
