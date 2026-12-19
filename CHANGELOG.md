@@ -10,6 +10,13 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ## [Unreleased]
 
+### Security
+
+- **Workflows**: every action is pinned by commit SHA (the tag in a comment), `.github/dependabot.yml` proposes
+  weekly updates for the actions and the NuGet packages, and `publish.yml` and `pages.yml` pass run values
+  (the version, the NuGet key, the branch and repository names) to the shell as environment variables instead of
+  pasting them into the script.
+
 ### Fixed
 
 - **Chat**: a view card's Expand button is 44px on touch screens, like the other chat buttons.
