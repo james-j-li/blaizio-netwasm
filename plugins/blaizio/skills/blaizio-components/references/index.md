@@ -28,7 +28,7 @@ Every component page on the site, by category. Read `components/<slug>.md` for t
 - **Sortable** (`sortable`): Drag to reorder or swap items.
 - **Stat Card** (`stat-card`): A key figure with its change and a sparkline.
 - **Status** (`status`): A quiet coloured dot and label.
-- **Table** (`table`): Tables, and a sortable, virtualized data table.
+- **Table** (`table`): Tables, and a sortable, virtualized data table with resizable, pinned and movable columns.
 - **Timeline** (`timeline`): An activity feed of events.
 - **Tree** (`tree`): A hierarchical tree view with drag and drop.
 - **Virtualizer** (`virtualizer`): Render only the items in view.
@@ -70,7 +70,7 @@ Every component page on the site, by category. Read `components/<slug>.md` for t
 - **Calendar** (`calendar`): A culture-aware date-grid picker.
 - **Checkbox** (`checkbox`): A toggle for a single option.
 - **Color Area** (`color-area`): A two-dimensional saturation and value picker.
-- **Color Picker** (`color-picker`): Pick a color or a gradient, from sliders or swatches.
+- **Color Picker** (`color-picker`): Pick a color, a gradient or a graded picture, from sliders or swatches.
 - **Combobox** (`combobox`): An input with an autocomplete list.
 - **Field** (`field`): Label, control, hint and error together.
 - **Filter Bar** (`filter-bar`): Removable filter chips and an add-filter menu.

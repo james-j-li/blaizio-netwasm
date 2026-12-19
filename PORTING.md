@@ -92,7 +92,7 @@ workarounds, `JSDisconnectedException` handling, `OnParametersSet` reconciliatio
 | CodeBlock | — | done (highlighting in BlaizioNw.Syntax) |
 | Collapsible | done | done |
 | ColorArea | done | — |
-| ColorPicker | — | partial: no Image surface |
+| ColorPicker | — | done (the Image surface: `BzColorImage`, `ImageFillValue`) |
 | Combobox | done | done |
 | Command | done | done |
 | ContextMenu | done | done |
@@ -138,7 +138,7 @@ workarounds, `JSDisconnectedException` handling, `OnParametersSet` reconciliatio
 | Sortable | done | done |
 | Spinner | — | done |
 | Switch | done | done |
-| Table | done | partial: BzDataTable has no cell editing, column sizing, pinning or reordering |
+| Table | done | partial: BzDataTable has column sizing, pinning and reordering, but no cell editing |
 | TableOfContents | done | done |
 | Tabs | done | done |
 | ThemeSwitcher | — | done |
@@ -170,8 +170,12 @@ gallery or `site/Catalog.cs`, so the skills' component reference does not list i
 `BzDataGrid` (`src/BlaizioNw.Grid`, `src/BlaizioNw.Grid.Browser`, and the graph add-on
 `src/BlaizioNw.Grid.Charts`; README "Data Grid") is new as well: a virtualized grid for a million rows
 with sorting, filtering, grouping, editing with undo and the ARIA grid keyboard model, plus sparkline
-columns, header histograms and a chart panel. The ported `BzDataTable` stays as it was (and stays
-partial). Its checks: `GridTests`, `GridPipelineTests` and `GridChartsTests` (unit), `tests/js/grid.test.mjs`,
+columns, header histograms and a chart panel. The ported `BzDataTable` stays partial: it has upstream's
+column sizing, pinning and reordering (`ResizableColumns`, `ReorderableColumns`, `Pinned`, `ColumnWidths`,
+`ColumnOrder`), plus one addition of BlaizioNw's own, a column menu (Move earlier, Move later, Wider,
+Narrower, Reset width) on each header for touch, where upstream leaves a header drag to a mouse or pen and
+a touch scrolls; it has no cell editing yet (upstream's editor host, edit form and the Cell, Row, Dialog
+and Drawer modes). Its checks: `GridTests`, `GridPipelineTests` and `GridChartsTests` (unit), `tests/js/grid.test.mjs`,
 `tests/e2e/grid.mjs` on the website's `/grid` page, and `bench/grid.mjs` against other data grids. It
 has a gallery section and a catalog entry (`data-grid`), so the component reference lists it.
 

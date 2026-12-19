@@ -2,6 +2,9 @@
 // BzTemplateColumn, DataTableColumn, IGridColumn) and the small types beside them (SortState,
 // SortDirection, DataTableSort, DataTableItemsProvider, DataTableSelection, DataTableCell).
 // The virtualized body is BzVirtualizer over Base's BaseWindowVirtualizer, as upstream.
+// Column layout (Width/MinWidth/MaxWidth/Fill, Pinned, ResizableColumns, ReorderableColumns,
+// LiveReorder, ColumnWidths/ColumnOrder, ColumnAnnouncement over ts/dataTable.ts createColumns) is
+// ported in BzDataTable.Columns.cs, with a column menu of BlaizioNw's own for touch.
 //
 // Left out / changed for NetWasm:
 // - Child column registration (CascadingValue + Register/Unregister/ColumnChanged and its render
@@ -13,8 +16,6 @@
 // - Editing (Editable columns, EditMode Cell/Row/Dialog/Drawer, the keyboard grid of
 //   ts/dataTable.ts createGrid, BzEditActionsColumn, the editor host, form, parse errors, paste) and
 //   with it Base's CellBinding, CellParseError and TabSeparatedText: a second port.
-// - Column layout (Width/MinWidth/MaxWidth/Fill, Pinned, ResizableColumns, ReorderableColumns,
-//   LiveReorder, ColumnWidths/ColumnOrder, ColumnAnnouncement: ts/dataTable.ts createColumns).
 // - The large-list console warning (a development aid) and DispatchExceptionAsync: a failing
 //   ItemsProvider is written to Console.Error.
 // - Items is a live list (Prop<IReadOnlyList<TItem>>) instead of an IEnumerable re-read per render.
