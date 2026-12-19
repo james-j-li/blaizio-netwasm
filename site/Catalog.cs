@@ -66,7 +66,7 @@ public static class Catalog
         new("code-block", "Code Block", "Code, terminal output and diffs, with a copy button.", "Display", [D(CodeBlockSection.Build, "CodeBlock")]),
         new("collapsible", "Collapsible", "Show and hide a section of content.", "Display", [D(CollapsibleSection.Build, "Collapsible")]),
         new("color-area", "Color Area", "A two-dimensional saturation and value picker.", "Forms", [D(ColorAreaSection.Build, "ColorArea")]),
-        new("color-picker", "Color Picker", "Pick a color or a gradient, from sliders or swatches.", "Forms", [D(ColorPickerSection.Build, "ColorPicker")]),
+        new("color-picker", "Color Picker", "Pick a color, a gradient or a graded picture, from sliders or swatches.", "Forms", [D(ColorPickerSection.Build, "ColorPicker")]),
         new("combobox", "Combobox", "An input with an autocomplete list.", "Forms", [D(ComboboxSection.Build, "Combobox")]),
         new("command", "Command", "A command palette for fast actions.", "Actions", [D(CommandSection.Build, "Command")]),
         new("command-palette", "Command Palette", "An app-wide Ctrl/Cmd+K palette and a shortcuts sheet.", "Navigation", [D(CommandPaletteSection.Build, "CommandPalette")]),
