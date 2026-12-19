@@ -262,8 +262,9 @@ if (await has('DataTable')) {
   check(mb.width >= 44 && mb.height >= 44, `datatable phone: the menu button is 44px (${mb.width}x${mb.height})`);
   await phone.tap(menu);
   await phone.waitForSelector('[data-column-action=later]');
-  const ib = await (await phone.$('[data-column-action=later]')).boundingBox();
-  check(ib.height >= 44, `datatable phone: a menu item is 44px tall (${ib.height})`);
+  // Layout height, not the box on screen: the menu opens with a short zoom from 95%.
+  const ih = await phone.$eval('[data-column-action=later]', (e) => e.offsetHeight);
+  check(ih >= 44, `datatable phone: a menu item is 44px tall (${ih})`);
   await phone.tap('[data-column-action=later]');
   await stateHas('Order: Id, Email, Status, Method, Amount');
   check(await pkeys() === 'Id,Email,Status,Method,Amount', `datatable phone: Move later (${await pkeys()})`);

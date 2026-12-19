@@ -1449,7 +1449,7 @@ public sealed class BzColorModeTabs : Component
 
     internal const string TabClasses =
         "bz-color-mode-tab flex-1 cursor-pointer text-center outline-none transition-colors " +
-        "focus-visible:ring-[3px] focus-visible:ring-ring disabled:pointer-events-none";
+        "focus-visible:ring-[3px] focus-visible:ring-ring disabled:pointer-events-none pointer-coarse:h-11";
 
     protected override Node Build()
     {

@@ -36,7 +36,8 @@ internal static class DataTableSection
         // Id stays at the start and Amount at the end while the rows scroll sideways.
         var widths = new Signal<IReadOnlyDictionary<string, double>?>(null);
         var order = new Signal<IReadOnlyList<string>?>(null);
-        return Div(Style("display:grid;gap:2rem"),
+        // minmax(0, 1fr): a grid column is as wide as its widest table by default, wider than a phone.
+        return Div(Style("display:grid;grid-template-columns:minmax(0,1fr);gap:2rem"),
             new BzDataTable<Payment>
             {
                 Attributes = [Id("dt-payments")],
