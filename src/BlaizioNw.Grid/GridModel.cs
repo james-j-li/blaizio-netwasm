@@ -14,6 +14,9 @@ public sealed partial class GridModel<TRow>
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
+    /// <summary>The words of the grid showing this model (<see cref="BzDataGrid{TRow}.Labels"/>), for what it announces and the chart add-on.</summary>
+    public GridLabels Labels { get; internal set; } = GridLabels.English;
+
     private readonly List<GridColumn<TRow>> _columns;
     private readonly Dictionary<string, GridColumn<TRow>> _byId = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ColState> _state = new(StringComparer.Ordinal);

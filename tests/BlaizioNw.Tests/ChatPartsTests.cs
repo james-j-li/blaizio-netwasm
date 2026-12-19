@@ -827,4 +827,147 @@ public class ChatPartsTests
         Assert.Single(r.FindAll("[data-role=assistant] [data-slot=chat-view-fallback]"));
         Assert.Equal(2, r.FindAll("[data-role=assistant] [data-slot=chat-view]").Count);
     }
+
+    [Fact]
+    public async Task A_handler_that_throws_neither_stops_the_others_nor_reaches_the_session()
+    {
+        async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            yield return "Hi.";
+            await Task.Yield();
+        }
+
+        var (session, _) = Session(Respond);
+        var calls = new List<string>();
+        session.ReplyEnded += _ => throw new InvalidOperationException("app bug 1");
+        session.ReplyEnded += _ => calls.Add("reply");
+        session.RunEnded += (_, _) => throw new InvalidOperationException("app bug 2");
+        session.RunEnded += (_, _) => calls.Add("run");
+
+        var error = Console.Error;
+        var log = new StringWriter();
+        Console.SetError(log);
+        try
+        {
+            await session.SendAsync("hello");
+        }
+        finally
+        {
+            Console.SetError(error);
+        }
+
+        var reply = session.Messages.Peek()[1];
+        Assert.Equal(["reply", "run"], calls);
+        Assert.Equal(ChatMessageState.Done, reply.State.Peek());
+        Assert.Null(reply.Error.Peek());
+        Assert.Equal("Hi.", reply.Content);
+        Assert.False(session.Busy.Peek());
+        Assert.Contains("app bug 1", log.ToString());
+        Assert.Contains("app bug 2", log.ToString());
+    }
+
+    [Fact]
+    public async Task Stop_does_not_throw_when_a_handler_does()
+    {
+        var (session, _) = Session(Asks);
+        session.ReplyEnded += _ => throw new InvalidOperationException("app bug");
+        var error = Console.Error;
+        Console.SetError(new StringWriter());
+        try
+        {
+            var sending = session.SendAsync("email the team");
+            session.Stop();
+            await sending;
+        }
+        finally
+        {
+            Console.SetError(error);
+        }
+
+        Assert.Equal(ChatMessageState.Stopped, session.Messages.Peek()[1].State.Peek());
+        Assert.False(session.Busy.Peek());
+    }
+
+    [Fact]
+    public async Task Waiting_for_an_approval_that_was_never_asked_fails_at_once()
+    {
+        async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            yield return "Checking. ";
+            await request.WaitForApprovalAsync("typo", ct);
+            yield return "Never.";
+        }
+
+        var (session, _) = Session(Respond);
+        var sending = session.SendAsync("go");
+        Assert.Same(sending, await Task.WhenAny(sending, Task.Delay(TimeSpan.FromSeconds(5))));
+        var reply = session.Messages.Peek()[1];
+        Assert.Equal(ChatMessageState.Error, reply.State.Peek());
+        Assert.Contains("typo", reply.Error.Peek());
+        Assert.Equal("Checking. ", reply.Content);
+    }
+
+    [Fact]
+    public async Task The_end_of_a_reply_cancels_every_approval_still_waiting()
+    {
+        ChatRequest? seen = null;
+        async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            seen = request;
+            yield return ChatUpdate.ApprovalAsked("a1", "First?");
+            yield return ChatUpdate.ApprovalAsked("a2", "Second?");
+            await Task.Yield();
+            throw new InvalidOperationException("model down");
+        }
+
+        var (session, _) = Session(Respond);
+        await session.SendAsync("go");
+
+        // Waits started after the reply ended, with no token, would have hung before.
+        var first = seen!.WaitForApprovalAsync("a1");
+        var second = seen.WaitForApprovalAsync("a2");
+        Assert.True(first.IsCanceled);
+        Assert.True(second.IsCanceled);
+        Assert.False(session.Approve("a1"));
+    }
+
+    [Fact]
+    public async Task Streamed_text_is_built_without_copying_it_per_chunk()
+    {
+        const int Chunks = 2000;
+        async IAsyncEnumerable<ChatUpdate> Respond(ChatRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            for (var i = 0; i < Chunks; i++)
+            {
+                yield return "ab";
+                if (i % 500 == 499)
+                {
+                    await Task.Yield();
+                }
+            }
+
+            yield return new ChatUpdate(Thinking: "x");
+            yield return new ChatUpdate(Thinking: "y");
+            yield return ChatUpdate.ToolStarted("c1", "search", "{}");
+            yield return "tail";
+        }
+
+        var (session, _) = Session(Respond);
+        var texts = new List<string>();
+        var sending = session.SendAsync("go");
+        var reply = session.Messages.Peek()[1];
+        using var watch = new Effect(() => texts.Add(reply.Text.Value));
+        await sending;
+
+        var all = string.Concat(Enumerable.Repeat("ab", Chunks));
+        Assert.Equal(all + "tail", reply.Content);
+        var parts = reply.Parts.Peek();
+        Assert.Equal(all, ((TextPart)parts[0]).Text.Peek());
+        Assert.Equal("xy", ((ReasoningPart)parts[1]).Text.Peek());
+        Assert.Equal("xy", reply.Thinking.Peek());
+        Assert.Equal("tail", ((TextPart)parts[3]).Text.Peek());
+
+        // Chunks that arrived together were published together: far fewer strings than chunks.
+        Assert.True(texts.Count < 20, $"Text changed {texts.Count} times");
+    }
 }

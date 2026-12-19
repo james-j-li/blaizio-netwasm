@@ -72,7 +72,7 @@ public sealed partial class BzDataGrid<TRow>
             Span(
                 Class("bz-grid-checkbox"),
                 Attr("role", "checkbox"),
-                Attr("aria-label", "Select all rows"),
+                Attr("aria-label", L.SelectAllRows),
                 Attr("aria-checked", () =>
                 {
                     _ = m.Selection.RowsVersion.Value;
@@ -133,7 +133,7 @@ public sealed partial class BzDataGrid<TRow>
                 Span(Class("bz-grid-hsort"), Attr("aria-hidden", "true"), Text(() => SortGlyph(c.Id))),
                 Span(
                     Class("bz-grid-hstale"),
-                    Attr("title", "Edited rows stay where they are until the next sort or filter"),
+                    Attr("title", L.EditedRowsStay),
                     Attr("hidden", () => m.Editing.Stale.Value > 0 && SortOf(c.Id) is not null ? null : "")),
                 c.Filterable ? FilterButton(c) : Spread(),
                 MenuButton(c)),
@@ -207,7 +207,7 @@ public sealed partial class BzDataGrid<TRow>
                         Attr("type", "button"),
                         Class("bz-grid-hbtn bz-grid-hfilter"),
                         Attr("data-grid-ui", ""),
-                        Attr("aria-label", "Filter " + c.Title),
+                        Attr("aria-label", L.FilterColumn(c.Title)),
                         Attr("tabindex", "-1"),
                         Splat(p.Attributes),
                         Glyph(FunnelPath))),
@@ -237,7 +237,7 @@ public sealed partial class BzDataGrid<TRow>
                         Attr("type", "button"),
                         Class("bz-grid-hbtn bz-grid-hmenu"),
                         Attr("data-grid-ui", ""),
-                        Attr("aria-label", c.Title + " column menu"),
+                        Attr("aria-label", L.ColumnMenu(c.Title)),
                         Attr("tabindex", "-1"),
                         Splat(p.Attributes),
                         Glyph(DotsPath))),
@@ -248,19 +248,19 @@ public sealed partial class BzDataGrid<TRow>
                     ChildContent = new Slot(() => new Content[]
                     {
                         new BzDropdownMenuLabel { ChildContent = new Slot(() => c.Title) },
-                        c.Sortable ? Item("Sort ascending", () => m.Sorts.Value = [new GridSort(c.Id, false)]) : Spread(),
-                        c.Sortable ? Item("Sort descending", () => m.Sorts.Value = [new GridSort(c.Id, true)]) : Spread(),
-                        c.Sortable ? Item("Clear sort", () => m.Sorts.Value = RemoveSort(m.Sorts.Peek(), c.Id)) : Spread(),
+                        c.Sortable ? Item(L.SortAscending, () => m.Sorts.Value = [new GridSort(c.Id, false)]) : Spread(),
+                        c.Sortable ? Item(L.SortDescending, () => m.Sorts.Value = [new GridSort(c.Id, true)]) : Spread(),
+                        c.Sortable ? Item(L.ClearSort, () => m.Sorts.Value = RemoveSort(m.Sorts.Peek(), c.Id)) : Spread(),
                         new BzDropdownMenuSeparator(),
-                        c.Filterable ? Item("Filter…", () => After(0, () => FilterSignal(c.Id).Value = true)) : Spread(),
-                        c.Filterable ? Item("Clear filter", () => m.SetFilter(c.Id, null)) : Spread(),
-                        groupable ? Item("Group by " + c.Title, () => m.ToggleGroupBy(c.Id)) : Spread(),
+                        c.Filterable ? Item(L.FilterMenu, () => After(0, () => FilterSignal(c.Id).Value = true)) : Spread(),
+                        c.Filterable ? Item(L.ClearFilter, () => m.SetFilter(c.Id, null)) : Spread(),
+                        groupable ? Item(L.GroupBy(c.Title), () => m.ToggleGroupBy(c.Id)) : Spread(),
                         new BzDropdownMenuSeparator(),
-                        Item("Pin left", () => m.SetPin(c.Id, GridPin.Left)),
-                        Item("Pin right", () => m.SetPin(c.Id, GridPin.Right)),
-                        Item("Unpin", () => m.SetPin(c.Id, GridPin.None)),
-                        Item("Autosize", () => m.AutoSize(c.Id)),
-                        Item("Hide column", () => m.SetHidden(c.Id, true)),
+                        Item(L.PinLeft, () => m.SetPin(c.Id, GridPin.Left)),
+                        Item(L.PinRight, () => m.SetPin(c.Id, GridPin.Right)),
+                        Item(L.Unpin, () => m.SetPin(c.Id, GridPin.None)),
+                        Item(L.Autosize, () => m.AutoSize(c.Id)),
+                        Item(L.HideColumn, () => m.SetHidden(c.Id, true)),
                     }),
                 },
             }),
@@ -286,16 +286,16 @@ public sealed partial class BzDataGrid<TRow>
 
     // ---- the filter form ---------------------------------------------------------------------------
 
-    private static readonly (GridFilterOp Op, string Label)[] TextOps =
+    private static (GridFilterOp Op, string Label)[] TextOps(GridLabels l) =>
     [
-        (GridFilterOp.Contains, "Contains"), (GridFilterOp.Equals, "Equals"), (GridFilterOp.NotEquals, "Does not equal"),
-        (GridFilterOp.StartsWith, "Starts with"), (GridFilterOp.EndsWith, "Ends with"), (GridFilterOp.IsEmpty, "Is empty"),
+        (GridFilterOp.Contains, l.Contains), (GridFilterOp.Equals, l.EqualsTo), (GridFilterOp.NotEquals, l.NotEquals),
+        (GridFilterOp.StartsWith, l.StartsWith), (GridFilterOp.EndsWith, l.EndsWith), (GridFilterOp.IsEmpty, l.IsEmpty),
     ];
 
-    private static readonly (GridFilterOp Op, string Label)[] NumberOps =
+    private static (GridFilterOp Op, string Label)[] NumberOps(GridLabels l) =>
     [
         (GridFilterOp.Equals, "="), (GridFilterOp.NotEquals, "≠"), (GridFilterOp.Less, "<"), (GridFilterOp.LessOrEqual, "≤"),
-        (GridFilterOp.Greater, ">"), (GridFilterOp.GreaterOrEqual, "≥"), (GridFilterOp.Between, "Between"), (GridFilterOp.IsEmpty, "Is empty"),
+        (GridFilterOp.Greater, ">"), (GridFilterOp.GreaterOrEqual, "≥"), (GridFilterOp.Between, l.Between), (GridFilterOp.IsEmpty, l.IsEmpty),
     ];
 
     private Content[] FilterForm(GridColumn<TRow> c)
@@ -309,12 +309,12 @@ public sealed partial class BzDataGrid<TRow>
             var choice = new Signal<string>(now?.Op == GridFilterOp.IsTrue ? "yes" : now?.Op == GridFilterOp.IsFalse ? "no" : "any");
             return
             [
-                Div(Class("bz-grid-pop-title"), "Filter " + c.Title),
+                Div(Class("bz-grid-pop-title"), L.FilterColumn(c.Title)),
                 Div(Class("bz-grid-pop-radios"), Attr("role", "radiogroup"), Attr("aria-label", c.Title),
-                    Radio(choice, "any", "Any"), Radio(choice, "yes", "Yes"), Radio(choice, "no", "No")),
+                    Radio(choice, "any", L.Any), Radio(choice, "yes", L.Yes), Radio(choice, "no", L.No)),
                 Div(Class("bz-grid-pop-actions"),
-                    PopButton("Clear", false, () => { m.SetFilter(c.Id, null); close(); }),
-                    PopButton("Apply", true, () =>
+                    PopButton(L.Clear, false, () => { m.SetFilter(c.Id, null); close(); }),
+                    PopButton(L.Apply, true, () =>
                     {
                         m.SetFilter(c.Id, choice.Peek() switch
                         {
@@ -373,19 +373,19 @@ public sealed partial class BzDataGrid<TRow>
 
                             version.Value++;
                         })),
-                    Span(value.Length == 0 ? "(blank)" : value)));
+                    Span(value.Length == 0 ? L.Blank : value)));
             }
 
             return
             [
-                Div(Class("bz-grid-pop-title"), "Filter " + c.Title),
+                Div(Class("bz-grid-pop-title"), L.FilterColumn(c.Title)),
                 Div(Class("bz-grid-pop-row"),
-                    PopButton("All", false, () => { foreach (var s in options) { chosen.Add(s); } version.Value++; }),
-                    PopButton("None", false, () => { chosen.Clear(); version.Value++; })),
+                    PopButton(L.All, false, () => { foreach (var s in options) { chosen.Add(s); } version.Value++; }),
+                    PopButton(L.None, false, () => { chosen.Clear(); version.Value++; })),
                 Div([Class("bz-grid-pop-list"), .. boxes]),
                 Div(Class("bz-grid-pop-actions"),
-                    PopButton("Clear", false, () => { m.SetFilter(c.Id, null); close(); }),
-                    PopButton("Apply", true, () =>
+                    PopButton(L.Clear, false, () => { m.SetFilter(c.Id, null); close(); }),
+                    PopButton(L.Apply, true, () =>
                     {
                         m.SetFilter(c.Id, chosen.Count == options.Count ? null : new GridFilter(c.Id, GridFilterOp.In, new List<string>(chosen)));
                         close();
@@ -394,7 +394,7 @@ public sealed partial class BzDataGrid<TRow>
         }
 
         var numeric = GridFilters.IsNumericFor(c);
-        var ops = numeric ? NumberOps : TextOps;
+        var ops = numeric ? NumberOps(L) : TextOps(L);
         var op = new Signal<GridFilterOp>(now?.Op ?? (numeric ? GridFilterOp.Greater : GridFilterOp.Contains));
         var v1 = new Signal<string>(FormatFilterValue(c, now?.Value));
         var v2 = new Signal<string>(FormatFilterValue(c, now?.Value2));
@@ -417,7 +417,7 @@ public sealed partial class BzDataGrid<TRow>
         var opItems = new List<Content>
         {
             Class("bz-grid-pop-select"),
-            Attr("aria-label", "Condition"),
+            Attr("aria-label", L.Condition),
             OnChange(e =>
             {
                 foreach (var (o3, label) in ops)
@@ -451,13 +451,13 @@ public sealed partial class BzDataGrid<TRow>
 
         return
         [
-            Div(Class("bz-grid-pop-title"), "Filter " + c.Title),
+            Div(Class("bz-grid-pop-title"), L.FilterColumn(c.Title)),
             Select(opItems.ToArray()),
-            When(() => op.Value != GridFilterOp.IsEmpty, () => Div(Class("bz-grid-pop-field"), Field(v1, "Value"))),
-            When(() => op.Value == GridFilterOp.Between, () => Div(Class("bz-grid-pop-field"), Field(v2, "And"))),
+            When(() => op.Value != GridFilterOp.IsEmpty, () => Div(Class("bz-grid-pop-field"), Field(v1, L.Value))),
+            When(() => op.Value == GridFilterOp.Between, () => Div(Class("bz-grid-pop-field"), Field(v2, L.And))),
             Div(Class("bz-grid-pop-actions"),
-                PopButton("Clear", false, () => { m.SetFilter(c.Id, null); close(); }),
-                PopButton("Apply", true, apply)),
+                PopButton(L.Clear, false, () => { m.SetFilter(c.Id, null); close(); }),
+                PopButton(L.Apply, true, apply)),
         ];
     }
 

@@ -16,6 +16,10 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   `.EventDialog`, `.MySchedule`, `.Repeat` and `.Zones`, each depending on the `NetWasmScheduler.*`
   packages it uses at the scheduler submodule's version (0.9.2, `>=`). **Release note: publish that
   scheduler release to nuget.org first**, or these packages cannot be restored.
+- **Grid**: `GridLabels`, every word the grid and its chart add-on show or read out (toolbar, column menu, filters,
+  status bar, context menu, edit errors, screen reader announcements, chart panel and header charts), English by
+  default. Give it to `BzDataGrid.Labels`; `BzGridChartPanel.Labels` and the Chart button follow the grid's unless
+  set. The model's `GridModel.Labels` says which words its grid uses.
 
 ### Changed
 
@@ -32,14 +36,41 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   `BzDataGrid`'s and `BzPlot`'s browser halves make surfaces that do nothing; the browser starts the
   real ones when the app hydrates.
 - The website is prerendered at publish time and hydrated (`NetWasmUIPrerender`, `NetWasmUIHydrate`):
-  the landing page, the components index and every component page, /plot, /grid, /scheduler/demos and
-  the examples show their content from the first response. The scheduler pages stay client-rendered
-  until the scheduler's timeline module can start without a page.
+  the landing page, the components index and every component page, /plot, /grid, every scheduler page
+  and the examples show their content from the first response (the scheduler pages since netwasm-scheduler
+  PR 26, which makes its scripts and views prerender-safe; the site's Node `Element` stub is gone).
 - **API (binary-breaking, source-compatible):** `ThemeService.Shared`, `ToastStore.Shared` and
   `ToastService.Shared` are now static properties instead of static readonly fields. Recompile code
   that uses them.
 - `publish.yml` packs a release with `-p:BlaizioPackVersion` instead of `-p:Version`, so the version
   does not leak into the scheduler's project references.
+
+### Security
+
+- **Rich text editor**: a pasted remote image (from HTML or Markdown) no longer loads at once, so a pasted mail's
+  tracking pixel stays quiet. It is parked like an unsafe link (`data-src`, kept in the Markdown) and shows as a
+  dashed placeholder; tapping or clicking it loads it. Images in a document the app sets load as before.
+- **Workflows**: every action is pinned by commit SHA (the tag in a comment), `.github/dependabot.yml` proposes
+  weekly updates for the actions and the NuGet packages, and `publish.yml` and `pages.yml` pass run values
+  (the version, the NuGet key, the branch and repository names) to the shell as environment variables instead of
+  pasting them into the script.
+
+### Fixed
+
+- **Tests**: the browser TypeScript has Node unit tests (`tests/js`, run in CI): the rich text editor's URL checks,
+  HTML reader, writer and paste cleaning, fed hostile input, on a small DOM of the tests' own. The editor's document
+  code moved to `lib/ts/richText/doc.ts` so Node can load it.
+- **Chat**: a view card's Expand button is 44px on touch screens, like the other chat buttons.
+- **Chat**: a `ReplyEnded` or `RunEnded` handler that throws no longer ends the reply a second time or throws out of
+  `Stop()`: each handler runs on its own, the others still run, and the exception is written to `Console.Error`.
+- **Chat**: `ChatRequest.WaitForApprovalAsync` fails at once (`InvalidOperationException`) for an approval id the
+  reply never asked, and the end of a reply cancels every approval still waiting, so a wait can no longer hang.
+- **Chat**: streamed text grows in a builder and chunks that arrive together are shown as one update. Each chunk
+  used to copy the whole reply twice, so a long reply slowed down as it grew.
+- **Scheduler import**: closing the file picker without choosing a file no longer leaves a hidden `<input>` in
+  `<body>` (the `cancel` event, with a focus fallback for older browsers). The site's demo picker got the same fix.
+- **Scheduler sources**: the Sources popover and the phone's Sources sheet share each source's switch, so turning a
+  source off in one shows in the other (and when the app calls `SourceLoader.SetEnabled` itself).
 
 ## [0.2.0] - 2026-12-19
 

@@ -18,6 +18,8 @@ name: Publish
 # this file: a reusable workflow would be a different file to nuget.org.
 # Nothing is pushed unless the unit tests pass at the packed commit. A pull request that changes the
 # packaging only tests and packs, so a broken package shows up before a release.
+# Actions are pinned by commit, with the tag in a comment beside it; Dependabot (.github/dependabot.yml)
+# proposes their updates. Values from the run reach shell lines as environment variables.
 
 on:
   workflow_dispatch:
@@ -61,11 +63,13 @@ jobs:
     steps:
       - name: Only from the default branch
         if: github.ref_name != github.event.repository.default_branch
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
-          echo "::error::Run the release from ${{ github.event.repository.default_branch }}, not $GITHUB_REF_NAME"
+          echo "::error::Run the release from $DEFAULT_BRANCH, not $GITHUB_REF_NAME"
           exit 1
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
@@ -112,12 +116,12 @@ jobs:
       # The scheduler submodule: src/BlaizioNw.Scheduler* reference its projects, which become
       # NetWasmScheduler.* package dependencies. Only src/*/*.csproj is packed and pushed: the
       # scheduler's own packages are released from its repository, and must be on nuget.org first.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ needs.prepare.outputs.sha || github.sha }}
           submodules: true
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -134,9 +138,12 @@ jobs:
           fi
           echo "PACK_ARGS=-p:BlaizioPackVersion=$tagged" >> "$GITHUB_ENV"
 
+      # The version reaches the shell as a variable, never as text pasted into the script.
       - name: Version from Run workflow
         if: needs.prepare.outputs.version
-        run: echo "PACK_ARGS=-p:BlaizioPackVersion=${{ needs.prepare.outputs.version }}" >> "$GITHUB_ENV"
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: echo "PACK_ARGS=-p:BlaizioPackVersion=$VERSION" >> "$GITHUB_ENV"
 
       # A release must pass the unit tests at the exact commit it packs, even when it skipped CI
       # (a hand-pushed tag, or the version commit made above).
@@ -150,14 +157,14 @@ jobs:
           done
           ls -l artifacts/packages
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: packages
           path: artifacts/packages
           retention-days: 7
 
       # The changelog at the packed commit, for the GitHub release's notes.
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: changelog
           path: CHANGELOG.md
@@ -175,30 +182,32 @@ jobs:
       TAG: ${{ needs.prepare.outputs.version && format('v{0}', needs.prepare.outputs.version) || github.ref_name }}
       TARGET: ${{ needs.prepare.outputs.sha || github.sha }}
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: packages
           path: artifacts/packages
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: changelog
           path: artifacts/changelog
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: 10.0.x
 
-      - uses: NuGet/login@v1
+      - uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
         id: login
         with:
           user: james.li87
 
       # The .snupkg symbol packages are pushed next to their .nupkg.
       - name: Push to nuget.org
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: >
           dotnet nuget push "artifacts/packages/*.nupkg"
-          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
+          --api-key "$NUGET_API_KEY"
           --source https://api.nuget.org/v3/index.json
           --skip-duplicate
 

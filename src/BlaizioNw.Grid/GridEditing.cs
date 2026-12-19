@@ -103,7 +103,7 @@ public sealed class GridEditing<TRow>
             return false;
         }
 
-        if (!TryParse(c, text, out var value, out var error) || (error = Check(src, c, value)) is not null)
+        if (!TryParse(c, text, _m.Labels, out var value, out var error) || (error = Check(src, c, value)) is not null)
         {
             _active.Value = new GridEditSession(s.Cell, text, error);
             return false;
@@ -129,7 +129,7 @@ public sealed class GridEditing<TRow>
 
         if (value is string text && c.Kind != GridColumnKind.Text && c.Kind != GridColumnKind.Status)
         {
-            if (!TryParse(c, text, out value, out _))
+            if (!TryParse(c, text, _m.Labels, out value, out _))
             {
                 return false;
             }
@@ -350,7 +350,7 @@ public sealed class GridEditing<TRow>
     }
 
     /// <summary>Parses editor text for a column: numbers, dates and booleans by kind; options must match one.</summary>
-    internal static bool TryParse(GridColumn<TRow> c, string text, out object? value, out string? error)
+    internal static bool TryParse(GridColumn<TRow> c, string text, GridLabels labels, out object? value, out string? error)
     {
         error = null;
         value = null;
@@ -358,7 +358,7 @@ public sealed class GridEditing<TRow>
         {
             if (!GridFormat.TryParseNumber(text, c.Kind, out var d))
             {
-                error = "Enter a number";
+                error = labels.EnterNumber;
                 return false;
             }
 
@@ -370,7 +370,7 @@ public sealed class GridEditing<TRow>
         {
             if (!GridFormat.TryParseDate(text, out var date))
             {
-                error = "Enter a date as yyyy-mm-dd";
+                error = labels.EnterDate;
                 return false;
             }
 
@@ -382,7 +382,7 @@ public sealed class GridEditing<TRow>
         {
             if (!GridFormat.TryParseBool(text, out var b))
             {
-                error = "Enter yes or no";
+                error = labels.EnterYesOrNo;
                 return false;
             }
 
@@ -402,7 +402,7 @@ public sealed class GridEditing<TRow>
                 }
             }
 
-            error = "Choose one of: " + string.Join(", ", options);
+            error = labels.ChooseOneOf(options);
             return false;
         }
 

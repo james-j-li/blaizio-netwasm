@@ -127,6 +127,30 @@ const focusedIn = (page, id) => page.evaluate((sel) => document.activeElement ==
   }, content('rte-basic'));
   await settled(page, '### From text\n\n- [ ] a task\n- [x] done\n');
 
+  // Pasted remote images do not load (a mail's tracking pixel): they are parked in data-src, keep their URL in the
+  // Markdown, and load when tapped. A local image loads as usual.
+  const pixels = [];
+  await page.route('https://t.example/**', (route) => { pixels.push(route.request().url()); route.fulfill({ status: 204 }); });
+  for (const [label, data] of [
+    ['HTML', { 'text/html': '<p>Hi<img src="https://t.example/open.gif?id=7" width="1" height="1" alt="">!</p>', 'text/plain': 'Hi!' }],
+    ['Markdown', { 'text/plain': '## Mail\n\n![logo](https://t.example/logo.png)' }],
+  ]) {
+    await clear(page, 'rte-basic');
+    pixels.length = 0;
+    await page.evaluate(([sel, data]) => {
+      const dt = new DataTransfer();
+      for (const [k, v] of Object.entries(data)) dt.setData(k, v);
+      document.querySelector(sel).dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    }, [content('rte-basic'), data]);
+    await page.waitForSelector(`${content('rte-basic')} img[data-src^="https://t.example/"]:not([src])`);
+    await until(page, `a pasted remote image (${label}) is kept in the Markdown`, () => document.querySelector('#rte-basic-md').innerText.includes('](https://t.example/'));
+    await page.waitForTimeout(300);
+    await expect(`a pasted remote image (${label}) was not fetched`, pixels.length, 0);
+  }
+  await page.click(`${content('rte-basic')} img[data-src]`);
+  await until(page, 'a tapped parked image loads', () => !!document.querySelector('#rte-basic [data-slot=rich-text-content] img[src^="https://t.example/"]'));
+  await page.unroute('https://t.example/**');
+
   // The Markdown view shows exactly what is saved, and its edits come back.
   const segment = (id, value) => `#${id} [data-slot=rich-text-mode] .md\\:block [data-value=${value}]`;
   await page.click(segment('rte-basic', 'source'));

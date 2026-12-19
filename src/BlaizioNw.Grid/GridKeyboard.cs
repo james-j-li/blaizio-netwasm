@@ -326,14 +326,14 @@ public sealed partial class GridModel<TRow>
             string text;
             if (cell.Row < 0)
             {
-                text = c.Title + ", column header";
+                text = Labels.ColumnHeader(c.Title);
             }
             else
             {
                 var v = RowAt(cell.Row);
                 text = v.IsGroup && GroupAt(cell.Row) is { } g
-                    ? "Group " + (g.Key.Length == 0 ? "(blank)" : g.Key) + ", " + g.LeafCount.ToString("N0", Inv) + " rows, " + (g.Expanded ? "expanded" : "collapsed")
-                    : "Row " + (cell.Row + 1).ToString(Inv) + ", " + c.Title + ", " + (v.SourceIndex >= 0 ? GetText(v.SourceIndex, c) : "");
+                    ? Labels.GroupRow(g.Key.Length == 0 ? Labels.Blank : g.Key, g.LeafCount, g.Expanded)
+                    : Labels.Cell(cell.Row + 1, c.Title, v.SourceIndex >= 0 ? GetText(v.SourceIndex, c) : "");
             }
 
             _announce.Value = text;

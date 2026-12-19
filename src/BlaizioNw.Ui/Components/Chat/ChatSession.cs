@@ -152,6 +152,7 @@ public sealed record ChatUpdate(string? Text = null, string? Thinking = null, st
 public sealed class ChatRequest
 {
     private readonly Dictionary<string, TaskCompletionSource<bool>> _approvals = new(StringComparer.Ordinal);
+    private bool _ended;
 
     public ChatRequest(IReadOnlyList<ChatMessage> messages) => Messages = messages;
 
@@ -164,11 +165,18 @@ public sealed class ChatRequest
     /// <summary>
     /// Waits for the person to answer the approval asked with <see cref="ChatUpdate.ApprovalAsked(string, string, string?)"/>:
     /// true for Approve, false for Reject. Cancelled when <paramref name="cancellationToken"/> is (pass
-    /// the responder's token, so Stop ends the wait) and when the reply ends without an answer.
+    /// the responder's token, so Stop ends the wait) and when the reply ends without an answer. Yield the
+    /// ApprovalAsked update first: an id this reply never asked fails at once with an
+    /// <see cref="InvalidOperationException"/> instead of waiting for an answer that cannot come.
     /// </summary>
     public Task<bool> WaitForApprovalAsync(string approvalId, CancellationToken cancellationToken = default)
     {
-        var source = Approval(approvalId);
+        if (!_approvals.TryGetValue(approvalId ?? throw new ArgumentNullException(nameof(approvalId)), out var source))
+        {
+            return Task.FromException<bool>(new InvalidOperationException(
+                $"No approval \"{approvalId}\" was asked in this reply. Yield ChatUpdate.ApprovalAsked(\"{approvalId}\", ...) before waiting for it."));
+        }
+
         if (source.Task.IsCompleted || !cancellationToken.CanBeCanceled)
         {
             return source.Task;
@@ -187,19 +195,37 @@ public sealed class ChatRequest
         }
     }
 
-    internal void Answer(string approvalId, bool approved) => Approval(approvalId).TrySetResult(approved);
-
-    internal void Cancel(string approvalId) => Approval(approvalId).TrySetCanceled();
-
-    private TaskCompletionSource<bool> Approval(string approvalId)
+    // The session shows the approval: from now on the responder may wait for it.
+    internal void Ask(string approvalId)
     {
-        if (!_approvals.TryGetValue(approvalId ?? throw new ArgumentNullException(nameof(approvalId)), out var source))
+        if (!_approvals.ContainsKey(approvalId))
         {
-            source = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var source = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            if (_ended)
+            {
+                source.TrySetCanceled();
+            }
+
             _approvals[approvalId] = source;
         }
+    }
 
-        return source;
+    internal void Answer(string approvalId, bool approved)
+    {
+        if (_approvals.TryGetValue(approvalId, out var source))
+        {
+            source.TrySetResult(approved);
+        }
+    }
+
+    // The reply ended: every approval still waiting is cancelled, so no wait outlives it.
+    internal void End()
+    {
+        _ended = true;
+        foreach (var source in _approvals.Values)
+        {
+            source.TrySetCanceled();
+        }
     }
 }
 
@@ -302,32 +328,112 @@ public sealed class ChatMessage
 
     internal ChatMessage ViewOf(TextPart part) => part.View ??= new ChatMessage(this, part);
 
+    // Streamed text grows in builders: a chunk is appended, not copied with the whole text (twice:
+    // the part's and the message's), which made a long reply quadratic. The signals get the text when
+    // the session publishes it (before it waits for the next update, and when the reply ends), so a
+    // burst of chunks that arrived together costs one string. While the reply has one text part, the
+    // message's Text and the part's share that string.
+    private Growing? _text, _thinking, _textPart, _thinkingPart;
+
     internal void AppendText(string text)
     {
-        if (Parts.Peek() is { Count: > 0 } parts && parts[parts.Count - 1] is TextPart last)
+        if (Parts.Peek() is not { Count: > 0 } parts || parts[parts.Count - 1] is not TextPart last
+            || !ReferenceEquals(_textPart?.Target, last.Text))
         {
-            last.Text.Value = last.Text.Peek() + text;
-        }
-        else
-        {
-            AddPart(new TextPart(text));
+            PublishText();
+            if (Parts.Peek() is { Count: > 0 } now && now[now.Count - 1] is TextPart existing)
+            {
+                last = existing;
+            }
+            else
+            {
+                last = new TextPart();
+                AddPart(last);
+            }
+
+            _textPart = new Growing(last.Text);
         }
 
-        Text.Value = Text.Peek() + text;
+        _textPart.Append(text);
+        (_text ??= new Growing(Text)).Append(text);
     }
 
     internal void AppendReasoning(string text)
     {
-        if (Parts.Peek() is { Count: > 0 } parts && parts[parts.Count - 1] is ReasoningPart last)
+        if (Parts.Peek() is not { Count: > 0 } parts || parts[parts.Count - 1] is not ReasoningPart last
+            || !ReferenceEquals(_thinkingPart?.Target, last.Text))
         {
-            last.Text.Value = last.Text.Peek() + text;
+            PublishText();
+            if (Parts.Peek() is { Count: > 0 } now && now[now.Count - 1] is ReasoningPart existing)
+            {
+                last = existing;
+            }
+            else
+            {
+                last = new ReasoningPart();
+                AddPart(last);
+            }
+
+            _thinkingPart = new Growing(last.Text);
+        }
+
+        _thinkingPart.Append(text);
+        (_thinking ??= new Growing(Thinking)).Append(text);
+    }
+
+    // Gives the signals the text appended since the last publish.
+    internal void PublishText()
+    {
+        var part = _textPart?.Publish();
+        if (part is not null && _text is { } all && all.Length == part.Length)
+        {
+            // One text part: the message's text is the part's text, the same string.
+            all.Publish(part);
         }
         else
         {
-            AddPart(new ReasoningPart(text));
+            _text?.Publish();
         }
 
-        Thinking.Value = Thinking.Peek() + text;
+        _thinkingPart?.Publish();
+        _thinking?.Publish();
+    }
+
+    // Publishes, and lets the builders go: the reply has ended.
+    internal void EndText()
+    {
+        PublishText();
+        (_text, _thinking, _textPart, _thinkingPart) = (null, null, null, null);
+    }
+
+    private sealed class Growing(Signal<string> target)
+    {
+        private readonly System.Text.StringBuilder _builder = new(target.Peek());
+        private bool _dirty;
+
+        public Signal<string> Target => target;
+
+        public int Length => _builder.Length;
+
+        public void Append(string text)
+        {
+            _builder.Append(text);
+            _dirty = true;
+        }
+
+        // The new text, or null when nothing was appended since the last publish.
+        public string? Publish(string? same = null)
+        {
+            if (!_dirty)
+            {
+                return null;
+            }
+
+            _dirty = false;
+            var text = same ?? _builder.ToString();
+            target.Value = text;
+            return text;
+        }
     }
 
     internal void AddPart(ChatPart part) => Parts.Value = Parts.Peek().Append(part).ToArray();
@@ -377,7 +483,10 @@ public sealed class ChatSession
     /// <summary>A reply is being written (tracked). The prompt input shows Stop instead of Send.</summary>
     public IReadOnlySignal<bool> Busy => _busy;
 
-    /// <summary>Raised when a reply ends, however it ended (done, stopped or failed).</summary>
+    /// <summary>
+    /// Raised when a reply ends, however it ended (done, stopped or failed). A handler that throws is
+    /// written to <see cref="Console.Error"/>; the other handlers still run.
+    /// </summary>
     public event Action<ChatMessage>? ReplyEnded;
 
     /// <summary>Raised after <see cref="ReplyEnded"/> with the reply's finished <see cref="ChatRun"/>: log it, bill it, show it.</summary>
@@ -473,14 +582,31 @@ public sealed class ChatSession
 
         try
         {
-            await foreach (var update in Responder(request, run.Token).WithCancellation(run.Token))
+            var updates = Responder(request, run.Token).GetAsyncEnumerator(run.Token);
+            try
             {
-                if (run.IsCancellationRequested)
+                while (true)
                 {
-                    break;
-                }
+                    // The text that arrived shows before the loop waits for more: chunks that came
+                    // together are published as one.
+                    var next = updates.MoveNextAsync();
+                    if (!next.IsCompleted)
+                    {
+                        Publish(reply);
+                    }
 
-                Scheduler.Batch(() => Apply(reply, update));
+                    if (!await next || run.IsCancellationRequested)
+                    {
+                        break;
+                    }
+
+                    var update = updates.Current;
+                    Scheduler.Batch(() => Apply(reply, update));
+                }
+            }
+            finally
+            {
+                await updates.DisposeAsync();
             }
 
             End(reply, ChatMessageState.Done, null);
@@ -496,6 +622,14 @@ public sealed class ChatSession
         finally
         {
             run.Dispose();
+        }
+    }
+
+    private void Publish(ChatMessage reply)
+    {
+        if (ReferenceEquals(_reply, reply))
+        {
+            Scheduler.Batch(reply.PublishText);
         }
     }
 
@@ -565,6 +699,7 @@ public sealed class ChatSession
 
             case ChatApprovalAsked asked when reply.FindPart<ApprovalPart>(p => p.ApprovalId == asked.ApprovalId) is null:
                 reply.AddPart(new ApprovalPart(asked.ApprovalId, asked.Title, asked.Detail) { CallId = asked.CallId });
+                _request?.Ask(asked.ApprovalId);
                 run?.StartStep(asked.ApprovalId, null, ChatRunStepKind.Approval, asked.Title, asked.Detail, Clock());
                 reply.State.Value = ChatMessageState.Streaming;
                 break;
@@ -640,9 +775,10 @@ public sealed class ChatSession
         var request = _request;
         (_run, _reply, _request) = (null, null, null);
         var now = Clock();
-        var cancelled = new List<string>();
         Scheduler.Batch(() =>
         {
+            reply.EndText();
+
             // A tool still waiting on an approval nobody answered never ran (unless the person stopped it).
             if (state != ChatMessageState.Stopped)
             {
@@ -672,7 +808,6 @@ public sealed class ChatSession
                     case ApprovalPart approval when approval.State.Peek() == ApprovalState.Waiting:
                         approval.State.Value = ApprovalState.Cancelled;
                         reply.Run?.FindStep(approval.ApprovalId)?.End(now, ChatRunStepStatus.Cancelled, "Cancelled");
-                        cancelled.Add(approval.ApprovalId);
                         break;
                 }
             }
@@ -689,15 +824,36 @@ public sealed class ChatSession
             _busy.Value = false;
         });
 
-        foreach (var id in cancelled)
-        {
-            request?.Cancel(id);
-        }
+        request?.End();
 
-        ReplyEnded?.Invoke(reply);
+        // The app's handlers run after the reply's state is final. Each runs on its own: one that
+        // throws neither stops the others nor reaches the session (which would end the reply a second
+        // time, or throw out of Stop); its exception is written to Console.Error, as BzVirtualizer and BzDataTable do with a failed provider.
+        Raise(ReplyEnded, h => h(reply));
         if (reply.Run is { } run)
         {
-            RunEnded?.Invoke(reply, run);
+            Raise(RunEnded, h => h(reply, run));
+        }
+    }
+
+    private void Raise<T>(T? handlers, Action<T> invoke)
+        where T : Delegate
+    {
+        if (handlers is null)
+        {
+            return;
+        }
+
+        foreach (var handler in handlers.GetInvocationList())
+        {
+            try
+            {
+                invoke((T)handler);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("ChatSession: a ReplyEnded or RunEnded handler failed. " + ex);
+            }
         }
     }
 }
