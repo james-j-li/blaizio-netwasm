@@ -139,7 +139,13 @@ public sealed class BzInputText : Component
                 onKeyDown?.Invoke(e);
             }),
         ];
-        _element = multiline ? Textarea(attrs) : Input(attrs);
+        // A textarea's value is its text in HTML, so a prerendered or server-rendered page writes it there: the
+        // first render has the same text, or hydration would throw that page's text away (and the value with it,
+        // until the property is set again). Empty text is written as nothing, so none is added for it.
+        var initial = multiline ? state.Signal.Peek() : null;
+        _element = multiline
+            ? Textarea(string.IsNullOrEmpty(initial) ? attrs : [.. attrs, initial])
+            : Input(attrs);
         return _element;
     }
 
