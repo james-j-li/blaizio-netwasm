@@ -21,8 +21,11 @@ public static partial class Program
     internal static bool Starting { get; private set; }
 
     [JSExport("start")]
-    public static void Start()
+    public static async Task Start()
     {
+        // A scheduler page opened directly needs its piece before the first render, which must equal the
+        // prerendered HTML (hydration); the page's HTML preloads the piece, so this waits little.
+        if (SchedulerPiece.Wants(SiteJs.PathName())) await SchedulerPiece.LoadAsync();
         Starting = true;
         try
         {
