@@ -418,7 +418,9 @@ await step('desktop: dark and Nova Calm restyle the panel and the proposal colou
 await step('desktop: /scheduler and /scheduler/calendar have Ask; it answers there', async () => {
   const { context, p } = await wide();
   await p.goto(base + '/scheduler?group=0');
-  await p.waitForSelector('#scheduler-demo .bar');
+  // The app's timeline, not the prerendered one: its bars are in the HTML before the app starts (InitialViewport), and
+  // the viewport loses data-initial once the page has measured it.
+  await p.waitForSelector('#scheduler-demo .tl-viewport:not([data-initial]) .bar');
   await p.click('#scheduler-toolbar [data-scheduler=ask]');
   await p.waitForSelector(`#scheduler-demo ${PANEL}`);
   await p.click(`#scheduler-demo ${PANEL} [data-scheduler=ask-chip] >> nth=0`);

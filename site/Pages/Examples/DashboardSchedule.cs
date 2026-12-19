@@ -48,6 +48,8 @@ internal static class DashboardSchedule
             ReadOnly = true,
             Density = TimelineDensity.Compact,
             Columns = [SchedulerColumns.Name("Crew", 170)],
+            // Prerendered: the first screen's rows and bars in the HTML (the card's box is 22rem high).
+            InitialViewport = new TimelineViewport(1280, 352),
         });
         var toolbar = chrome.Toolbar(m);
         toolbar.AriaLabel = "Schedule tools";

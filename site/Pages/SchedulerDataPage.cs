@@ -96,6 +96,9 @@ public static class SchedulerDataPage
         {
             ColourOf = e => loader.ColourOf(e) ?? 0,
             Now = TimelineModel.LocalNow,
+            // No InitialViewport here, unlike the other prerendered scheduler pages: the events come from the sources after
+            // the app starts anyway, and with a window in the first render the loader asks for it before the publish takes its
+            // snapshot, so the HTML would have the loading shimmer that the browser's first render does not (a replaced node).
         }));
         loader.Attach(m);
         Timers.After(1, () => m.GoTo(today.AddHours(8)));

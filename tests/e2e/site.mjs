@@ -153,7 +153,9 @@ await step('scheduler', async () => {
   // Reached from the landing page's family section, as a reader would.
   await page.goto(base + '/');
   await page.click('main a:has-text("Try it live")');
-  await page.waitForSelector('#scheduler-demo .bar');
+  // The app's timeline, not the prerendered one: its bars are in the HTML before the app starts (InitialViewport), and
+  // the viewport loses data-initial once the page has measured it.
+  await page.waitForSelector('#scheduler-demo .tl-viewport:not([data-initial]) .bar');
   check(new URL(page.url()).pathname === prefix + '/scheduler', 'scheduler: wrong page ' + page.url());
   check((await page.title()).startsWith('Scheduler'), 'scheduler: title');
   check((await page.getAttribute('header nav a[href$="scheduler"]', 'class'))?.includes('text-foreground'), 'scheduler: nav not marking the page');

@@ -44,6 +44,8 @@ public static class SchedulerShowcasePage
             ColourOf = e => e.ResourceId,
             Now = () => now,
             EditOnDoubleClick = true,
+            // Prerendered: the first screen's rows and bars in the HTML (the box below is 40rem high).
+            InitialViewport = new TimelineViewport(1280, 640),
         }));
         m.SetScale(9);
         calendarPart.Create(m, new Scheduling.Calendar.CalendarOptions { View = Scheduling.Calendar.CalendarViewKind.Week, ScrollToHour = 8 });

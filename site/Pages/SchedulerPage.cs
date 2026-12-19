@@ -229,6 +229,10 @@ public static class SchedulerPage
             Summary = SummaryMode.Events,
             // A bar may be carried out of the timeline into the calendar beside it (Split).
             AllowEventTransfer = true,
+            // The page is prerendered: with a size to assume, its HTML has the first screen's rows, header and bars, not only
+            // the frame (a page as wide as max-w-7xl, the box below 34rem high). The browser's first render is the same, so
+            // hydration keeps them; a phone gets the same HTML and the scheduler's stylesheet draws its compact grid.
+            InitialViewport = new TimelineViewport(1280, 544),
         }));
         m.SetRanges(Ranges(schedule, monday, shipBy));
         if (SiteJs.Query("lang") is { Length: > 0 } lang && TimelineLocale.Find(lang) is { } locale)

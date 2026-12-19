@@ -41,6 +41,8 @@ public static class SchedulerMyPage
         {
             ColourOf = e => e.ResourceId,
             Now = () => now,
+            // Prerendered: the planner's first rows and bars in the HTML (its box is 26rem high).
+            InitialViewport = new TimelineViewport(1280, 416),
         }));
         m.SetScale(9);
         if (SiteJs.Query("lang") is { Length: > 0 } lang && TimelineLocale.Find(lang) is { } locale)
