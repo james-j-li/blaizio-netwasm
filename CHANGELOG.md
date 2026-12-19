@@ -13,6 +13,12 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 ### Fixed
 
 - **Chat**: a view card's Expand button is 44px on touch screens, like the other chat buttons.
+- **Chat**: a `ReplyEnded` or `RunEnded` handler that throws no longer ends the reply a second time or throws out of
+  `Stop()`: each handler runs on its own, the others still run, and the exception is written to `Console.Error`.
+- **Chat**: `ChatRequest.WaitForApprovalAsync` fails at once (`InvalidOperationException`) for an approval id the
+  reply never asked, and the end of a reply cancels every approval still waiting, so a wait can no longer hang.
+- **Chat**: streamed text grows in a builder and chunks that arrive together are shown as one update. Each chunk
+  used to copy the whole reply twice, so a long reply slowed down as it grew.
 
 ## [0.2.0] - 2026-12-19
 
