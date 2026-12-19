@@ -8,9 +8,9 @@ https://github.com/james-j-li/blaizio-netwasm.
 ## Requirements
 
 - .NET SDK **10.0.303** or later.
-- `NetWasm.Sdk` **0.16.0** (an MSBuild SDK, pinned in `global.json`).
-- `NwUi` / `NwUi.Browser` **0.20.x**, brought by the BlaizioNw packages. NetWasm.UI is 0.x, so a
-  minor release may change APIs: if you reference it yourself, keep the range `[0.20.0, 0.21.0)`
+- `NetWasm.Sdk` **0.17.0** (an MSBuild SDK, pinned in `global.json`).
+- `NwUi` / `NwUi.Browser` **0.22.x**, brought by the BlaizioNw packages. NetWasm.UI is 0.x, so a
+  minor release may change APIs: if you reference it yourself, keep the range `[0.22.0, 0.23.0)`
   that BlaizioNw is built against.
 - Node is not needed to use the library. `blaizio.css` and the browser scripts are committed.
 
@@ -49,7 +49,7 @@ instead: add the repository as a submodule
 ```json
 {
   "sdk": { "version": "10.0.303", "rollForward": "latestFeature" },
-  "msbuild-sdks": { "NetWasm.Sdk": "0.16.0" }
+  "msbuild-sdks": { "NetWasm.Sdk": "0.17.0" }
 }
 ```
 

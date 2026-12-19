@@ -48,7 +48,7 @@ dotnet add package NetWasmScheduler.Timeline --prerelease
 // global.json
 {
   "sdk": { "version": "10.0.303", "rollForward": "latestFeature" },
-  "msbuild-sdks": { "NetWasm.Sdk": "0.16.0" }
+  "msbuild-sdks": { "NetWasm.Sdk": "0.17.0" }
 }
 ```
 
