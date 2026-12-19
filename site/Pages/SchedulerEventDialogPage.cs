@@ -67,6 +67,8 @@ public static class SchedulerEventDialogPage
             Now = TimelineModel.LocalNow,
             BarContent = e => new BarContent(e.Name, Badge: Badge(store, e.Id)),
             EditOnDoubleClick = true,
+            // Prerendered: the first screen's rows and bars in the HTML (the box below is 26rem high).
+            InitialViewport = new TimelineViewport(1280, 416),
         }));
         // Hours wide enough for the names.
         m.Scale.Value = 14;

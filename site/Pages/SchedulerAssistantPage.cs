@@ -50,6 +50,8 @@ public static class SchedulerAssistantPage
             ColourOf = e => e.ResourceId,
             Now = () => now,
             EditOnDoubleClick = true,
+            // Prerendered: the first screen's rows and bars in the HTML (the box below is 40rem high).
+            InitialViewport = new TimelineViewport(1280, 640),
         }));
         m.SetScale(7); // above the overview (canvas) threshold: the bars are elements with their names
         calendarPart.Create(m, new Scheduling.Calendar.CalendarOptions { View = Scheduling.Calendar.CalendarViewKind.Week, ScrollToHour = 8 });

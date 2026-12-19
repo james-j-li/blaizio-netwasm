@@ -96,6 +96,8 @@ public static class SchedulerDataPage
         {
             ColourOf = e => loader.ColourOf(e) ?? 0,
             Now = TimelineModel.LocalNow,
+            // Prerendered: the first screen's rows and header in the HTML (the box below is 30rem high).
+            InitialViewport = new TimelineViewport(1280, 480),
         }));
         loader.Attach(m);
         Timers.After(1, () => m.GoTo(today.AddHours(8)));
