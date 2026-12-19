@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <base href="/" />
+  <title>BlaizioNw - server rendering sample</title>
+  <!-- nwui:assets -->
+  <!-- /nwui:assets -->
+  <!-- The stored theme before first paint, so the server's HTML (always the default theme) never flashes. -->
+  <script>
+    try {
+      const t = localStorage.getItem("blaizio-theme");
+      const dark = t === "dark" || ((!t || t === "system") && matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.classList.toggle("dark", dark);
+    } catch {}
+  </script>
+  <!-- nwui:preload -->
+  <!-- /nwui:preload -->
+</head>
+<body class="bg-background text-foreground">
+  <div id="app"></div>
+  <script type="module" src="app.mjs"></script>
+</body>
+</html>

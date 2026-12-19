@@ -149,6 +149,43 @@ Same data, same browser (headless Chromium, 4-core Xeon, **no GPU**). Scripts an
 
 How they get there: [docs/architecture.md](docs/architecture.md).
 
+## Server rendering
+
+BlaizioNw runs in both of NetWasm.UI 0.22's rendering modes, with the same components:
+
+| | Client only (before) | Static prerender | Per-request SSR |
+|---|---|---|---|
+| First response | an empty `#app`; content after the Wasm runs | each listed route's first screen, made at publish time | the page for this request, with its data |
+| Host | any static host | any static host (GitHub Pages, Netlify, ...) | a server: ASP.NET Core (`NwUi.AspNetCore`) or wasi:http |
+| Data | loaded in the browser | initial/loading state (no `localStorage`, no API) | loaded on the server, sent with the page (keyed `Resource`) |
+| Start-up | the app builds the DOM | the app hydrates the snapshot (`NetWasmUIHydrate`) | the app hydrates the server's DOM |
+| Cost | free | free | a server |
+
+- **Static prerender** is what [the website](https://james-j-li.github.io/blaizio-netwasm/) does:
+  `NetWasmUIPrerender`, `NetWasmUIHydrate` and `NetWasmUIPrerenderShell=404.html` in
+  [site/BlaizioNw.Site.csproj](site/BlaizioNw.Site.csproj), one `NetWasmUIPrerenderRoute` per page.
+- **Per-request SSR** is shown by [samples/Ssr](samples/Ssr) (not hosted): an ASP.NET Core server with
+  `MapNetWasmUI<AppRoot>()`, a dialog, a theme switch and a data grid whose orders travel with the page.
+  Run it with `dotnet run --project samples/Ssr/Ssr.Server` and open the printed URL.
+
+What the library guarantees:
+
+- **No DOM needed to render.** Theme, media query and cookie readings go through guarded functions that
+  answer defaults without a page; scripts, the grid's and the plot's browser halves do nothing there and
+  start when the app hydrates (in `OnMount`, which the server skips).
+- **Nothing shared between renders.** State the library keeps behind the scenes (the default theme
+  service, toasts, the hover card coordinator, generated ids) is a `RenderLocal`: one per app in the
+  browser, one per render on a server, so concurrent renders never see each other's signals and ids
+  start at 1 in each, as in the browser.
+- **The first render matches the browser's.** The theme is applied on mount and by `index.html`'s inline
+  script (no flash), not read while rendering. Where a page differs (live data, "now", a data grid's
+  scroll window), hydration replaces those nodes and logs a console warning.
+
+Limits of the NwUi.Server preview: every response is 200 (also for unknown routes); no streaming (the
+page waits for its data, up to the render timeout); event handlers work only after the Wasm has loaded
+and hydrated; only keyed resources are transferred. The scheduler's pages are client-rendered on the
+website: its timeline starts its browser half on mount and needs a real page.
+
 ## What's included
 
 | Package | What it holds |

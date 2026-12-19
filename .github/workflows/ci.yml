@@ -86,6 +86,17 @@ jobs:
           done
           exit $status
 
+      # samples/Ssr: the same components rendered per request on ASP.NET Core (NwUi.AspNetCore) and
+      # hydrated. Built in Debug (the client unoptimized, as NwUi.AspNetCore does in Debug), then one
+      # smoke check: server HTML before any script, a working button after hydration, no data refetch.
+      - name: Server rendering sample
+        shell: bash
+        run: |
+          dotnet build samples/Ssr/Ssr.Server
+          dotnet samples/Ssr/Ssr.Server/bin/Debug/net10.0/Ssr.Server.dll --urls http://127.0.0.1:5190 &
+          for i in $(seq 60); do curl -sf http://127.0.0.1:5190/ > /dev/null && break; sleep 1; done
+          node samples/Ssr/smoke.mjs http://127.0.0.1:5190
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:
