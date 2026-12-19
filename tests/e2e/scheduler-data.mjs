@@ -143,8 +143,8 @@ await step('the popover and the sheet show the same switches', async () => {
   await p.goto(base + '/scheduler/data?delay=0');
   await p.waitForSelector('#data-demo .bar[aria-label^="Tool check"]');
   const sw = (where) => `${where} [data-source=maintenance] [data-scheduler=source-switch]`;
-  const popover = '[data-scheduler=sources-panel]:not([role=dialog])';
-  const sheet = '[role=dialog][data-scheduler=sources-panel]';
+  const popover = '.bz-scheduler-sources[data-scheduler=sources-panel]';
+  const sheet = '.bz-scheduler-sources-sheet[data-scheduler=sources-panel]';
   await p.click('#data-toolbar [data-scheduler=sources]');
   await p.click(sw(popover));
   await p.waitForFunction(() => !document.querySelector('#data-demo .bar[aria-label^="Tool check"]'));
