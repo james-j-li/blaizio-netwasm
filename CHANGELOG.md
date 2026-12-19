@@ -12,57 +12,26 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ## [0.2.0] - 2026-12-19
 
-### Changed
+The second release: NetWasm.UI 0.22, Markdown and writing components, mail and release notes,
+richer AI chat, and the scheduler's Blaizio chrome grown to calendars, an assistant and a phone app.
 
-- **NetWasm.UI 0.22**: the packages now need `NwUi` / `NwUi.Browser` 0.22.x and NetWasm.Sdk **0.17.0**.
-  Set `"NetWasm.Sdk": "0.17.0"` under `msbuild-sdks` in your `global.json`. The site's WebAssembly is
-  smaller with the new SDK.
+**Upgrading from 0.1.0:** set `"NetWasm.Sdk": "0.17.0"` under `msbuild-sdks` in `global.json`, and if you
+reference NetWasm.UI yourself, use `[0.22.0, 0.23.0)`. Nothing else in 0.1.0's public API was removed; the
+chat's run states are additive (a stopped tool call now ends as `Cancelled`, not as an error).
 
-### Fixed
+### Highlights
 
-- **Chat**: Retry shows only under the last reply. Retrying an older one rewrote the conversation from the end
-  while the button sat on an earlier answer.
-- **Ask the schedule**: a proposal card stops watching its proposal once it is approved, declined or gone, and
-  the tools forget it, so a long session no longer keeps every card and its subscription alive.
-- **Event dialog**: if the host's `OnAttach` task throws, the dialog shows "Could not attach the file" as a
-  toast (in all eleven languages) instead of the exception escaping an `async void`.
-- **Release workflow**: `publish.yml` runs the unit tests at the commit it packs, so a tag pushed by hand
-  can no longer publish packages that fail them.
-
-### Changed
-
-- **Ask the schedule**: `propose_level`, `propose_resolve` and `propose_fit` now run through the scheduler's
-  `ScheduleTools.InvokeAsync` (0.9.1), so a proposal over hundreds of events is worked out a slice a frame
-  instead of blocking the page for one long frame. `SchedulerToolFlow` gains `CallAsync` and an optional async
-  invoke; `Call` and `Invoke` keep their synchronous answers.
+- **NetWasm.UI 0.22 and NetWasm.Sdk 0.17.0**: the site's WebAssembly is 10 % smaller, with no slowdowns.
+- **Writing**: a Markdown parser, `BzMarkdown` and `BzRichTextEditor` that saves Markdown.
+- **Communication**: a mailbox (`BzMailbox`, `BzMailComposer`) and release notes (`BzReleaseNotes`, `BzWhatsNew`).
+- **AI chat**: run states (stopped, skipped, rejected, guardrails), labels in any language, kept suggestions.
+- **Scheduler**: calendar views and Split, a full event editor, "Ask the schedule", My schedule for
+  phones, data sources, repeats, time zones and eleven languages.
+- **Examples**: an ERP example app with a scripted assistant, and links to Pawtrace's AI demos.
 
 ### Added
 
-- **`ChatLabels`** and `BzChat.Labels`: every word the chat shows or reads out (greeting, Retry, Copy reply,
-  Stopped, the tool call and approval states, the run summary, the prompt's Send, Stop and Attach, the view
-  card) in one object, so an app can put the whole chat in its own language. Defaults stay English.
-  `BzToolCall.NoneLabel` replaces a hard-coded "None".
-
-- **Scheduler 0.9.0** (pin `df3338a`): the feature demos are 120 in twenty groups, with the new
-  Assistant and My schedule groups (the assistant demos' answers as buttons under the chart, the My schedule
-  demos in a phone-wide frame on a desktop, both played by touch in `scheduler-demos.mjs`). `--tl-proposal`,
-  `--tl-proposal-fill` and `--tl-proposal-quiet` are mapped for Nova and Nova Calm, light and dark.
-- **Ask the schedule** (`BlaizioNw.Scheduler.Assistant`, `chrome.UseAssistant()`): an Ask button (and
-  Ctrl+/) that opens a resizable panel beside the chart that keeps its width, or a bottom sheet on a phone;
-  suggestion chips from the schedule's names, question history, Clear; answers as cards (events with Select
-  all and Show only these, free time with Use this slot, load per person, conflicts grouped with Show and
-  Propose a fix, the critical path with slack, what changed, why); tool calls as `BzToolCall`; proposals as a
-  `BzApproval` card with before and after, what they clear and make, ghosts on the timeline or calendar while
-  open, and Accept as one undo step with a toast's Undo. Rule-based (`QuickAsk`) with no model; a host's model
-  plugs in through `SchedulerAssistantOptions.Responder` and `SchedulerAssistantTools` (`DescribeJson`,
-  `Invoke`, `Call`; `RequireHumanAccept` on). Its words are in `SchedulerChromeText` in eleven languages.
-  `/scheduler/assistant`, with a clearly labelled scripted demo model; Ask on `/scheduler` and
-  `/scheduler/calendar`.
-- **My schedule** (`BlaizioNw.Scheduler.MySchedule`): `BzMySchedule`, the person's schedule as a phone app
-  (app bar with a bell of changes, bottom tabs or a side rail, pull to refresh, event and time off sheets
-  with progress, Start, Done, a note, Got it, Ask to swap and the calendar file, a Requests tab, reminders as
-  toasts), and the planner's `BzSchedulerRequests` inbox (Approve, Decline), sharing a `SchedulerRequests`.
-  `/scheduler/my` and `/scheduler/showcase` ("Everything together").
+#### Components
 
 - **Markdown** (`BlaizioNw.Base`): a hand-written parser and writer with no dependency
   (`Markdown.Parse`, `Write`, `Normalize`, `ToPlainText`), CommonMark blocks and inlines plus GFM
@@ -97,30 +66,14 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   box (container queries). `BzMailComposer` writes a message: address chips that flag bad emails, a
   subject, a `BzRichTextEditor` body, attachments, Send / Save draft / Discard. New gallery section,
   Mail page, [docs/communication.md](docs/communication.md#mail) and `tests/e2e/mail.mjs`.
-- **ERP example on the website** (`/examples/erp`, `site/Pages/Examples/Erp/`): a second example app,
-  an ERP for a made-up wholesaler (overview, general ledger, profit and loss, balance sheet, cash flow,
-  invoices, budget vs actual, statistics on up to a million postings with charts and grid filtering each
-  other, settings), with its data generated in the browser and a phone layout with a bottom bar and More.
-  Checked by `tests/e2e/erp.mjs`.
-- **ERP example: a scripted assistant, Mail, Notes and What's new** (site only): an Ask AI panel
-  (`BzChat` in a sheet, Markdown replies, chart views, approvals, guardrails, usage) runs nine fixed
-  workflows with no model (explain a variance, draft a dunning email that opens the composer on approval,
-  summarize the close and save it to Notes, a 13-week forecast, unusual postings shown in the statistics
-  grid, a blocked export), opened from buttons on the pages. New pages: a finance mailbox with summaries
-  and drafted replies, Markdown notes with scripted writing actions and export, and release notes with
-  a What's new button and a drafted release previewed. Mail takes the Ledger's place in the phone's bottom bar.
-- **Scheduler chrome for Timeline 0.6.0** (`BlaizioNw.Scheduler`): the event editor has four tabs
-  (General; Schedule: date rule, deadline, pinned, calendar, priority, buffers; Resources: several
-  resources with units, effort-driven; Links: waits for / followed by with type and lag); the link
-  editor picks the link type and takes a lead (negative lag); a new `BzSchedulerConflictDialog` asks
-  what to do when an edit breaks a rule (`chrome.Conflict`, `chrome.ConflictPrompts`); Level is a
-  split button with options (`SchedulerLevelControl`: dates, selected only, resources, priority,
-  splits, longest delay) and a Details list of the moves; a new `BzSchedulerRowMenu` on grid rows and
-  group headers (histogram, collapse / expand, level this row); the bar menu adds Pin here / Unpin,
-  Split here and Add deadline here. `chrome.Calendars` names the calendars the editor offers. The
-  timeline's new tokens (broken links, rules, deadlines, pins, holidays, buffers) are themed for Nova
-  and Nova Calm, light and dark. The `/scheduler` page's first week shows one of each rule, with a
-  legend.
+- **BzSlider** / **BaseSlider**: `LargeStep`, what PageUp and PageDown move by (ten steps by default).
+
+#### AI chat
+
+- **`ChatLabels`** and `BzChat.Labels`: every word the chat shows or reads out (greeting, Retry, Copy reply,
+  Stopped, the tool call and approval states, the run summary, the prompt's Send, Stop and Attach, the view
+  card) in one object, so an app can put the whole chat in its own language. Defaults stay English.
+  `BzToolCall.NoneLabel` replaces a hard-coded "None".
 - **Chat run states** (issue 30), all additive: a stopped reply ends its running tool calls and run
   steps as the new `ToolCallStatus.Cancelled` / `ChatRunStepStatus.Cancelled` (no longer as errors) at
   the stop time, and `ChatRun.Outcome` (`ChatRunOutcome`: Running, Done, Stopped, Error) and
@@ -136,7 +89,25 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 - **BzChat**: an `AbovePrompt` slot between the transcript and the prompt box, and
   `SuggestionsMode = ChatSuggestionsMode.Keep`, which keeps the suggestions after the first message as
   a row of chips above the prompt that scrolls sideways (disabled while a reply streams).
-- **BzSlider** / **BaseSlider**: `LargeStep`, what PageUp and PageDown move by (ten steps by default).
+
+#### Scheduler chrome
+
+- **Scheduler 0.9.2** (submodule at `75f2a7b`): the feature demos are 120 in twenty groups, with the new
+  Assistant and My schedule groups (the assistant demos' answers as buttons under the chart, the My schedule
+  demos in a phone-wide frame on a desktop, both played by touch in `scheduler-demos.mjs`). `--tl-proposal`,
+  `--tl-proposal-fill` and `--tl-proposal-quiet` are mapped for Nova and Nova Calm, light and dark.
+- **Scheduler chrome for Timeline 0.6.0** (`BlaizioNw.Scheduler`): the event editor has four tabs
+  (General; Schedule: date rule, deadline, pinned, calendar, priority, buffers; Resources: several
+  resources with units, effort-driven; Links: waits for / followed by with type and lag); the link
+  editor picks the link type and takes a lead (negative lag); a new `BzSchedulerConflictDialog` asks
+  what to do when an edit breaks a rule (`chrome.Conflict`, `chrome.ConflictPrompts`); Level is a
+  split button with options (`SchedulerLevelControl`: dates, selected only, resources, priority,
+  splits, longest delay) and a Details list of the moves; a new `BzSchedulerRowMenu` on grid rows and
+  group headers (histogram, collapse / expand, level this row); the bar menu adds Pin here / Unpin,
+  Split here and Add deadline here. `chrome.Calendars` names the calendars the editor offers. The
+  timeline's new tokens (broken links, rules, deadlines, pins, holidays, buffers) are themed for Nova
+  and Nova Calm, light and dark. The `/scheduler` page's first week shows one of each rule, with a
+  legend.
 - **Scheduler chrome on phones, for Timeline 0.7.0** (`BlaizioNw.Scheduler`): below 640 px (and on a
   short touch screen in landscape) the editors, Level options, View, the conflict question and both
   menus are bottom sheets (`BzSchedulerSheet`) with a pinned footer, a close button that takes the
@@ -168,7 +139,6 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   light and dark. `/scheduler` gains Export, Import, the unplanned jobs, a weekly safety walk, the language
   and zone pickers and `?lang=`; `/scheduler/data` shows sources from a server; the feature demos are 90
   in 17 groups.
-
 - **Scheduler chrome for the calendar views** (`BlaizioNw.Scheduler.Calendar`, its own project over
   `Scheduling.Calendar`): `BzSchedulerCalendar` shows the scheduler's day, week and month views with
   `BzSchedulerCalendarToolbar` (also usable alone: title, Previous / Today / Next with their shortcuts in
@@ -184,7 +154,6 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   another view in the chrome's place. New page `/scheduler/calendar` (a team calendar with language and
   zone pickers); `/scheduler` gains the switch (`?view=calendar`); the feature demos show all 100 in 18
   groups, the calendar demos with the calendar toolbar. Checked by `tests/e2e/scheduler-calendar.mjs`.
-
 - **Scheduler: the newer calendar views and Split** (`BlaizioNw.Scheduler.Calendar`, Timeline 0.8.0 part 2,
   scheduler pinned at 9f295a4 with 108 demos): the view switcher offers List, Year and custom spans ("4
   days", "2 weeks") when the host lists them; the list's span and "Show empty days", the year's tint (hours
@@ -200,7 +169,37 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   Checklist, Files and notes, Activity and custom fields; validated, one undo step, Cancel asks, Duplicate,
   Delete, templates. Opened from the quick editor's More options, the event menu and the host. New page
   `/scheduler/event-dialog`. Checked by `tests/e2e/scheduler-event-dialog.mjs`.
+- **Ask the schedule** (`BlaizioNw.Scheduler.Assistant`, `chrome.UseAssistant()`): an Ask button (and
+  Ctrl+/) that opens a resizable panel beside the chart that keeps its width, or a bottom sheet on a phone;
+  suggestion chips from the schedule's names, question history, Clear; answers as cards (events with Select
+  all and Show only these, free time with Use this slot, load per person, conflicts grouped with Show and
+  Propose a fix, the critical path with slack, what changed, why); tool calls as `BzToolCall`; proposals as a
+  `BzApproval` card with before and after, what they clear and make, ghosts on the timeline or calendar while
+  open, and Accept as one undo step with a toast's Undo. Rule-based (`QuickAsk`) with no model; a host's model
+  plugs in through `SchedulerAssistantOptions.Responder` and `SchedulerAssistantTools` (`DescribeJson`,
+  `Invoke`, `Call`; `RequireHumanAccept` on). Its words are in `SchedulerChromeText` in eleven languages.
+  `/scheduler/assistant`, with a clearly labelled scripted demo model; Ask on `/scheduler` and
+  `/scheduler/calendar`.
+- **My schedule** (`BlaizioNw.Scheduler.MySchedule`): `BzMySchedule`, the person's schedule as a phone app
+  (app bar with a bell of changes, bottom tabs or a side rail, pull to refresh, event and time off sheets
+  with progress, Start, Done, a note, Got it, Ask to swap and the calendar file, a Requests tab, reminders as
+  toasts), and the planner's `BzSchedulerRequests` inbox (Approve, Decline), sharing a `SchedulerRequests`.
+  `/scheduler/my` and `/scheduler/showcase` ("Everything together").
 
+#### Website
+
+- **ERP example on the website** (`/examples/erp`, `site/Pages/Examples/Erp/`): a second example app,
+  an ERP for a made-up wholesaler (overview, general ledger, profit and loss, balance sheet, cash flow,
+  invoices, budget vs actual, statistics on up to a million postings with charts and grid filtering each
+  other, settings), with its data generated in the browser and a phone layout with a bottom bar and More.
+  Checked by `tests/e2e/erp.mjs`.
+- **ERP example: a scripted assistant, Mail, Notes and What's new** (site only): an Ask AI panel
+  (`BzChat` in a sheet, Markdown replies, chart views, approvals, guardrails, usage) runs nine fixed
+  workflows with no model (explain a variance, draft a dunning email that opens the composer on approval,
+  summarize the close and save it to Notes, a 13-week forecast, unusual postings shown in the statistics
+  grid, a blocked export), opened from buttons on the pages. New pages: a finance mailbox with summaries
+  and drafted replies, Markdown notes with scripted writing actions and export, and release notes with
+  a What's new button and a drafted release previewed. Mail takes the Ledger's place in the phone's bottom bar.
 - **Website: Pawtrace's demos** (site only, no package changes): the AI category lists three demos
   of [Pawtrace](https://github.com/james-j-li/Pawtrace), the family's AI agent UI kit: Agent Flow (a
   scripted support agent beside its live flow, waterfall, replay, approval and guardrails), Ask Your
@@ -214,10 +213,17 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ### Changed
 
+- **NetWasm.UI 0.22**: the packages now need `NwUi` / `NwUi.Browser` 0.22.x and NetWasm.Sdk **0.17.0**.
+  Set `"NetWasm.Sdk": "0.17.0"` under `msbuild-sdks` in your `global.json`. The site's WebAssembly is
+  smaller with the new SDK (19.4 → 17.4 MB raw); see
+  [the before and after benchmark](bench/results/nwui-0.22-upgrade-2026-12-18.md).
+- **Ask the schedule**: `propose_level`, `propose_resolve` and `propose_fit` now run through the scheduler's
+  `ScheduleTools.InvokeAsync` (0.9.1), so a proposal over hundreds of events is worked out a slice a frame
+  instead of blocking the page for one long frame. `SchedulerToolFlow` gains `CallAsync` and an optional async
+  invoke; `Call` and `Invoke` keep their synchronous answers.
 - Scheduler chrome: choosing another Group by takes the rows back to the top; an event made by Quick
   New event over time its calendar does not work is brought into view where it starts; the zone button
   names the place alone; on a phone the open Unplanned drawer keeps the chart to the room above it.
-
 - On touch screens the chat's Copy and Retry buttons and BzApproval's Approve and Reject are 44px tall.
 - The Chat page's Agent run demo shows a guardrail (passed and blocked), a tool that waits for
   approval (Skipped on Reject, Stopped on Stop), kept suggestions, the above-prompt slot and a run
@@ -225,6 +231,14 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ### Fixed
 
+- **Chat**: Retry shows only under the last reply. Retrying an older one rewrote the conversation from the end
+  while the button sat on an earlier answer.
+- **Ask the schedule**: a proposal card stops watching its proposal once it is approved, declined or gone, and
+  the tools forget it, so a long session no longer keeps every card and its subscription alive.
+- **Event dialog**: if the host's `OnAttach` task throws, the dialog shows "Could not attach the file" as a
+  toast (in all eleven languages) instead of the exception escaping an `async void`.
+- **Release workflow**: `publish.yml` runs the unit tests at the commit it packs, so a tag pushed by hand
+  can no longer publish packages that fail them.
 - Scheduler on a phone: while a scheduler sheet is open, a toast at the bottom (an Undo) shows at the top
   of the screen instead of off it, and a toast's action is 44 px tall under a finger; the sheet's close
   button is 44 px too.
