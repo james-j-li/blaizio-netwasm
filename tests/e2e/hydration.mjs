@@ -7,7 +7,8 @@
 // and the real value is applied on mount. This check fails when a page
 //   - replaces more nodes than its entry in ALLOWED below (default 0),
 //   - throws (a page error) or logs a console error,
-//   - is wider than the screen.
+//   - is wider than the screen,
+//   - is a prerendered timeline page (TIMELINES below) whose HTML has no bars, or whose bars hydration did not keep.
 // Usage (from the repo root):
 //   dotnet publish site -c Release -o artifacts/site
 //   node tests/e2e/hydration.mjs artifacts/site [screenshots-dir] [desktop|phone]
@@ -32,6 +33,10 @@ const shiftDays = Number(process.env.HYDRATION_SHIFT_DAYS ?? 0);
 // in 2 days"): this check visits on the build's day, and pages.yml rebuilds the site every morning.
 const ALLOWED = {
 };
+// The prerendered timelines (TimelineOptions.InitialViewport, scheduler 0.9.3): each of these pages' HTML has the
+// timeline's bars, and hydration keeps every one of them (the same elements, not rebuilt). Any other page whose HTML
+// has a timeline with an initial viewport (data-initial) is held to the same.
+const TIMELINES = ['/scheduler', '/scheduler/event-dialog', '/scheduler/showcase', '/scheduler/my', '/scheduler/assistant', '/examples/dashboard'];
 const allowed = (route, mode) => {
   const a = ALLOWED[route];
   return a === undefined ? 0 : typeof a.count === 'number' ? a.count : (a.count?.[mode] ?? 0);
@@ -83,7 +88,9 @@ const patch = (js) => describe + js
   .replace(/yc\.remove\(\);(\s*)s\.mismatches\+\+;/, 'yc.remove();$1s.mismatches++; __nwMiss(y, null, yc);')
   + `
 ;(() => { const h = globalThis.__nwuiHydrate; if (!h) return;
-  const w = function (...a) { try { return h.apply(this, a); } finally { globalThis.__nwuiHydrated = (globalThis.__nwuiHydrated ?? 0) + 1; } };
+  const w = function (...a) { try { return h.apply(this, a); } finally {
+    globalThis.__nwuiKept = (globalThis.__nwuiBars ?? []).filter((b) => b.isConnected).length;
+    globalThis.__nwuiHydrated = (globalThis.__nwuiHydrated ?? 0) + 1; } };
   Object.assign(w, h); globalThis.__nwuiHydrate = w; })();`;
 
 // The pages built around "today" (the scheduler's demo schedules, a calendar's today) were prerendered on the
@@ -96,6 +103,7 @@ const offset = (day(built) === day(Date.now()) ? 0 : built - Date.now()) + shift
 const browser = await chromium.launch();
 const fail = (msg) => { console.error('FAIL', msg); process.exitCode = 1; };
 const counts = {};
+const bars = {};
 
 for (const mode of only ? [only] : ['desktop', 'phone']) {
   // One context per mode, reused by every page, so the Wasm and the assets load from the cache after the first.
@@ -104,6 +112,11 @@ for (const mode of only ? [only] : ['desktop', 'phone']) {
     const r = await route.fetch();
     await route.fulfill({ response: r, body: patch(await r.text()) });
   });
+  // The timeline bars the page's HTML has, before the app starts (DOMContentLoaded comes while the Wasm downloads).
+  await context.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+    globalThis.__nwuiBars = [...document.querySelectorAll('.tl-body .bar')];
+    globalThis.__nwuiInitial = document.querySelectorAll('.tl-viewport[data-initial]').length;
+  }));
   if (offset) {
     await context.addInitScript((off) => {
       const RealDate = Date;
@@ -130,6 +143,13 @@ for (const mode of only ? [only] : ['desktop', 'phone']) {
       errors.push(`did not hydrate: ${e.message.split('\n')[0]}`);
     }
     const misses = await page.evaluate(() => globalThis.__nwuiMisses ?? []).catch(() => []);
+    const tl = await page.evaluate(() => ({ html: globalThis.__nwuiBars?.length ?? 0, kept: globalThis.__nwuiKept ?? 0, initial: globalThis.__nwuiInitial ?? 0 })).catch(() => null);
+    if (tl && (TIMELINES.includes(route) || tl.initial > 0)) {
+      (bars[route] ??= {})[mode] = tl;
+      if (tl.initial === 0) fail(`${mode} ${route}: the prerendered timeline has no initial viewport (data-initial): TimelineOptions.InitialViewport not set or not copied`);
+      if (tl.html === 0) fail(`${mode} ${route}: the prerendered timeline has no bars in its HTML`);
+      else if (tl.kept !== tl.html) fail(`${mode} ${route}: hydration kept ${tl.kept} of the HTML's ${tl.html} timeline bars`);
+    }
     const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth).catch(() => 0);
     (counts[route] ??= {})[mode] = replaced;
     const max = allowed(route, mode);
@@ -144,6 +164,8 @@ for (const mode of only ? [only] : ['desktop', 'phone']) {
 const changed = Object.entries(counts).filter(([, c]) => Object.values(c).some((n) => n > 0));
 console.log(`replaced nodes per route (${routes.length} routes${shiftDays ? `, clock +${shiftDays} days` : ''}):` + (changed.length ? '' : ' none'));
 for (const [route, c] of changed) console.log(`  ${route}: ${Object.entries(c).map(([m, n]) => `${m} ${n}`).join(', ')}`);
+console.log('timeline bars in the HTML, kept by hydration:');
+for (const [route, c] of Object.entries(bars)) console.log(`  ${route}: ${Object.entries(c).map(([m, t]) => `${m} ${t.kept} of ${t.html}`).join(', ')}`);
 await browser.close();
 server.close();
 console.log(process.exitCode ? 'hydration: failed' : 'hydration: ok');
