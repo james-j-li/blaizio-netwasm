@@ -19,6 +19,8 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   reply never asked, and the end of a reply cancels every approval still waiting, so a wait can no longer hang.
 - **Chat**: streamed text grows in a builder and chunks that arrive together are shown as one update. Each chunk
   used to copy the whole reply twice, so a long reply slowed down as it grew.
+- **Scheduler import**: closing the file picker without choosing a file no longer leaves a hidden `<input>` in
+  `<body>` (the `cancel` event, with a focus fallback for older browsers). The site's demo picker got the same fix.
 
 ## [0.2.0] - 2026-12-19
 
