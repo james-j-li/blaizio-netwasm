@@ -23,6 +23,10 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ### Changed
 
+- **Website**: the Scheduler page has a Performance section: the scheduler's stress benchmark, and the scheduler
+  pages' first paint rendered in the browser only against prerendered (bench/results/scheduler-rendering-2026-12-19.md).
+  `bench/firstpaint.mjs` can also time a page's real content (`FP_CONTENT`) and emulate a phone (`FP_VIEWPORT`, `FP_CPU`).
+  The README's scheduler numbers are today's (0.9.2), and the page's "Use it" names the `BlaizioNw.Scheduler` package.
 - **Server-safe start-up** (for publish-time prerendering and NwUi.Server rendering): the library's
   behind-the-scenes state is per render on a server (`RenderLocal<T>`): the default theme service,
   toast store and service, the hover card coordinator, and the counters behind chat message, part and

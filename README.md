@@ -145,7 +145,15 @@ Same data, same browser (headless Chromium, 4-core Xeon, **no GPU**). Scripts an
 
 | First bars on screen | Scroll frames over 33 ms | Drag and drop, to next frame | WebAssembly size |
 |---|---|---|---|
-| 291 ms | 0 / 239 | 14 ms | 652 KB |
+| 445 ms | 0 / 239 | 14 ms | 938 KB |
+
+Server rendering against client rendering, the scheduler pages of the website on 4G
+([results](bench/results/scheduler-rendering-2026-12-19.md)):
+
+| | First paint | Calendar's events visible | Interactive |
+|---|---|---|---|
+| Browser only | 5.0 s | 4.9 s | 5.0 s |
+| **Prerendered** | **0.5 s** | **0.5 s** | 4.8 s |
 
 How they get there: [docs/architecture.md](docs/architecture.md).
 
