@@ -126,8 +126,11 @@ public sealed class BzGridChartPanel<TRow> : Component
         var debounce = new Debouncer(GridCharts.DebounceMs);
         if (Open.Peek())
         {
-            // Opened by the app rather than the button: pick a first chart the same way.
+            // Opened by the app rather than the button: pick a first chart the same way, and draw it now rather
+            // than after the debounce, so the first render has it (a prerendered or server-rendered page, written
+            // after the debounce, has it too: hydration would swap it for the pending box and back).
             ApplyDefaults();
+            Rebuild();
         }
 
         _ = new Effect(() =>
