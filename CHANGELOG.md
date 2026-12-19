@@ -75,6 +75,26 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   `<body>` (the `cancel` event, with a focus fallback for older browsers). The site's demo picker got the same fix.
 - **Scheduler sources**: the Sources popover and the phone's Sources sheet share each source's switch, so turning a
   source off in one shows in the other (and when the app calls `SourceLoader.SetEnabled` itself).
+- **Hydration**: a prerendered or server-rendered page is adopted node for node by the client's first render, where
+  these components used to differ (NetWasm.UI then throws the page's nodes away and builds them again, with a
+  visible jump at times):
+  - **Select**: the trigger's label and chevron are in the first render. The trigger is built before the listbox
+    whose options register the labels, so they came one update later; `SelectContext.AddOnceBuilt` adds such
+    parts once the whole select is built.
+  - **Virtualizer**: the seed rows are in the first render (the window was seeded by an effect made after them),
+    and an `ItemsProvider` that answers at once fills it (its seed request is made before the rows are built).
+  - **Color picker**: the eye dropper button comes on mount (whether the browser has the API was read while
+    building).
+  - **Input text**: a textarea starts with its value as its text, as a prerendered page writes it.
+  - **Sidebar**: whether the viewport is a phone's is read on mount.
+  - **Grid charts**: a chart panel open from the start draws its chart in the first render, not after the debounce.
+  - **Scheduler assistant**: a panel open from the start (`StartOpen`) closes on a phone on mount, instead of the
+    phone being read when the assistant is made.
+- **Website**: every prerendered page now hydrates without a replaced node, at desktop size and on a phone
+  (`tests/e2e/hydration.mjs`, run in CI): also the Scheduler page (its grid columns no longer depend on the
+  viewport; the minimap comes on mount) and the dashboard example (its timeline is in the first render when the app
+  starts on that page). The site is rebuilt every morning (`pages.yml`), so the scheduler pages' prerendered
+  schedules, built around the build's day, stay current.
 
 ## [0.2.0] - 2026-12-19
 
