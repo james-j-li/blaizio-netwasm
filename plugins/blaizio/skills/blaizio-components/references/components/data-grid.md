@@ -42,6 +42,7 @@ class in `src/BlaizioNw.Grid.Charts/BzGridChartPanel.cs`. "Chart this": a panel 
 - `GridChartSpec Spec` = `new()`: What to chart.
 - `Signal<bool> Open` = `new(false)`: Whether the panel is shown.
 - `string ChartHeight` = `"18rem"`: The height of the drawing, as CSS. Defaults to 18rem.
+- `GridLabels? Labels`: The panel's words (and its Chart button's); null for the grid's (`GridModel{TRow}.Labels`).
 - `void Toggle()`: Opens or closes the panel. Opening with more than one cell selected charts the selection; opening with nothing chosen picks a first chart (the first number column, along the first date column when there is one).
 - `void ApplyDefaults()`: Fills in x and the value columns when none are chosen.
 - `void Rebuild()`: Builds the data now, without waiting for the debounce.
@@ -121,6 +122,7 @@ class in `src/BlaizioNw.Grid/BzDataGrid.cs`. A data grid for large tables. The d
 - `double DetailHeight` = `160`
 - `Slot? Empty`: Shown when no row passes the filters.
 - `string? AriaLabel`
+- `GridLabels Labels` = `GridLabels.English`: The words the grid shows and reads out (the toolbar, menus, filters, status bar, edit errors, what a screen reader hears); English by default. See `GridLabels`.
 
 ### BzDataGrid<TRow>
 
@@ -212,6 +214,109 @@ class in `src/BlaizioNw.Grid/GridKeyboard.cs`
 
 - `bool Key(string key, GridMods mods)`: The keyboard model (the ARIA grid pattern). `key` is a DOM key name (ArrowDown, Enter, a, " "). Returns whether the grid handled it, in which case the browser's default is prevented.
 - `void ScrollTo(int displayRow, string? columnId = null)`: Scrolls a display row (and a column) into view.
+
+### GridLabels
+
+class in `src/BlaizioNw.Grid/GridLabels.cs`. The words `BzDataGrid{TRow}` uses: the toolbar, the column menu and filters, the status bar, the context menu, edit errors and what a screen reader hears; and those of the chart add-on (`BzGridChartPanel`, the Chart button, the header charts). Defaults are English; set the ones you translate with an object initializer, `new GridLabels { Undo = "Rückgängig", … }`, and give it to `BzDataGrid.Labels` (and to `BzGridChartPanel.Labels`). The words with a number or a name in them are functions.
+
+- `static string N(long n)`: A count as the grid writes it: 1,234.
+- `string Grid` = `"Data grid"`: The grid's accessible name when `BzDataGrid.AriaLabel` is not set.
+- `string NoRows` = `"No rows"`
+- `string NoRowsMatch` = `"No rows match"`
+- `string ClearFilters` = `"Clear filters"`
+- `string SelectRow` = `"Select row"`
+- `string SelectAllRows` = `"Select all rows"`
+- `string Blank` = `"(blank)"`: A group key that is empty.
+- `string Copy` = `"Copy"`
+- `string CopyWithHeaders` = `"Copy with headers"`
+- `string FilterByThisValue` = `"Filter by this value"`
+- `string Tools` = `"Grid tools"`
+- `string Search` = `"Search"`
+- `string SearchRows` = `"Search rows"`
+- `string ClearAllFilters` = `"Clear all filters"`
+- `Func<int, string> FilterCount` = `n => N(n) + (n == 1 ? " filter" : " filters")`: The chip that clears the filters: "1 filter", "3 filters".
+- `string Group` = `"Group"`
+- `Func<int, string> GroupCount` = `n => "Group (" + N(n) + ")"`: The Group button while rows are grouped: "Group (2)".
+- `string GroupRowsBy` = `"Group rows by"`
+- `string ExpandAll` = `"Expand all"`
+- `string CollapseAll` = `"Collapse all"`
+- `string Ungroup` = `"Ungroup"`
+- `string Columns` = `"Columns"`
+- `string ShowColumns` = `"Show columns"`
+- `string ShowAll` = `"Show all"`
+- `string RowDensity` = `"Row density"`
+- `string Compact` = `"Compact"`
+- `string Normal` = `"Normal"`
+- `string Comfortable` = `"Comfortable"`
+- `Func<string, string> DensityRows` = `density => density + " rows"`: A density button's accessible name: "Compact rows".
+- `string Undo` = `"Undo"`
+- `string Redo` = `"Redo"`
+- `string ExportCsv` = `"Export CSV"`
+- `string Export` = `"Export"`: The Export button's short text.
+- `Func<long, string> Rows` = `n => N(n) + (n == 1 ? " row" : " rows")`: All rows show: "1 row", "1,234 rows".
+- `Func<long, long, string> RowsOf` = `(shown, total) => N(shown) + " of " + N(total) + " rows"`: A filter or search hides some: "12 of 1,234 rows".
+- `Func<long, string> InGroups` = `n => " in " + N(n) + " groups"`: Added while grouped: " in 4 groups".
+- `Func<long, string> Selected` = `n => N(n) + " selected"`
+- `Func<long, string> Count` = `n => "Count " + N(n)`: The selected range: "Count 12".
+- `Func<string, string, string, string, string, string> Aggregates`: The selected numbers (sum, average, min, max, already written short) and the count text.
+- `string Pages` = `"Pages"`
+- `string PreviousPage` = `"Previous page"`
+- `string NextPage` = `"Next page"`
+- `Func<int, int, string> PageOf` = `(page, pages) => "Page " + page.ToString(Inv) + " of " + pages.ToString(Inv)`: "Page 2 of 9".
+- `string EditedRowsStay` = `"Edited rows stay where they are until the next sort or filter"`: The header's mark while edited rows wait for the next sort or filter.
+- `Func<string, string> FilterColumn` = `title => "Filter " + title`: A column's filter button, and the title of its filter form: "Filter Price".
+- `Func<string, string> ColumnMenu` = `title => title + " column menu"`: A column's menu button: "Price column menu".
+- `string SortAscending` = `"Sort ascending"`
+- `string SortDescending` = `"Sort descending"`
+- `string ClearSort` = `"Clear sort"`
+- `string FilterMenu` = `"Filter…"`: The menu item that opens the filter form.
+- `string ClearFilter` = `"Clear filter"`
+- `Func<string, string> GroupBy` = `title => "Group by " + title`: "Group by Price".
+- `string PinLeft` = `"Pin left"`
+- `string PinRight` = `"Pin right"`
+- `string Unpin` = `"Unpin"`
+- `string Autosize` = `"Autosize"`
+- `string HideColumn` = `"Hide column"`
+- `string Condition` = `"Condition"`
+- `string Contains` = `"Contains"`
+- `string EqualsTo` = `"Equals"`
+- `string NotEquals` = `"Does not equal"`
+- `string StartsWith` = `"Starts with"`
+- `string EndsWith` = `"Ends with"`
+- `string IsEmpty` = `"Is empty"`
+- `string Between` = `"Between"`
+- `string Value` = `"Value"`
+- `string And` = `"And"`: The second value of Between.
+- `string Any` = `"Any"`
+- `string Yes` = `"Yes"`
+- `string No` = `"No"`
+- `string All` = `"All"`
+- `string None` = `"None"`
+- `string Clear` = `"Clear"`
+- `string Apply` = `"Apply"`
+- `string EnterNumber` = `"Enter a number"`
+- `string EnterDate` = `"Enter a date as yyyy-mm-dd"`
+- `string EnterYesOrNo` = `"Enter yes or no"`
+- `Func<IReadOnlyList<string>, string> ChooseOneOf` = `options => "Choose one of: " + string.Join(", ", options)`
+- `Func<string, string> ColumnHeader` = `title => title + ", column header"`: "Price, column header".
+- `Func<string, long, bool, string> GroupRow`: A group row: its key (or `Blank`), its row count and whether it is open.
+- `Func<long, string, string, string> Cell` = `(row, title, text) => "Row " + row.ToString(Inv) + ", " + title + ", " + text`: A cell: its row number (from 1), its column's title and its text.
+- `string Chart` = `"Chart"`: The toolbar button that opens the chart panel, and the panel's name without a title.
+- `string ChartButtonTitle` = `"Chart the selection or columns"`
+- `Func<string, string> ChartOf` = `title => "Chart: " + title`: The panel's name: "Chart: Price by Date".
+- `string CloseChart` = `"Close chart"`
+- `Func<string, string> KindChart` = `kind => kind + " chart"`: A chart-type button: "Line chart".
+- `string ChartType` = `"Chart type"`
+- `string Data` = `"Data"`: The chart's data choice (the selection, or columns).
+- `string Selection` = `"Selection"`
+- `string XAxis` = `"X axis"`
+- `string RowOrder` = `"Row order"`
+- `string Values` = `"Values"`
+- `string ChartThis` = `"Chart this"`
+- `Func<string, string> DistributionOf` = `title => "Distribution of " + title`: A header histogram's name before it has counted: "Distribution of Price".
+- `Func<string, string> DistributionEmpty` = `title => "Distribution of " + title + ": no values"`: A header histogram's name when the rows hold no value: "Distribution of Price: no values".
+- `Func<string, long, string, string, string> DistributionRange`: A header histogram's name: the title, how many values, the lowest and the highest (written as the column writes them).
+- `Func<string, string> SummaryOf` = `title => "Summary of " + title`: A header summary bar's name while it has no text: "Summary of Status".
 
 ### GridModel<TRow>
 

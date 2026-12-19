@@ -237,7 +237,7 @@ class in `src/BlaizioNw.Ui/Components/Chat/ChatRun.cs`. The app's price list: mo
 
 class in `src/BlaizioNw.Ui/Components/Chat/ChatSession.cs`. What a `ChatResponder` answers: the conversation so far, oldest first, ending with the person's latest message.
 
-- `Task<bool> WaitForApprovalAsync(string approvalId, CancellationToken cancellationToken = default)`: Waits for the person to answer the approval asked with `ChatUpdate.ApprovalAsked(string, string, string?)`: true for Approve, false for Reject. Cancelled when `cancellationToken` is (pass the responder's token, so Stop ends the wait) and when the reply ends without an answer.
+- `Task<bool> WaitForApprovalAsync(string approvalId, CancellationToken cancellationToken = default)`: Waits for the person to answer the approval asked with `ChatUpdate.ApprovalAsked(string, string, string?)`: true for Approve, false for Reject. Cancelled when `cancellationToken` is (pass the responder's token, so Stop ends the wait) and when the reply ends without an answer. Yield the ApprovalAsked update first: an id this reply never asked fails at once with an `InvalidOperationException` instead of waiting for an answer that cannot come.
 
 ### ChatMessage
 
