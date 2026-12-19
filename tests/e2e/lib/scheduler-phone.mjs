@@ -15,6 +15,9 @@ export async function phoneChecks(device, h) {
   const t = await touchOn(context, p);
 
   const open = async (query = '?group=0') => {
+    // A sheet closed by the step before gives its history entry back 400 ms later (history.back()),
+    // which would cancel this navigation (net::ERR_ABORTED): let that happen first.
+    await p.waitForFunction(() => !history.state?.bzSheet, null, { timeout: 2000 }).catch(() => {});
     await p.goto(base + '/scheduler' + query);
     await p.waitForSelector('#scheduler-demo .bar');
     await p.waitForSelector('[data-slot=scheduler-toolbar] [data-scheduler=more]');
