@@ -105,6 +105,60 @@ if (await has('DataTable')) {
   check((await page.textContent(`${v} tr[data-bz-virtual-index="1000"] td`)).trim() === 'ROW-1001', 'datatable: virtual row content');
   await page.$eval(`${v} [data-slot=table-container]`, (e) => { e.scrollTop = 0; });
   await shot('datatable-virtual', v);
+
+  // Column layout: resize, move and pin (ts/dataTable.ts createColumns), by mouse and by keys.
+  const c = '#dt-columns';
+  await page.waitForSelector(`${c} table[data-bz-columns][data-bz-sized]`);
+  const keys = () => page.$$eval(`${c} thead th[data-bz-column]`, (ths) => ths.map((th) => th.dataset.bzColumn).join(','));
+  const stateHas = (text) => page.waitForFunction((t) => document.querySelector('#dt-columns-state').textContent.includes(t), text);
+  const widthOf = (key) => page.$eval(`${c} thead th[data-bz-column="${key}"]`, (th) => Math.round(th.getBoundingClientRect().width));
+  check(await keys() === 'Id,Status,Email,Method,Amount', `datatable columns: declared order (${await keys()})`);
+  check(await attr(`${c} thead th[data-bz-column=Id]`, 'data-pinned') === 'start', 'datatable columns: Id pinned to the start');
+  check(await attr(`${c} thead th[data-bz-column=Amount]`, 'data-pinned') === 'end', 'datatable columns: Amount pinned to the end');
+  check((await page.$$(`${c} thead th[data-bz-column=Amount] [data-bz-resizer]`)).length === 0, 'datatable columns: Amount opts out of resizing');
+  check(Math.abs(await widthOf('Status') - 130) <= 1, `datatable columns: Width=130 laid out (${await widthOf('Status')})`);
+  // The column menu is for touch: a mouse page shows none.
+  check(!(await page.isVisible(`${c} [data-slot=data-table-column-menu]`)), 'datatable columns: no column menu for a mouse');
+
+  // Drag the Status header's end edge 60px.
+  await page.$eval(c, (e) => e.scrollIntoView({ block: 'center' }));
+  const grip = await page.$(`${c} thead th[data-bz-column=Status] [data-bz-resizer]`);
+  const gb = await grip.boundingBox();
+  await page.mouse.move(gb.x + gb.width / 2, gb.y + gb.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 6; i++) await page.mouse.move(gb.x + gb.width / 2 + i * 10, gb.y + gb.height / 2);
+  await page.mouse.up();
+  await page.waitForFunction(() => /Status 1[89]\dpx/.test(document.querySelector('#dt-columns-state').textContent));
+  check(Math.abs(await widthOf('Status') - 190) <= 3, `datatable columns: dragged to about 190px (${await widthOf('Status')})`);
+
+  // Keys on a focused header: Method has no sort button, so the header is the tab stop.
+  await page.focus(`${c} thead th[data-bz-column=Method]`);
+  await page.keyboard.press('Alt+Shift+ArrowRight');
+  await stateHas('Method 130px');
+  await page.keyboard.press('Control+Shift+ArrowLeft');
+  await stateHas('Order: Id, Status, Method, Email, Amount');
+  check(await keys() === 'Id,Status,Method,Email,Amount', `datatable columns: Ctrl+Shift+Left moved Method (${await keys()})`);
+  await page.waitForTimeout(200);
+  check(await page.evaluate(() => document.activeElement?.closest('th')?.dataset.bzColumn) === 'Method', 'datatable columns: focus follows the moved column');
+  const firstRow = await page.$$eval(`${c} tbody tr:first-child td`, (tds) => tds.map((td) => td.textContent.trim()));
+  check(['Card', 'Invoice', 'Transfer'].includes(firstRow[2]), `datatable columns: cells follow the header (${firstRow.join('|')})`);
+  // A pinned column cannot leave its group.
+  await page.focus(`${c} thead th[data-bz-column=Id] button`);
+  await page.keyboard.press('Control+Shift+ArrowRight');
+  await page.waitForTimeout(300);
+  check(await keys() === 'Id,Status,Method,Email,Amount', 'datatable columns: a pinned column stays in its group');
+
+  // Drag a header: Status over Email's far half (the live move slides the others out of its way).
+  const from = await (await page.$(`${c} thead th[data-bz-column=Status]`)).boundingBox();
+  const to = await (await page.$(`${c} thead th[data-bz-column=Email]`)).boundingBox();
+  const y = from.y + from.height / 2;
+  await page.mouse.move(from.x + 20, y);
+  await page.mouse.down();
+  for (let i = 1; i <= 12; i++) await page.mouse.move(from.x + 20 + ((to.x + to.width * 0.8 - from.x - 20) * i) / 12, y);
+  await page.mouse.up();
+  await stateHas('Order: Id, Method, Email, Status, Amount');
+  check(await keys() === 'Id,Method,Email,Status,Amount', `datatable columns: a header drag moved Status (${await keys()})`);
+  await shot('datatable-columns', c);
 }
 
 // ---- Radar and radial bar charts -------------------------------------------------------------
@@ -189,6 +243,58 @@ if (await has('CodeBlock')) {
 
 
 if (errors.length) fail('console errors:\n' + errors.join('\n'));
+// ---- DataTable columns on a phone: the column menu, 44px targets, no page wider than the screen --
+if (await has('DataTable')) {
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  const phone = await ctx.newPage();
+  phone.on('pageerror', (e) => errors.push(String(e)));
+  await phone.goto(url);
+  const c = '#dt-columns';
+  await phone.waitForSelector(`${c} table[data-bz-columns]`);
+  await phone.$eval(c, (e) => e.scrollIntoView({ block: 'center' }));
+  const wide = await phone.evaluate(() => document.documentElement.scrollWidth);
+  check(wide <= 360, `datatable phone: the page is no wider than the screen (${wide})`);
+  const pkeys = () => phone.$$eval(`${c} thead th[data-bz-column]`, (ths) => ths.map((th) => th.dataset.bzColumn).join(','));
+  const stateHas = (text) => phone.waitForFunction((t) => document.querySelector('#dt-columns-state').textContent.includes(t), text);
+  const menu = `${c} thead th[data-bz-column=Status] [data-slot=data-table-column-menu]`;
+  check(await phone.isVisible(menu), 'datatable phone: the header has a column menu');
+  const mb = await (await phone.$(menu)).boundingBox();
+  check(mb.width >= 44 && mb.height >= 44, `datatable phone: the menu button is 44px (${mb.width}x${mb.height})`);
+  await phone.tap(menu);
+  await phone.waitForSelector('[data-column-action=later]');
+  const ib = await (await phone.$('[data-column-action=later]')).boundingBox();
+  check(ib.height >= 44, `datatable phone: a menu item is 44px tall (${ib.height})`);
+  await phone.tap('[data-column-action=later]');
+  await stateHas('Order: Id, Email, Status, Method, Amount');
+  check(await pkeys() === 'Id,Email,Status,Method,Amount', `datatable phone: Move later (${await pkeys()})`);
+  const before = await phone.$eval(`${c} thead th[data-bz-column=Status]`, (th) => th.getBoundingClientRect().width);
+  await phone.tap(menu);
+  await phone.waitForSelector('[data-column-action=wider]');
+  await phone.tap('[data-column-action=wider]');
+  await phone.waitForFunction(() => /Status \d+px/.test(document.querySelector('#dt-columns-state').textContent));
+  await phone.waitForTimeout(100);
+  const after = await phone.$eval(`${c} thead th[data-bz-column=Status]`, (th) => th.getBoundingClientRect().width);
+  check(after >= before + 30, `datatable phone: Wider (${before} -> ${after})`);
+  await phone.tap(menu);
+  await phone.waitForSelector('[data-column-action=reset]:not([data-disabled])');
+  await phone.tap('[data-column-action=reset]');
+  await phone.waitForFunction(() => !/Status \d+px/.test(document.querySelector('#dt-columns-state').textContent));
+  // Pinned: scrolled sideways, Id keeps to the start edge and Amount to the end.
+  const box = `${c} [data-slot=table-container]`;
+  check(await phone.$eval(box, (e) => e.scrollWidth > e.clientWidth), 'datatable phone: the table scrolls sideways');
+  await phone.$eval(box, (e) => { e.scrollLeft = 150; });
+  await phone.waitForTimeout(150);
+  const edges = await phone.$eval(box, (e) => {
+    const r = e.getBoundingClientRect();
+    const id = e.querySelector('tbody tr td[data-pinned=start]').getBoundingClientRect();
+    const amount = e.querySelector('tbody tr td[data-pinned=end]').getBoundingClientRect();
+    return { start: Math.round(id.left - r.left), end: Math.round(r.right - amount.right) };
+  });
+  check(Math.abs(edges.start) <= 2 && edges.end >= -2 && edges.end <= 20, `datatable phone: pinned cells stay at the edges (${JSON.stringify(edges)})`);
+  if (shots) await phone.screenshot({ path: join(shots, 'heavy-datatable-columns-phone.png') });
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 console.log(process.exitCode ? 'heavy: failed' : 'heavy: ok');

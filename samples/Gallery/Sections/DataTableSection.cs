@@ -26,9 +26,16 @@ internal static class DataTableSection
         .Select(i => new Payment("ROW-" + i.ToString("0000"), "user" + i + "@example.com", Statuses[i % Statuses.Length], i * 1.5m))
         .ToArray();
 
+    private static readonly string[] Methods = ["Card", "Invoice", "Transfer"];
+
     public static Node Build()
     {
         var lastClick = new Signal<string>("none");
+        // Column layout: drag a header's end edge to resize (or Alt+Shift+Left / Right), drag a
+        // header to move it (or Ctrl+Shift+Left / Right); on a touch screen each header has a menu.
+        // Id stays at the start and Amount at the end while the rows scroll sideways.
+        var widths = new Signal<IReadOnlyDictionary<string, double>?>(null);
+        var order = new Signal<IReadOnlyList<string>?>(null);
         return Div(Style("display:grid;gap:2rem"),
             new BzDataTable<Payment>
             {
@@ -60,6 +67,28 @@ internal static class DataTableSection
                 ],
             },
             P(Attr("id", "dt-last-click"), "Last row clicked: ", Text(() => lastClick.Value)),
+            new BzDataTable<Payment>
+            {
+                Attributes = [Id("dt-columns")],
+                Items = Payments.Take(6).ToArray(),
+                ResizableColumns = true,
+                ReorderableColumns = true,
+                LiveReorder = true,
+                ColumnWidths = widths,
+                ColumnOrder = order,
+                ContainerAriaLabel = "Payments with movable columns",
+                Columns =
+                [
+                    new DataTableColumn<Payment> { Title = "Id", Cell = new Slot<Payment>(p => p.Id), SortBy = p => p.Id, Pinned = DataTablePin.Start, Width = 110 },
+                    new DataTableColumn<Payment> { Title = "Status", Cell = new Slot<Payment>(p => p.Status), SortBy = p => p.Status, Width = 130 },
+                    new DataTableColumn<Payment> { Title = "Email", Cell = new Slot<Payment>(p => p.Email), Fill = true, MinWidth = 220 },
+                    new DataTableColumn<Payment> { Title = "Method", Cell = new Slot<Payment>(p => Methods[p.Email.Length % Methods.Length]), Width = 120 },
+                    new DataTableColumn<Payment> { Title = "Amount", Cell = new Slot<Payment>(p => p.Amount.ToString("$0.00")), SortBy = p => p.Amount, Align = "end", Pinned = DataTablePin.End, Width = 110, Resizable = false },
+                ],
+            },
+            P(Attr("id", "dt-columns-state"), Class("text-sm text-muted-foreground"),
+                Text(() => "Order: " + (order.Value is { } o ? string.Join(", ", o) : "as declared") + ". Widths: " +
+                    (widths.Value is { Count: > 0 } w ? string.Join(", ", w.Select(kv => kv.Key + " " + kv.Value + "px")) : "the columns' own") + ".")),
             new BzDataTable<Payment>
             {
                 Attributes = [Id("dt-virtual")],
