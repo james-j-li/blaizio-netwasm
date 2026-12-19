@@ -18,3 +18,7 @@ updates:
     groups:
       nuget:
         patterns: ['*']
+    # NetWasm.UI and the SDK are upgraded by hand, with a before/after benchmark (bench/results).
+    ignore:
+      - dependency-name: 'NwUi*'
+      - dependency-name: 'NetWasm.*'
