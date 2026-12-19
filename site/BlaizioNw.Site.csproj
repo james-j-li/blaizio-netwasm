@@ -58,11 +58,10 @@
        Pages whose first render differs between the build and the visit (the live plot, the grid's
        generated data, anything read from the query string) are hydrated anyway: the client replaces the
        nodes that differ (a console warning), which tests/e2e/site.mjs checks.
-       Not prerendered (the shell, as before): the scheduler pages (/scheduler, /scheduler/calendar, ...),
-       because the scheduler's timeline (external/netwasm-scheduler, Scheduling.Timeline) starts its
-       browser half on mount, which needs a real page (requestAnimationFrame, document.addEventListener),
-       and a route that fails would only be left as the shell with a build warning; once timeline.mjs
-       guards that upstream they can be listed here. Also the scheduler feature demos and the benches. -->
+       The scheduler pages are prerendered too: without a page the scheduler's scripts and views attach
+       nothing (TimelineView.HasPage, netwasm-scheduler PR 26), so the first HTML has the chrome, the rows
+       and the calendar's events; the timeline's bars come when the app starts (no measured viewport in
+       Node). Not prerendered: the scheduler feature demo pages and the benches. -->
   <PropertyGroup>
     <NetWasmUIPrerender>true</NetWasmUIPrerender>
     <NetWasmUIHydrate>true</NetWasmUIHydrate>
@@ -79,18 +78,7 @@
   </PropertyGroup>
   <ItemGroup>
     <NetWasmUIPrerenderRoute Include="/components;$([MSBuild]::Unescape($(_SiteComponentRoutes)))" />
-    <NetWasmUIPrerenderRoute Include="/scheduler/demos" />
+    <NetWasmUIPrerenderRoute Include="/scheduler;/scheduler/demos;/scheduler/calendar;/scheduler/data;/scheduler/event-dialog;/scheduler/my;/scheduler/assistant;/scheduler/showcase" />
     <NetWasmUIPrerenderRoute Include="/plot;/grid;/examples/dashboard;/examples/erp" />
   </ItemGroup>
-
-  <!-- prerender/dom-stubs.mjs into every prerender process (see the file): NetWasmUIPrerenderNode is quoted
-       as the command's executable, so the extra argument closes and reopens the quotes around it. -->
-  <Target Name="SitePrerenderDomStubs" BeforeTargets="NetWasmUIPrerender" Condition="'$(NetWasmUIPrerender)' == 'true'">
-    <PropertyGroup>
-      <_SitePrerenderNode Condition="'$(NetWasmUIPrerenderNode)' != ''">$(NetWasmUIPrerenderNode)</_SitePrerenderNode>
-      <_SitePrerenderNode Condition="'$(_SitePrerenderNode)' == '' and '$(NetWasmRunNodeCommand)' != '' and Exists('$(NetWasmRunNodeCommand)')">$(NetWasmRunNodeCommand)</_SitePrerenderNode>
-      <_SitePrerenderNode Condition="'$(_SitePrerenderNode)' == ''">node</_SitePrerenderNode>
-      <NetWasmUIPrerenderNode>$(_SitePrerenderNode)&quot; --import &quot;$([System.Uri]::new('$(MSBuildThisFileDirectory)prerender/dom-stubs.mjs').AbsoluteUri)</NetWasmUIPrerenderNode>
-    </PropertyGroup>
-  </Target>
 </Project>

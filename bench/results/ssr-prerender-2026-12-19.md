@@ -78,3 +78,10 @@ and firstpaint-after-2026-12-19.md). The FCP change is far larger than that spre
 change is small but consistent: every "after" run of `/components/button` (4711-4728 ms on 4G) is
 faster than every "before" run (4777-4863 ms). The SSR timings are on the same
 machine as the client, so they include no network.
+
+## Update: scheduler pages prerendered too
+
+After netwasm-scheduler PR 26 (scripts and views do nothing without a page, `TimelineView.HasPage`), the site
+lists all 8 `/scheduler*` routes and the Node `Element` stub is gone. The prerendered `/scheduler` HTML holds the
+toolbar, header and rows (the timeline's bars come at start-up: there is no measured viewport in Node);
+`/scheduler/calendar` holds its events. Not re-measured; the `/scheduler` row above is the client-rendered baseline.
