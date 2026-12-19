@@ -10,6 +10,13 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ## [Unreleased]
 
+### Added
+
+- **Grid**: `GridLabels`, every word the grid and its chart add-on show or read out (toolbar, column menu, filters,
+  status bar, context menu, edit errors, screen reader announcements, chart panel and header charts), English by
+  default. Give it to `BzDataGrid.Labels`; `BzGridChartPanel.Labels` and the Chart button follow the grid's unless
+  set. The model's `GridModel.Labels` says which words its grid uses.
+
 ### Security
 
 - **Workflows**: every action is pinned by commit SHA (the tag in a comment), `.github/dependabot.yml` proposes
@@ -28,6 +35,8 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   used to copy the whole reply twice, so a long reply slowed down as it grew.
 - **Scheduler import**: closing the file picker without choosing a file no longer leaves a hidden `<input>` in
   `<body>` (the `cancel` event, with a focus fallback for older browsers). The site's demo picker got the same fix.
+- **Scheduler sources**: the Sources popover and the phone's Sources sheet share each source's switch, so turning a
+  source off in one shows in the other (and when the app calls `SourceLoader.SetEnabled` itself).
 
 ## [0.2.0] - 2026-12-19
 
