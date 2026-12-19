@@ -47,6 +47,29 @@ public class InputTextTests
         }
     }
 
+    // A prerendered or server-rendered page writes a textarea's value as its text (that is its value in HTML), so
+    // the first render carries the same text: hydration then keeps the page's node instead of replacing it.
+    [Fact]
+    public void A_textarea_starts_with_its_value_as_text_as_a_prerendered_page_has_it()
+    {
+        var value = new Signal<string>("# Notes");
+        var (r, _) = Render(new BzInputText { Rows = 3, Value = value });
+        using (r)
+        {
+            var area = r.Find("textarea");
+            Assert.Equal("# Notes", area.Text);
+            Assert.Equal("# Notes", area.Value);
+            r.Input(area, "# Notes!");
+            Assert.Equal("# Notes!", area.Value);
+        }
+
+        var (empty, _) = Render(new BzInputText { Rows = 3 });
+        using (empty)
+        {
+            Assert.Equal("", empty.Find("textarea").Text);
+        }
+    }
+
     [Fact]
     public void A_debounced_field_waits_but_enter_and_leaving_commit_at_once()
     {

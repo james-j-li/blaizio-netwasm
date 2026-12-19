@@ -1,0 +1,149 @@
+// Every prerendered page of the website (site/), hydrated as a visitor would see it: at desktop size and on a
+// Pixel 7. The publish writes each listed route's first screen into its own .html (NetWasmUIPrerender) and the
+// app adopts that markup when it starts (NetWasmUIHydrate). Where the client's first render differs, NetWasm.UI
+// throws the differing nodes away and builds them again ("N prerendered or server-rendered node(s) did not
+// match the client render and were replaced"): wasted work and, often, a visible jump. The rule that keeps the
+// two equal is the library's: the first render reads nothing from the page, the clock, the viewport or storage,
+// and the real value is applied on mount. This check fails when a page
+//   - replaces more nodes than its entry in ALLOWED below (default 0),
+//   - throws (a page error) or logs a console error,
+//   - is wider than the screen.
+// Usage (from the repo root):
+//   dotnet publish site -c Release -o artifacts/site
+//   node tests/e2e/hydration.mjs artifacts/site [screenshots-dir] [desktop|phone]
+// HYDRATION_ROUTES=/grid,/plot checks only those pages. HYDRATION_SHIFT_DAYS=n moves the visitor's clock n days past the build, to see what a stale snapshot costs.
+import { createServer } from 'node:http';
+import { readFile, readdir, stat } from 'node:fs/promises';
+import { extname, join, relative } from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require('playwright');
+const root = process.argv[2] ?? 'artifacts/site';
+const only = process.argv[4];
+const shiftDays = Number(process.env.HYDRATION_SHIFT_DAYS ?? 0);
+
+// Pages whose first render cannot equal the build's, each with how many nodes it may replace and why. Keep an
+// entry as small as the page allows: a new difference elsewhere on the same page should still fail.
+// Each is { count, why }, count a number for both sizes or { desktop, phone } when they differ.
+// None today. What does differ between the build and a visit is text, which hydration patches in place without
+// replacing a node: the plot's live data (/plot), the grid's generated rows (/grid). The scheduler pages' demo
+// schedules are built around the build's day, so a later day differs in nodes too (a "Tomorrow" section, "Starts
+// in 2 days"): this check visits on the build's day, and pages.yml rebuilds the site every morning.
+const ALLOWED = {
+};
+const allowed = (route, mode) => {
+  const a = ALLOWED[route];
+  return a === undefined ? 0 : typeof a.count === 'number' ? a.count : (a.count?.[mode] ?? 0);
+};
+
+const types = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.png': 'image/png', '.woff2': 'font/woff2' };
+const exists = async (p) => { try { return (await stat(p)).isFile(); } catch { return false; } };
+const server = createServer(async (req, res) => {
+  let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (path.endsWith('/')) path += 'index.html';
+  let file = join(root, path);
+  if (!(await exists(file)) && !extname(path) && (await exists(file + '.html'))) file += '.html';
+  if (!(await exists(file))) {
+    if (extname(path)) { res.writeHead(404).end(); return; }
+    file = join(root, '404.html');
+  }
+  // Cached as Pages caches (10 minutes), so the one browser context downloads the Wasm once, not per page.
+  res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream', 'cache-control': 'max-age=600' }).end(await readFile(file));
+}).listen(0);
+const base = `http://127.0.0.1:${server.address().port}`;
+
+// The prerendered routes: every .html the publish wrote (components/button.html is /components/button), but not
+// 404.html (the bare shell) and nothing under the app's own folders.
+const routes = [];
+const walk = async (dir) => {
+  for (const e of await readdir(dir, { withFileTypes: true })) {
+    const f = join(dir, e.name);
+    if (e.isDirectory()) { if (!['_content', '_framework', 'browser', 'source', 'img'].includes(e.name)) await walk(f); }
+    else if (e.name.endsWith('.html') && f !== join(root, '404.html')) routes.push('/' + relative(root, f).replace(/\.html$/, '').replace(/(^|\/)index$/, ''));
+  }
+};
+await walk(root);
+routes.sort();
+const picked = process.env.HYDRATION_ROUTES?.split(',');
+if (picked) routes.splice(0, routes.length, ...routes.filter((r) => picked.includes(r)));
+if (!picked) for (const r of Object.keys(ALLOWED)) if (!routes.includes(r)) console.error(`FAIL ALLOWED names ${r}, which is not a prerendered page: remove the entry`);
+if (!picked && Object.keys(ALLOWED).some((r) => !routes.includes(r))) process.exitCode = 1;
+
+// The hydration script, as served, with a note of each node it replaces (where, and what the page had against
+// what the client rendered), so a failure says which part of the page differs, and a flag once it has run. If a
+// NetWasm.UI update changes the script, the count (from its warning) still works; only the details go.
+const describe = `
+const __nwPath = (e) => { const p = []; for (let n = e; n && n.nodeType === 1 && p.length < 6; n = n.parentElement) p.unshift(n.localName + (n.id ? '#' + n.id : '') + (n.dataset?.slot ? '{' + n.dataset.slot + '}' : '')); return p.join(' > '); };
+const __nwText = (n) => !n ? '(none)' : n.nodeType === 1 ? n.outerHTML.slice(0, 160) : JSON.stringify(n.data.slice(0, 80));
+const __nwMiss = (y, x, yc) => (globalThis.__nwuiMisses ??= []).push(__nwPath(y) + '\\n      page:   ' + __nwText(yc) + '\\n      client: ' + __nwText(x));`;
+const patch = (js) => describe + js
+  .replace(/y\.appendChild\(xc\);(\s*)s\.mismatches\+\+;/, 'y.appendChild(xc);$1s.mismatches++; __nwMiss(y, xc, null);')
+  .replace(/y\.replaceChild\(xc, yc\);(\s*)s\.mismatches\+\+;/, 'y.replaceChild(xc, yc);$1s.mismatches++; __nwMiss(y, xc, yc);')
+  .replace(/yc\.remove\(\);(\s*)s\.mismatches\+\+;/, 'yc.remove();$1s.mismatches++; __nwMiss(y, null, yc);')
+  + `
+;(() => { const h = globalThis.__nwuiHydrate; if (!h) return;
+  const w = function (...a) { try { return h.apply(this, a); } finally { globalThis.__nwuiHydrated = (globalThis.__nwuiHydrated ?? 0) + 1; } };
+  Object.assign(w, h); globalThis.__nwuiHydrate = w; })();`;
+
+// The pages built around "today" (the scheduler's demo schedules, a calendar's today) were prerendered on the
+// publish's day: the visitor's clock is put back to that day when this runs on a later one (a publish just
+// before midnight), so the check sees what a visitor on the build day sees. HYDRATION_SHIFT_DAYS moves it on.
+const built = (await stat(join(root, 'index.html'))).mtimeMs;
+const day = (ms) => new Date(ms).toDateString();
+const offset = (day(built) === day(Date.now()) ? 0 : built - Date.now()) + shiftDays * 864e5;
+
+const browser = await chromium.launch();
+const fail = (msg) => { console.error('FAIL', msg); process.exitCode = 1; };
+const counts = {};
+
+for (const mode of only ? [only] : ['desktop', 'phone']) {
+  // One context per mode, reused by every page, so the Wasm and the assets load from the cache after the first.
+  const context = await browser.newContext(mode === 'phone' ? { ...devices['Pixel 7'] } : { viewport: { width: 1280, height: 800 } });
+  await context.route('**/nwui.hydrate.js', async (route) => {
+    const r = await route.fetch();
+    await route.fulfill({ response: r, body: patch(await r.text()) });
+  });
+  if (offset) {
+    await context.addInitScript((off) => {
+      const RealDate = Date;
+      globalThis.Date = class extends RealDate { constructor(...a) { if (a.length === 0) super(RealDate.now() + off); else super(...a); } static now() { return RealDate.now() + off; } };
+    }, offset);
+  }
+  for (const route of routes) {
+    const page = await context.newPage();
+    const errors = [];
+    let replaced = 0;
+    page.on('console', (m) => {
+      const n = /NetWasm\.UI: (\d+) prerendered or server-rendered node\(s\) did not match/.exec(m.text());
+      if (n) replaced += Number(n[1]);
+      else if (m.type() === 'error') errors.push(m.text().slice(0, 300));
+    });
+    page.on('pageerror', (e) => errors.push(`${e.message} ${(e.stack ?? '').split('\n')[1]?.trim() ?? ''}`));
+    try {
+      await page.goto(base + route);
+      await page.waitForFunction(() => globalThis.__nwuiHydrated > 0, null, { timeout: 30000 });
+      // Mount comes after the adoption: what it measures and applies (and any error it throws) lands here.
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      await page.waitForTimeout(500);
+    } catch (e) {
+      errors.push(`did not hydrate: ${e.message.split('\n')[0]}`);
+    }
+    const misses = await page.evaluate(() => globalThis.__nwuiMisses ?? []).catch(() => []);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth).catch(() => 0);
+    (counts[route] ??= {})[mode] = replaced;
+    const max = allowed(route, mode);
+    if (replaced > max) fail(`${mode} ${route}: ${replaced} replaced node(s), ${max} allowed\n    ${misses.slice(0, 6).join('\n    ')}`);
+    if (over > 1) fail(`${mode} ${route}: the page is ${over} px wider than the screen`);
+    for (const e of [...new Set(errors)]) fail(`${mode} ${route}: ${e}`);
+    await page.close();
+  }
+  await context.close();
+}
+
+const changed = Object.entries(counts).filter(([, c]) => Object.values(c).some((n) => n > 0));
+console.log(`replaced nodes per route (${routes.length} routes${shiftDays ? `, clock +${shiftDays} days` : ''}):` + (changed.length ? '' : ' none'));
+for (const [route, c] of changed) console.log(`  ${route}: ${Object.entries(c).map(([m, n]) => `${m} ${n}`).join(', ')}`);
+await browser.close();
+server.close();
+console.log(process.exitCode ? 'hydration: failed' : 'hydration: ok');

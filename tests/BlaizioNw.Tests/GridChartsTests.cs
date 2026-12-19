@@ -438,6 +438,20 @@ public class GridChartsTests
         Assert.NotEmpty(r.FindAll("[data-slot=grid-chart-svg] svg"));
     }
 
+    // Open from the start (the app opened it), the chart is drawn with the first render, not after the debounce:
+    // a prerendered page is written after the debounce, and hydration would swap its chart for the pending box.
+    [Fact]
+    public void A_panel_open_from_the_start_draws_its_chart_in_the_first_render()
+    {
+        using var timers = new ManualTimers();
+        var m = Model(100);
+        var panel = new BzGridChartPanel<Stock> { Model = m, Open = new Signal<bool>(true) };
+        using var r = TestHost.Render(panel);
+        Assert.Equal("Price by Date", r.Find("[data-slot=grid-chart-title]").Text);
+        Assert.Equal("chart", r.Find(".bz-grid-chart-body").GetAttribute("data-renderer"));
+        Assert.NotEmpty(r.FindAll("[data-slot=grid-chart-svg] svg"));
+    }
+
     [Fact]
     public void The_panel_rebuilds_once_after_a_burst_of_view_changes()
     {

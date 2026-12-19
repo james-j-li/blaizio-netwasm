@@ -108,8 +108,10 @@ public sealed class BzSchedulerAssistant : SchedulerChromePart
     {
         _options = options;
         _width = new Signal<double>(options.Width);
-        // Beside the chart on a wide screen only: a phone opens the sheet from the Ask button.
-        Open = new Signal<bool>(options.StartOpen && !SchedulerSurface.UseSheet());
+        // Beside the chart on a wide screen only: a phone opens the sheet from the Ask button. Which screen this
+        // is, is read on mount (WrapView): a prerendered or server-rendered page cannot know it, and the first
+        // render must match that page.
+        Open = new Signal<bool>(options.StartOpen);
         Session = new ChatSession(Respond);
     }
 
@@ -220,6 +222,17 @@ public sealed class BzSchedulerAssistant : SchedulerChromePart
     public override Node WrapView(TimelineModel m, Node timeline)
     {
         ToolsFor(m);
+        if (_options.StartOpen)
+        {
+            OnMount(() =>
+            {
+                if (SchedulerSurface.UseSheet())
+                {
+                    Open.Value = false;
+                }
+            });
+        }
+
         return Div(
             Class("bz-assist-wrap"),
             Attr("data-open", () => Open.Value ? "true" : "false"),

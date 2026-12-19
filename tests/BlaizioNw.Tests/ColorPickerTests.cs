@@ -255,7 +255,41 @@ public class ColorPickerTests
         r.Click(r.Find("[data-slot=color-swatch]"));
         Assert.StartsWith("oklch(0.628 0.258 29.2", value.Value);
     }
+
+    // Whether the browser has the EyeDropper API is a reading of the page: a prerendered or server-rendered page
+    // cannot know it, so the button comes on mount, and the first render matches that page.
+    [Fact]
+    public async Task The_eye_dropper_comes_on_mount_where_the_browser_has_it_never_in_a_server_render()
+    {
+        BzEyeDropper.IsSupported = () => true;
+        BzEyeDropper.Open = () => Task.FromResult<string?>(null);
+        try
+        {
+            var page = await NetWasm.UI.Server.ServerRenderer.RenderAsync(
+                () => new BzColorPicker { Value = new Signal<string>("#ff0000"), ShowEyeDropper = true },
+                new NetWasm.UI.Server.ServerRenderOptions { Path = "/" });
+            Assert.True(page.Rendered);
+            Assert.DoesNotContain("color-eyedropper", page.Html);
+
+            using (var r = TestHost.Render(new BzColorPicker { Value = new Signal<string>("#ff0000"), ShowEyeDropper = true }))
+            {
+                Assert.Single(r.FindAll("[data-slot=color-eyedropper]"));
+            }
+
+            BzEyeDropper.IsSupported = () => false;
+            using (var r = TestHost.Render(new BzColorPicker { Value = new Signal<string>("#ff0000"), ShowEyeDropper = true }))
+            {
+                Assert.Empty(r.FindAll("[data-slot=color-eyedropper]"));
+            }
+        }
+        finally
+        {
+            BzEyeDropper.IsSupported = null;
+            BzEyeDropper.Open = null;
+        }
+    }
 }
+
 
 public class ColorPickerChannelTests
 {

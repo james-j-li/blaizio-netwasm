@@ -18,9 +18,15 @@ internal static class DashboardSchedule
 {
     public static Node Build()
     {
-        var ready = new Signal<bool>(false);
-        // After the first paint: the cards above it show first, then the timeline is scheduled and drawn.
-        Timers.After(60, () => ready.Value = true);
+        // After the first paint: the cards above it show first, then the timeline is scheduled and drawn. Not
+        // when the app starts on this page: the prerendered page has the timeline already (the publish waited
+        // for it), and a skeleton in the first render would replace it, and then be replaced in turn.
+        var ready = new Signal<bool>(Program.Starting);
+        if (!ready.Peek())
+        {
+            Timers.After(60, () => ready.Value = true);
+        }
+
         return Div(Id("dashboard-schedule"), Class("flex min-w-0 flex-col"),
             Each<string, string>(() => ready.Value ? ["timeline"] : ["skeleton"], k => k, k => k == "timeline"
                 ? Timeline()

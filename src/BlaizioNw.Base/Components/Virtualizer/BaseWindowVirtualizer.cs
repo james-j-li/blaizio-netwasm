@@ -94,6 +94,11 @@ public sealed class BaseWindowVirtualizer : Component
     protected override Node Build()
     {
         var count = Count;
+
+        // Seeded before the rows below are built, so the first render has them: seeded after (by the effect
+        // alone), they came one update later, and a prerendered or server-rendered page (written after that
+        // update) no longer matched the first render, so hydration replaced every row.
+        OnCount(count.Value);
         var root = El(
             Element,
             Attr("data-bz-virtualizer", ""),
@@ -106,7 +111,7 @@ public sealed class BaseWindowVirtualizer : Component
             Splat(Attributes),
             ChildContent is null ? Spread() : ChildContent.With(_window));
 
-        // Seed (and re-seed on a Count change, e.g. filtering) the window; the script refines it.
+        // Re-seed on a Count change (e.g. filtering); the script refines it.
         _ = new Effect(() => OnCount(count.Value));
 
         var scripts = BzScripts.Current;

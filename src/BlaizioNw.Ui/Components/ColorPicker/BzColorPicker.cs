@@ -1296,10 +1296,11 @@ public sealed class BzColorEyeDropper : Component
     {
         var ctx = ColorPickerContext.Current;
         var (label, attrs) = (AriaLabel, Attributes);
-        if (!BzEyeDropper.Supported)
-        {
-            return new Anchor();
-        }
+
+        // Whether this browser has the API is read on mount, not while building: a prerendered or
+        // server-rendered page cannot know it, and the first render must match that page.
+        var supported = new Signal<bool>(false);
+        OnMount(() => supported.Value = BzEyeDropper.Supported);
 
         async Task PickAsync()
         {
@@ -1314,7 +1315,7 @@ public sealed class BzColorEyeDropper : Component
             }
         }
 
-        return new BzButton
+        return Contents.Of([], new Slot(() => When(() => supported.Value, () => new BzButton
         {
             Variant = ButtonVariant.Outline,
             Size = ButtonSize.Icon,
@@ -1322,7 +1323,7 @@ public sealed class BzColorEyeDropper : Component
             OnClick = () => _ = PickAsync(),
             Attributes = [Class("bz-color-eyedropper shrink-0"), Attr("data-slot", "color-eyedropper"), Attr("aria-label", label), Splat(attrs)],
             ChildContent = new Slot(() => new BzIcon { Icon = BzGlyphs.ColorPicker }),
-        }.Render();
+        }.Render())));
     }
 }
 

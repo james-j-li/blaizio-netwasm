@@ -244,4 +244,67 @@ public class SelectTests
             Assert.False(s.Open.Value);
         }
     }
+
+    // A prerendered or server-rendered page is written after the first update, and the browser adopts it with
+    // its first render, before that update: whatever the trigger shows must already be there when the select
+    // has been built, not one update later (or hydration throws the trigger's label away and builds it again).
+    // The order of builds tells: the label in the trigger must be built before whatever follows the select.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_selected_label_is_in_the_first_render_not_one_update_later(bool multiple)
+    {
+        var order = new List<string>();
+        var app = new Probe(() => Div(
+            new BaseSelect
+            {
+                DefaultValue = multiple ? null : "banana",
+                DefaultValues = multiple ? ["banana"] : null,
+                SelectionMode = multiple ? SelectionMode.Multiple : SelectionMode.Single,
+                ChildContent = new Slot(() => new Content[]
+                {
+                    new BaseSelectTrigger
+                    {
+                        ChildContent = new Slot(() => new BaseSelectValue
+                        {
+                            Placeholder = "Pick one",
+                            Tokens = multiple ? new Slot<SelectTokens>(ctx => ctx.Options.Select(o => (Content)Span(Attr("data-test", "token"), o.Content)).ToArray()) : null,
+                        }),
+                    },
+                    new BaseSelectContent
+                    {
+                        Inline = true,
+                        ChildContent = new Slot(() => new Content[]
+                        {
+                            new BaseSelectItem { Value = "apple", ChildContent = new Slot(() => "Apple") },
+                            new BaseSelectItem
+                            {
+                                Value = "banana",
+                                ChildContent = new Slot(() =>
+                                {
+                                    order.Add("label");
+                                    return "Banana";
+                                }),
+                            },
+                        }),
+                    },
+                }),
+            },
+            new Probe(() =>
+            {
+                order.Add("next");
+                return Span();
+            })));
+        using var r = TestRenderer.Render(app, new Services().Add<IBzScripts>(new FakeScripts()));
+
+        // Once in the option, once in the trigger: both before the select's next sibling.
+        Assert.Equal(["label", "label", "next"], order);
+        Assert.Contains("Banana", r.Find("[role=combobox]").Text);
+        Assert.DoesNotContain("Pick one", r.Find("[role=combobox]").Text);
+    }
+
+    private sealed class Probe(Func<Node> build) : Component
+    {
+        protected override Node Build() => build();
+    }
 }

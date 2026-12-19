@@ -158,6 +158,15 @@ public sealed class BzVirtualizer<TItem> : Component
             }
         });
 
+        // Provider mode boots itself with a seed request. Asked before the rows are built, a provider that answers at
+        // once (data in memory) fills the first render: asked by the first window (after them), its rows came one
+        // update later, and a prerendered or server-rendered page (written after that update) no longer matched
+        // the first render. The first window then finds the request made and does not repeat it.
+        if (ProviderDriven)
+        {
+            _ = FetchAsync(0, 0);
+        }
+
         _engine = new BaseWindowVirtualizer
         {
             Element = Element,
@@ -250,7 +259,8 @@ public sealed class BzVirtualizer<TItem> : Component
         {
             if (_totalCount.Peek() == 0 && !_providerLoaded.Peek())
             {
-                // Provider mode boots itself: the first (still-empty) window asks for a seed.
+                // Provider mode boots itself: the first (still-empty) window asks for a seed (already asked when
+                // the list was built, so FetchAsync drops the repeat while that request is in flight).
                 _ = FetchAsync(0, 0);
                 return;
             }

@@ -45,6 +45,9 @@ public sealed class SelectContext
     private readonly Signal<int> _registry = new(0);
     private readonly Signal<SelectPosition> _position = new(SelectPosition.Popper);
 
+    // Parts waiting for the rest of the select to be built (see AddOnceBuilt); null once it has been.
+    private List<Action>? _waiting = new();
+
     internal SelectContext(
         string baseId,
         bool multiple,
@@ -165,6 +168,51 @@ public sealed class SelectContext
 
     internal void SetPosition(SelectPosition position) => _position.Value = position;
 
+    /// <summary>
+    /// Adds <paramref name="content"/> at the end of <paramref name="parent"/> once every part of the select has
+    /// been built (at once when they already have). For a part that shows what later parts report: the trigger
+    /// comes before the listbox, so while it builds no option has registered its label and the listbox has not
+    /// said how it is placed. Shown reactively, those would fill in one update after the first render, and a
+    /// prerendered or server-rendered page (which is written after that update) would no longer match the
+    /// browser's first render when it hydrates: the trigger's label would be thrown away and built again. Built
+    /// here, the first render already has them. Call while building; the content belongs to the calling
+    /// component (it is disposed with it and sees its contexts).
+    /// </summary>
+    public void AddOnceBuilt(Element parent, Func<Content[]> content)
+    {
+        var owner = new Scope();
+        void Add()
+        {
+            if (!owner.IsDisposed)
+            {
+                owner.Run(() => parent.Add(content()));
+            }
+        }
+
+        if (_waiting is { } waiting)
+        {
+            waiting.Add(Add);
+        }
+        else
+        {
+            Add();
+        }
+    }
+
+    /// <summary>Every part has been built: adds what <see cref="AddOnceBuilt"/> held back.</summary>
+    internal void Built()
+    {
+        var waiting = _waiting;
+        _waiting = null;
+        if (waiting is not null)
+        {
+            foreach (var add in waiting)
+            {
+                add();
+            }
+        }
+    }
+
     /// <summary>The select this part is inside. Throws outside one. Call while building.</summary>
     public static SelectContext Current => Use(Context);
 }
@@ -226,6 +274,12 @@ public sealed class BaseSelect : Component
         return Contents.Of(Attributes, new Slot(() => new Content[]
         {
             child is null ? Spread() : child,
+            // Built after the parts above: the trigger's label and chevron go in now (AddOnceBuilt).
+            new Slot(() =>
+            {
+                select.Built();
+                return Array.Empty<Content>();
+            }),
             name is null
                 ? Spread()
                 : Each(
@@ -341,7 +395,8 @@ public sealed class BaseSelectValue : Component
         if (select.Multiple && tokens is not null)
         {
             // One render of the template per selection (and registry) change.
-            return Contents.Of(Attributes, new Slot(() => new Content[]
+            var tokenEl = Contents.Of(Attributes, null);
+            select.AddOnceBuilt(tokenEl, () => new Content[]
             {
                 Each(
                     () =>
@@ -352,14 +407,19 @@ public sealed class BaseSelectValue : Component
                     options => string.Join("\n", options.Select(o => o.Value)) + "\n" + options.Count,
                     options => Span(Style("display:contents"), tokens.With(new SelectTokens(options, select.Deselect)))),
                 ShowPlaceholder(),
-            }));
+            });
+            return tokenEl;
         }
 
-        return Contents.Of(Attributes, new Slot(() => new Content[]
+        // The labels come from the options, built after this (in the listbox): added once they are, so the
+        // first render shows the selected label (SelectContext.AddOnceBuilt).
+        var el = Contents.Of(Attributes, null);
+        select.AddOnceBuilt(el, () => new Content[]
         {
             Each(() => select.SelectedOptions(), o => o.Value, o => Contents.Of([], o.Content)),
             ShowPlaceholder(),
-        }));
+        });
+        return el;
     }
 }
 
