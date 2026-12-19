@@ -64,9 +64,10 @@
        query string (the scheduler pages' ?lang=, ?view= and the checks' switches) differs from its snapshot,
        made without one: hydration replaces what differs there, as before.
        The scheduler pages are prerendered too: without a page the scheduler's scripts and views attach
-       nothing (TimelineView.HasPage, netwasm-scheduler PR 26), so the first HTML has the chrome, the rows
-       and the calendar's events; the timeline's bars come when the app starts (no measured viewport in
-       Node). Not prerendered: the scheduler feature demo pages and the benches. -->
+       nothing (TimelineView.HasPage, netwasm-scheduler PR 26), so the first HTML has the chrome and the
+       calendar's events; the timelines that set TimelineOptions.InitialViewport (scheduler 0.9.3) have their
+       rows, header and bars too, laid out for that size until the page measures them (hydration.mjs checks
+       that every one is kept). Not prerendered: the scheduler feature demo pages and the benches. -->
   <PropertyGroup>
     <NetWasmUIPrerender>true</NetWasmUIPrerender>
     <NetWasmUIHydrate>true</NetWasmUIHydrate>

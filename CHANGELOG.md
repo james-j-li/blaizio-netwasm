@@ -23,6 +23,18 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ### Changed
 
+- **Scheduler 0.9.3** (submodule at `0ef74f3`): the feature demos are 122 (`initial-viewport` among them).
+  `BzSchedulerChrome.Options` copies the new `TimelineOptions.InitialViewport` with the other options.
+- **Website**: the prerendered timelines have their rows, header and bars in the HTML: `/scheduler`,
+  `/scheduler/event-dialog`, `/scheduler/my`, `/scheduler/assistant`, `/scheduler/showcase` and the dashboard example
+  set `InitialViewport` (1280 px wide, their box's height), and hydration keeps every one of those bars. On 4G the
+  timeline on `/scheduler` shows bars at 0.51 s instead of 4.99 s (0.60 s instead of 5.91 s on a slowed phone); the
+  Scheduler page's Performance section and the README have the new numbers
+  (bench/results/scheduler-rendering-2026-12-19-initial-viewport.md). The HTML's timeline is at the start of its axis;
+  the pages still scroll to today when the app starts. `/scheduler/data` does not set it: its events come from its
+  sources after the start, and the loader's shimmer would be in the snapshot only. `tests/e2e/hydration.mjs` fails a
+  prerendered timeline page with no bars in its HTML or whose bars hydration does not keep, and the scheduler checks
+  wait for the app's timeline (`.tl-viewport:not([data-initial])`) rather than the prerendered one.
 - **Website**: the Scheduler page has a Performance section: the scheduler's stress benchmark, and the scheduler
   pages' first paint rendered in the browser only against prerendered (bench/results/scheduler-rendering-2026-12-19.md).
   `bench/firstpaint.mjs` can also time a page's real content (`FP_CONTENT`) and emulate a phone (`FP_VIEWPORT`, `FP_CPU`).

@@ -148,12 +148,13 @@ Same data, same browser (headless Chromium, 4-core Xeon, **no GPU**). Scripts an
 | 445 ms | 0 / 239 | 14 ms | 938 KB |
 
 Server rendering against client rendering, the scheduler pages of the website on 4G
-([results](bench/results/scheduler-rendering-2026-12-19.md)):
+([results](bench/results/scheduler-rendering-2026-12-19-initial-viewport.md)). The prerendered timeline has its rows
+and bars in the HTML (`TimelineOptions.InitialViewport`), and hydration keeps them:
 
-| | First paint | Calendar's events visible | Interactive |
-|---|---|---|---|
-| Browser only | 5.0 s | 4.9 s | 5.0 s |
-| **Prerendered** | **0.5 s** | **0.5 s** | 4.8 s |
+| | First paint | Timeline's bars visible | Calendar's events visible | Interactive |
+|---|---|---|---|---|
+| Browser only | 5.1 s | 5.1 s | 5.1 s | 5.1 s |
+| **Prerendered** | **0.5 s** | **0.5 s** | **0.5 s** | 4.8 to 5.0 s |
 
 How they get there: [docs/architecture.md](docs/architecture.md).
 
