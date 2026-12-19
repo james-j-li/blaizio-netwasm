@@ -179,7 +179,8 @@ public sealed class ChatRunStep
 /// </summary>
 public sealed class ChatRun
 {
-    private static int _next;
+    // Per app in the browser, per render on a server, so a server-rendered id matches the client's.
+    private static readonly NetWasm.UI.RenderLocal<int[]> s_next = new(() => new int[1]);
     private readonly Signal<string?> _model = new(null);
     private readonly Signal<long?> _inputTokens = new(null);
     private readonly Signal<long?> _outputTokens = new(null);
@@ -192,7 +193,7 @@ public sealed class ChatRun
 
     internal ChatRun(DateTimeOffset startedAt)
     {
-        Id = "run-" + Interlocked.Increment(ref _next).ToString(CultureInfo.InvariantCulture);
+        Id = "run-" + (++s_next.Value[0]).ToString(CultureInfo.InvariantCulture);
         StartedAt = startedAt;
     }
 

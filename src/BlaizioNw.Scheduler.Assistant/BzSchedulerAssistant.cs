@@ -85,10 +85,11 @@ public sealed class BzSchedulerAssistant : SchedulerChromePart
 {
     private const double MinWidth = 300;
     private const double MaxWidth = 720;
-    private static int _instances;
+    // Per app in the browser, per render on a server, so a server-rendered id matches the client's.
+    private static readonly RenderLocal<int[]> s_instances = new(() => new int[1]);
 
     private readonly SchedulerAssistantOptions _options;
-    private readonly string _key = "assistant-" + (++_instances).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    private readonly string _key = "assistant-" + (++s_instances.Value[0]).ToString(System.Globalization.CultureInfo.InvariantCulture);
     private readonly Signal<bool> _sheet = new(false);
     private readonly Signal<string> _input = new("");
     private readonly Signal<string> _said = new("");

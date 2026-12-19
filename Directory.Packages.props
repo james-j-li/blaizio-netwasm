@@ -7,6 +7,9 @@
     <PackageVersion Include="NwUi" Version="[0.22.0, 0.23.0)" />
     <PackageVersion Include="NwUi.Browser" Version="[0.22.0, 0.23.0)" />
     <PackageVersion Include="NwUi.Testing" Version="[0.22.0, 0.23.0)" />
+    <!-- Server rendering: the unit tests' render-isolation checks and samples/Ssr. -->
+    <PackageVersion Include="NwUi.Server" Version="[0.22.0, 0.23.0)" />
+    <PackageVersion Include="NwUi.AspNetCore" Version="[0.22.0, 0.23.0)" />
   </ItemGroup>
   <ItemGroup>
     <!-- QR code encoding for BzQrCode (netstandard2.0, no dependencies, no reflection), as upstream. -->

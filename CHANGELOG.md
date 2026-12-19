@@ -19,6 +19,18 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ### Changed
 
+- **Server-safe start-up** (for publish-time prerendering and NwUi.Server rendering): the library's
+  behind-the-scenes state is per render on a server (`RenderLocal<T>`): the default theme service,
+  toast store and service, the hover card coordinator, and the counters behind chat message, part and
+  run ids and the scheduler calendar's and assistant's ids (they now start at 1 in each render, as in
+  the browser, so hydration matches). `BrowserReadings.MatchMedia` and `.Cookie` set during a server
+  render apply to that render only. The theme, media and cookie readings go through `bridge.mjs`, which
+  answers defaults where there is no page (Node), instead of raw `globalThis.document`/`localStorage`
+  imports that could not be bound there. The theme is still read on mount only, so the first render
+  is the same on the server and in the browser.
+- **API (binary-breaking, source-compatible):** `ThemeService.Shared`, `ToastStore.Shared` and
+  `ToastService.Shared` are now static properties instead of static readonly fields. Recompile code
+  that uses them.
 - `publish.yml` packs a release with `-p:BlaizioPackVersion` instead of `-p:Version`, so the version
   does not leak into the scheduler's project references.
 

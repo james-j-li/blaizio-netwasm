@@ -204,8 +204,9 @@ internal static class SchedulerCalendarOptions
 
     private static class Ids
     {
-        private static int _next;
+        // Per app in the browser, per render on a server, so a server-rendered id matches the client's.
+        private static readonly RenderLocal<int[]> s_next = new(() => new int[1]);
 
-        public static string Next() => (++_next).ToString(CultureInfo.InvariantCulture);
+        public static string Next() => (++s_next.Value[0]).ToString(CultureInfo.InvariantCulture);
     }
 }

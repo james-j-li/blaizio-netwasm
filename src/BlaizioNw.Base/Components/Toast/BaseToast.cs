@@ -163,8 +163,10 @@ public sealed class ToastInstance
 /// <summary>The live toasts behind <see cref="IToastService"/>, oldest first.</summary>
 public sealed class ToastStore
 {
-    /// <summary>The store used when none is registered in the services.</summary>
-    public static readonly ToastStore Shared = new();
+    private static readonly RenderLocal<ToastStore> SharedLocal = new(() => new ToastStore());
+
+    /// <summary>The store used when none is registered in the services: one per app, one per render on a server.</summary>
+    public static ToastStore Shared => SharedLocal.Value;
 
     private readonly List<ToastInstance> _instances = new();
     private int _nextId;
@@ -291,7 +293,9 @@ public interface IToastService
 public sealed class ToastService : IToastService
 {
     /// <summary>The service used when none is registered, over <see cref="ToastStore.Shared"/>.</summary>
-    public static readonly ToastService Shared = new(ToastStore.Shared);
+    public static ToastService Shared => SharedLocal.Value;
+
+    private static readonly RenderLocal<ToastService> SharedLocal = new(() => new ToastService(ToastStore.Shared));
 
     private readonly ToastStore _store;
 

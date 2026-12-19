@@ -15,7 +15,9 @@ namespace BlaizioNw;
 /// </summary>
 public sealed class HoverCardCoordinator
 {
-    internal static readonly HoverCardCoordinator Shared = new();
+    private static readonly RenderLocal<HoverCardCoordinator> SharedLocal = new(() => new HoverCardCoordinator());
+
+    internal static HoverCardCoordinator Shared => SharedLocal.Value;
 
     private HoverCardContext? _current;
 
