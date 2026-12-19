@@ -80,7 +80,9 @@ await page.emulateMedia({ reducedMotion: 'reduce' });
 // Ungrouped (?group=0) unless asked: the checks of editing need many bars on screen.
 const open = async (p, query = '?group=0') => {
   await p.goto(base + '/scheduler' + query);
-  await p.waitForSelector('#scheduler-demo .bar');
+  // The app's timeline, not the prerendered one: its bars are in the HTML before the app starts (InitialViewport), and
+  // the viewport loses data-initial once the page has measured it.
+  await p.waitForSelector('#scheduler-demo .tl-viewport:not([data-initial]) .bar');
   await p.waitForSelector('[data-slot=scheduler-toolbar] [data-scheduler=today]');
 };
 // A bar wholly on screen, clear of the edges (the names column, the header, the bottom for a popover). Not the
@@ -1921,7 +1923,9 @@ await step('Timeline / Calendar switch, and ?view=calendar', async () => {
   watch(p);
   await p.emulateMedia({ reducedMotion: 'reduce' });
   await p.goto(base + '/scheduler');
-  await p.waitForSelector('#scheduler-demo .bar');
+  // The app's timeline, not the prerendered one: its bars are in the HTML before the app starts (InitialViewport), and
+  // the viewport loses data-initial once the page has measured it.
+  await p.waitForSelector('#scheduler-demo .tl-viewport:not([data-initial]) .bar');
   // The switch is in the toolbar, Timeline first; the calendar is not built until it is asked for.
   check((await p.getAttribute('[data-scheduler=view-switch] [data-value=timeline]', 'aria-checked')) === 'true', 'switch: Timeline is not checked first');
   check(!(await p.$('#scheduler-demo .cal-viewport')), 'switch: the calendar is built before it is shown');

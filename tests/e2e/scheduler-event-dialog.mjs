@@ -64,9 +64,18 @@ const frames = (p) => p.evaluate(() => new Promise((r) => requestAnimationFrame(
 const toTop = (p, sel) => p.$eval(sel, (e) => window.scrollTo({ top: e.getBoundingClientRect().top + scrollY - 64, behavior: 'instant' }));
 const open = async (p, query = '') => {
   await p.goto(base + '/scheduler/event-dialog' + query);
-  await p.waitForSelector(`${DEMO} .bar`);
+  // The app's timeline, not the prerendered one: its bars are in the HTML before the app starts (InitialViewport), and
+  // the viewport loses data-initial once the page has measured it. Then its scroll to today (smooth) at rest, so a
+  // bar's place read now is still its place.
+  await p.waitForSelector(`${DEMO} .tl-viewport:not([data-initial]) .bar`);
   await toTop(p, '#event-dialog-new');
   await still(p);
+  await p.waitForFunction((sel) => {
+    const at = document.querySelector(sel).scrollLeft, was = window.__edAt;
+    window.__edAt = at;
+    window.__edStill = at === was ? (window.__edStill ?? 0) + 1 : 0;
+    return window.__edStill >= 3;
+  }, `${DEMO} .tl-viewport`, { polling: 100 });
 };
 const dialogOpen = async (p) => { await p.waitForSelector(`${DLG} [data-ed=root]`); await still(p); };
 const dialogClosed = (p) => p.waitForSelector(DLG, { state: 'detached', timeout: 5000 });
@@ -333,7 +342,9 @@ await step('desktop: Duplicate; a template saved and used', async () => {
 await step('desktop: More options in the quick editor on /scheduler and /scheduler/calendar', async () => {
   const { context, p } = await wide();
   await p.goto(base + '/scheduler');
-  await p.waitForSelector('#scheduler-demo .bar');
+  // The app's timeline, not the prerendered one: its bars are in the HTML before the app starts (InitialViewport), and
+  // the viewport loses data-initial once the page has measured it.
+  await p.waitForSelector('#scheduler-demo .tl-viewport:not([data-initial]) .bar');
   await toTop(p, '#scheduler-demo');
   await still(p);
   // The timeline at rest (it scrolls to today and bars glide in), then a bar wholly on screen, pressed where it is now.

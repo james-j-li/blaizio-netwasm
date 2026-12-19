@@ -72,7 +72,8 @@ const open = async (p, query = '') => {
 };
 const openScheduler = async (p) => {
   await p.goto(base + '/scheduler');
-  await p.waitForSelector('#scheduler-demo .bar');
+  // The app's timeline, not the prerendered one (its bars are in the HTML before the app starts, InitialViewport).
+  await p.waitForSelector('#scheduler-demo .tl-viewport:not([data-initial]) .bar');
   await toTop(p, '#scheduler-demo');
   await still(p);
 };

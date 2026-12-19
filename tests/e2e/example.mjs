@@ -89,8 +89,9 @@ await step('overview loads with the shell', async () => {
 });
 
 await step('overview: the schedule card', async () => {
-  // Built after the first paint (a skeleton first), read-only, navigation and zoom only.
-  await page.waitForSelector('#dashboard-schedule .bar', { timeout: 20000 });
+  // Built after the first paint (a skeleton first), read-only, navigation and zoom only. In the prerendered page its
+  // bars are in the HTML (InitialViewport): wait for the app's, once the page has measured the timeline.
+  await page.waitForSelector('#dashboard-schedule .tl-viewport:not([data-initial]) .bar', { timeout: 20000 });
   await page.$eval('#dashboard-schedule', (e) => e.scrollIntoView({ block: 'center' }));
   const tools = await page.$$eval('#dashboard-schedule [data-slot=scheduler-toolbar] [data-scheduler]', (els) => [...new Set(els.map((e) => e.dataset.scheduler))]);
   for (const part of ['today', 'earlier', 'later', 'zoom-menu']) if (!tools.includes(part)) fail('schedule card: no ' + part);
