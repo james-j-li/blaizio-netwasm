@@ -68,6 +68,7 @@ public class ColorImageTests
         Assert.Equal("image/*", r.Find("input[type=file]").GetAttribute("accept"));
         // Nothing to rotate, reset or grade yet.
         Assert.NotNull(r.Find("[data-slot=color-image-rotate]").GetAttribute("disabled"));
+        Assert.NotNull(r.Find("[data-slot=color-image] [data-slot=select-trigger]").GetAttribute("disabled"));
         Assert.Equal(7, r.FindAll("[data-slot=color-image-adjustments] [role=slider]").Count);
     }
 
@@ -87,6 +88,8 @@ public class ColorImageTests
         Assert.NotNull(image.Value.FilterId);
         Assert.Contains("url(blob:photo)", r.Find("[data-slot=color-image-preview]").GetAttribute("style"));
         Assert.Null(r.Find("[data-slot=color-image-rotate]").GetAttribute("disabled"));
+        // The fit select comes alive with the picture too (BzSelect reads Disabled once, so it is rebuilt).
+        Assert.Null(r.Find("[data-slot=color-image] [data-slot=select-trigger]").GetAttribute("disabled"));
 
         // The Temperature slider (the fourth): the model moves and the SVG filter joins the preview.
         var sliders = scripts.Live.Where(c => c.Name == "slider.createSlider").ToList();

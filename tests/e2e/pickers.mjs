@@ -191,7 +191,6 @@ await page.locator(`${imgPicker} input[type=file]`).setInputFiles({ name: 'swatc
 await expectText('#color-picker-image-echo', 'Fill, none', 'image picked');
 const previewStyle = () => page.locator('#color-picker-image-preview').getAttribute('style');
 if (!(await previewStyle()).includes('url(')) fail('image preview has no url() paint');
-const firstPaint = await previewStyle();
 const exposure = page.locator(`${imgPicker} [data-slot=color-image-adjustments] [role=slider] >> nth=0`);
 await exposure.focus();
 for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowRight');
@@ -205,9 +204,15 @@ try {
 if ((await page.locator(`${imgPicker} svg filter feColorMatrix`).count()) !== 1) fail('no SVG filter rendered for temperature');
 await page.click(`${imgPicker} [data-slot=color-image-reset]`);
 await expectText('#color-picker-image-echo', 'Fill, none', 'image reset');
+// The fit select, live once there is a picture.
+await page.click(`${imgPicker} [data-slot=color-image] [data-slot=select-trigger]`);
+await page.click('[data-slot=select-item]:has-text("Tile")');
+await expectText('#color-picker-image-echo', 'Tile, none', 'image fit');
+if (!(await previewStyle()).includes('repeat')) fail('a tiled picture does not repeat');
+const beforeRotate = await previewStyle();
 await page.click(`${imgPicker} [data-slot=color-image-rotate]`);
 try {
-  await page.waitForFunction(([s, before]) => document.querySelector(s)?.getAttribute('style') !== before, ['#color-picker-image-preview', firstPaint], { timeout: 3000 });
+  await page.waitForFunction(([s, before]) => document.querySelector(s)?.getAttribute('style') !== before, ['#color-picker-image-preview', beforeRotate], { timeout: 3000 });
 } catch { fail('rotate did not change the picture'); }
 if (foreign.length) fail('the image surface fetched from elsewhere: ' + foreign.join(', '));
 if (shots) await page.locator(imgPicker).screenshot({ path: join(shots, 'pickers-color-image-light.png') });

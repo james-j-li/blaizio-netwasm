@@ -199,42 +199,46 @@ public sealed class BzColorImage : Component
 
         var fit = ColorPaint.Mirror<string?>(() => image.Value.Fit.ToString());
 
+        Node FitSelect(bool off) =>
+            new BzSelect
+            {
+                Value = fit,
+                OnValueChange = v =>
+                {
+                    if (ColorPickerLabels.ImageFits.FirstOrDefault(f => f.ToString() == v) is var chosen && chosen.ToString() == v)
+                    {
+                        Write(ctx.Image with { Fit = chosen });
+                    }
+                },
+                Disabled = off,
+                ChildContent = new Slot(() => new Content[]
+                {
+                    new BzSelectTrigger
+                    {
+                        Size = SelectTriggerSize.Sm,
+                        AriaLabel = fitLabel,
+                        Attributes = [Class(FitTriggerClasses)],
+                        ChildContent = new Slot(() => new BzSelectValue()),
+                    },
+                    // Item-aligned: the open list covers the trigger, keeping the chosen fit under the pointer.
+                    new BzSelectContent
+                    {
+                        Position = SelectPosition.ItemAligned,
+                        ChildContent = new Slot(() => ColorPickerLabels.ImageFits
+                            .Select(f => (Content)new BzSelectItem { Value = f.ToString(), ChildContent = new Slot(() => f.Label()) })
+                            .ToArray()),
+                    },
+                }),
+            }.Render();
+
         return Div(
             Attr("data-slot", "color-image"),
             Primitive.Splat(Attributes, RootClasses),
             zoneHost,
             img,
             Div(Class("flex items-center justify-between gap-2"),
-                new BzSelect
-                {
-                    Value = fit,
-                    OnValueChange = v =>
-                    {
-                        if (ColorPickerLabels.ImageFits.FirstOrDefault(f => f.ToString() == v) is var chosen && chosen.ToString() == v)
-                        {
-                            Write(ctx.Image with { Fit = chosen });
-                        }
-                    },
-                    Disabled = disabled,
-                    ChildContent = new Slot(() => new Content[]
-                    {
-                        new BzSelectTrigger
-                        {
-                            Size = SelectTriggerSize.Sm,
-                            AriaLabel = fitLabel,
-                            Attributes = [Class(FitTriggerClasses)],
-                            ChildContent = new Slot(() => new BzSelectValue()),
-                        },
-                        // Item-aligned: the open list covers the trigger, keeping the chosen fit under the pointer.
-                        new BzSelectContent
-                        {
-                            Position = SelectPosition.ItemAligned,
-                            ChildContent = new Slot(() => ColorPickerLabels.ImageFits
-                                .Select(f => (Content)new BzSelectItem { Value = f.ToString(), ChildContent = new Slot(() => f.Label()) })
-                                .ToArray()),
-                        },
-                    }),
-                },
+                // BzSelect reads Disabled once, so the select is built again when a picture arrives or leaves.
+                When(() => disabled.Value, () => FitSelect(true), () => FitSelect(false)),
                 Div(Class("flex items-center gap-1"),
                     IconButton("color-image-reset", resetLabel, BzGlyphs.Refresh, disabled, () => Write(ctx.Image.Reset())),
                     IconButton("color-image-rotate", rotateLabel, BzGlyphs.RotateClockwise, disabled, () => _ = RotateAsync()))),
