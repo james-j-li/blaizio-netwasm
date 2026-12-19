@@ -20,3 +20,14 @@
 ```
 
 site wasm raw 17375186 gzip 4148541
+
+Second baseline run (after the "after" run):
+
+| site | network | route | FCP ms | LCP ms | interactive ms | KB transferred | HTML KB |
+|---|---|---|---:|---:|---:|---:|---:|
+| before | 4g | `/` | 5068 | 5068 | 5058 | 4397 | 1.4 |
+| before | 4g | `/components/button` | 4788 | 4788 | 4844 | 4380 | 1.4 |
+| before | 4g | `/scheduler` | 5092 | 5100 | 5114 | 4380 | 1.4 |
+| before | fast | `/` | 712 | 712 | 723 | 4401 | 1.4 |
+| before | fast | `/components/button` | 468 | 468 | 537 | 4381 | 1.4 |
+| before | fast | `/scheduler` | 804 | 804 | 825 | 4403 | 1.4 |
