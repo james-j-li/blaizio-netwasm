@@ -4,9 +4,9 @@
     (Scheduling.Timeline, the submodule in external/netwasm-scheduler), built from BlaizioNw
     components and wired through the timeline's hooks (OnContextMenu, OnEditRequest).
 
-    Not packable yet: the scheduler is not on NuGet, so a package could only point at a project
-    reference. Once NetWasmScheduler.Timeline is published, reference the package here and drop
-    IsPackable=false.
+    Packed as BlaizioNw.Scheduler. The project references into the submodule become package
+    dependencies on NetWasmScheduler.* at the submodule's version (Directory.Build.targets), so the
+    scheduler's own release must be on nuget.org before a BlaizioNw release.
 
     net10.0-netwasm (NetWasm.Sdk) because the timeline is: it reads the timeline's scroll box through
     BrowserDom. So the in-memory unit tests (net10.0) link only SchedulerFormat.cs, which has no
@@ -17,7 +17,9 @@
     <OutputType>Library</OutputType>
     <RootNamespace>BlaizioNw.Scheduler</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
-    <IsPackable>false</IsPackable>
+    <PackageId>BlaizioNw.Scheduler</PackageId>
+    <Description>The scheduler chrome for NetWasmScheduler.Timeline: toolbar, context menu and event editor from BlaizioNw components.</Description>
+    <PackageTags>netwasm;netwasm-ui;scheduler;timeline;gantt;blaizio</PackageTags>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="NwUi.Browser" />

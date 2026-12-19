@@ -109,8 +109,9 @@ jobs:
     if: always() && needs.prepare.result != 'failure' && needs.prepare.result != 'cancelled'
     runs-on: ubuntu-latest
     steps:
-      # The scheduler submodule: src/BlaizioNw.Scheduler references it (it is not packed yet, but
-      # dotnet pack still restores it).
+      # The scheduler submodule: src/BlaizioNw.Scheduler* reference its projects, which become
+      # NetWasmScheduler.* package dependencies. Only src/*/*.csproj is packed and pushed: the
+      # scheduler's own packages are released from its repository, and must be on nuget.org first.
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.prepare.outputs.sha || github.sha }}
@@ -131,11 +132,11 @@ jobs:
             echo "::error::Tag $GITHUB_REF_NAME does not match <Version>$version</Version> in Directory.Build.props"
             exit 1
           fi
-          echo "PACK_ARGS=-p:Version=$tagged" >> "$GITHUB_ENV"
+          echo "PACK_ARGS=-p:BlaizioPackVersion=$tagged" >> "$GITHUB_ENV"
 
       - name: Version from Run workflow
         if: needs.prepare.outputs.version
-        run: echo "PACK_ARGS=-p:Version=${{ needs.prepare.outputs.version }}" >> "$GITHUB_ENV"
+        run: echo "PACK_ARGS=-p:BlaizioPackVersion=${{ needs.prepare.outputs.version }}" >> "$GITHUB_ENV"
 
       # A release must pass the unit tests at the exact commit it packs, even when it skipped CI
       # (a hand-pushed tag, or the version commit made above).

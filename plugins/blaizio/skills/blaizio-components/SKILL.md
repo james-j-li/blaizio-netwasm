@@ -198,7 +198,7 @@ are init-only. Sparklines and header histograms come from `BlaizioNw.Grid.Charts
 sits under a header, and `BzGridChartPanel<T>` in `SidePanel` with `GridCharts.ChartButton(panel)` in
 `ToolbarExtra` charts the selection (it needs `AddBlaizioPlot()` as well).
 
-**The scheduler chrome** (`BlaizioNw.Scheduler`, a project in this repository, not on NuGet yet; it
+**The scheduler chrome** (`BlaizioNw.Scheduler`, a package from the release after 0.2.0, a project in this repository before; it
 targets `net10.0-netwasm` and references the scheduler's `Scheduling.Timeline`): Blaizio controls
 around the family's scheduler timeline. Not in the component reference; its API is
 `src/BlaizioNw.Scheduler` and its demo `site/Pages/SchedulerPage.cs` (`/scheduler` on the website).

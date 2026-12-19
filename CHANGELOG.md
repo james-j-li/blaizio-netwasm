@@ -10,6 +10,18 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ## [Unreleased]
 
+### Added
+
+- The scheduler chrome is packed: `BlaizioNw.Scheduler`, `.Assistant`, `.Calendar`, `.Data`,
+  `.EventDialog`, `.MySchedule`, `.Repeat` and `.Zones`, each depending on the `NetWasmScheduler.*`
+  packages it uses at the scheduler submodule's version (0.9.2, `>=`). **Release note: publish that
+  scheduler release to nuget.org first**, or these packages cannot be restored.
+
+### Changed
+
+- `publish.yml` packs a release with `-p:BlaizioPackVersion` instead of `-p:Version`, so the version
+  does not leak into the scheduler's project references.
+
 ## [0.2.0] - 2026-12-19
 
 ### Changed
