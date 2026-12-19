@@ -26,6 +26,10 @@ const shiftDays = Number(process.env.HYDRATION_SHIFT_DAYS ?? 0);
 // Pages whose first render cannot equal the build's, each with how many nodes it may replace and why. Keep an
 // entry as small as the page allows: a new difference elsewhere on the same page should still fail.
 // Each is { count, why }, count a number for both sizes or { desktop, phone } when they differ.
+// None today. What does differ between the build and a visit is text, which hydration patches in place without
+// replacing a node: the plot's live data (/plot), the grid's generated rows (/grid). The scheduler pages' demo
+// schedules are built around the build's day, so a later day differs in nodes too (a "Tomorrow" section, "Starts
+// in 2 days"): this check visits on the build's day, and pages.yml rebuilds the site every morning.
 const ALLOWED = {
 };
 const allowed = (route, mode) => {
