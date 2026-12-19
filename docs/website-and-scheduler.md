@@ -13,6 +13,7 @@ Settings > Pages, set the Source to "GitHub Actions" once.
 dotnet publish site -c Release -o artifacts/site
 cp artifacts/site/index.html artifacts/site/404.html     # deep links, as the workflow does
 node tests/e2e/site.mjs artifacts/site                     # SITE_BASE=/blaizio-netwasm tests it under a path
+node tests/e2e/hydration.mjs artifacts/site                # every prerendered page hydrated, desktop and Pixel 7
 node tests/e2e/example.mjs artifacts/site                  # the example app
 node tests/e2e/erp.mjs artifacts/site                      # the ERP example, desktop and phones
 node tests/e2e/scheduler.mjs artifacts/site                # the scheduler page and its chrome

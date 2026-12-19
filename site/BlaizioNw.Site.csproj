@@ -55,9 +55,14 @@
        start-up is safe without a DOM (BrowserThemeState and BrowserReadingsJs read through bridge.mjs,
        which answers defaults in Node), and the theme is applied on mount and by index.html's inline
        script, so the snapshot never depends on the visitor's theme.
-       Pages whose first render differs between the build and the visit (the live plot, the grid's
-       generated data, anything read from the query string) are hydrated anyway: the client replaces the
-       nodes that differ (a console warning), which tests/e2e/site.mjs checks.
+       The first render reads nothing from the page (viewport, media queries, storage, the clock beyond the
+       day) and applies those readings on mount, so the client's first render matches the snapshot and
+       hydration adopts every node; tests/e2e/hydration.mjs loads every prerendered page at desktop size
+       and on a phone and fails on a replaced node. Text that differs (the live plot, the grid's generated
+       data) is patched in place, not replaced. The scheduler pages build their demo schedules around the
+       build's day: pages.yml rebuilds the site every morning so that day stays today. A page opened with a
+       query string (the scheduler pages' ?lang=, ?view= and the checks' switches) differs from its snapshot,
+       made without one: hydration replaces what differs there, as before.
        The scheduler pages are prerendered too: without a page the scheduler's scripts and views attach
        nothing (TimelineView.HasPage, netwasm-scheduler PR 26), so the first HTML has the chrome, the rows
        and the calendar's events; the timeline's bars come when the app starts (no measured viewport in

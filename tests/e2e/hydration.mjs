@@ -82,6 +82,13 @@ const patch = (js) => describe + js
   const w = function (...a) { try { return h.apply(this, a); } finally { globalThis.__nwuiHydrated = (globalThis.__nwuiHydrated ?? 0) + 1; } };
   Object.assign(w, h); globalThis.__nwuiHydrate = w; })();`;
 
+// The pages built around "today" (the scheduler's demo schedules, a calendar's today) were prerendered on the
+// publish's day: the visitor's clock is put back to that day when this runs on a later one (a publish just
+// before midnight), so the check sees what a visitor on the build day sees. HYDRATION_SHIFT_DAYS moves it on.
+const built = (await stat(join(root, 'index.html'))).mtimeMs;
+const day = (ms) => new Date(ms).toDateString();
+const offset = (day(built) === day(Date.now()) ? 0 : built - Date.now()) + shiftDays * 864e5;
+
 const browser = await chromium.launch();
 const fail = (msg) => { console.error('FAIL', msg); process.exitCode = 1; };
 const counts = {};
@@ -93,11 +100,11 @@ for (const mode of only ? [only] : ['desktop', 'phone']) {
     const r = await route.fetch();
     await route.fulfill({ response: r, body: patch(await r.text()) });
   });
-  if (shiftDays) {
-    await context.addInitScript((d) => {
-      const off = d * 864e5, RealDate = Date;
+  if (offset) {
+    await context.addInitScript((off) => {
+      const RealDate = Date;
       globalThis.Date = class extends RealDate { constructor(...a) { if (a.length === 0) super(RealDate.now() + off); else super(...a); } static now() { return RealDate.now() + off; } };
-    }, shiftDays);
+    }, offset);
   }
   for (const route of routes) {
     const page = await context.newPage();
