@@ -51,6 +51,38 @@ public class VirtualizerTests
         Assert.Contains("refresh", scripts.Find("virtualizer.createVirtualizer").Invoked);
     }
 
+    // A prerendered or server-rendered page is written after the first update and adopted by the browser's first
+    // render, before it: the seed rows must be built with the list, not one update later (then hydration would
+    // replace every row). The order of builds tells: the rows come before whatever follows the list.
+    [Fact]
+    public void The_seed_rows_are_in_the_first_render_not_one_update_later()
+    {
+        var order = new List<string>();
+        var items = new Signal<IReadOnlyList<int>>(Enumerable.Range(0, 3).ToArray());
+        var app = new Probe(() => Div(
+            new BzVirtualizer<int>
+            {
+                Items = items,
+                ChildContent = ctx =>
+                {
+                    order.Add("row " + ctx.Item);
+                    return Row(ctx);
+                },
+            },
+            new Probe(() =>
+            {
+                order.Add("next");
+                return Span();
+            })));
+        using var r = TestRenderer.Render(app, new Services().Add<IBzScripts>(new FakeScripts()));
+        Assert.Equal(["row 0", "row 1", "row 2", "next"], order);
+    }
+
+    private sealed class Probe(Func<Node> build) : Component
+    {
+        protected override Node Build() => build();
+    }
+
     [Fact]
     public void Load_more_fires_once_near_the_end_and_rearms_when_the_list_grows()
     {
