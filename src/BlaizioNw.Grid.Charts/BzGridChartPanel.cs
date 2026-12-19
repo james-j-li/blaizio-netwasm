@@ -38,6 +38,11 @@ public sealed class BzGridChartPanel<TRow> : Component
     /// <summary>The height of the drawing, as CSS. Defaults to 18rem.</summary>
     public string ChartHeight { get; set; } = "18rem";
 
+    /// <summary>The panel's words (and its Chart button's); null for the grid's (<see cref="GridModel{TRow}.Labels"/>).</summary>
+    public GridLabels? Labels { get; set; }
+
+    internal GridLabels L => Labels ?? Model?.Labels ?? GridLabels.English;
+
     /// <summary>The panel's element id, for the button's <c>aria-controls</c>.</summary>
     public string PanelId { get; } = "bz-grid-chart-" + (++_ids).ToString(CultureInfo.InvariantCulture);
 
@@ -153,7 +158,7 @@ public sealed class BzGridChartPanel<TRow> : Component
             Attr("id", PanelId),
             Attr("data-slot", "grid-chart"),
             Attr("role", "region"),
-            Attr("aria-label", () => _data.Value?.Title is { } t ? "Chart: " + t : "Chart"),
+            Attr("aria-label", () => _data.Value?.Title is { } t ? L.ChartOf(t) : L.Chart),
             Attr("data-state", () => Open.Value ? "open" : "closed"),
             Attr("hidden", () => Open.Value ? null : ""),
             Splat(Attributes),
@@ -169,14 +174,14 @@ public sealed class BzGridChartPanel<TRow> : Component
             Class("bz-grid-chart-head"),
             Div(
                 Class("bz-grid-chart-titles"),
-                Div(Class("bz-grid-chart-title"), Attr("data-slot", "grid-chart-title"), Text(() => _data.Value?.Title ?? "Chart")),
+                Div(Class("bz-grid-chart-title"), Attr("data-slot", "grid-chart-title"), Text(() => _data.Value?.Title ?? L.Chart)),
                 Div(Class("bz-grid-chart-subtitle"), Attr("aria-live", "polite"), Text(() => _data.Value?.Subtitle ?? ""))),
             new BzButton
             {
                 Variant = ButtonVariant.Ghost,
                 Size = ButtonSize.IconSm,
                 OnClick = () => Open.Value = false,
-                Attributes = [Attr("aria-label", "Close chart"), Attr("data-slot", "grid-chart-close")],
+                Attributes = [Attr("aria-label", L.CloseChart), Attr("data-slot", "grid-chart-close")],
                 ChildContent = new Slot(() => new BzIcon { Icon = BzGlyphs.X, Attributes = [Class("size-4")] }.Render()),
             }.Render());
 
@@ -192,7 +197,7 @@ public sealed class BzGridChartPanel<TRow> : Component
                 Attr("data-kind", k.ToString().ToLowerInvariant()),
                 Attr("aria-pressed", () => spec.Kind.Value == k ? "true" : "false"),
                 Attr("title", k.ToString()),
-                Attr("aria-label", k + " chart"),
+                Attr("aria-label", L.KindChart(k.ToString())),
                 OnClick(() => spec.Kind.Value = k),
                 new BzIcon { Icon = ChartIcons.Of(k), Attributes = [Class("size-4")] }.Render()));
         }
@@ -200,15 +205,15 @@ public sealed class BzGridChartPanel<TRow> : Component
         var source = Div(
             Class("bz-grid-chart-seg"),
             Attr("role", "group"),
-            Attr("aria-label", "Data"),
+            Attr("aria-label", L.Data),
             Button(Attr("type", "button"), Class("bz-grid-chart-seg-item"), Attr("data-slot", "grid-chart-source-columns"),
                 Attr("aria-pressed", () => spec.FromRange.Value ? "false" : "true"),
-                OnClick(() => spec.FromRange.Value = false), "Columns"),
+                OnClick(() => spec.FromRange.Value = false), L.Columns),
             Button(Attr("type", "button"), Class("bz-grid-chart-seg-item"), Attr("data-slot", "grid-chart-source-range"),
                 Attr("aria-pressed", () => spec.FromRange.Value ? "true" : "false"),
-                OnClick(() => spec.FromRange.Value = true), "Selection"));
+                OnClick(() => spec.FromRange.Value = true), L.Selection));
 
-        var xOptions = new List<Content> { Option(Attr("value", ""), "Row order") };
+        var xOptions = new List<Content> { Option(Attr("value", ""), L.RowOrder) };
         foreach (var c in m.Columns)
         {
             if (!GridCharts.IsSparkline(c))
@@ -223,7 +228,7 @@ public sealed class BzGridChartPanel<TRow> : Component
             Select([
                 Class("bz-grid-chart-select"),
                 Attr("data-slot", "grid-chart-x"),
-                Attr("aria-label", "X axis"),
+                Attr("aria-label", L.XAxis),
                 .. xOptions,
                 // After the options: a value set before its option exists does not stick.
                 Value(() => spec.XColumn.Value ?? ""),
@@ -257,11 +262,11 @@ public sealed class BzGridChartPanel<TRow> : Component
         return Div(
             Class("bz-grid-chart-controls"),
             Div(Class("bz-grid-chart-row"),
-                Div([Class("bz-grid-chart-kinds"), Attr("role", "group"), Attr("aria-label", "Chart type"), .. kinds]),
+                Div([Class("bz-grid-chart-kinds"), Attr("role", "group"), Attr("aria-label", L.ChartType), .. kinds]),
                 source),
             Div(Class("bz-grid-chart-row"),
                 x,
-                Div([Class("bz-grid-chart-chips"), Attr("role", "group"), Attr("aria-label", "Values"),
+                Div([Class("bz-grid-chart-chips"), Attr("role", "group"), Attr("aria-label", L.Values),
                     Attr("hidden", () => spec.FromRange.Value ? "" : null), .. chips])));
     }
 

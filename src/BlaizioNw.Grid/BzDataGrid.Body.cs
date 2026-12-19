@@ -114,7 +114,7 @@ public sealed partial class BzDataGrid<TRow>
     private string GroupTitle(GridGroupInfo g)
     {
         var c = _m.FindColumn(g.ColumnId);
-        return (c?.Title ?? g.ColumnId) + ": " + (g.Key.Length == 0 ? "(blank)" : g.Key);
+        return (c?.Title ?? g.ColumnId) + ": " + (g.Key.Length == 0 ? L.Blank : g.Key);
     }
 
     private Node CheckCell(RowSlot rs)
@@ -129,7 +129,7 @@ public sealed partial class BzDataGrid<TRow>
             Span(
                 Class("bz-grid-checkbox"),
                 Attr("role", "checkbox"),
-                Attr("aria-label", "Select row"),
+                Attr("aria-label", L.SelectRow),
                 Attr("aria-checked", () =>
                 {
                     _ = m.Selection.RowsVersion.Value;

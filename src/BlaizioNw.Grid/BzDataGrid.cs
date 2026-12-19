@@ -47,6 +47,14 @@ public sealed partial class BzDataGrid<TRow> : Component
 
     public string? AriaLabel { get; set; }
 
+    /// <summary>
+    /// The words the grid shows and reads out (the toolbar, menus, filters, status bar, edit errors, what a screen reader
+    /// hears); English by default. See <see cref="GridLabels"/>.
+    /// </summary>
+    public GridLabels Labels { get; set; } = GridLabels.English;
+
+    private GridLabels L => Labels ?? GridLabels.English;
+
     // ---- per-instance view state (set in Build) ------------------------------------------------------
 
     private GridModel<TRow> _m = null!;
@@ -78,6 +86,7 @@ public sealed partial class BzDataGrid<TRow> : Component
     protected override Node Build()
     {
         var m = _m = Model ?? throw new InvalidOperationException("BzDataGrid needs a Model.");
+        m.Labels = L;
         _host = TryInject<IGridHost>(out var h) ? h : null;
         _gid = UseId("bzg");
         var checkboxes = m.Selection.Checkboxes;
@@ -152,7 +161,7 @@ public sealed partial class BzDataGrid<TRow> : Component
             Attr("data-slot", "grid-root"),
             Attr("role", () => m.GroupBy.Value.Count > 0 ? "treegrid" : "grid"),
             Attr("tabindex", "0"),
-            Attr("aria-label", AriaLabel ?? "Data grid"),
+            Attr("aria-label", AriaLabel ?? L.Grid),
             Attr("aria-rowcount", () => Px.I(m.RowCount + 1)),
             Attr("aria-colcount", () => Px.I(_layout.Value.Visible.Count + _layout.Value.ColOffset)),
             Attr("aria-multiselectable", m.Selection.Mode == GridSelectionMode.Multiple ? "true" : "false"),
@@ -595,12 +604,12 @@ public sealed partial class BzDataGrid<TRow> : Component
                 ? Empty
                 : Div(
                     Class("bz-grid-empty-box"),
-                    Div(Class("bz-grid-empty-title"), Text(() => _m.Source.Count == 0 ? "No rows" : "No rows match")),
+                    Div(Class("bz-grid-empty-title"), Text(() => _m.Source.Count == 0 ? L.NoRows : L.NoRowsMatch)),
                     When(() => _m.Filters.Value.Count > 0 || _m.Search.Value.Length > 0, () => Button(
                         Attr("type", "button"),
                         Class("bz-grid-btn"),
                         OnClick(() => _m.ClearFilters()),
-                        "Clear filters"))));
+                        L.ClearFilters))));
 
     private Node ContextMenu() =>
         Div(
@@ -625,16 +634,16 @@ public sealed partial class BzDataGrid<TRow> : Component
                             CloseContext();
                         }
                     }),
-                    CtxItem("Copy", "Ctrl+C", () => m.CopySelection()),
-                    CtxItem("Copy with headers", null, () =>
+                    CtxItem(L.Copy, "Ctrl+C", () => m.CopySelection()),
+                    CtxItem(L.CopyWithHeaders, null, () =>
                     {
                         var r = m.Selection.Range.Peek() ?? (m.Selection.Active.Peek() is { } a ? new GridRange(a.Row, a.Col, a.Row, a.Col) : default);
                         m.Surface?.Copy(m.CopyText(r, true));
                     }),
                     Div(Class("bz-grid-ctx-sep"), Attr("role", "separator")),
-                    c is { Filterable: true } ? CtxItem("Filter by this value", null, () => FilterByActive(c)) : Spread(),
-                    When(() => m.Filters.Value.Count > 0, () => CtxItem("Clear filters", null, () => m.ClearFilters())),
-                    m.Selection.Mode != GridSelectionMode.None ? CtxItem("Select row", "Space", () =>
+                    c is { Filterable: true } ? CtxItem(L.FilterByThisValue, null, () => FilterByActive(c)) : Spread(),
+                    When(() => m.Filters.Value.Count > 0, () => CtxItem(L.ClearFilters, null, () => m.ClearFilters())),
+                    m.Selection.Mode != GridSelectionMode.None ? CtxItem(L.SelectRow, "Space", () =>
                     {
                         if (m.Selection.Active.Peek() is { Row: >= 0 } a)
                         {
@@ -642,7 +651,7 @@ public sealed partial class BzDataGrid<TRow> : Component
                         }
                     }) : Spread(),
                     Div(Class("bz-grid-ctx-sep"), Attr("role", "separator")),
-                    CtxItem("Export CSV", null, () => m.ExportCsv("export.csv")));
+                    CtxItem(L.ExportCsv, null, () => m.ExportCsv("export.csv")));
                 OnMount(() => menu.Focus());
                 OnDocument("pointerdown", e =>
                 {

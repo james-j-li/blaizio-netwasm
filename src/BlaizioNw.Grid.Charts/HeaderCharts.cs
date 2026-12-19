@@ -147,27 +147,26 @@ internal static class HeaderHistogram
             Attr("preserveAspectRatio", "none"),
             Attr("role", "img"),
             Attr("focusable", "false"),
-            Attr("aria-label", () => Describe(c, view.Value)),
+            Attr("aria-label", () => Describe(c, view.Value, m.Labels)),
             SvgEl("path", Class("bz-grid-hist-all"), Attr("d", () => view.Value.AllPath)),
             SvgEl("path", Class("bz-grid-hist-bars"), Attr("d", () => view.Value.RowsPath)),
             .. hits,
         ]);
     }
 
-    private static string Describe<TRow>(GridColumn<TRow> c, HistogramView v)
+    private static string Describe<TRow>(GridColumn<TRow> c, HistogramView v, GridLabels labels)
     {
         if (v.Rows is not { } rows)
         {
-            return "Distribution of " + c.Title;
+            return labels.DistributionOf(c.Title);
         }
 
         if (rows.Total == 0)
         {
-            return "Distribution of " + c.Title + ": no values";
+            return labels.DistributionEmpty(c.Title);
         }
 
-        return "Distribution of " + c.Title + ": " + rows.Total.ToString("N0", CultureInfo.InvariantCulture) + " values from "
-            + ColumnValues.Write(c, rows.Min) + " to " + ColumnValues.Write(c, rows.Max);
+        return labels.DistributionRange(c.Title, rows.Total, ColumnValues.Write(c, rows.Min), ColumnValues.Write(c, rows.Max));
     }
 
     private static string BinTitle<TRow>(GridColumn<TRow> c, HistogramView v, int bin)
@@ -317,7 +316,7 @@ internal static class HeaderSummary
             Attr("data-slot", "grid-summary"),
             Attr("data-kind", scale ? "range" : "share"),
             Attr("role", "img"),
-            Attr("aria-label", () => view.Value.Label.Length == 0 ? "Summary of " + c.Title : view.Value.Label),
+            Attr("aria-label", () => view.Value.Label.Length == 0 ? m.Labels.SummaryOf(c.Title) : view.Value.Label),
             body);
     }
 

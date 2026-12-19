@@ -34,25 +34,25 @@ public sealed partial class BzDataGrid<TRow>
         return Div(
             Class("bz-grid-toolbar"),
             Attr("role", "toolbar"),
-            Attr("aria-label", "Grid tools"),
+            Attr("aria-label", L.Tools),
             Attr("data-slot", "grid-toolbar"),
             SearchBox(),
             When(() => m.Filters.Value.Count > 0, () => Button(
                 Attr("type", "button"),
                 Class("bz-grid-chip"),
                 Attr("data-slot", "grid-clear-filters"),
-                Attr("aria-label", "Clear all filters"),
+                Attr("aria-label", L.ClearAllFilters),
                 OnClick(() => m.Filters.Value = Array.Empty<GridFilter>()),
                 Glyph(FunnelPath),
-                Text(() => Px.I(m.Filters.Value.Count) + (m.Filters.Value.Count == 1 ? " filter" : " filters")),
+                Text(() => L.FilterCount(m.Filters.Value.Count)),
                 Glyph(CloseX))),
             groupable.Count > 0 ? GroupMenu(groupable) : Spread(),
             ColumnsMenu(),
             Density(),
             Div(Class("bz-grid-spacer")),
-            ToolButton("Undo", "Ctrl+Z", UndoPath, () => m.Editing.Undo(), () => !m.Editing.CanUndo.Value),
-            ToolButton("Redo", "Ctrl+Y", RedoPath, () => m.Editing.Redo(), () => !m.Editing.CanRedo.Value),
-            ToolButton("Export CSV", null, DownloadPath, () => m.ExportCsv(FileName()), () => m.LeafCount == 0, "Export"),
+            ToolButton(L.Undo, "Ctrl+Z", UndoPath, () => m.Editing.Undo(), () => !m.Editing.CanUndo.Value),
+            ToolButton(L.Redo, "Ctrl+Y", RedoPath, () => m.Editing.Redo(), () => !m.Editing.CanRedo.Value),
+            ToolButton(L.ExportCsv, null, DownloadPath, () => m.ExportCsv(FileName()), () => m.LeafCount == 0, L.Export),
             ToolbarExtra is not null ? Div(Class("bz-grid-toolbar-extra"), ToolbarExtra) : Spread());
     }
 
@@ -87,8 +87,8 @@ public sealed partial class BzDataGrid<TRow>
             Attr("type", "search"),
             Class("bz-grid-search-input"),
             Attr("data-slot", "grid-search"),
-            Attr("placeholder", "Search"),
-            Attr("aria-label", "Search rows"),
+            Attr("placeholder", L.Search),
+            Attr("aria-label", L.SearchRows),
             Value(() => typed.Value),
             OnInput(e =>
             {
@@ -146,7 +146,7 @@ public sealed partial class BzDataGrid<TRow>
         var m = _m;
         var items = new List<Content>
         {
-            new BzDropdownMenuLabel { ChildContent = new Slot(() => "Group rows by") },
+            new BzDropdownMenuLabel { ChildContent = new Slot(() => L.GroupRowsBy) },
         };
         foreach (var c in groupable)
         {
@@ -162,9 +162,9 @@ public sealed partial class BzDataGrid<TRow>
         }
 
         items.Add(new BzDropdownMenuSeparator());
-        items.Add(Item("Expand all", () => m.ExpandAll()));
-        items.Add(Item("Collapse all", () => m.CollapseAll()));
-        items.Add(Item("Ungroup", () => m.GroupBy.Value = Array.Empty<string>()));
+        items.Add(Item(L.ExpandAll, () => m.ExpandAll()));
+        items.Add(Item(L.CollapseAll, () => m.CollapseAll()));
+        items.Add(Item(L.Ungroup, () => m.GroupBy.Value = Array.Empty<string>()));
 
         return new BzDropdownMenu
         {
@@ -178,7 +178,7 @@ public sealed partial class BzDataGrid<TRow>
                         Splat(p.Attributes),
                         Attr("data-slot", "grid-group-menu"),
                         Glyph(GroupPath),
-                        Span(Text(() => m.GroupBy.Value.Count == 0 ? "Group" : "Group (" + Px.I(m.GroupBy.Value.Count) + ")")))),
+                        Span(Text(() => m.GroupBy.Value.Count == 0 ? L.Group : L.GroupCount(m.GroupBy.Value.Count))))),
                 },
                 new BzDropdownMenuContent
                 {
@@ -194,7 +194,7 @@ public sealed partial class BzDataGrid<TRow>
         var m = _m;
         var items = new List<Content>
         {
-            new BzDropdownMenuLabel { ChildContent = new Slot(() => "Show columns") },
+            new BzDropdownMenuLabel { ChildContent = new Slot(() => L.ShowColumns) },
         };
         foreach (var c in m.Columns)
         {
@@ -214,7 +214,7 @@ public sealed partial class BzDataGrid<TRow>
         }
 
         items.Add(new BzDropdownMenuSeparator());
-        items.Add(Item("Show all", () =>
+        items.Add(Item(L.ShowAll, () =>
         {
             Scheduler.Batch(() =>
             {
@@ -237,7 +237,7 @@ public sealed partial class BzDataGrid<TRow>
                         Splat(p.Attributes),
                         Attr("data-slot", "grid-columns-menu"),
                         Glyph(ColumnsPath),
-                        Span("Columns"))),
+                        Span(L.Columns))),
                 },
                 new BzDropdownMenuContent
                 {
@@ -255,18 +255,18 @@ public sealed partial class BzDataGrid<TRow>
             Attr("type", "button"),
             Class("bz-grid-seg"),
             Attr("aria-pressed", () => m.Density.Value == d ? "true" : "false"),
-            Attr("aria-label", label + " rows"),
+            Attr("aria-label", L.DensityRows(label)),
             Attr("title", label),
             OnClick(() => m.Density.Value = d),
             Glyph(bars));
         return Div(
             Class("bz-grid-segs"),
             Attr("role", "group"),
-            Attr("aria-label", "Row density"),
+            Attr("aria-label", L.RowDensity),
             Attr("data-slot", "grid-density"),
-            Choice(GridDensity.Compact, "Compact", "M4 5h16M4 9h16M4 13h16M4 17h16M4 21h16"),
-            Choice(GridDensity.Normal, "Normal", "M4 6h16M4 12h16M4 18h16"),
-            Choice(GridDensity.Comfy, "Comfortable", "M4 7h16M4 17h16"));
+            Choice(GridDensity.Compact, L.Compact, "M4 5h16M4 9h16M4 13h16M4 17h16M4 21h16"),
+            Choice(GridDensity.Normal, L.Normal, "M4 6h16M4 12h16M4 18h16"),
+            Choice(GridDensity.Comfy, L.Comfortable, "M4 7h16M4 17h16"));
     }
 
     // ---- the status bar ------------------------------------------------------------------------------
@@ -282,12 +282,10 @@ public sealed partial class BzDataGrid<TRow>
             {
                 var leaves = m.LeafCount;
                 var total = m.Source.Count;
-                var text = leaves == total
-                    ? total.ToString("N0", CultureInfo.InvariantCulture) + (total == 1 ? " row" : " rows")
-                    : leaves.ToString("N0", CultureInfo.InvariantCulture) + " of " + total.ToString("N0", CultureInfo.InvariantCulture) + " rows";
+                var text = leaves == total ? L.Rows(total) : L.RowsOf(leaves, total);
                 if (m.GroupBy.Value.Count > 0)
                 {
-                    text += " in " + m.Display.Leaves.Groups.Count.ToString("N0", CultureInfo.InvariantCulture) + " groups";
+                    text += L.InGroups(m.Display.Leaves.Groups.Count);
                 }
 
                 return text;
@@ -297,7 +295,7 @@ public sealed partial class BzDataGrid<TRow>
                 _ = m.Selection.RowsVersion.Value;
                 _ = m.ViewVersion.Value;
                 var n = m.Selection.SelectedRowCount;
-                return n == 0 ? "" : n.ToString("N0", CultureInfo.InvariantCulture) + " selected";
+                return n == 0 ? "" : L.Selected(n);
             })),
             Div(Class("bz-grid-spacer")),
             Span(Class("bz-grid-status-agg"), Attr("data-slot", "grid-aggregates"), Text(() => summary.Value)),
@@ -310,11 +308,11 @@ public sealed partial class BzDataGrid<TRow>
         return Div(
             Class("bz-grid-pager"),
             Attr("role", "navigation"),
-            Attr("aria-label", "Pages"),
-            Button(Attr("type", "button"), Class("bz-grid-tool is-icon"), Attr("aria-label", "Previous page"), Disabled(() => m.Page.Value <= 0),
+            Attr("aria-label", L.Pages),
+            Button(Attr("type", "button"), Class("bz-grid-tool is-icon"), Attr("aria-label", L.PreviousPage), Disabled(() => m.Page.Value <= 0),
                 OnClick(() => m.Page.Value = Math.Max(0, m.Page.Peek() - 1)), "‹"),
-            Span(Text(() => "Page " + Px.I(Math.Min(m.Page.Value, m.PageCount - 1) + 1) + " of " + Px.I(m.PageCount))),
-            Button(Attr("type", "button"), Class("bz-grid-tool is-icon"), Attr("aria-label", "Next page"), Disabled(() => m.Page.Value >= m.PageCount - 1),
+            Span(Text(() => L.PageOf(Math.Min(m.Page.Value, m.PageCount - 1) + 1, m.PageCount))),
+            Button(Attr("type", "button"), Class("bz-grid-tool is-icon"), Attr("aria-label", L.NextPage), Disabled(() => m.Page.Value >= m.PageCount - 1),
                 OnClick(() => m.Page.Value = Math.Min(m.PageCount - 1, m.Page.Peek() + 1)), "›"));
     }
 
@@ -340,7 +338,7 @@ public sealed partial class BzDataGrid<TRow>
         }
 
         var cells = (long)rows * (r.Col1 - r.Col0 + 1);
-        var countText = "Count " + cells.ToString("N0", CultureInfo.InvariantCulture);
+        var countText = L.Count(cells);
         if (numeric.Count == 0 || (long)rows * numeric.Count > 4_000_000)
         {
             return countText;
@@ -377,7 +375,7 @@ public sealed partial class BzDataGrid<TRow>
             return countText;
         }
 
-        return "Sum " + Short(sum) + " · Avg " + Short(sum / n) + " · Min " + Short(min) + " · Max " + Short(max) + " · " + countText;
+        return L.Aggregates(Short(sum), Short(sum / n), Short(min), Short(max), countText);
     }
 
     private static string Short(double v)
