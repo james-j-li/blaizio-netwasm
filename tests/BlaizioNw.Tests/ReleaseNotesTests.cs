@@ -94,8 +94,10 @@ public class ReleaseNotesTests
         var entries = ReleaseNotesParser.Parse(File.ReadAllText(path));
 
         Assert.True(entries.Count >= 2);
+        // [Unreleased] is empty right after a release (Publish moves its notes), so the sections are
+        // looked for in any entry, not only the first.
         Assert.True(entries[0].IsUnreleased);
-        Assert.Contains(entries[0].Sections, s => s.Kind == ChangeKind.Added);
+        Assert.Contains(entries, e => e.Sections.Any(s => s.Kind == ChangeKind.Added));
         var first = entries.Single(x => x.Version == "0.1.0");
         Assert.Equal(new DateTime(2026, 12, 8), first.Date);
         Assert.Equal("https://github.com/james-j-li/blaizio-netwasm/releases/tag/v0.1.0", first.Href);
