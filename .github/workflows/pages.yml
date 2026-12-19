@@ -6,6 +6,12 @@ name: Site
 on:
   push:
     branches: [main, claude/charming-dirac-nf3ecn]
+  # Daily too: the scheduler pages' demo schedules are built around "today" and prerendered at publish,
+  # so without a push their first screen would show the build day's dates (replaced when the app starts,
+  # but a visible jump and wasted work). A rebuild each early morning keeps that snapshot at most a day old.
+  # (A schedule runs on the default branch.)
+  schedule:
+    - cron: '17 4 * * *'
   workflow_dispatch:
 
 permissions:
