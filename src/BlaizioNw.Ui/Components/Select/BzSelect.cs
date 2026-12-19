@@ -124,23 +124,26 @@ public sealed class BzSelectTrigger : Component
                 return new BzIcon { Icon = own, Attributes = [Class("size-4 shrink-0 opacity-50")] };
             }
 
-            // Item-aligned: the native select's up/down selector (the open list covers the trigger).
-            // Popper: a chevron-down that turns to point up while open.
-            return When(
-                () => select.Position == SelectPosition.ItemAligned,
-                () => new BzIcon { Icon = BzGlyphs.Selector, Attributes = [Class("size-4 shrink-0 opacity-50")] }.Render(),
-                () => new BzIcon
-                {
-                    Icon = BzGlyphs.ChevronDown,
-                    Attributes =
-                    [
-                        Class("size-4 shrink-0 opacity-50 transition-transform duration-200"),
-                        Attr("style", () => select.Open ? "rotate: 180deg" : null),
-                    ],
-                }.Render());
+            return Spread();
         }
 
-        return new BaseSelectTrigger
+        // Item-aligned: the native select's up/down selector (the open list covers the trigger).
+        // Popper: a chevron-down that turns to point up while open. The listbox says which when it builds,
+        // after this: added once it has (SelectContext.AddOnceBuilt), so the first render has the right one.
+        Content Default() => When(
+            () => select.Position == SelectPosition.ItemAligned,
+            () => new BzIcon { Icon = BzGlyphs.Selector, Attributes = [Class("size-4 shrink-0 opacity-50")] }.Render(),
+            () => new BzIcon
+            {
+                Icon = BzGlyphs.ChevronDown,
+                Attributes =
+                [
+                    Class("size-4 shrink-0 opacity-50 transition-transform duration-200"),
+                    Attr("style", () => select.Open ? "rotate: 180deg" : null),
+                ],
+            }.Render());
+
+        var trigger = new BaseSelectTrigger
         {
             AriaLabel = AriaLabel,
             AriaLabelledBy = AriaLabelledBy,
@@ -159,6 +162,12 @@ public sealed class BzSelectTrigger : Component
                 Splat(Attributes),
             ],
         }.Render();
+        if (chevron is null && icon is null && trigger is Element button)
+        {
+            select.AddOnceBuilt(button, () => [Default()]);
+        }
+
+        return trigger;
     }
 }
 
