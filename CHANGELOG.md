@@ -10,6 +10,8 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-19
+
 ### Changed
 
 - **NetWasm.UI 0.22**: the packages now need `NwUi` / `NwUi.Browser` 0.22.x and NetWasm.Sdk **0.17.0**.
@@ -312,5 +314,6 @@ The first stable release on NuGet. `0.1.0-preview.1` came before it; everything 
 
 - .NET SDK 10.0.303 or later, NetWasm.Sdk 0.16.0, NetWasm.UI (NwUi) 0.20.x.
 
-[Unreleased]: https://github.com/james-j-li/blaizio-netwasm/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/james-j-li/blaizio-netwasm/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/james-j-li/blaizio-netwasm/releases/tag/v0.2.0
 [0.1.0]: https://github.com/james-j-li/blaizio-netwasm/releases/tag/v0.1.0

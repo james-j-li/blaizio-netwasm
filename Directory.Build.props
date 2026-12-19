@@ -13,7 +13,7 @@
     <PackageIcon>icon.png</PackageIcon>
     <!-- One version for every package, as upstream Blaizio does. publish.yml checks that the tag
          (v0.1.0) matches it. -->
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <PackageReleaseNotes>https://github.com/james-j-li/blaizio-netwasm/blob/v$(Version)/CHANGELOG.md</PackageReleaseNotes>
     <!-- Symbols go to nuget.org next to each package (.snupkg); Source Link points them at GitHub. -->
     <IncludeSymbols>true</IncludeSymbols>

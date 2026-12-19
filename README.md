@@ -7,7 +7,7 @@
 Built on [NetWasm.UI](https://github.com/matengo/NetWasm.UI): no Blazor, no Razor, no JavaScript to write.
 
 [![CI](https://github.com/james-j-li/blaizio-netwasm/actions/workflows/ci.yml/badge.svg?branch=claude/charming-dirac-nf3ecn)](https://github.com/james-j-li/blaizio-netwasm/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.1.0-8b5cf6.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.0-8b5cf6.svg)](CHANGELOG.md)
 [![NuGet](https://img.shields.io/nuget/v/BlaizioNw.Ui.svg?label=nuget)](https://www.nuget.org/packages/BlaizioNw.Ui)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
