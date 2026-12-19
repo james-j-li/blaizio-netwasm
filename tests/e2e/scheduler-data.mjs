@@ -134,6 +134,41 @@ await step('desktop: loading line, failure toast and Retry, Sources, Save', asyn
   await p.close();
 });
 
+await step('the popover and the sheet show the same switches', async () => {
+  // The popover (wide) and the sheet (narrow, from More) are two lists of the same sources: a switch turned in one
+  // is turned in the other, also after the window changes width.
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  watch(p);
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await p.goto(base + '/scheduler/data?delay=0');
+  await p.waitForSelector('#data-demo .bar[aria-label^="Tool check"]');
+  const sw = (where) => `${where} [data-source=maintenance] [data-scheduler=source-switch]`;
+  const popover = '.bz-scheduler-sources[data-scheduler=sources-panel]';
+  const sheet = '.bz-scheduler-sources-sheet[data-scheduler=sources-panel]';
+  await p.click('#data-toolbar [data-scheduler=sources]');
+  await p.click(sw(popover));
+  await p.waitForFunction(() => !document.querySelector('#data-demo .bar[aria-label^="Tool check"]'));
+  await p.keyboard.press('Escape');
+  await p.waitForSelector(popover, { state: 'detached' });
+
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.click('#data-toolbar [data-scheduler=more]');
+  await p.click('[data-scheduler=more-sources]');
+  await p.waitForSelector(sw(sheet));
+  check((await p.getAttribute(sw(sheet), 'aria-checked')) === 'false', 'sheet: maintenance still on after the popover turned it off');
+  check((await p.textContent(`${sheet} [data-source=maintenance] .bz-scheduler-hint`)).trim() === 'Off', 'sheet: maintenance status');
+  await p.click(sw(sheet));
+  await p.waitForSelector('#data-demo .bar[aria-label^="Tool check"]');
+  await p.click(`${sheet} [data-scheduler=sheet-close]`);
+  await p.waitForSelector(sheet, { state: 'detached' });
+
+  await p.setViewportSize({ width: 1440, height: 900 });
+  await p.click('#data-toolbar [data-scheduler=sources]');
+  await p.waitForSelector(sw(popover));
+  check((await p.getAttribute(sw(popover), 'aria-checked')) === 'true', 'popover: maintenance still off after the sheet turned it on');
+  await p.close();
+});
+
 for (const device of PHONES) {
   await step(`${device}: the Sources sheet from More, Retry and Save by touch`, async () => {
     const tag = device.replace(/\s+/g, '-').toLowerCase();

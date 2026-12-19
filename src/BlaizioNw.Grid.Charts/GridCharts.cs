@@ -75,13 +75,13 @@ public static class GridCharts
         // The grid toolbar's own button look, so it sits with Export and the rest; a narrow grid shows the icon only.
         Class("bz-grid-tool bz-grid-chart-button"),
         Attr("data-slot", "grid-chart-button"),
-        Attr("aria-label", "Chart"),
+        Attr("aria-label", () => panel.L.Chart),
         Attr("aria-pressed", () => panel.Open.Value ? "true" : "false"),
         Attr("aria-controls", panel.PanelId),
-        Attr("title", "Chart the selection or columns"),
+        Attr("title", () => panel.L.ChartButtonTitle),
         OnClick(() => panel.Toggle()),
         new BzIcon { Icon = ChartIcons.Line, Attributes = [Class("bz-grid-chart-button-icon")] }.Render(),
-        Span("Chart")));
+        Span(Text(() => panel.L.Chart))));
 
     private static Node SparkCell<TRow>(GridCellContext<TRow> ctx, Func<TRow, IReadOnlyList<double>> values, SparkKind kind)
     {

@@ -684,6 +684,36 @@ public class GridTests
     }
 
     [Fact]
+    public void The_grid_speaks_the_language_of_its_labels()
+    {
+        var m = Model(100);
+        var de = new GridLabels
+        {
+            Grid = "Datentabelle",
+            Tools = "Tabellenwerkzeuge",
+            SearchRows = "Zeilen suchen",
+            Undo = "Rückgängig",
+            Rows = n => GridLabels.N(n) + " Zeilen",
+            ColumnMenu = t => "Menü " + t,
+            SelectAllRows = "Alle Zeilen wählen",
+            Cell = (row, title, text) => "Zeile " + row + ", " + title + ", " + text,
+        };
+        using var r = TestRenderer.Render(new BzDataGrid<Row> { Model = m, Labels = de });
+        var root = r.Find("[data-slot=grid-root]");
+        Assert.Equal("Datentabelle", root.GetAttribute("aria-label"));
+        Assert.Equal("Tabellenwerkzeuge", r.Find("[data-slot=grid-toolbar]").GetAttribute("aria-label"));
+        Assert.Equal("Zeilen suchen", r.Find("[data-slot=grid-toolbar] input").GetAttribute("aria-label"));
+        Assert.Contains(r.FindAll("[data-slot=grid-toolbar] button"), b => b.GetAttribute("aria-label") == "Rückgängig");
+        Assert.Equal("100 Zeilen", r.Find(".bz-grid-status-rows").Text);
+        var price = m.Columns.First(c => c.Id == "price").Title;
+        Assert.Contains(r.FindAll("button"), b => b.GetAttribute("aria-label") == "Menü " + price);
+        Assert.Same(de, m.Labels);
+
+        // Untranslated words stay English.
+        Assert.Contains(r.FindAll("[data-slot=grid-toolbar] button"), b => b.GetAttribute("aria-label") == "Redo");
+    }
+
+    [Fact]
     public void A_window_message_moves_rows_without_replacing_any_element()
     {
         var m = Model(10_000);

@@ -115,6 +115,7 @@ public sealed class BzSchedulerSources : SchedulerChromePart
     private readonly Signal<int> _failures = new(0);
     private readonly Dictionary<string, SourceFailedArgs> _failed = new(StringComparer.Ordinal);
     private readonly Signal<int> _pending = new(0);
+    private readonly Dictionary<string, Signal<bool>> _enabled = new(StringComparer.Ordinal);
     private bool _counting;
 
     public BzSchedulerSources(SourceLoader loader, SchedulerSourcesOptions? options = null)
@@ -358,8 +359,41 @@ public sealed class BzSchedulerSources : SchedulerChromePart
         }),
     }.Render();
 
+    // Whether a source is on, as one signal per source: the popover's and the sheet's switches (and the
+    // statuses) all read it, so turning a source off in one shows in the other.
+    private Signal<bool> Enabled(string id)
+    {
+        if (!_enabled.TryGetValue(id, out var on))
+        {
+            on = new Signal<bool>(_loader.IsEnabled(id));
+            _enabled[id] = on;
+        }
+
+        return on;
+    }
+
+    // The app may call SourceLoader.SetEnabled itself: turning a source on or off loads or drops events,
+    // so the switches look at the loader again whenever its loading state or count moves.
+    private void FollowLoader()
+    {
+        _ = _loader.IsLoading.Value;
+        _ = _loader.Held.Value;
+        NetWasm.UI.Reactive.Scheduler.Batch(() =>
+        {
+            foreach (var (id, on) in _enabled)
+            {
+                var now = _loader.IsEnabled(id);
+                if (on.Peek() != now)
+                {
+                    on.Value = now;
+                }
+            }
+        });
+    }
+
     private Node Body(TimelineModel m, string where)
     {
+        _ = new Effect(FollowLoader);
         var rows = _loader.Sources.Select(s => (Content)Row(m, s, where)).ToArray();
         return Div(
             Class("bz-scheduler-sources-body"),
@@ -388,7 +422,7 @@ public sealed class BzSchedulerSources : SchedulerChromePart
         var id = s.Id;
         var name = _options.NameOf(id);
         var labelId = UseId("bz-scheduler-source-" + where);
-        var on = new Signal<bool>(_loader.IsEnabled(id));
+        var on = Enabled(id);
         return Li(
             Class("bz-scheduler-source"),
             Attr("data-source", id),
@@ -410,7 +444,11 @@ public sealed class BzSchedulerSources : SchedulerChromePart
             {
                 Checked = on,
                 AriaLabelledBy = labelId,
-                OnCheckedChange = v => SchedulerChromeKit.AfterKey(() => _loader.SetEnabled(id, v)),
+                OnCheckedChange = v => SchedulerChromeKit.AfterKey(() =>
+                {
+                    _loader.SetEnabled(id, v);
+                    on.Value = _loader.IsEnabled(id);
+                }),
                 Attributes = [Attr("data-scheduler", "source-switch")],
             });
     }
@@ -426,7 +464,7 @@ public sealed class BzSchedulerSources : SchedulerChromePart
             return m.F(ChromeText.SourceFailedWhy, _options.NameOf(id), Reason(a.Error));
         }
 
-        if (!_loader.IsEnabled(id))
+        if (!Enabled(id).Value)
         {
             return m.T(ChromeText.Off);
         }

@@ -118,7 +118,7 @@ public sealed class BzChatView : Component
                         {
                             Variant = ButtonVariant.Ghost,
                             Size = ButtonSize.IconSm,
-                            Attributes = [Attr("data-slot", "chat-view-expand"), Attr("aria-label", expand + ": " + title), Attr("title", expand), Class("shrink-0 text-muted-foreground hover:text-foreground")],
+                            Attributes = [Attr("data-slot", "chat-view-expand"), Attr("aria-label", expand + ": " + title), Attr("title", expand), Class("shrink-0 text-muted-foreground hover:text-foreground " + BzChat.TouchIconClasses)],
                             ChildContent = new Slot(() => new BzIcon { Icon = BzGlyphs.Expand }),
                         }),
                     new BzSheetContent

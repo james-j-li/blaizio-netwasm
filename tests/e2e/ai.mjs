@@ -253,7 +253,7 @@ if (await has('Tool call')) {
 }
 
 // ---- On a phone ----------------------------------------------------------------------------------
-// The agent demo at 360px with touch: 44px touch targets (Approve, Reject, the chips, Copy, Retry) and
+// The agent demo at 360px with touch: 44px touch targets (Approve, Reject, the chips, Expand, Copy, Retry) and
 // nothing wider than the screen.
 if (await has('Agent run')) {
   const phone = await browser.newContext({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
@@ -270,6 +270,8 @@ if (await has('Agent run')) {
   check((await height(`${c} [data-slot=approval-approve]`)) >= 44, 'phone: Approve is under 44px');
   check((await height(`${c} [data-slot=approval-reject]`)) >= 44, 'phone: Reject is under 44px');
   check((await height(`${c} [data-slot=chat-suggestion-chips] button`)) >= 44, 'phone: a suggestion chip is under 44px');
+  const width = (sel) => m.$eval(sel, (e) => e.getBoundingClientRect().width);
+  check((await height(`${c} [data-slot=chat-view-expand]`)) >= 44 && (await width(`${c} [data-slot=chat-view-expand]`)) >= 44, 'phone: a view\'s Expand is under 44px');
   check(await fits(`${c} [data-slot=chat-composer]`), 'phone: the composer is wider than the screen');
   check(await m.$eval(`${c} [data-slot=chat-suggestion-chips]`, (e) => e.getBoundingClientRect().right <= window.innerWidth + 0.5), 'phone: the chip row overflows the screen');
   check(await fits(c), 'phone: the agent demo overflows');

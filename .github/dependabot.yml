@@ -1,0 +1,24 @@
+# Weekly update pull requests. Workflow actions are pinned by commit with the tag in a comment, and
+# Dependabot keeps both up to date. NuGet packages are versioned centrally in Directory.Packages.props
+# (and global.json's msbuild-sdks); the scheduler submodule has its own repository.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      nuget:
+        patterns: ['*']
+    # NetWasm.UI and the SDK are upgraded by hand, with a before/after benchmark (bench/results).
+    ignore:
+      - dependency-name: 'NwUi*'
+      - dependency-name: 'NetWasm.*'
