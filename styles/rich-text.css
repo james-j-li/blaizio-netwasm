@@ -63,4 +63,17 @@
   .bz-rich-text-content th { background: color-mix(in oklab, var(--muted) 50%, transparent); font-weight: 500; }
   .bz-rich-text-content [data-md-raw] { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.85em; color: var(--muted-foreground); }
   .bz-rich-text-content img { display: inline-block; max-width: 100%; }
+  /* A parked image (a pasted remote image, or one with an unsafe URL) has no src: a dashed box, with its alt text
+     where the browser shows it, instead of a request to someone else's server. Tapping it loads a remote one. */
+  .bz-rich-text-content img:not([src]) {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    vertical-align: middle;
+    border: 1px dashed var(--border);
+    border-radius: 0.375rem;
+    background: color-mix(in oklab, var(--muted) 50%, transparent);
+    color: var(--muted-foreground);
+    font-size: 0.85em;
+  }
+  .bz-rich-text-content img:not([src])[data-src^="http" i] { cursor: pointer; }
 }

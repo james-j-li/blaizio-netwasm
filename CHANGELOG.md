@@ -19,6 +19,9 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ### Security
 
+- **Rich text editor**: a pasted remote image (from HTML or Markdown) no longer loads at once, so a pasted mail's
+  tracking pixel stays quiet. It is parked like an unsafe link (`data-src`, kept in the Markdown) and shows as a
+  dashed placeholder; tapping or clicking it loads it. Images in a document the app sets load as before.
 - **Workflows**: every action is pinned by commit SHA (the tag in a comment), `.github/dependabot.yml` proposes
   weekly updates for the actions and the NuGet packages, and `publish.yml` and `pages.yml` pass run values
   (the version, the NuGet key, the branch and repository names) to the shell as environment variables instead of
@@ -26,6 +29,9 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ### Fixed
 
+- **Tests**: the browser TypeScript has Node unit tests (`tests/js`, run in CI): the rich text editor's URL checks,
+  HTML reader, writer and paste cleaning, fed hostile input, on a small DOM of the tests' own. The editor's document
+  code moved to `lib/ts/richText/doc.ts` so Node can load it.
 - **Chat**: a view card's Expand button is 44px on touch screens, like the other chat buttons.
 - **Chat**: a `ReplyEnded` or `RunEnded` handler that throws no longer ends the reply a second time or throws out of
   `Stop()`: each handler runs on its own, the others still run, and the exception is written to `Console.Error`.
