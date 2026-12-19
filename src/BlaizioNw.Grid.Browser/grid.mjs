@@ -4,6 +4,11 @@
 // height limit, column resize and reorder drags, range drags with edge auto-scroll, key capture,
 // FLIP after a sort or filter, the clipboard, downloads, and tinted theme colours resolved once.
 
+// False where there is no page: publish-time prerendering runs the app in Node, with no window
+// and a stub document. C# then makes a surface that does nothing; the browser makes the real one
+// when the app hydrates.
+export const hasPage = () => typeof window !== 'undefined' && typeof document !== 'undefined' && typeof document.createElement === 'function';
+
 const surfaces = new Map();
 let nextId = 1;
 

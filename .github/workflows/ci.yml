@@ -60,8 +60,9 @@ jobs:
       - name: Publish the gallery and the site
         run: |
           dotnet publish samples/Gallery -c Debug -o artifacts/gallery
+          # Prerendered (NetWasmUIPrerender): one page per listed route, and 404.html, the bare shell
+          # GitHub Pages answers other paths with, written by the publish.
           dotnet publish site -c Release -o artifacts/site
-          cp artifacts/site/index.html artifacts/site/404.html
           # The published page, as served: its inline script runs before the app.
           cat artifacts/site/index.html
 
@@ -86,6 +87,17 @@ jobs:
             echo "::endgroup::"
           done
           exit $status
+
+      # samples/Ssr: the same components rendered per request on ASP.NET Core (NwUi.AspNetCore) and
+      # hydrated. Built in Debug (the client unoptimized, as NwUi.AspNetCore does in Debug), then one
+      # smoke check: server HTML before any script, a working button after hydration, no data refetch.
+      - name: Server rendering sample
+        shell: bash
+        run: |
+          dotnet build samples/Ssr/Ssr.Server
+          dotnet samples/Ssr/Ssr.Server/bin/Debug/net10.0/Ssr.Server.dll --urls http://127.0.0.1:5190 &
+          for i in $(seq 60); do curl -sf http://127.0.0.1:5190/ > /dev/null && break; sleep 1; done
+          node samples/Ssr/smoke.mjs http://127.0.0.1:5190
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()

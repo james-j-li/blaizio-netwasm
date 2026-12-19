@@ -16,8 +16,13 @@ namespace BlaizioNw;
 /// </summary>
 public sealed class ThemeService
 {
-    /// <summary>The service used when none is registered.</summary>
-    public static readonly ThemeService Shared = new();
+    private static readonly RenderLocal<ThemeService> SharedLocal = new(() => new ThemeService());
+
+    /// <summary>
+    /// The service used when none is registered: one per app in the browser, one per render on a
+    /// server (its signals belong to one render).
+    /// </summary>
+    public static ThemeService Shared => SharedLocal.Value;
 
     private IBzScripts? _scripts;
     private IBzScriptHandle? _watch;

@@ -9,9 +9,45 @@ public sealed class BrowserPlotRenderer : IPlotRenderer
 {
     public IPlotSurface Create(Element host, Action<string> onMessage)
     {
+        if (!PlotJs.HasPage())
+        {
+            return NoSurface.Instance;   // prerendering in Node: nothing to draw on yet
+        }
+
         using var handle = BrowserDom.GetHandle(host);
         var id = PlotJs.Create(handle);
         return new Surface(id, PlotJs.Listen(id, onMessage));
+    }
+
+    private sealed class NoSurface : IPlotSurface
+    {
+        public static readonly NoSurface Instance = new();
+
+        public void Configure(string json) { }
+
+        public void SetSeries(int slot, string json) { }
+
+        public void RemoveSeries(int slot) { }
+
+        public void Reserve(int slot, int level, int vertices, int keep) { }
+
+        public void Write(int slot, int level, int fromVertex, ReadOnlySpan<float> xy) { }
+
+        public void WriteGroups(int slot, int fromPoint, ReadOnlySpan<byte> groups) { }
+
+        public void SetDraw(int slot, int level, int first, int count) { }
+
+        public void SetExtent(double x0, double x1, double y0, double y1) { }
+
+        public void FitY(double y0, double y1, int animateMs) { }
+
+        public void SetView(double x0, double x1, double y0, double y1, int animateMs) { }
+
+        public void SetMarkers(double[] xySlot) { }
+
+        public void SetBackgroundWork(bool pending) { }
+
+        public void Dispose() { }
     }
 
     private sealed class Surface(int id, JSSubscription listening) : IPlotSurface

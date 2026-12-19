@@ -12,10 +12,38 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ### Added
 
+- The scheduler chrome is packed: `BlaizioNw.Scheduler`, `.Assistant`, `.Calendar`, `.Data`,
+  `.EventDialog`, `.MySchedule`, `.Repeat` and `.Zones`, each depending on the `NetWasmScheduler.*`
+  packages it uses at the scheduler submodule's version (0.9.2, `>=`). **Release note: publish that
+  scheduler release to nuget.org first**, or these packages cannot be restored.
 - **Grid**: `GridLabels`, every word the grid and its chart add-on show or read out (toolbar, column menu, filters,
   status bar, context menu, edit errors, screen reader announcements, chart panel and header charts), English by
   default. Give it to `BzDataGrid.Labels`; `BzGridChartPanel.Labels` and the Chart button follow the grid's unless
   set. The model's `GridModel.Labels` says which words its grid uses.
+
+### Changed
+
+- **Server-safe start-up** (for publish-time prerendering and NwUi.Server rendering): the library's
+  behind-the-scenes state is per render on a server (`RenderLocal<T>`): the default theme service,
+  toast store and service, the hover card coordinator, and the counters behind chat message, part and
+  run ids and the scheduler calendar's and assistant's ids (they now start at 1 in each render, as in
+  the browser, so hydration matches). `BrowserReadings.MatchMedia` and `.Cookie` set during a server
+  render apply to that render only. The theme, media and cookie readings go through `bridge.mjs`, which
+  answers defaults where there is no page (Node), instead of raw `globalThis.document`/`localStorage`
+  imports that could not be bound there. The theme is still read on mount only, so the first render
+  is the same on the server and in the browser.
+- Without a page (publish-time prerendering in Node), `BrowserScripts` behaves as `BzScripts.None`, and
+  `BzDataGrid`'s and `BzPlot`'s browser halves make surfaces that do nothing; the browser starts the
+  real ones when the app hydrates.
+- The website is prerendered at publish time and hydrated (`NetWasmUIPrerender`, `NetWasmUIHydrate`):
+  the landing page, the components index and every component page, /plot, /grid, every scheduler page
+  and the examples show their content from the first response (the scheduler pages since netwasm-scheduler
+  PR 26, which makes its scripts and views prerender-safe; the site's Node `Element` stub is gone).
+- **API (binary-breaking, source-compatible):** `ThemeService.Shared`, `ToastStore.Shared` and
+  `ToastService.Shared` are now static properties instead of static readonly fields. Recompile code
+  that uses them.
+- `publish.yml` packs a release with `-p:BlaizioPackVersion` instead of `-p:Version`, so the version
+  does not leak into the scheduler's project references.
 
 ### Security
 

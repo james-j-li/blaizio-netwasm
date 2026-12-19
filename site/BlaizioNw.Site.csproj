@@ -47,14 +47,38 @@
     <NetWasmJavaScriptModule Include="site.interop.mjs" Module="site.interop" />
   </ItemGroup>
 
-  <!-- No prerendering yet. NetWasm.UI can write each page's first screen into its HTML at publish time,
-       but it renders in Node, and BlaizioNw's theme bridge reads document.documentElement while the app
-       starts, which Node does not have ("raw import ...classList.contains is unavailable"). Until the
-       library's start-up is safe without a DOM, the site is client-rendered: the Pages workflow copies
-       index.html to 404.html, which GitHub Pages answers every deep link with, and the router renders
-       the page. To try again: NetWasmUIPrerender=true, NetWasmUIPrerenderShell=404.html, and a
-       NetWasmUIPrerenderRoute item for /components. -->
+  <!-- Prerendering (NetWasm.UI 0.22): dotnet publish runs the app in Node once per route below and writes
+       its first screen into that route's HTML (/components/button -> components/button.html, which GitHub
+       Pages serves for /components/button), so the page shows before the Wasm has loaded; with
+       NetWasmUIHydrate the app then adopts that markup instead of rebuilding it. 404.html is the bare
+       shell, which Pages answers every other path with (the router renders it, as before). The library's
+       start-up is safe without a DOM (BrowserThemeState and BrowserReadingsJs read through bridge.mjs,
+       which answers defaults in Node), and the theme is applied on mount and by index.html's inline
+       script, so the snapshot never depends on the visitor's theme.
+       Pages whose first render differs between the build and the visit (the live plot, the grid's
+       generated data, anything read from the query string) are hydrated anyway: the client replaces the
+       nodes that differ (a console warning), which tests/e2e/site.mjs checks.
+       The scheduler pages are prerendered too: without a page the scheduler's scripts and views attach
+       nothing (TimelineView.HasPage, netwasm-scheduler PR 26), so the first HTML has the chrome, the rows
+       and the calendar's events; the timeline's bars come when the app starts (no measured viewport in
+       Node). Not prerendered: the scheduler feature demo pages and the benches. -->
   <PropertyGroup>
-    <NetWasmUIPrerender>false</NetWasmUIPrerender>
+    <NetWasmUIPrerender>true</NetWasmUIPrerender>
+    <NetWasmUIHydrate>true</NetWasmUIHydrate>
+    <NetWasmUIPrerenderShell>404.html</NetWasmUIPrerenderShell>
+    <!-- Every component page, from Catalog.cs's entries (new("slug", ...) and Pawtrace("slug", ...)): the
+         lines that start an entry, each turned into /components/slug. -->
+    <_SiteCatalog>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)Catalog.cs'))</_SiteCatalog>
+    <_SiteCatalog>$([System.Text.RegularExpressions.Regex]::Replace($(_SiteCatalog), '(?m)^(?!\s*(?:new|Pawtrace)\(&quot;[a-z0-9-]+&quot;,).*
+?
+?', ''))</_SiteCatalog>
+    <_SiteComponentRoutes>$([System.Text.RegularExpressions.Regex]::Replace($(_SiteCatalog), '(?m)^\s*(?:new|Pawtrace)\(&quot;([a-z0-9-]+)&quot;,.*$
+?
+?', '/components/$1;'))</_SiteComponentRoutes>
   </PropertyGroup>
+  <ItemGroup>
+    <NetWasmUIPrerenderRoute Include="/components;$([MSBuild]::Unescape($(_SiteComponentRoutes)))" />
+    <NetWasmUIPrerenderRoute Include="/scheduler;/scheduler/demos;/scheduler/calendar;/scheduler/data;/scheduler/event-dialog;/scheduler/my;/scheduler/assistant;/scheduler/showcase" />
+    <NetWasmUIPrerenderRoute Include="/plot;/grid;/examples/dashboard;/examples/erp" />
+  </ItemGroup>
 </Project>

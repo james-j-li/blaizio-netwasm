@@ -17,8 +17,18 @@ public sealed class BrowserScripts : IBzScripts, IBzScriptPreloader, IBzScriptRe
     private int _nextResult = 1;
     private JSSubscription? _dispatch;
 
+    // Publish-time prerendering runs the app in Node, where OnMount callbacks still run but elements have
+    // no DOM node and Blaizio's modules cannot load: there the scripts do what BzScripts.None does, and the
+    // browser starts them when the app hydrates.
+    private static readonly bool s_hasPage = BridgeJs.HasPage();
+
     public IBzScriptHandle Create(string module, string function, BzArgs args)
     {
+        if (!s_hasPage)
+        {
+            return BzScripts.None.Create(module, function, args);
+        }
+
         EnsureDispatcher();
         var ids = new int[args.CallbackObjects.Count];
         for (var i = 0; i < ids.Length; i++)
@@ -44,6 +54,11 @@ public sealed class BrowserScripts : IBzScripts, IBzScriptPreloader, IBzScriptRe
             throw new ArgumentException("A fire-and-forget call cannot take callbacks; use Create.", nameof(args));
         }
 
+        if (!s_hasPage)
+        {
+            return;
+        }
+
         using var els = new ElementHandles(args.Elements);
         BridgeJs.Call(module, function, args.ToJson(), els.E0, els.E1, els.E2);
     }
@@ -53,6 +68,11 @@ public sealed class BrowserScripts : IBzScripts, IBzScriptPreloader, IBzScriptRe
         if (args.CallbackObjects.Count > 0)
         {
             throw new ArgumentException("A call that returns a value cannot take callbacks; use Create.", nameof(args));
+        }
+
+        if (!s_hasPage)
+        {
+            return Task.FromResult(BzJsonValue.Null);
         }
 
         var (id, task) = Expect();
@@ -72,7 +92,13 @@ public sealed class BrowserScripts : IBzScripts, IBzScriptPreloader, IBzScriptRe
     }
 
     /// <summary>Starts loading modules before their first use.</summary>
-    public void Preload(string[] modules) => BridgeJs.Preload(string.Join(",", modules));
+    public void Preload(string[] modules)
+    {
+        if (s_hasPage)
+        {
+            BridgeJs.Preload(string.Join(",", modules));
+        }
+    }
 
     private void EnsureDispatcher() => _dispatch ??= BridgeJs.OnDispatch(Dispatch);
 

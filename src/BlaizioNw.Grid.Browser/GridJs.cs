@@ -10,6 +10,9 @@ internal static class GridJs
 {
     private const string Module = "blaizio.grid";
 
+    [JSImport("hasPage", Module)]
+    public static extern bool HasPage();
+
     [JSImport("create", Module)]
     public static extern int Create(JSObject root, JSObject viewport);
 

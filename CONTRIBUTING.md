@@ -110,7 +110,12 @@ A maintainer releases from GitHub: **Actions > Publish > Run workflow** on the d
 The run commits the new version (`Directory.Build.props`, the README badge, CHANGELOG.md) when it
 changed, packs every package at that commit, pushes them to nuget.org through Trusted Publishing,
 then creates the tag and a GitHub release (marked as a prerelease for a preview) with the packages
-attached. A version that is already tagged is refused. Pull requests that touch the packaging run
+attached. A version that is already tagged is refused.
+
+**The scheduler first.** The `BlaizioNw.Scheduler*` packages depend on `NetWasmScheduler.*` at the
+version pinned by the `external/netwasm-scheduler` submodule. Release that version of the scheduler
+(from its repository) to nuget.org before releasing BlaizioNw, or the scheduler chrome packages will
+not restore. Only `src/*` is packed here; the scheduler's projects are never pushed from this repository. Pull requests that touch the packaging run
 the same workflow's pack step, so a broken package shows up before a release.
 
 ## Review

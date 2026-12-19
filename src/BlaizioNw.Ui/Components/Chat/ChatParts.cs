@@ -70,12 +70,13 @@ public enum ApprovalState
 /// </summary>
 public abstract class ChatPart
 {
-    private static int _next;
+    // Per app in the browser, per render on a server, so a server-rendered id matches the client's.
+    private static readonly NetWasm.UI.RenderLocal<int[]> s_next = new(() => new int[1]);
 
     private protected ChatPart(ChatPartKind kind)
     {
         Kind = kind;
-        Id = "part-" + Interlocked.Increment(ref _next).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Id = "part-" + (++s_next.Value[0]).ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
     /// <summary>Unique in the app; the transcript keys rows on it.</summary>

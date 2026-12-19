@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The app: its root component, pages and the order source interface, shared by Ssr.Client
+       (net10.0-netwasm, the browser) and Ssr.Server (net10.0, ASP.NET Core, which renders it per request).
+       BlaizioNw.Ui and BlaizioNw.Grid are netstandard2.1, so they run in both. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Ssr</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NwUi" />
+    <ProjectReference Include="../../../src/BlaizioNw.Ui/BlaizioNw.Ui.csproj" />
+    <ProjectReference Include="../../../src/BlaizioNw.Grid/BlaizioNw.Grid.csproj" />
+  </ItemGroup>
+</Project>

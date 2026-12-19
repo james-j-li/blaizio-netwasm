@@ -13,10 +13,17 @@
 //   - up to three elements travel as arguments; a call with more stages them first (stageElement).
 // Modules load on first use; calls on a handle made while its module is still loading are queued.
 
+// Without a real page (prerendering runs the app in Node, where `document` is a stub with only
+// `title` and `baseURI`, and there is no `window`), Blaizio's modules are not loaded: a handle does
+// nothing and a call whose result C# awaits answers null. The app hydrates in the browser, where
+// OnMount runs again and the modules start.
+const hasDom = typeof window !== 'undefined' && typeof document !== 'undefined' && typeof document.createElement === 'function';
+
 const modules = new Map();
-const moduleBase = new URL('_content/BlaizioNw.Browser/wwwroot/dist/', document.baseURI);
+const moduleBase = new URL('_content/BlaizioNw.Browser/wwwroot/dist/', typeof document !== 'undefined' ? document.baseURI : 'http://localhost/');
 
 function load(name) {
+  if (!hasDom) return Promise.reject(new Error('no DOM'));
   let p = modules.get(name);
   if (!p) {
     p = import(new URL(name + '.js', moduleBase).href);
@@ -135,6 +142,7 @@ const handles = new Map();
 let nextHandle = 1;
 
 function report(module, fn, e) {
+  if (!hasDom) return;
   console.error(`BlaizioNw: ${module}.${fn} failed`, e);
 }
 
@@ -214,6 +222,33 @@ export function callAsync(module, fn, json, e0, e1, e2, result) {
   load(module)
     .then((m) => settle(result, () => m[fn](...args), module, fn))
     .catch((e) => { report(module, fn, e); answer(result, null); });
+}
+
+// ---- synchronous readings (BrowserThemeState, BrowserReadingsJs) ----------------------------------
+// Guarded, so they answer a default where there is no page instead of failing.
+
+/** Whether there is a page (false while prerendering in Node). */
+export function hasPage() {
+  return hasDom;
+}
+
+/** "preference,resolved" for the theme: the stored choice and the dark class on <html>; null without a page. */
+export function themeState() {
+  if (!hasDom) return null;
+  let stored = null;
+  try { stored = globalThis.localStorage?.getItem('blaizio-theme') ?? null; } catch { stored = null; }
+  const theme = stored === 'light' || stored === 'dark' ? stored : 'system';
+  return theme + ',' + (document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+}
+
+/** matchMedia(query).matches, or false without a page. */
+export function matchesMedia(query) {
+  return typeof globalThis.matchMedia === 'function' ? globalThis.matchMedia(query).matches : false;
+}
+
+/** document.cookie, or "" without a page. */
+export function cookies() {
+  return typeof document !== 'undefined' && typeof document.cookie === 'string' ? document.cookie : '';
 }
 
 /** Starts loading modules ahead of their first use, so a first open does not wait for the network. */

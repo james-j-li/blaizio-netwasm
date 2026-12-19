@@ -44,7 +44,8 @@ public static class SchedulerCalendarPrint
 /// <summary>The print dialog itself: settings beside a preview of the pages, then Cancel and Print.</summary>
 internal sealed class BzSchedulerCalendarPrintDialog : Component
 {
-    private static int _made;
+    // Per app in the browser, per render on a server, so a server-rendered id matches the client's.
+    private static readonly RenderLocal<int[]> s_made = new(() => new int[1]);
 
     public CalendarModel Calendar { get; set; } = null!;
 
@@ -58,7 +59,7 @@ internal sealed class BzSchedulerCalendarPrintDialog : Component
         var m = c.Timeline;
         var open = Open;
         var title = PrintTitle;
-        var n = (++_made).ToString(CultureInfo.InvariantCulture);
+        var n = (++s_made.Value[0]).ToString(CultureInfo.InvariantCulture);
         var previewId = "bz-cal-print-preview-" + n;
 
         // The settings, kept between openings.

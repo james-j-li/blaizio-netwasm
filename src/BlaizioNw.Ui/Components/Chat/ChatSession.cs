@@ -243,13 +243,14 @@ public delegate IAsyncEnumerable<ChatUpdate> ChatResponder(ChatRequest request, 
 /// </summary>
 public sealed class ChatMessage
 {
-    private static int _next;
+    // Per app in the browser, per render on a server, so a server-rendered id matches the client's.
+    private static readonly NetWasm.UI.RenderLocal<int[]> s_next = new(() => new int[1]);
 
     public ChatMessage(ChatRole role, string text = "", IReadOnlyList<ChatAttachment>? attachments = null, string? id = null)
     {
         text ??= "";
         Role = role;
-        Id = id ?? "msg-" + Interlocked.Increment(ref _next).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Id = id ?? "msg-" + (++s_next.Value[0]).ToString(System.Globalization.CultureInfo.InvariantCulture);
         CreatedAt = DateTimeOffset.Now;
         Text = new Signal<string>(text);
         Thinking = new Signal<string>("");

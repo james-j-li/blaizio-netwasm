@@ -478,8 +478,10 @@ this came from, before and after.
 
 The chrome's hooks only set five signals (`chrome.Menu`, `chrome.RowMenu`, `chrome.Editor`, `chrome.Link`,
 `chrome.Conflict`); the components can be used
-on their own with your own signals. It is not on NuGet yet (`IsPackable=false`), because the scheduler
-is not: reference the project, with the scheduler as a submodule. It targets `net10.0-netwasm`, as the
+on their own with your own signals. It is packed as `BlaizioNw.Scheduler` (and its
+parts as `BlaizioNw.Scheduler.*`) from the release after 0.2.0; each package depends on the
+`NetWasmScheduler.*` packages it uses, at the submodule's version, so the scheduler's release goes to
+nuget.org first. Until then, reference the project, with the scheduler as a submodule. It targets `net10.0-netwasm`, as the
 timeline does. One snag: in code whose namespace is under `BlaizioNw` (say `BlaizioNw.MyApp`), the
 namespace `BlaizioNw.Scheduler` hides NetWasm.UI's `Scheduler` class; write
 `NetWasm.UI.Reactive.Scheduler` there.

@@ -9,10 +9,48 @@ public sealed class BrowserGridHost : IGridHost
 {
     public IGridSurface Create(Element root, Element viewport, Action<string> onMessage)
     {
+        if (!GridJs.HasPage())
+        {
+            return NoSurface.Instance;   // prerendering in Node: no page to scroll yet
+        }
+
         using var r = BrowserDom.GetHandle(root);
         using var v = BrowserDom.GetHandle(viewport);
         var id = GridJs.Create(r, v);
         return new Surface(id, GridJs.Listen(id, onMessage));
+    }
+
+    private sealed class NoSurface : IGridSurface
+    {
+        public static readonly NoSurface Instance = new();
+
+        public void Configure(string json) { }
+
+        public void SetRows(int count, double rowHeight) { }
+
+        public void SetColumns(ReadOnlySpan<double> centreWidths, double leftWidth, double rightWidth) { }
+
+        public void SetOrigin(int rowStart, int colStart) { }
+
+        public void ScrollTo(int row, int col) { }
+
+        public void FlipBefore() { }
+
+        public void FlipAfter(int ms) { }
+
+        public void Copy(string text) { }
+
+        public void DownloadBegin(string name, string mime) { }
+
+        public void DownloadChunk(string text) { }
+
+        public void DownloadEnd() { }
+
+        public void Focus() { }
+
+        public void Measure(int visibleCol) { }
+
+        public void Dispose() { }
     }
 
     private sealed class Surface(int id, JSSubscription listening) : IGridSurface

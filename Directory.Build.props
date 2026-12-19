@@ -14,6 +14,11 @@
     <!-- One version for every package, as upstream Blaizio does. publish.yml checks that the tag
          (v0.1.0) matches it. -->
     <Version>0.2.0</Version>
+    <!-- publish.yml packs a prerelease (0.2.0-preview.1) with -p:BlaizioPackVersion, not -p:Version: a
+         global Version would flow into the scheduler submodule's projects too, and the scheduler chrome's
+         package dependencies (NetWasmScheduler.*, packed from those project references at the
+         submodule's own <Version>) would get BlaizioNw's version. -->
+    <Version Condition="'$(BlaizioPackVersion)' != ''">$(BlaizioPackVersion)</Version>
     <PackageReleaseNotes>https://github.com/james-j-li/blaizio-netwasm/blob/v$(Version)/CHANGELOG.md</PackageReleaseNotes>
     <!-- Symbols go to nuget.org next to each package (.snupkg); Source Link points them at GitHub. -->
     <IncludeSymbols>true</IncludeSymbols>

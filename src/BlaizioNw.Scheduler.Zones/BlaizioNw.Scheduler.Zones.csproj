@@ -9,7 +9,9 @@
     <OutputType>Library</OutputType>
     <RootNamespace>BlaizioNw.Scheduler</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
-    <IsPackable>false</IsPackable>
+    <PackageId>BlaizioNw.Scheduler.Zones</PackageId>
+    <Description>Time zones for the BlaizioNw scheduler chrome, on NetWasmScheduler.TimeZones.</Description>
+    <PackageTags>netwasm;netwasm-ui;scheduler;timezones;blaizio</PackageTags>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="NwUi.Browser" />
