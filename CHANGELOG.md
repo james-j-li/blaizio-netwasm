@@ -10,6 +10,10 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ## [Unreleased]
 
+### Fixed
+
+- **Chat**: a view card's Expand button is 44px on touch screens, like the other chat buttons.
+
 ## [0.2.0] - 2026-12-19
 
 ### Changed
