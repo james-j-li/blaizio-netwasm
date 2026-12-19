@@ -129,9 +129,11 @@ public sealed class BzSidebarProvider : Component
         }
 
         var query = "(max-width: " + (MobileBreakpoint - 0.02).ToString(CultureInfo.InvariantCulture) + "px)";
+        // Whether the viewport is a phone's is read on mount, not while building: a prerendered or
+        // server-rendered page cannot know it, and the first render must match that page.
         var context = new SidebarContext(
             new Controllable<bool>(Open, initial, OnOpenChange),
-            BrowserReadings.MatchMedia?.Invoke(query) ?? false,
+            false,
             WidthMobile,
             persist
                 ? open => scripts.Call("sidebar", "setCookie", new BzArgs().String(CookieName).String(open ? "true" : "false").Number(CookieMaxAge))
@@ -142,6 +144,7 @@ public sealed class BzSidebarProvider : Component
         IBzScriptHandle? watcher = null, hotkey = null;
         OnMount(() =>
         {
+            context.IsMobile.Value = BrowserReadings.MatchMedia?.Invoke(query) ?? false;
             var callbacks = new BzCallbacks((method, args) =>
             {
                 if (method == "OnMobileChanged")

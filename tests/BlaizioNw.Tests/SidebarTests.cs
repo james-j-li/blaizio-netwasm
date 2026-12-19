@@ -64,6 +64,32 @@ public class SidebarTests
         }
     }
 
+    // Whether the viewport is a phone's is a reading of the page: read on mount, so the first render (what a
+    // prerendered or server-rendered page has) is the desktop panel, and a phone turns it into the sheet after.
+    [Fact]
+    public async Task A_phone_viewport_is_read_on_mount_not_while_building()
+    {
+        var was = BrowserReadings.MatchMedia;
+        BrowserReadings.MatchMedia = _ => true;
+        try
+        {
+            var page = await NetWasm.UI.Server.ServerRenderer.RenderAsync(
+                () => new Host(() => Layout()),
+                new NetWasm.UI.Server.ServerRenderOptions { Path = "/" });
+            Assert.Contains("data-slot=\"sidebar-gap\"", page.Html);
+
+            var (r, _) = Render(() => Layout());
+            using (r)
+            {
+                Assert.Empty(r.FindAll("[data-slot=sidebar-gap]"));
+            }
+        }
+        finally
+        {
+            BrowserReadings.MatchMedia = was;
+        }
+    }
+
     [Fact]
     public void A_controlled_sidebar_follows_its_signal_and_writes_no_cookie()
     {
