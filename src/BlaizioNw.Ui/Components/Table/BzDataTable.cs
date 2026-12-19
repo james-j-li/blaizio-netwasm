@@ -151,6 +151,13 @@ internal interface IGridColumn<TItem>
     string? CellClass { get; }
     Slot? Header { get; }
     bool EdgeToEdge { get; }
+    double? Width { get; }
+    double? MinWidth { get; }
+    double? MaxWidth { get; }
+    bool Fill { get; }
+    DataTablePin Pinned { get; }
+    bool Resizable { get; }
+    bool Reorderable { get; }
     Content RenderCell(TItem item);
     int Compare(TItem a, TItem b);
     string? GetText(TItem item);
@@ -193,6 +200,27 @@ public sealed class DataTableColumn<TItem>
 
     /// <summary>Drop the cells' padding, so the content spans each cell edge to edge.</summary>
     public bool EdgeToEdge { get; set; }
+
+    /// <summary>The starting width in pixels; unset, the column sizes to its content (or fills, see <see cref="Fill"/>).</summary>
+    public double? Width { get; set; }
+
+    /// <summary>The narrowest the column gets, in pixels (a user's resize included).</summary>
+    public double? MinWidth { get; set; }
+
+    /// <summary>The widest the column gets, in pixels (a user's resize included).</summary>
+    public double? MaxWidth { get; set; }
+
+    /// <summary>Takes the room the other columns leave in the row, kept between <see cref="MinWidth"/> and <see cref="MaxWidth"/>.</summary>
+    public bool Fill { get; set; }
+
+    /// <summary>Keeps the column at the start or end edge while the rows scroll sideways.</summary>
+    public DataTablePin Pinned { get; set; }
+
+    /// <summary>Whether a user can resize the column when the table's <c>ResizableColumns</c> is on. Defaults to <see langword="true"/>.</summary>
+    public bool Resizable { get; set; } = true;
+
+    /// <summary>Whether a user can move the column when the table's <c>ReorderableColumns</c> is on. Defaults to <see langword="true"/>.</summary>
+    public bool Reorderable { get; set; } = true;
 }
 
 internal sealed class DataTableColumnAdapter<TItem>(DataTableColumn<TItem> def, int ordinal) : IGridColumn<TItem>
@@ -207,6 +235,13 @@ internal sealed class DataTableColumnAdapter<TItem>(DataTableColumn<TItem> def, 
     public string? CellClass => def.CellClass;
     public Slot? Header => def.Header;
     public bool EdgeToEdge => def.EdgeToEdge;
+    public double? Width => def.Width;
+    public double? MinWidth => def.MinWidth;
+    public double? MaxWidth => def.MaxWidth;
+    public bool Fill => def.Fill;
+    public DataTablePin Pinned => def.Pinned;
+    public bool Resizable => def.Resizable;
+    public bool Reorderable => def.Reorderable;
     public Content RenderCell(TItem item) => def.Cell.With(item);
     public string? GetText(TItem item) => def.Text?.Invoke(item);
 
@@ -250,6 +285,41 @@ public abstract class BzColumnBase<TItem> : IGridColumn<TItem>
     /// <summary>Drop the cells' padding, so the content spans each cell edge to edge (it then pads itself).</summary>
     public bool EdgeToEdge { get; set; }
 
+    /// <summary>
+    /// The starting width in pixels. Unset, the column sizes to its content, or takes the room left
+    /// in the row with <see cref="Fill"/>. A width the user drags to (see the table's
+    /// <c>ResizableColumns</c> and <c>ColumnWidths</c>) replaces it.
+    /// </summary>
+    public double? Width { get; set; }
+
+    /// <summary>The narrowest the column gets, in pixels (a user's resize included).</summary>
+    public double? MinWidth { get; set; }
+
+    /// <summary>The widest the column gets, in pixels (a user's resize included).</summary>
+    public double? MaxWidth { get; set; }
+
+    /// <summary>
+    /// Takes the room the other columns leave in the row (shared between the Fill columns), kept
+    /// between <see cref="MinWidth"/> and <see cref="MaxWidth"/>. The other columns then keep
+    /// their own widths instead of stretching.
+    /// </summary>
+    public bool Fill { get; set; }
+
+    /// <summary>
+    /// Keeps the column at the start or the end edge while the rows scroll sideways (start and end
+    /// flip in a right-to-left page). Pinned columns sit before (or after) the others.
+    /// </summary>
+    public DataTablePin Pinned { get; set; }
+
+    /// <summary>Whether a user can resize this column when the table's <c>ResizableColumns</c> is on. Defaults to <see langword="true"/>.</summary>
+    public bool Resizable { get; set; } = true;
+
+    /// <summary>
+    /// Whether a user can move this column when the table's <c>ReorderableColumns</c> is on.
+    /// Defaults to <see langword="true"/>; off, the column stays in its place.
+    /// </summary>
+    public bool Reorderable { get; set; } = true;
+
     private string? _fallbackKey;
 
     string IGridColumn<TItem>.Key =>
@@ -263,6 +333,13 @@ public abstract class BzColumnBase<TItem> : IGridColumn<TItem>
     string? IGridColumn<TItem>.CellClass => CellClass;
     Slot? IGridColumn<TItem>.Header => HeaderContent;
     bool IGridColumn<TItem>.EdgeToEdge => EdgeToEdge;
+    double? IGridColumn<TItem>.Width => Width;
+    double? IGridColumn<TItem>.MinWidth => MinWidth;
+    double? IGridColumn<TItem>.MaxWidth => MaxWidth;
+    bool IGridColumn<TItem>.Fill => Fill;
+    DataTablePin IGridColumn<TItem>.Pinned => Pinned;
+    bool IGridColumn<TItem>.Resizable => Resizable;
+    bool IGridColumn<TItem>.Reorderable => Reorderable;
     Content IGridColumn<TItem>.RenderCell(TItem item) => RenderCell(item);
     int IGridColumn<TItem>.Compare(TItem a, TItem b) => Sort is { } sort ? sort.Compare(a, b) : CanSort ? CompareCore(a, b) : 0;
     string? IGridColumn<TItem>.GetText(TItem item) => GetTextCore(item);
@@ -357,7 +434,7 @@ public sealed class BzPropertyColumn<TItem, TProp> : BzColumnBase<TItem>
 /// height restriction (<see cref="Virtualize"/>: the body renders only the rows in view while the
 /// page itself scrolls, or the box when <see cref="MaxHeight"/> is set).
 /// </summary>
-public sealed class BzDataTable<TItem> : Component
+public sealed partial class BzDataTable<TItem> : Component
 {
     /// <summary>The rows, in natural order (live). Not used with <see cref="ItemsProvider"/>.</summary>
     public Prop<IReadOnlyList<TItem>> Items { get; set; } = new(Array.Empty<TItem>());
@@ -524,6 +601,7 @@ public sealed class BzDataTable<TItem> : Component
         }
         if (ChildColumns is not null) _columns.AddRange(ChildColumns);
         _hidden.Value = new HashSet<string>(_columns.Where(c => c.DefaultHidden).Select(c => c.Key));
+        SetUpColumns();
 
         _sort = new Controllable<SortState?>(Sort, DefaultSort, OnSortChange);
         _filter = new Controllable<string?>(Search, DefaultSearch, OnSearchChange);
@@ -533,7 +611,7 @@ public sealed class BzDataTable<TItem> : Component
         _visible = new Computed<List<IGridColumn<TItem>>>(() =>
         {
             var hidden = _hidden.Value;
-            return _columns.Where(c => !hidden.Contains(c.Key)).ToList();
+            return _arranged.Value.Where(c => !hidden.Contains(c.Key)).ToList();
         });
 
         var items = Items;
@@ -585,6 +663,7 @@ public sealed class BzDataTable<TItem> : Component
                 ChildContent = new Slot(() => new Content[]
                 {
                     Caption is null ? Spread() : new BzTableCaption { ChildContent = Caption },
+                    RenderColumnGroup(),
                     RenderHeaderRow(),
                     Virtualize && !Paged ? RenderVirtualBody(scrollId!) : RenderBody(),
                     FooterContent is null ? Spread() : new BzTableFooter { ChildContent = FooterContent },
@@ -595,6 +674,7 @@ public sealed class BzDataTable<TItem> : Component
                 : Spread(),
             Selectable && ShowSelectionSummary ? RenderSelectionSummary() : Spread());
 
+        MountColumns(root);
         var scripts = BzScripts.Current;
         if (RowsClickable)
         {
@@ -893,7 +973,7 @@ public sealed class BzDataTable<TItem> : Component
                 ChildContent = new Slot(() => new Content[]
                 {
                     Selectable ? RenderSelectAll() : Spread(),
-                    Each(() => _visible.Value, c => c.Key, col => new BzTableHead
+                    Each(() => _visible.Value, c => c.Key, col => _columnLayout ? RenderLaidOutHead(col) : new BzTableHead
                     {
                         Attributes = [Class(ColumnClass(col, header: true)), Attr("aria-sort", () => AriaSort(col))],
                         ChildContent = new Slot(() => RenderHeader(col)),
@@ -908,7 +988,7 @@ public sealed class BzDataTable<TItem> : Component
         _ = new Effect(() => state.Value = SelectAllState());
         return new BzTableHead
         {
-            Attributes = [Class("bz-table-select-cell")],
+            Attributes = [Class("bz-table-select-cell"), SelectPinAttributes(header: true)],
             ChildContent = new Slot(() => new BzCheckbox
             {
                 Checked = state,
@@ -999,7 +1079,7 @@ public sealed class BzDataTable<TItem> : Component
         {
             var check = new Signal<CheckedState>(CheckedState.Unchecked);
             _ = new Effect(() => check.Value = IsSelected(item) ? CheckedState.Checked : CheckedState.Unchecked);
-            select = Td(Attr("data-slot", "table-cell"), Class(SelectCellClasses),
+            select = Td(Attr("data-slot", "table-cell"), Class(SelectCellClasses), SelectPinAttributes(header: false),
                 new BzCheckbox
                 {
                     Checked = check,
@@ -1015,7 +1095,7 @@ public sealed class BzDataTable<TItem> : Component
             RowsClickable ? Attr("data-bz-row-index", index) : Spread(),
             Class(RowClass is null ? "bz-table-row" : Tw.Merge("bz-table-row", RowClass(item))),
             select,
-            Each(() => _visible.Value, c => c.Key, col => Td(Attr("data-slot", "table-cell"), Class(CellClass(col)),
+            Each(() => _visible.Value, c => c.Key, col => Td(Attr("data-slot", "table-cell"), Class(CellClass(col)), PinAttributes(col.Key),
                 col.EdgeToEdge ? Div(Class("bz-table-cell-fill"), col.RenderCell(item)) : col.RenderCell(item))));
     }
 
