@@ -360,6 +360,7 @@ public static class SchedulerPage
             KeyboardHint(),
             FeatureDemos(),
             Features(),
+            PerformanceSection(),
             UsageBlock());
     }
 
@@ -757,13 +758,34 @@ public static class SchedulerPage
             H3(Class("m-0 text-base font-semibold"), title),
             P(Class("m-0 text-sm text-muted-foreground"), body));
 
+    /// <summary>The numbers: the stress benchmark, and this site's first paint, browser only against prerendered.</summary>
+    private static Node PerformanceSection() =>
+        Section(Id("scheduler-performance"), Class("mt-14 flex max-w-5xl flex-col gap-4"), Attr("aria-labelledby", "scheduler-performance-title"),
+            H2(Id("scheduler-performance-title"), Class("m-0 text-2xl font-bold tracking-tight"), "Performance"),
+            P(Class("m-0 text-muted-foreground"), SchedulerBenchmark.StressSummary),
+            BenchTable(SchedulerBenchmark.StressHeader, SchedulerBenchmark.StressRows, "Stress benchmark"),
+            P(Class("m-0 text-sm text-muted-foreground"), SchedulerBenchmark.StressMethod),
+            H3(Class("m-0 mt-4 text-lg font-semibold"), "Server rendering against client rendering"),
+            P(Class("m-0 text-muted-foreground"), SchedulerBenchmark.RenderSummary),
+            BenchTable(SchedulerBenchmark.RenderHeader, SchedulerBenchmark.RenderRows, "First paint, browser only against prerendered"),
+            P(Class("m-0 text-sm text-muted-foreground"), SchedulerBenchmark.RenderMethod));
+
+    // Scrolls sideways inside its box on a phone, so the page never grows wider than the screen.
+    private static Node BenchTable(string[] header, string[][] rows, string label) =>
+        Div(Class("overflow-x-auto rounded-xl border border-border"), Attr("tabindex", "0"), Attr("role", "region"), Attr("aria-label", label),
+            Table(Class("w-full border-collapse text-sm"),
+                Thead(Tr([Class("border-b border-border text-left"),
+                    .. header.Select(h => (Content)Th(Class("px-3 py-2 font-medium whitespace-nowrap"), h))])),
+                Tbody([.. rows.Select(r => (Content)Tr([Class("border-b border-border last:border-0"),
+                    .. r.Select((c, i) => (Content)Td(Class(i == 0 ? "px-3 py-2 font-medium whitespace-nowrap" : "px-3 py-2 tabular-nums whitespace-nowrap"), c))]))])));
+
     private static Node UsageBlock() =>
         Section(Class("mt-14 flex max-w-3xl flex-col gap-4"), Attr("aria-labelledby", "scheduler-use"),
             H2(Id("scheduler-use"), Class("m-0 text-2xl font-bold tracking-tight"), "Use it"),
             P(Class("m-0 text-muted-foreground"),
                 "Add the NuGet package ", Code("NetWasmScheduler.Timeline"), " (", Code("dotnet add package NetWasmScheduler.Timeline --prerelease"),
-                "; it brings ", Code("NetWasmScheduler.Engine"), ", which a server can use on its own), and reference ", Code("src/BlaizioNw.Scheduler"),
-                " from this repository (not on NuGet yet) for the toolbar, the menu, the event and link editors, the toasts and a loading skeleton. Their stylesheets and scripts come with them; inside BlaizioNw it takes the theme with nothing to configure."),
+                "; it brings ", Code("NetWasmScheduler.Engine"), ", which a server can use on its own), and ", Code("BlaizioNw.Scheduler"),
+                " (", Code("dotnet add package BlaizioNw.Scheduler --prerelease"), ") for the toolbar, the menu, the event and link editors, the toasts and a loading skeleton. Their stylesheets and scripts come with them; inside BlaizioNw it takes the theme with nothing to configure."),
             new BzCodeBlock
             {
                 ChildContent = new Slot(() => new Content[]
