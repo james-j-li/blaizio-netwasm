@@ -109,6 +109,10 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ### Fixed
 
+- **Scheduler, repeating events in server HTML**: a calendar or timeline with repeating events drew its first range of
+  occurrences under a time budget, so a slow prerender could hold one occurrence fewer than the browser's first render
+  (a block replaced at hydration on `/scheduler/calendar`). The first range is now expanded whole (scheduler submodule
+  at `78f59e3`).
 - **Menus**: a menu is focused in the same frame it becomes visible. Under reduced motion the positioning script's
   0.01 ms transition held `visibility: hidden` for a frame and the menu's focus retried on a 16 ms timer, so a menu was
   on screen for 18 to 53 ms before it had the focus, and an Escape pressed then went to the page (the scheduler's
