@@ -45,15 +45,16 @@ function restartEntryAnimation(el: HTMLElement): void {
 }
 
 /**
- * Lets the surface be seen (and take focus) in this task. A theme's transition on all properties also
- * transitions visibility, and a transition that has just started still holds the old value, hidden,
- * until the next animation frame (even the 0.01 ms one reduced motion leaves): a menu was on screen a
- * frame before it could take the focus, and a key pressed then went to the page. Visibility only;
- * the entry animation plays as before.
+ * Shows the surface where it was placed, in this task. Reduced motion's 0.01 ms transition on every property (the usual
+ * reset, over the initial transition-property: all) still holds each changed value at its old one until the next
+ * animation frame: visibility stayed hidden for a frame, so a menu was on screen before it could take the focus and a key
+ * pressed then went to the page; and left and top stayed at 0, so a surface was at the corner for that frame. On its
+ * first placing nothing should glide, so every transition the placing started is finished; the entry animation (an
+ * animation, not a transition) plays as before.
  */
 function showNow(el: HTMLElement): void {
   for (const a of el.getAnimations()) {
-    if ((a as CSSTransition).transitionProperty === 'visibility') a.finish();
+    if (a instanceof CSSTransition) a.finish();
   }
 }
 
