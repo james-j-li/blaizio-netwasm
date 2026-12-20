@@ -1,5 +1,6 @@
 // Port of Blaizio.Ui/Components/ColorPicker's color model: ColorFormat, ColorPickerMode,
-// ColorPickerSize, GradientType, ColorPaletteGroup, ColorMath and GradientValue. Pure logic, kept
+// ColorPickerSize, GradientType, ColorPaletteGroup, ColorMath, GradientValue, ImageFillFit and
+// ImageFillValue. Pure logic, kept
 // apart from the components in BzColorPicker.cs. Adapted to netstandard2.1 (no TrimEntries, no
 // Enum.GetValues<T>, no [Description]: the labels are the Label() extensions at the end).
 using System;
@@ -53,7 +54,27 @@ public enum ColorPickerMode
     /// <summary>A gradient; <c>Value</c> is the CSS paint, and the color parts edit the selected stop.</summary>
     Gradient,
 
-    // Upstream's third surface, Image (place a picture, rotate and grade it), is not ported.
+    /// <summary>
+    /// A picture: place it, rotate it and grade it (<see cref="BzColorImage"/>); <c>Value</c> is the
+    /// CSS paint of the <see cref="ImageFillValue"/>, and a plain color handed in keeps the surface.
+    /// </summary>
+    Image,
+}
+
+/// <summary>How an <see cref="ImageFillValue"/> lays its bitmap into the box it paints.</summary>
+public enum ImageFillFit
+{
+    /// <summary>Scale until the box is covered, cropping the overflow. The default.</summary>
+    Fill,
+
+    /// <summary>Scale until the whole image is visible, letterboxing the rest.</summary>
+    Fit,
+
+    /// <summary>Paint at the bitmap's own size, cropped by the box.</summary>
+    Crop,
+
+    /// <summary>Repeat from the top-start corner, each tile half the box wide.</summary>
+    Tile,
 }
 
 /// <summary>Width preset of a <see cref="BzColorPicker"/>. Override freely via <c>Class</c>.</summary>
@@ -898,8 +919,14 @@ public static class ColorPickerLabels
     public static string Label(this ColorPickerMode mode) => mode switch
     {
         ColorPickerMode.Gradient => "Gradient",
+        ColorPickerMode.Image => "Image",
         _ => "Solid",
     };
+
+    public static string Label(this ImageFillFit fit) => fit.ToString();
+
+    /// <summary>Every image fit, in dropdown order.</summary>
+    public static readonly ImageFillFit[] ImageFits = [ImageFillFit.Fill, ImageFillFit.Fit, ImageFillFit.Crop, ImageFillFit.Tile];
 
     public static string Label(this GradientType type) => type.ToString();
 

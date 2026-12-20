@@ -97,3 +97,8 @@ export function download(fileName, mediaType, text) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+// The page's path, in the browser or while the publish prerenders it.
+export function pathName() {
+  return globalThis.__nwuiPrerenderHost?.currentPath?.() ?? globalThis.location?.pathname ?? "/";
+}

@@ -1,7 +1,7 @@
 // Port of Blaizio.Ui/Components/ColorPicker (BzColorPicker and its parts; the color model is in
 // ColorModel.cs).
-// Left out: the Image surface (BzColorImage, ImageFillValue, ShowImage / Image / ImageExport: it
-// places, rotates and grades a picture through ts/imageFill.ts, a feature of its own). The
+// The Image surface (BzColorImage, ImageFillValue, ShowImage / Image / ImageExport) is in
+// BzColorImage.cs and ImageFillValue.cs. The
 // @bind-* plumbing becomes Value / DefaultValue / OnValueChange (and the same for Format, Mode,
 // Gradient and SavedColors). Upstream reports a surface change the picker made by itself after the
 // render; here OnModeChange hears of it when it happens.
@@ -33,6 +33,7 @@ public sealed class ColorPickerContext
     private readonly Controllable<ColorFormat> _format;
     private readonly Controllable<ColorPickerMode> _mode;
     private readonly Controllable<GradientValue?> _gradient;
+    private readonly Controllable<ImageFillValue> _image;
     private readonly Controllable<IReadOnlyList<string>> _saved;
     private readonly Signal<int> _stop = new(0);
     private readonly Action<string>? _onCommit;
@@ -48,6 +49,9 @@ public sealed class ColorPickerContext
     // The gradient the picker last wrote or read: another one was handed in from outside.
     private GradientValue? _appliedGradient;
 
+    // The image fill the picker last wrote or read, the same way.
+    private ImageFillValue? _appliedImage;
+
     private sealed record Exact(string Text, ColorFormat Format, Hsva Hsva);
 
     internal ColorPickerContext(
@@ -55,6 +59,7 @@ public sealed class ColorPickerContext
         Controllable<ColorFormat> format,
         Controllable<ColorPickerMode> mode,
         Controllable<GradientValue?> gradient,
+        Controllable<ImageFillValue> image,
         Controllable<IReadOnlyList<string>> saved,
         IReadOnlyList<ColorPickerMode> enabledModes,
         bool disabled,
@@ -62,7 +67,7 @@ public sealed class ColorPickerContext
         bool valueIsControlled,
         Action<string>? onCommit)
     {
-        (_value, _format, _mode, _gradient, _saved) = (value, format, mode, gradient, saved);
+        (_value, _format, _mode, _gradient, _image, _saved) = (value, format, mode, gradient, image, saved);
         (EnabledModes, Disabled, ShowAlpha, _onCommit) = (enabledModes, disabled, showAlpha, onCommit);
         _hsva = new Signal<Hsva>(default);
 
@@ -75,6 +80,17 @@ public sealed class ColorPickerContext
             _mode.Set(ColorPickerMode.Gradient);
             LoadStopColor();
             handedIn = true;
+        }
+
+        // Same for an image fill handed in as a model.
+        if (image.Signal.Peek() is { } picture && !ReferenceEquals(picture, ImageFillValue.Empty))
+        {
+            _appliedImage = picture;
+            if (picture.HasImage)
+            {
+                _mode.Set(ColorPickerMode.Image);
+                handedIn = true;
+            }
         }
 
         ReadValue(value.Signal.Peek(), skipColor: handedIn && !valueIsControlled);
@@ -107,6 +123,9 @@ public sealed class ColorPickerContext
 
     /// <summary>The gradient being edited, or null until the picker enters gradient mode.</summary>
     public GradientValue? Gradient => _gradient.Value;
+
+    /// <summary>The image fill being edited: empty until a picture is chosen.</summary>
+    public ImageFillValue Image => _image.Value;
 
     /// <summary>Which gradient stop the color parts are editing.</summary>
     public int StopIndex => _stop.Value;
@@ -152,10 +171,15 @@ public sealed class ColorPickerContext
     }
 
     private string PeekPaint() =>
-        PeekMode() == ColorPickerMode.Gradient && _gradient.Signal.Peek() is { } g ? g.ToCss() : PeekSerialized();
+        PeekMode() == ColorPickerMode.Gradient && _gradient.Signal.Peek() is { } g ? g.ToCss()
+        : PeekMode() == ColorPickerMode.Image && _image.Signal.Peek() is { HasImage: true } picture ? picture.ToCss()
+        : PeekSerialized();
 
-    /// <summary>What Value carries: the CSS paint on the gradient surface, the color string otherwise.</summary>
-    public string Paint => Mode == ColorPickerMode.Gradient && Gradient is { } g ? g.ToCss() : Serialized;
+    /// <summary>What Value carries: the CSS paint on the gradient and image surfaces, the color string on Solid.</summary>
+    public string Paint =>
+        Mode == ColorPickerMode.Gradient && Gradient is { } g ? g.ToCss()
+        : Mode == ColorPickerMode.Image && Image is { HasImage: true } picture ? picture.ToCss()
+        : Serialized;
 
     // ---- reading what came from outside -------------------------------------------------------
 
@@ -167,7 +191,16 @@ public sealed class ColorPickerContext
             return;
         }
 
-        if (GradientValue.TryParse(text, out var parsed))
+        if (ImageFillValue.TryParse(text, out var picture))
+        {
+            // Adjustments do not survive a paint string: keep the ones already in hand.
+            var next = _image.Signal.Peek() with { Src = picture.Src, Fit = picture.Fit };
+            _appliedImage = next;
+            _image.Set(next);
+            _mode.Set(ColorPickerMode.Image);
+            _applied = text;
+        }
+        else if (GradientValue.TryParse(text, out var parsed))
         {
             _appliedGradient = parsed;
             _gradient.Set(parsed);
@@ -192,6 +225,24 @@ public sealed class ColorPickerContext
             }
 
             _applied = text;
+        }
+    }
+
+    /// <summary>An image fill handed in as a model (not one the picker wrote).</summary>
+    internal void ReadImage(ImageFillValue? image)
+    {
+        if (image is null || ReferenceEquals(image, _appliedImage))
+        {
+            return;
+        }
+
+        _appliedImage = image;
+        if (image.HasImage)
+        {
+            _mode.Set(ColorPickerMode.Image);
+            var paint = image.ToCss();
+            _applied = paint;
+            _value.Set(paint);
         }
     }
 
@@ -257,6 +308,20 @@ public sealed class ColorPickerContext
             LoadStopColor();
         }
 
+        Emit();
+        Commit();
+    }
+
+    /// <summary>Writes a new image fill (the image surface calls this); Value re-emits its paint.</summary>
+    public void SetImage(ImageFillValue image)
+    {
+        if (Disabled)
+        {
+            return;
+        }
+
+        _appliedImage = image;
+        _image.Set(image);
         Emit();
         Commit();
     }
@@ -434,7 +499,8 @@ public sealed class ColorPickerContext
 /// eye dropper. The picker owns the color as HSVA (so hue survives greys) and reads and writes
 /// <see cref="Value"/> as a string in the active <see cref="Format"/>. Put parts in
 /// <see cref="ChildContent"/> to compose your own layout; with none, the default stack renders.
-/// <see cref="ShowGradient"/> adds a Gradient surface whose Value is a CSS paint.
+/// <see cref="ShowGradient"/> adds a Gradient surface and <see cref="ShowImage"/> an Image surface,
+/// whose Value is a CSS paint.
 /// </summary>
 public sealed class BzColorPicker : Component
 {
@@ -477,6 +543,25 @@ public sealed class BzColorPicker : Component
     public Signal<GradientValue?>? Gradient { get; set; }
 
     public Action<GradientValue?>? OnGradientChange { get; set; }
+
+    /// <summary>Offer the Image surface: place a picture, rotate it and grade it. Defaults to <c>false</c>.</summary>
+    public bool ShowImage { get; set; }
+
+    /// <summary>
+    /// The image fill being edited: source, fit and the seven tone adjustments. Keep it to keep the
+    /// grade: <see cref="Value"/> is only the paint, and the grade is a filter, a separate CSS property
+    /// (<see cref="ImageFillValue.ToFilterCss"/>).
+    /// </summary>
+    public Signal<ImageFillValue>? Image { get; set; }
+
+    public Action<ImageFillValue>? OnImageChange { get; set; }
+
+    /// <summary>
+    /// The Image surface's edited picture as a <c>data:</c> URL, rotation and grade baked into the
+    /// pixels. Produced only when this is set (baking re-encodes the bitmap), once the edits settle.
+    /// See <see cref="BzColorImage.OnExportChange"/>.
+    /// </summary>
+    public Action<string?>? OnImageExportChange { get; set; }
 
     /// <summary>Show the opacity percentage field beside the alpha slider. Defaults to <c>true</c>.</summary>
     public bool ShowOpacityInput { get; set; } = true;
@@ -545,6 +630,11 @@ public sealed class BzColorPicker : Component
             modes.Add(ColorPickerMode.Gradient);
         }
 
+        if (ShowImage)
+        {
+            modes.Add(ColorPickerMode.Image);
+        }
+
         if (modes.Count == 0)
         {
             modes.Add(ColorPickerMode.Solid);
@@ -556,6 +646,7 @@ public sealed class BzColorPicker : Component
             new Controllable<ColorFormat>(Format, DefaultFormat, OnFormatChange),
             new Controllable<ColorPickerMode>(Mode, DefaultMode, OnModeChange),
             new Controllable<GradientValue?>(Gradient, null, OnGradientChange),
+            new Controllable<ImageFillValue>(Image, ImageFillValue.Empty, OnImageChange),
             new Controllable<IReadOnlyList<string>>(SavedColors, DefaultSavedColors ?? Array.Empty<string>(), OnSavedColorsChange),
             modes,
             Disabled,
@@ -578,6 +669,14 @@ public sealed class BzColorPicker : Component
                 ctx.ReadGradient(g);
             });
         }
+        if (Image is { } imageSignal)
+        {
+            _ = new Effect(() =>
+            {
+                var picture = imageSignal.Value;
+                ctx.ReadImage(picture);
+            });
+        }
 
         var cursors =
             (Cursor is not null ? "--bz-color-cursor-stop:" + Cursor + ";" : "") +
@@ -596,8 +695,24 @@ public sealed class BzColorPicker : Component
     {
         var (showAlpha, showOpacity, showEye) = (ShowAlpha, ShowOpacityInput, ShowEyeDropper);
         var (showInput, showFormat, showPreview, swatches, showSaved) = (ShowInput, ShowFormatPicker, ShowPreview, Swatches, ShowSaved);
+        var colorParts = new Func<Content[]>(() => ColorParts(ctx, showAlpha, showOpacity, showEye, showInput, showFormat, showPreview, swatches, showSaved));
+        if (!ctx.EnabledModes.Contains(ColorPickerMode.Image))
+        {
+            return Spread(ctx.EnabledModes.Count > 1 ? new BzColorModeTabs() : Spread(), Spread(colorParts()));
+        }
+
+        // The image surface edits a picture, not a color, so the color parts stand down for it.
+        var exportChange = OnImageExportChange;
         return Spread(
             ctx.EnabledModes.Count > 1 ? new BzColorModeTabs() : Spread(),
+            When(() => ctx.Mode == ColorPickerMode.Image,
+                () => new BzColorImage { OnExportChange = exportChange }.Render(),
+                () => Div(Style("display:contents"), Attr("data-slot", "color-parts"), Spread(colorParts()))));
+    }
+
+    private static Content[] ColorParts(ColorPickerContext ctx, bool showAlpha, bool showOpacity, bool showEye, bool showInput,
+        bool showFormat, bool showPreview, IReadOnlyList<string>? swatches, bool showSaved) =>
+        [
             new BzColorArea(),
             When(() => ctx.Mode == ColorPickerMode.Gradient, () => Div(Style("display:contents"),
                 new BzColorGradientBar(),
@@ -617,8 +732,8 @@ public sealed class BzColorPicker : Component
                     showInput ? new BzColorInput { ShowSwatch = showPreview, Attributes = [Class("grow")] } : Spread())
                 : Spread(),
             swatches is { Count: > 0 } ? new BzColorSwatches { Colors = swatches } : Spread(),
-            showSaved ? new BzColorSaved() : Spread());
-    }
+            showSaved ? new BzColorSaved() : Spread(),
+        ];
 }
 
 /// <summary>Painting helpers shared by the parts.</summary>
@@ -1334,7 +1449,7 @@ public sealed class BzColorModeTabs : Component
 
     internal const string TabClasses =
         "bz-color-mode-tab flex-1 cursor-pointer text-center outline-none transition-colors " +
-        "focus-visible:ring-[3px] focus-visible:ring-ring disabled:pointer-events-none";
+        "focus-visible:ring-[3px] focus-visible:ring-ring disabled:pointer-events-none pointer-coarse:h-11";
 
     protected override Node Build()
     {

@@ -55,7 +55,9 @@ internal static class SchedulerBenchmark
         "Median of 5 loads with an empty cache, headless Chromium, the published site served as GitHub Pages serves it. " +
         "4G is 9 Mbps down, 1.5 Mbps up and 85 ms latency; the phone rows are a 390×844 viewport with the processor slowed " +
         "four times. Schedule visible is the first moment a bar or an event has a size on screen. Both sites download the same " +
-        "4,400 KB; the prerendered HTML is 11 to 24 KB against 1.4 KB. Without throttling the first paint goes from about " +
+        "4,400 KB (4,500 KB since the scheduler became a download of its own, which the site's other pages now skip: they " +
+        "take 2,900 KB, bench/results/site-download-2026-12-19.md); the prerendered HTML is 11 to 24 KB against 1.4 KB. " +
+        "Without throttling the first paint goes from about " +
         "0.7 s to 0.1 s. Rendering per request on a server (NwUi.Server) is not in the table: the timeline is a browser " +
         "assembly today, so only a publish-time prerender can draw it. Full numbers: bench/results/scheduler-rendering-2026-12-19-initial-viewport.md.";
 }

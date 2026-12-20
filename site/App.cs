@@ -1,7 +1,6 @@
 using BlaizioNw;
 using NetWasm.UI;
 using NetWasm.UI.Routing;
-using Scheduling.Demos;
 using static NetWasm.UI.Html;
 
 namespace Site;
@@ -22,7 +21,7 @@ public sealed class App : Component
                     && (path.StartsWith(DashboardExample.Base, StringComparison.OrdinalIgnoreCase) || path.StartsWith(ErpExample.Base, StringComparison.OrdinalIgnoreCase)),
                 () => Div(Class("contents"), Routes(
                     NotFoundPage.Build,
-                    Route(DashboardExample.Base + "/*", _ => DashboardExample.Build()),
+                    Route(DashboardExample.Base + "/*", _ => SchedulerPiece.Page("dashboard")),
                     Route(ErpExample.Base + "/*", _ => ErpExample.Build()))),
                 () => Div(Class("contents"), When(
                     // The benchmarks' pages are bare: the grid's element count is its own, and the plot's
@@ -43,17 +42,15 @@ public sealed class App : Component
             NotFoundPage.Build,
             Route("/", LandingPage.Build),
             Route("/components", ComponentsIndexPage.Build),
-            Route("/scheduler", SchedulerPage.Build),
-            Route(SchedulerDataPage.Href, SchedulerDataPage.Build),
-            Route(SchedulerCalendarPage.Href, SchedulerCalendarPage.Build),
-            Route(SchedulerEventDialogPage.Href, SchedulerEventDialogPage.Build),
-            Route(SchedulerAssistantPage.Href, SchedulerAssistantPage.Build),
-            Route(SchedulerMyPage.Href, SchedulerMyPage.Build),
-            Route(SchedulerShowcasePage.Href, SchedulerShowcasePage.Build),
-            Route("/scheduler/demos", SchedulerDemosPage.Build),
-            Route("/scheduler/demos/{id}", p => DemoCatalog.Find(p.Get("id")) is { } demo
-                ? SchedulerDemoPage.Build(demo)
-                : NotFoundPage.Build()),
+            Route("/scheduler", () => SchedulerPiece.Page("home")),
+            Route(SchedulerDataPage.Href, () => SchedulerPiece.Page("data")),
+            Route(SchedulerCalendarPage.Href, () => SchedulerPiece.Page("calendar")),
+            Route(SchedulerEventDialogPage.Href, () => SchedulerPiece.Page("event-dialog")),
+            Route(SchedulerAssistantPage.Href, () => SchedulerPiece.Page("assistant")),
+            Route(SchedulerMyPage.Href, () => SchedulerPiece.Page("my")),
+            Route(SchedulerShowcasePage.Href, () => SchedulerPiece.Page("showcase")),
+            Route("/scheduler/demos", () => SchedulerPiece.Page("demos")),
+            Route("/scheduler/demos/{id}", p => SchedulerPiece.Page("demo", p)),
             Route("/plot", PlotPage.Build),
             Route("/grid", GridPage.Build),
             Route("/components/{slug}", p => Catalog.Find(p.Get("slug")) is { } entry

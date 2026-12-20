@@ -87,4 +87,27 @@
     <NetWasmUIPrerenderRoute Include="/scheduler;/scheduler/demos;/scheduler/calendar;/scheduler/data;/scheduler/event-dialog;/scheduler/my;/scheduler/assistant;/scheduler/showcase" />
     <NetWasmUIPrerenderRoute Include="/plot;/grid;/examples/dashboard;/examples/erp" />
   </ItemGroup>
+  <!-- Code splitting (NetWasm.Sdk 0.17): the scheduler's pages and the dashboard example, about 6.5 MB of the
+       17.4 MB module, go into BlaizioNw.Site.scheduler.lazy.wasm (SchedulerPiece.cs), so the other pages download
+       about 1.5 MB (gzip) less before they are interactive (bench/results/site-download-2026-12-19.md).
+       NetWasm.UI's preload block links every browser/*.wasm from every page; the piece is dropped from it before
+       the routes are prerendered and added back to the piece's own pages after, so a scheduler page fetches both
+       modules at once and the other pages never fetch the piece. -->
+  <PropertyGroup>
+    <NetWasmCodeSplitting>true</NetWasmCodeSplitting>
+  </PropertyGroup>
+  <Target Name="SiteDropPiecePreload" AfterTargets="NetWasmUIInjectPreloads" Condition="Exists('$(PublishDir)index.html')">
+    <Exec Command="node &quot;$(MSBuildThisFileDirectory)../tools/site-piece-preload.mjs&quot; drop &quot;$(PublishDir)index.html&quot;" />
+  </Target>
+  <Target Name="SiteAddPiecePreload" AfterTargets="NetWasmUIPrerender" Condition="Exists('$(PublishDir)index.html')">
+    <Exec Command="node &quot;$(MSBuildThisFileDirectory)../tools/site-piece-preload.mjs&quot; add &quot;$(PublishDir)index.html&quot;" />
+  </Target>
+  <!-- site.tw.css is the library sheet compiled together with the site's utilities (styles/site.input.css), so
+       the blaizio.css link NetWasm.UI adds to every page was the same 51 KB (gzip) of rules a second time, render
+       blocking. It stays published at _content/BlaizioNw.Ui/wwwroot/blaizio.css; only the link goes. -->
+  <Target Name="SiteSkipLibrarySheet" AfterTargets="NwUiCollectAssets" BeforeTargets="NetWasmUIInjectAssets">
+    <ItemGroup>
+      <NwUiResolvedAsset Remove="@(NwUiResolvedAsset)" Condition="'%(Filename)%(Extension)' == 'blaizio.css'" />
+    </ItemGroup>
+  </Target>
 </Project>

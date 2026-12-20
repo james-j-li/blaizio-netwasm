@@ -215,4 +215,182 @@ public class DataTableTests
         Assert.Equal([1, 2, 0, 10], BzDataTable<Person>.PageTokens(10, 1));
         Assert.Equal([1], BzDataTable<Person>.PageTokens(1, 1));
     }
+
+    // MARK: column layout (sizing, pinning, moving)
+
+    private static BzDataTable<Person> LaidOut(Action<BzDataTable<Person>>? configure = null) =>
+        Table(t =>
+        {
+            t.ResizableColumns = true;
+            t.ReorderableColumns = true;
+            configure?.Invoke(t);
+        });
+
+    private static string[] HeadKeys(TestRenderer r) =>
+        r.FindAll("thead th[data-bz-column]").Select(th => th.GetAttribute("data-bz-column")!).ToArray();
+
+    [Fact]
+    public void A_table_without_column_features_renders_no_colgroup_and_no_script()
+    {
+        var scripts = new FakeScripts();
+        using var r = TestHost.Render(Table(), scripts);
+        Assert.Empty(r.FindAll("colgroup"));
+        Assert.Empty(r.FindAll("th[data-bz-column]"));
+        Assert.DoesNotContain(scripts.Live, c => c.Name == "dataTable.createColumns");
+    }
+
+    [Fact]
+    public void Resizable_columns_get_a_colgroup_handles_and_the_column_script()
+    {
+        var scripts = new FakeScripts();
+        using var r = TestHost.Render(LaidOut(t => t.DefaultColumnWidths = new Dictionary<string, double> { ["Name"] = 180 }), scripts);
+        Assert.Equal(3, r.FindAll("colgroup col").Count);
+        Assert.Equal("width:180px", r.FindAll("colgroup col")[0].GetAttribute("style"));
+        Assert.Null(r.FindAll("colgroup col")[1].GetAttribute("style"));
+        Assert.Equal(["Name", "Age", "City"], HeadKeys(r));
+        Assert.Equal(3, r.FindAll("th [data-bz-resizer]").Count);
+        var city = r.FindAll("thead th")[2];
+        Assert.Contains("bz-table-head-fixed", city.GetAttribute("class"));
+        Assert.NotNull(city.GetAttribute("data-movable"));
+        // City has no sort button: the header itself takes the keys.
+        Assert.Equal("0", city.GetAttribute("tabindex"));
+        Assert.Null(r.FindAll("thead th")[0].GetAttribute("tabindex"));
+
+        var script = scripts.Find("dataTable.createColumns");
+        var json = script.Args.ToJson();
+        Assert.Contains("\"sized\":true", json);
+        Assert.Contains("\"key\":\"Name\",\"title\":\"Name\",\"width\":180", json);
+    }
+
+    [Fact]
+    public void A_finished_resize_stores_the_width_within_the_bounds_and_tells_the_caller()
+    {
+        var scripts = new FakeScripts();
+        IReadOnlyDictionary<string, double>? reported = null;
+        using var r = TestHost.Render(new BzDataTable<Person>
+        {
+            Items = People,
+            ResizableColumns = true,
+            OnColumnWidthsChange = w => reported = w,
+            Columns =
+            [
+                new DataTableColumn<Person> { Title = "Name", Cell = new Slot<Person>(p => Text(p.Name)), MinWidth = 100, MaxWidth = 300 },
+                new DataTableColumn<Person> { Title = "Age", Cell = new Slot<Person>(p => Text(p.Age.ToString())) },
+            ],
+        }, scripts);
+        var script = scripts.Find("dataTable.createColumns");
+
+        script.Callback("ColumnResized", "[\"Name\", 412.4]");
+        Assert.Equal(300, reported!["Name"]);
+        Assert.Equal("width:300px", r.FindAll("colgroup col")[0].GetAttribute("style"));
+        Assert.Contains("update", script.Invoked);
+
+        script.Callback("ColumnResized", "[\"Name\", 20]");
+        Assert.Equal(100, reported!["Name"]);
+    }
+
+    [Fact]
+    public void A_controlled_width_list_wins_and_null_goes_back_to_the_columns_own()
+    {
+        var widths = new Signal<IReadOnlyDictionary<string, double>?>(new Dictionary<string, double> { ["Age"] = 90 });
+        using var r = TestHost.Render(LaidOut(t => t.ColumnWidths = widths));
+        Assert.Equal("width:90px", r.FindAll("colgroup col")[1].GetAttribute("style"));
+        widths.Value = null;
+        Assert.Null(r.FindAll("colgroup col")[1].GetAttribute("style"));
+    }
+
+    [Fact]
+    public void A_move_reported_by_the_script_reorders_header_and_cells_and_keeps_hidden_columns_in_place()
+    {
+        var scripts = new FakeScripts();
+        IReadOnlyList<string>? order = null;
+        using var r = TestHost.Render(LaidOut(t =>
+        {
+            t.OnColumnOrderChange = o => order = o;
+            t.ChildColumns = [.. t.ChildColumns!, new BzPropertyColumn<Person, string> { Title = "Hidden", Property = p => p.City, Visible = false }];
+        }), scripts);
+        Assert.Equal(["Name", "Age", "City"], HeadKeys(r));
+
+        scripts.Find("dataTable.createColumns").Callback("ColumnsReordered", "[[\"City\", \"Name\", \"Age\"]]");
+        Assert.Equal(["City", "Name", "Age"], HeadKeys(r));
+        Assert.Equal(["City", "Name", "Age", "Hidden"], order);
+        Assert.Equal("Oslo", r.FindAll("tbody tr")[0].FindAll("td")[0].Text);
+
+        // A list that does not match the columns in view is out of step: nothing moves.
+        scripts.Find("dataTable.createColumns").Callback("ColumnsReordered", "[[\"City\", \"Name\"]]");
+        Assert.Equal(["City", "Name", "Age"], HeadKeys(r));
+    }
+
+    [Fact]
+    public void A_controlled_order_arranges_the_columns_and_unknown_keys_are_ignored()
+    {
+        var order = new Signal<IReadOnlyList<string>?>(["Age", "nope", "Name"]);
+        using var r = TestHost.Render(LaidOut(t => t.ColumnOrder = order));
+        Assert.Equal(["Age", "Name", "City"], HeadKeys(r));
+        order.Value = null;
+        Assert.Equal(["Name", "Age", "City"], HeadKeys(r));
+    }
+
+    [Fact]
+    public void Pinned_columns_sit_at_their_edge_with_insets_and_the_selection_column_pins_with_the_start()
+    {
+        using var r = TestHost.Render(new BzDataTable<Person>
+        {
+            Items = People,
+            Selectable = true,
+            Columns =
+            [
+                new DataTableColumn<Person> { Title = "City", Cell = new Slot<Person>(p => Text(p.City)), Pinned = DataTablePin.End },
+                new DataTableColumn<Person> { Title = "Age", Cell = new Slot<Person>(p => Text(p.Age.ToString())) },
+                new DataTableColumn<Person> { Title = "Name", Cell = new Slot<Person>(p => Text(p.Name)), Pinned = DataTablePin.Start },
+            ],
+        });
+        Assert.Equal(["Name", "Age", "City"], HeadKeys(r));
+        Assert.Empty(r.FindAll("colgroup"));
+        var heads = r.FindAll("thead th");
+        Assert.Equal("start", heads[0].GetAttribute("data-pinned"));
+        Assert.Equal("inset-inline-start:0px", heads[0].GetAttribute("style"));
+        Assert.Equal("start", heads[1].GetAttribute("data-pinned"));
+        Assert.Equal("inset-inline-start:var(--bz-pin-s1,0px)", heads[1].GetAttribute("style"));
+        Assert.Equal("start", heads[1].GetAttribute("data-pinned-edge"));
+        Assert.Null(heads[2].GetAttribute("data-pinned"));
+        Assert.Equal("end", heads[3].GetAttribute("data-pinned"));
+        Assert.Equal("end", heads[3].GetAttribute("data-pinned-edge"));
+
+        var cells = r.FindAll("tbody tr")[0].FindAll("td");
+        Assert.Equal("start", cells[0].GetAttribute("data-pinned"));
+        Assert.Equal("inset-inline-start:var(--bz-pin-s1,0px)", cells[1].GetAttribute("style"));
+        Assert.Equal("end", cells[3].GetAttribute("data-pinned"));
+    }
+
+    [Fact]
+    public void The_column_menu_moves_within_the_pin_group_and_resets_a_chosen_width()
+    {
+        var table = LaidOut(t => t.DefaultColumnWidths = new Dictionary<string, double> { ["Age"] = 120 });
+        using var r = TestHost.Render(table);
+        Assert.Equal(3, r.FindAll("button[data-slot=data-table-column-menu]").Count);
+        Assert.Equal("Name column options", r.FindAll("button[data-slot=data-table-column-menu]")[0].GetAttribute("aria-label"));
+        Assert.Equal((null, "Age"), table.MoveTargets("Name"));
+
+        table.MoveColumn("Name", 1);
+        Assert.Equal(["Age", "Name", "City"], HeadKeys(r));
+        table.MoveColumn("Age", -1);
+        Assert.Equal(["Age", "Name", "City"], HeadKeys(r));
+
+        table.ResetWidth("Age");
+        Assert.Null(r.FindAll("colgroup col")[0].GetAttribute("style"));
+    }
+
+    [Fact]
+    public void The_announcement_is_worded_by_the_caller_when_it_asks()
+    {
+        var scripts = new FakeScripts();
+        using var r = TestHost.Render(LaidOut(t => t.ColumnAnnouncement = a => a.Kind == DataTableColumnAnnouncementKind.Moved
+            ? $"{a.Column} ist jetzt Spalte {a.Position} von {a.Count}"
+            : a.Message), scripts);
+        var script = scripts.Find("dataTable.createColumns");
+        Assert.Equal("\"Name ist jetzt Spalte 2 von 3\"", script.Callback("ColumnAnnouncementText", "[\"moved\", \"Name\", 2, 3]"));
+        Assert.Equal("\"Age: 140 pixels\"", script.Callback("ColumnAnnouncementText", "[\"resized\", \"Age\", 140, 0]"));
+        Assert.Equal("\"City cannot move further\"", script.Callback("ColumnAnnouncementText", "[\"blocked\", \"City\", 0, 0]"));
+    }
 }

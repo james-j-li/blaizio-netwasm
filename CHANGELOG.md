@@ -20,9 +20,27 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   status bar, context menu, edit errors, screen reader announcements, chart panel and header charts), English by
   default. Give it to `BzDataGrid.Labels`; `BzGridChartPanel.Labels` and the Chart button follow the grid's unless
   set. The model's `GridModel.Labels` says which words its grid uses.
+- **BzDataTable**: column sizing, pinning and moving, ported from upstream with its API names
+  (`ResizableColumns`, `ReorderableColumns`, `LiveReorder`, `ColumnWidths` / `DefaultColumnWidths` /
+  `OnColumnWidthsChange`, `ColumnOrder` / `DefaultColumnOrder` / `OnColumnOrderChange`, `ColumnAnnouncement`, and
+  `Width`, `MinWidth`, `MaxWidth`, `Fill`, `Pinned`, `Resizable`, `Reorderable` on a column). Drag a header's edge
+  or press Alt+Shift+Left/Right to size it, drag a header or press Ctrl+Shift+Left/Right to move it; pinned
+  columns stay at their edge while the rows scroll sideways. On a touch screen each header has a column menu
+  (Move earlier, Move later, Wider, Narrower, Reset width), as a touch on a header scrolls. Cell editing is not
+  ported yet.
+- **ColorPicker**: the Image surface (`ShowImage`, `Image`, `OnImageChange`, `OnImageExportChange`,
+  `BzColorImage`, `ImageFillValue`, `ImageFillFit`): choose or drop a picture, fit it (Fill, Fit, Crop, Tile),
+  rotate it and grade it (exposure, contrast, saturation, temperature, tint, highlights, shadows). The picture
+  stays in the browser; nothing is fetched unless the app hands in a source.
 
 ### Changed
 
+- **Website**: the scheduler pages and the dashboard example are a separate download
+  (`NetWasmCodeSplitting`, `site/SchedulerPiece.cs`), and the site no longer links `blaizio.css` beside
+  `site.tw.css`, which already holds it. Every other page downloads 2,900 KB instead of 4,400 KB before it is
+  interactive and is interactive about 1.4 s sooner on 4G; scheduler pages are unchanged
+  (bench/results/site-download-2026-12-19.md).
+- **ColorPicker**: the Solid / Gradient / Image tabs are 44 px tall on a touch screen.
 - **Scheduler 0.9.3** (submodule at `0ef74f3`): the feature demos are 122 (`initial-viewport` among them).
   `BzSchedulerChrome.Options` copies the new `TimelineOptions.InitialViewport` with the other options.
 - **Website**: the prerendered timelines have their rows, header and bars in the HTML: `/scheduler`,

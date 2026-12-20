@@ -176,6 +176,47 @@ await page.click(`${grad} [data-slot=color-mode-tab]:has-text("Solid")`);
 await page.click(`${grad} [data-slot=color-mode-tab]:has-text("Gradient")`);
 if (!(await page.locator('#color-picker-gradient-preview').getAttribute('style')).includes('linear-gradient(90deg')) fail('gradient preview lost its paint');
 
+// Image surface: choose a picture (no remote fetch), grade it, rotate it, reset it.
+const imgPicker = '#color-picker-image';
+const foreign = [];
+page.on('request', (r) => { const u = new URL(r.url()); if (!['127.0.0.1', 'localhost'].includes(u.hostname) && !['data:', 'blob:'].includes(u.protocol)) foreign.push(r.url()); });
+await page.locator(imgPicker).scrollIntoViewIfNeeded();
+if ((await page.locator(`${imgPicker} [data-slot=color-mode-tab]:has-text("Image")`).count()) !== 1) fail('image picker has no Image tab');
+await page.click(`${imgPicker} [data-slot=color-mode-tab]:has-text("Image")`);
+await page.waitForSelector(`${imgPicker} [data-slot=color-image-frame]`);
+await expectText('#color-picker-image-echo', 'no picture yet', 'image before a pick');
+// A 4x2 PNG, two red pixels then two blue, made here so nothing is fetched.
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAE0lEQVR4nGP4z8AARGDiPwMyBwBnsgf5Q2OaZwAAAABJRU5ErkJggg==', 'base64');
+await page.locator(`${imgPicker} input[type=file]`).setInputFiles({ name: 'swatch.png', mimeType: 'image/png', buffer: png });
+await expectText('#color-picker-image-echo', 'Fill, none', 'image picked');
+const previewStyle = () => page.locator('#color-picker-image-preview').getAttribute('style');
+if (!(await previewStyle()).includes('url(')) fail('image preview has no url() paint');
+const exposure = page.locator(`${imgPicker} [data-slot=color-image-adjustments] [role=slider] >> nth=0`);
+await exposure.focus();
+for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowRight');
+await expectText('#color-picker-image-echo', 'Fill, brightness(1.1)', 'exposure by keyboard');
+const temperature = page.locator(`${imgPicker} [data-slot=color-image-adjustments] [role=slider] >> nth=3`);
+await temperature.focus();
+await page.keyboard.press('ArrowRight');
+try {
+  await page.waitForFunction((s) => /url\(#[^)]+\)/.test(document.querySelector(s)?.textContent ?? ''), '#color-picker-image-echo', { timeout: 2000 });
+} catch { fail(`temperature did not add the SVG filter: ${await text('#color-picker-image-echo')}`); }
+if ((await page.locator(`${imgPicker} svg filter feColorMatrix`).count()) !== 1) fail('no SVG filter rendered for temperature');
+await page.click(`${imgPicker} [data-slot=color-image-reset]`);
+await expectText('#color-picker-image-echo', 'Fill, none', 'image reset');
+// The fit select, live once there is a picture.
+await page.click(`${imgPicker} [data-slot=color-image] [data-slot=select-trigger]`);
+await page.click('[data-slot=select-item]:has-text("Tile")');
+await expectText('#color-picker-image-echo', 'Tile, none', 'image fit');
+if (!(await previewStyle()).includes('repeat')) fail('a tiled picture does not repeat');
+const beforeRotate = await previewStyle();
+await page.click(`${imgPicker} [data-slot=color-image-rotate]`);
+try {
+  await page.waitForFunction(([s, before]) => document.querySelector(s)?.getAttribute('style') !== before, ['#color-picker-image-preview', beforeRotate], { timeout: 3000 });
+} catch { fail('rotate did not change the picture'); }
+if (foreign.length) fail('the image surface fetched from elsewhere: ' + foreign.join(', '));
+if (shots) await page.locator(imgPicker).screenshot({ path: join(shots, 'pickers-color-image-light.png') });
+
 // ---- Input Color -------------------------------------------------------------------------------
 const ic = page.locator('#input-color-field');
 await ic.fill('zz');
@@ -201,6 +242,52 @@ if (shots) {
   await page.click('#theme');
   await shoot('dark');
   await page.click('#theme');
+}
+
+// The Image surface on a phone: 360 px wide, touch. Nothing wider than the screen, 44 px targets, a tap on
+// the reset button works, and the grade sliders take a drag.
+{
+  const phone = await browser.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  const p = await phone.newPage();
+  p.on('pageerror', (e) => errors.push(String(e)));
+  await p.goto(url);
+  await p.waitForSelector('#color-picker-image [data-slot=color-mode-tab]');
+  await p.locator('#color-picker-image').scrollIntoViewIfNeeded();
+  await p.locator('#color-picker-image [data-slot=color-mode-tab]:has-text("Image")').tap();
+  await p.waitForSelector('#color-picker-image [data-slot=color-image-frame]');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAE0lEQVR4nGP4z8AARGDiPwMyBwBnsgf5Q2OaZwAAAABJRU5ErkJggg==', 'base64');
+  await p.locator('#color-picker-image input[type=file]').setInputFiles({ name: 'swatch.png', mimeType: 'image/png', buffer: png });
+  try {
+    await p.waitForFunction(() => document.querySelector('#color-picker-image-echo')?.textContent === 'Fill, none', null, { timeout: 3000 });
+  } catch { fail('phone: picture not taken'); }
+  const width = await p.evaluate(() => document.documentElement.scrollWidth);
+  if (width > 360) fail(`phone: the page is ${width}px wide`);
+  for (const slot of ['color-image-reset', 'color-image-rotate', 'color-mode-tab']) {
+    const box = await p.locator(`#color-picker-image [data-slot=${slot}] >> nth=0`).boundingBox();
+    if (!box || box.width < 44 || box.height < 44) fail(`phone: ${slot} is ${box?.width}x${box?.height}, under 44px`);
+  }
+  const fitBox = await p.locator('#color-picker-image [data-slot=color-image] [data-slot=select-trigger]').boundingBox();
+  if (!fitBox || fitBox.height < 44) fail(`phone: the fit select is ${fitBox?.height}px tall`);
+  // Drag the exposure slider's track with a touch: a pointer drag from the middle to the right end.
+  const track = p.locator('#color-picker-image [data-slot=color-image-adjustments] [data-slot=slider] >> nth=0');
+  await track.scrollIntoViewIfNeeded();
+  const t = await track.boundingBox();
+  const cdp = await phone.newCDPSession(p);
+  const touch = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: t.y + t.height / 2 }] });
+  await touch('touchStart', t.x + t.width / 2);
+  for (let i = 1; i <= 5; i++) await touch('touchMove', t.x + t.width / 2 + (t.width / 2 - 2) * i / 5);
+  await touch('touchEnd');
+  try {
+    await p.waitForFunction(() => /brightness\(/.test(document.querySelector('#color-picker-image-echo')?.textContent ?? ''), null, { timeout: 3000 });
+  } catch { fail(`phone: a touch drag on exposure did nothing: ${await p.locator('#color-picker-image-echo').innerText()}`); }
+  // The drag's last value reaches the picker a moment after the finger lifts; a person cannot tap sooner.
+  await p.waitForTimeout(300);
+  await p.locator('#color-picker-image [data-slot=color-image-reset]').tap();
+  try {
+    await p.waitForFunction(() => document.querySelector('#color-picker-image-echo')?.textContent === 'Fill, none', null, { timeout: 2000 });
+  } catch { fail(`phone: reset by tap did nothing: ${await p.locator('#color-picker-image-echo').innerText()}`); }
+  if (shots) await p.locator('#color-picker-image').screenshot({ path: join(shots, 'pickers-color-image-phone.png') });
+  await phone.close();
 }
 
 if (errors.length) fail('console errors:\n' + errors.join('\n'));
