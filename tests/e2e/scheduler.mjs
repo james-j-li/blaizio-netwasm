@@ -621,6 +621,8 @@ await step('link editor', async () => {
   // The event stays selected, so its lines stay drawn. A double-click on the line opens the editor at that point.
   await page.mouse.dblclick(line.x, line.y);
   await page.waitForSelector('[data-scheduler=link-surface][role=dialog]');
+  // The surface scales in from 95%: its box is read once that has ended (it measured 266 of 280 once in CI).
+  await page.waitForFunction(() => !document.querySelector('[data-scheduler=link-surface]').getAnimations({ subtree: true }).some((a) => a.playState === 'running'));
   const surface = await page.$eval('[data-scheduler=link-surface]', (e) => e.getBoundingClientRect().toJSON());
   check(Math.abs(surface.width - 280) < 2, 'link editor: width ' + surface.width);
   check(Math.abs(surface.left + surface.width / 2 - line.x) < 160, 'link editor: not at the line');
