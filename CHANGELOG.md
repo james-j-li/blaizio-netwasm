@@ -35,6 +35,10 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ### Changed
 
+- **Scheduler 0.10.0** (submodule at `899c355`): `TimelineViewport.Start`, `Today` and `At` (the first render opens
+  on a time), and a `net10.0` build of the timeline, the calendar and the locales for rendering per request on a
+  .NET server. `BzSchedulerChrome.Options` copies the viewport whole, so the new fields come with it; the feature
+  demos are still 122.
 - **Website**: the scheduler pages and the dashboard example are a separate download
   (`NetWasmCodeSplitting`, `site/SchedulerPiece.cs`), and the site no longer links `blaizio.css` beside
   `site.tw.css`, which already holds it. Every other page downloads 2,900 KB instead of 4,400 KB before it is

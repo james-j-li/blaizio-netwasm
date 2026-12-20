@@ -128,8 +128,8 @@ public sealed class BzSchedulerChrome
     /// <c>OnRowContextMenu</c> its row menu,
     /// and (with <see cref="ConflictPrompts"/>) <c>OnConflict</c> opening its conflict dialog. A hook already set
     /// in <paramref name="options"/> still runs, after. Every other option is copied as it is, the 0.6.1 touch
-    /// settings, the 0.7.0 callbacks, edit rules and time axis, and the 0.9.3 <c>InitialViewport</c> included (a
-    /// callback left null stays null).
+    /// settings, the 0.7.0 callbacks, edit rules and time axis, and the 0.9.3 <c>InitialViewport</c> included, with its
+    /// 0.10.0 <c>Start</c>, <c>Today</c> and <c>At</c> (the time the first render opens on) (a callback left null stays null).
     /// </summary>
     public TimelineOptions Options(TimelineOptions? options = null)
     {
@@ -170,7 +170,7 @@ public sealed class BzSchedulerChrome
             SelectLongPressDelay = o.SelectLongPressDelay,
             CompactBelow = o.CompactBelow,
             // 0.9.3: the size of the first render, before the page has measured the timeline (a prerendered page
-            // shows rows and bars only with it).
+            // shows rows and bars only with it); 0.10.0: and the time it opens on (Start, Today, At), copied with it.
             InitialViewport = o.InitialViewport,
             // 0.7.0: edit rules and the time axis (each setter only builds its part when it is not the default).
             Editable = o.Editable,
