@@ -232,7 +232,9 @@ public static class SchedulerPage
             // The page is prerendered: with a size to assume, its HTML has the first screen's rows, header and bars, not only
             // the frame (a page as wide as max-w-7xl, the box below 34rem high). The browser's first render is the same, so
             // hydration keeps them; a phone gets the same HTML and the scheduler's stylesheet draws its compact grid.
-            InitialViewport = new TimelineViewport(1280, 544),
+            // 0.10.0: opened on today at 08:00 (a third of the way across, as GoTo puts it), so those are the bars the page
+            // shows once it runs too, with no scroll from the start of the axis.
+            InitialViewport = new TimelineViewport(1280, 544) { Start = loading || empty ? null : today.AddHours(8) },
         }));
         m.SetRanges(Ranges(schedule, monday, shipBy));
         if (SiteJs.Query("lang") is { Length: > 0 } lang && TimelineLocale.Find(lang) is { } locale)
@@ -272,12 +274,6 @@ public static class SchedulerPage
                 m.SetMinimap(true);
             }
         });
-
-        // Open on today (the timeline opens at the project's start), once it is on the page and has a size.
-        if (!loading && !empty)
-        {
-            Timers.After(1, () => m.GoTo(today.AddHours(8)));
-        }
 
         var toolbar = chrome.Toolbar(m);
         toolbar.IdPrefix = "scheduler";
