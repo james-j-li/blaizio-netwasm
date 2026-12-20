@@ -764,7 +764,7 @@ public static class SchedulerPage
             H3(Class("m-0 text-base font-semibold"), title),
             P(Class("m-0 text-sm text-muted-foreground"), body));
 
-    /// <summary>The numbers: the stress benchmark, and this site's first paint, browser only against prerendered.</summary>
+    /// <summary>The numbers: the stress benchmark, and first paint browser only, prerendered and rendered per request.</summary>
     private static Node PerformanceSection() =>
         Section(Id("scheduler-performance"), Class("mt-14 flex max-w-5xl flex-col gap-4"), Attr("aria-labelledby", "scheduler-performance-title"),
             H2(Id("scheduler-performance-title"), Class("m-0 text-2xl font-bold tracking-tight"), "Performance"),
@@ -773,7 +773,7 @@ public static class SchedulerPage
             P(Class("m-0 text-sm text-muted-foreground"), SchedulerBenchmark.StressMethod),
             H3(Class("m-0 mt-4 text-lg font-semibold"), "Server rendering against client rendering"),
             P(Class("m-0 text-muted-foreground"), SchedulerBenchmark.RenderSummary),
-            BenchTable(SchedulerBenchmark.RenderHeader, SchedulerBenchmark.RenderRows, "First paint, browser only against prerendered"),
+            BenchTable(SchedulerBenchmark.RenderHeader, SchedulerBenchmark.RenderRows, "First paint: browser only, prerendered and rendered per request"),
             P(Class("m-0 text-sm text-muted-foreground"), SchedulerBenchmark.RenderMethod));
 
     // Scrolls sideways inside its box on a phone, so the page never grows wider than the screen.

@@ -45,6 +45,14 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   on a time), and a `net10.0` build of the timeline, the calendar and the locales for rendering per request on a
   .NET server. `BzSchedulerChrome.Options` copies the viewport whole, so the new fields come with it; the feature
   demos are still 122.
+- **Website**: the prerendered timelines (`/scheduler`, `/scheduler/event-dialog`, `/scheduler/my`,
+  `/scheduler/assistant`, `/scheduler/showcase`, `/examples/dashboard`) open on today in their HTML
+  (`TimelineViewport.Start`) instead of at the start of the axis, and no longer scroll there smoothly when the app
+  starts; hydration keeps every bar where it was (tests/e2e/hydration.mjs now checks that bars are in the visible box
+  before start, and that none moves, leaves or appears). On phones the timeline's first layout uses its box's 34%
+  for the labels column, as the app does, instead of 34vw (it moved 12 px on start). The Scheduler page's Performance
+  table has three columns: browser only, prerendered (the site) and rendered per request (the Ssr sample's schedule,
+  labelled as such), from bench/results/scheduler-rendering-2026-12-20-today.md and ssr-schedule-2026-12-20.md.
 - **Website**: the scheduler pages and the dashboard example are a separate download
   (`NetWasmCodeSplitting`, `site/SchedulerPiece.cs`), and the site no longer links `blaizio.css` beside
   `site.tw.css`, which already holds it. Every other page downloads 2,900 KB instead of 4,400 KB before it is
@@ -101,6 +109,11 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ### Fixed
 
+- **Menus**: a menu is focused in the same frame it becomes visible. Under reduced motion the positioning script's
+  0.01 ms transition held `visibility: hidden` for a frame and the menu's focus retried on a 16 ms timer, so a menu was
+  on screen for 18 to 53 ms before it had the focus, and an Escape pressed then went to the page (the scheduler's
+  timeline) and left the menu open. Showing a surface now finishes its transitions at once on first placement, and
+  the menu takes the focus when its style turns visible. tests/e2e/scheduler.mjs checks it.
 - **Tests**: the browser TypeScript has Node unit tests (`tests/js`, run in CI): the rich text editor's URL checks,
   HTML reader, writer and paste cleaning, fed hostile input, on a small DOM of the tests' own. The editor's document
   code moved to `lib/ts/richText/doc.ts` so Node can load it.
