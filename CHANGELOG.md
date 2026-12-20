@@ -12,6 +12,12 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ### Added
 
+- **Scheduler chrome rendered per request on a server**: `BlaizioNw.Scheduler` and `BlaizioNw.Scheduler.Calendar` build
+  for `net10.0` too (beside `net10.0-netwasm`, whose build and size are unchanged), like the scheduler's own views since
+  0.10.0. On a server the page-reading lines do nothing, shared words and cultures are locked, and the calendar's Print
+  and Split's cross-view drag are left out. `.Data`, `.Zones`, `.Assistant` and `.MySchedule` stay browser-only (their
+  scheduler parts are). [samples/Ssr](samples/Ssr) adds `/schedule` (and `/schedule/csr`, the same page browser-only),
+  checked by its smoke script.
 - The scheduler chrome is packed: `BlaizioNw.Scheduler`, `.Assistant`, `.Calendar`, `.Data`,
   `.EventDialog`, `.MySchedule`, `.Repeat` and `.Zones`, each depending on the `NetWasmScheduler.*`
   packages it uses at the scheduler submodule's version (0.9.2, `>=`). **Release note: publish that

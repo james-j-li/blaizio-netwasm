@@ -23,7 +23,8 @@ public static partial class Program
             new Services()
                 .AddBlaizio()
                 .AddBlaizioGrid()
-                .Add<IOrderSource>(new HttpOrderSource(new HttpClient { BaseAddress = new Uri(origin + "/") })),
+                .Add<IOrderSource>(new HttpOrderSource(new HttpClient { BaseAddress = new Uri(origin + "/") }))
+                .Add<ICrewScheduleSource>(new HttpCrewScheduleSource(new HttpClient { BaseAddress = new Uri(origin + "/") })),
             "#app");
 }
 
@@ -32,4 +33,11 @@ internal sealed class HttpOrderSource(HttpClient http) : IOrderSource
 {
     public async Task<IReadOnlyList<Order>> LoadAsync(CancellationToken ct) =>
         OrderText.Deserialize(await http.GetStringAsync("api/orders", ct).ConfigureAwait(false));
+}
+
+/// <summary>A team's schedule over HTTP: the client-only page (/schedule/csr) and loads after the first.</summary>
+internal sealed class HttpCrewScheduleSource(HttpClient http) : ICrewScheduleSource
+{
+    public async Task<CrewSchedule> LoadAsync(string team, CancellationToken ct) =>
+        CrewSchedule.Read(await http.GetStringAsync("api/schedule?team=" + Uri.EscapeDataString(team), ct).ConfigureAwait(false));
 }

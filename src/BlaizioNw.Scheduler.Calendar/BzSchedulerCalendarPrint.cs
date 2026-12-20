@@ -9,17 +9,6 @@ using static NetWasm.UI.Html;
 
 namespace BlaizioNw.Scheduler;
 
-/// <summary>
-/// 0.8.0 part 2: what the calendar toolbar's Print opens (<see cref="BzSchedulerCalendarToolbar.Printer"/>). Made by
-/// <see cref="SchedulerCalendarPrint.Create"/> (or <c>calendarPart.UsePrint()</c>): an app that never makes one carries none
-/// of the print code (Scheduling.Export's <see cref="CalendarPrint"/>).
-/// </summary>
-public abstract class SchedulerCalendarPrinter
-{
-    /// <summary>The dialog (a bottom sheet on a phone) for <paramref name="calendar"/>, open while <paramref name="open"/> is.</summary>
-    public abstract Node Dialog(CalendarModel calendar, Signal<bool> open);
-}
-
 /// <summary>The calendar's print dialog, for <see cref="BzSchedulerCalendarToolbar.Printer"/>.</summary>
 public static class SchedulerCalendarPrint
 {

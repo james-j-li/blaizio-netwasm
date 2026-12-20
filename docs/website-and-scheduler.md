@@ -443,6 +443,36 @@ var model = new TimelineModel(schedule, chrome.Options(new TimelineOptions { /* 
 The new tokens (`--tl-loading`, `--tl-drop`, `--tl-drop-refused`, `--tl-repeat`, `--tl-dst`,
 `--tl-dst-text`) are mapped for Nova and Nova Calm, light and dark, in `styles/scheduler.css`.
 
+### Rendered per request on a server
+
+Since scheduler 0.10.0 the timeline, the calendar and the locales have a `net10.0` build beside the browser's
+(`external/netwasm-scheduler/docs/server-rendering.md`), so an ASP.NET Core app can render them for each request with
+NwUi.Server. `BlaizioNw.Scheduler` and `BlaizioNw.Scheduler.Calendar` follow the same pattern: two builds of the same
+assembly, `net10.0-netwasm` (the browser's, unchanged: the same IL and size) and `net10.0` (a server's), with the same
+public API but for the calendar's Print. On a server:
+
+- the few lines that read the page (the scroll box's size, the screen height, the sheet's keyboard lift, the calendar's
+  focus and anchor, all through `BrowserDom` and the chrome's scripts) are under `#if NETWASM` and do nothing;
+- nothing static is shared between requests: the chrome's words (`SchedulerChromeText`, filled on first use, and a host's
+  own words) and the calendar's date-picker cultures are read and written under a lock, the editor's "saving" depth is per
+  thread, and the ids the chrome makes count per render (`RenderLocal`), as in the browser's first render;
+- the calendar's Print (`SchedulerCalendarPrint`, on `Scheduling.Export`, which draws and prints in the page) is not in
+  the server build, and Split shows both views without carrying a drag between them (`Scheduling.Sources` follows the
+  pointer). Add Print in the client if a server-rendered page needs it.
+
+The other parts stay browser-only, because the scheduler assemblies they are made of are: `.Data` (`Scheduling.Sources`
+loads by the time on screen and `.Export` draws in the page), `.Zones` (`Scheduling.TimeZones` asks the browser's `Intl`),
+`.Assistant` (`Scheduling.Assistant` previews proposals with its script), `.MySchedule` (`Scheduling.MySchedule`'s timer,
+swipes and `localStorage`). `.Repeat` (`Scheduling.Recurrence`, plain .NET) and `.EventDialog` (the base alone, and one
+script of its own) could follow the same pattern; the sample does not need them, so they have not. A server-rendered page
+that uses one of these renders that part after mount.
+
+[`samples/Ssr`](../samples/Ssr) has the page: `/schedule?team=N` is a team's jobs on the timeline with the chrome's
+toolbar, menus, editors and toasts, and the week calendar under it, from the server's store for that request (a keyed
+resource carries them into the page, so hydration asks nothing again); `/schedule/csr?team=N` is the same page rendered in
+the browser only. Its smoke check (`samples/Ssr/smoke.mjs`, in CI) checks the HTML's bars, that hydration keeps all of
+them with no warning, a drag after the start, and ten concurrent requests for ten teams.
+
 ### Phones
 
 Below 640 px, and on a short touch screen in landscape (`(pointer: coarse) and (max-height: 520px)`,

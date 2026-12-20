@@ -8,12 +8,15 @@
     dependencies on NetWasmScheduler.* at the submodule's version (Directory.Build.targets), so the
     scheduler's own release must be on nuget.org before a BlaizioNw release.
 
-    net10.0-netwasm (NetWasm.Sdk) because the timeline is: it reads the timeline's scroll box through
-    BrowserDom. So the in-memory unit tests (net10.0) link only SchedulerFormat.cs, which has no
-    scheduler types in it; tests/e2e/scheduler.mjs checks the components in a browser.
+    Two builds of the same assembly, as the scheduler's Timeline and Calendar have since 0.10.0
+    (external/netwasm-scheduler/docs/server-rendering.md): net10.0-netwasm is the browser's, unchanged;
+    net10.0 is a server's, for NwUi.Server rendering the chrome per request on ASP.NET Core. The few
+    lines that read the page (BrowserDom handles, bz-scheduler.mjs) are under #if NETWASM and do
+    nothing on a server, where there is no page; the statics that are not read-only data are per
+    render or locked there. An app picks the build of its own target framework.
   -->
   <PropertyGroup>
-    <TargetFramework>net10.0-netwasm</TargetFramework>
+    <TargetFrameworks>net10.0-netwasm;net10.0</TargetFrameworks>
     <OutputType>Library</OutputType>
     <RootNamespace>BlaizioNw.Scheduler</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -21,8 +24,14 @@
     <Description>The scheduler chrome for NetWasmScheduler.Timeline: toolbar, context menu and event editor from BlaizioNw components.</Description>
     <PackageTags>netwasm;netwasm-ui;scheduler;timeline;gantt;blaizio</PackageTags>
   </PropertyGroup>
-  <ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-netwasm'">
     <PackageReference Include="NwUi.Browser" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' != 'net10.0-netwasm'">
+    <PackageReference Include="NwUi" />
+    <Compile Remove="SchedulerJs.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../BlaizioNw.Ui/BlaizioNw.Ui.csproj" />
     <ProjectReference Include="../../external/netwasm-scheduler/src/Scheduling.Timeline/Scheduling.Timeline.csproj" />
     <NwUiAsset Include="wwwroot/bz-scheduler.css" />

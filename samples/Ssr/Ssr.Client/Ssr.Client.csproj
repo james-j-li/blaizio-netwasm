@@ -16,6 +16,9 @@
     <ProjectReference Include="../Ssr.Shared/Ssr.Shared.csproj" />
     <ProjectReference Include="../../../src/BlaizioNw.Browser/BlaizioNw.Browser.csproj" />
     <ProjectReference Include="../../../src/BlaizioNw.Grid.Browser/BlaizioNw.Grid.Browser.csproj" />
+    <!-- The browser builds of the chrome Ssr.Shared renders (the same assemblies, with their page code). -->
+    <ProjectReference Include="../../../src/BlaizioNw.Scheduler/BlaizioNw.Scheduler.csproj" />
+    <ProjectReference Include="../../../src/BlaizioNw.Scheduler.Calendar/BlaizioNw.Scheduler.Calendar.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="wwwroot/**" Link="%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />

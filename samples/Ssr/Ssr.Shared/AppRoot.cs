@@ -21,11 +21,14 @@ public sealed class AppRoot : Component
                 Strong("BlaizioNw, server-rendered"),
                 Nav(Class("flex gap-3 text-sm"), Attr("aria-label", "Main"),
                     Link("/", "Home"),
-                    Link("/orders", "Orders")),
+                    Link("/orders", "Orders"),
+                    Link("/schedule", "Schedule")),
                 Div(Class("ms-auto"), new BzThemeToggle())),
             Main(Routes(
                 () => P("Not found."),
                 Route("/", HomePage.Build),
-                Route("/orders", OrdersPage.Build))));
+                Route("/orders", OrdersPage.Build),
+                Route("/schedule", SchedulePage.Build),
+                Route("/schedule/csr", SchedulePage.Build))));
     }
 }

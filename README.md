@@ -174,7 +174,9 @@ BlaizioNw runs in both of NetWasm.UI 0.22's rendering modes, with the same compo
   `NetWasmUIPrerender`, `NetWasmUIHydrate` and `NetWasmUIPrerenderShell=404.html` in
   [site/BlaizioNw.Site.csproj](site/BlaizioNw.Site.csproj), one `NetWasmUIPrerenderRoute` per page.
 - **Per-request SSR** is shown by [samples/Ssr](samples/Ssr) (not hosted): an ASP.NET Core server with
-  `MapNetWasmUI<AppRoot>()`, a dialog, a theme switch and a data grid whose orders travel with the page.
+  `MapNetWasmUI<AppRoot>()`, a dialog, a theme switch, a data grid whose orders travel with the page, and
+  `/schedule`: the scheduler with its BlaizioNw chrome and a week calendar, each team's jobs from the server's
+  store per request (`BlaizioNw.Scheduler` and `.Scheduler.Calendar` have a `net10.0` build for this).
   Run it with `dotnet run --project samples/Ssr/Ssr.Server` and open the printed URL.
 
 What the library guarantees:
@@ -192,8 +194,8 @@ What the library guarantees:
 
 Limits of the NwUi.Server preview: every response is 200 (also for unknown routes); no streaming (the
 page waits for its data, up to the render timeout); event handlers work only after the Wasm has loaded
-and hydrated; only keyed resources are transferred. The scheduler's pages are client-rendered on the
-website: its timeline starts its browser half on mount and needs a real page.
+and hydrated; only keyed resources are transferred. The scheduler's pages on the website are
+prerendered at publish time, opened on today.
 
 ## What's included
 

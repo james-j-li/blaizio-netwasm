@@ -1,6 +1,8 @@
 using BlaizioNw.Ui;
 using NetWasm.UI;
+#if NETWASM
 using NetWasm.UI.Browser;
+#endif
 using NetWasm.UI.Reactive;
 using Scheduling.Timeline;
 using static NetWasm.UI.Html;
@@ -446,6 +448,7 @@ public sealed class BzSchedulerChrome
             return;
         }
 
+#if NETWASM
         try
         {
             using var handle = BrowserDom.GetHandle(_viewport);
@@ -454,6 +457,7 @@ public sealed class BzSchedulerChrome
         catch (InvalidOperationException)
         {
         }
+#endif
     }
 
     /// <summary>Scrolls the timeline's rows back to the top (the time stays where it is).</summary>
@@ -464,6 +468,7 @@ public sealed class BzSchedulerChrome
             return;
         }
 
+#if NETWASM
         try
         {
             using var handle = BrowserDom.GetHandle(_viewport);
@@ -472,6 +477,7 @@ public sealed class BzSchedulerChrome
         catch (InvalidOperationException)
         {
         }
+#endif
     }
 
     /// <summary>The page's visible height (the document element's clientHeight), read now; null before the timeline is on the page.</summary>
@@ -482,6 +488,7 @@ public sealed class BzSchedulerChrome
             return null;
         }
 
+#if NETWASM
         try
         {
             using var handle = BrowserDom.GetHandle(_viewport);
@@ -493,6 +500,9 @@ public sealed class BzSchedulerChrome
         {
             return null;
         }
+#else
+        return null;
+#endif
     }
 
     /// <summary>The scroll box's scrollLeft and clientWidth, read now; null before it is on the page.</summary>
@@ -503,6 +513,7 @@ public sealed class BzSchedulerChrome
             return null;
         }
 
+#if NETWASM
         try
         {
             using var handle = BrowserDom.GetHandle(viewport);
@@ -512,5 +523,8 @@ public sealed class BzSchedulerChrome
         {
             return null;
         }
+#else
+        return null;
+#endif
     }
 }

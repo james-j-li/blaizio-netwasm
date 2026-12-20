@@ -625,19 +625,29 @@ public static class SchedulerChromeText
     private static readonly Dictionary<string, string[]> Tables = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, Dictionary<int, string>> Overrides = new(StringComparer.OrdinalIgnoreCase);
     private static Dictionary<string, int>? _index;
+#if !NETWASM
+    // A server renders many requests at once: the tables are filled on first use and a host's words are process
+    // configuration, so every read and write takes this lock there. The browser has one thread and takes none.
+    private static readonly object Gate = new();
+#endif
 
     /// <summary>The word for <paramref name="key"/> in <paramref name="language"/> (a host's own first, then the table, then English).</summary>
     public static string Get(string? language, ChromeText key)
     {
-        var lang = Resolve(language);
-        if (Overrides.Count > 0 && (Overrides.TryGetValue(lang, out var own) || (language is not null && Overrides.TryGetValue(language, out own))) && own.TryGetValue((int)key, out var word))
+#if !NETWASM
+        lock (Gate)
+#endif
         {
-            return word;
-        }
+            var lang = Resolve(language);
+            if (Overrides.Count > 0 && (Overrides.TryGetValue(lang, out var own) || (language is not null && Overrides.TryGetValue(language, out own))) && own.TryGetValue((int)key, out var word))
+            {
+                return word;
+            }
 
-        var table = TableOf(lang);
-        var i = (int)key;
-        return table is not null && (uint)i < (uint)table.Length && table[i] is { Length: > 0 } t ? t : TableOf("en")![i];
+            var table = TableOf(lang);
+            var i = (int)key;
+            return table is not null && (uint)i < (uint)table.Length && table[i] is { Length: > 0 } t ? t : TableOf("en")![i];
+        }
     }
 
     /// <summary>The word with {0}, {1} and {2} filled in.</summary>
@@ -647,50 +657,65 @@ public static class SchedulerChromeText
     /// <summary>Changes one word in one language (a language of the host's own is fine: the rest of it reads in English).</summary>
     public static void Set(string language, ChromeText key, string text)
     {
-        if (!Overrides.TryGetValue(language, out var own))
+#if !NETWASM
+        lock (Gate)
+#endif
         {
-            Overrides[language] = own = new Dictionary<int, string>();
-        }
+            if (!Overrides.TryGetValue(language, out var own))
+            {
+                Overrides[language] = own = new Dictionary<int, string>();
+            }
 
-        own[(int)key] = text;
+            own[(int)key] = text;
+        }
     }
 
     /// <summary>The keys a shipped language has a word for (for its completeness check).</summary>
     public static IReadOnlyList<string> KeysIn(string language)
     {
-        var table = TableOf(language);
-        var keys = new List<string>();
-        if (table is not null)
+#if !NETWASM
+        lock (Gate)
+#endif
         {
-            for (var i = 0; i < table.Length; i++)
+            var table = TableOf(language);
+            var keys = new List<string>();
+            if (table is not null)
             {
-                if (table[i] is { Length: > 0 })
+                for (var i = 0; i < table.Length; i++)
                 {
-                    keys.Add(Names[i]);
+                    if (table[i] is { Length: > 0 })
+                    {
+                        keys.Add(Names[i]);
+                    }
                 }
             }
-        }
 
-        return keys;
+            return keys;
+        }
     }
 
     /// <summary>Lines of a table that name no key (a typo), for the completeness check.</summary>
     public static IReadOnlyList<string> UnknownIn(string language)
     {
-        var unknown = new List<string>();
-        if (Source(language) is { } text)
+#if !NETWASM
+        lock (Gate)
+#endif
         {
-            foreach (var line in text.Split('\n'))
+            var unknown = new List<string>();
+            if (Source(language) is { } text)
             {
-                var at = line.IndexOf(" = ", StringComparison.Ordinal);
-                if (line.Trim().Length > 0 && (at < 0 || !Index().ContainsKey(line[..at].Trim())))
+                foreach (var line in text.Split('\n'))
                 {
-                    unknown.Add(line.Trim());
+                    var at = line.IndexOf(" = ", StringComparison.Ordinal);
+                    if (line.Trim().Length > 0 && (at < 0 || !Index().ContainsKey(line[..at].Trim())))
+                    {
+                        unknown.Add(line.Trim());
+                    }
                 }
             }
-        }
 
-        return unknown;
+            return unknown;
+        }
     }
 
     // "de-CH" reads as "de"; a language with neither its own table nor overrides reads in English.

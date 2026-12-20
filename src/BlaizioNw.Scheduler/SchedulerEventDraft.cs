@@ -704,6 +704,10 @@ internal sealed class LinkRow
 /// </summary>
 internal static class SchedulerEditorSave
 {
+    // One per thread on a server (each render runs on its own), as a server renders many requests at once.
+#if !NETWASM
+    [ThreadStatic]
+#endif
     private static int _depth;
 
     public static bool Running => _depth > 0;

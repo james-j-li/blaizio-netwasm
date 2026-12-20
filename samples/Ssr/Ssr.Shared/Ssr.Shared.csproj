@@ -1,7 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The app: its root component, pages and the order source interface, shared by Ssr.Client
        (net10.0-netwasm, the browser) and Ssr.Server (net10.0, ASP.NET Core, which renders it per request).
-       BlaizioNw.Ui and BlaizioNw.Grid are netstandard2.1, so they run in both. -->
+       BlaizioNw.Ui and BlaizioNw.Grid are netstandard2.1, so they run in both; BlaizioNw.Scheduler and
+       BlaizioNw.Scheduler.Calendar have a net10.0 build beside the browser's (this project gets it; Ssr.Client gets the
+       browser's, with the same API). -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>Ssr</RootNamespace>
@@ -12,5 +14,7 @@
     <PackageReference Include="NwUi" />
     <ProjectReference Include="../../../src/BlaizioNw.Ui/BlaizioNw.Ui.csproj" />
     <ProjectReference Include="../../../src/BlaizioNw.Grid/BlaizioNw.Grid.csproj" />
+    <ProjectReference Include="../../../src/BlaizioNw.Scheduler/BlaizioNw.Scheduler.csproj" />
+    <ProjectReference Include="../../../src/BlaizioNw.Scheduler.Calendar/BlaizioNw.Scheduler.Calendar.csproj" />
   </ItemGroup>
 </Project>

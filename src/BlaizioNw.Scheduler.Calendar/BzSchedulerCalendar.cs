@@ -1,6 +1,8 @@
 using BlaizioNw.Ui;
 using NetWasm.UI;
+#if NETWASM
 using NetWasm.UI.Browser;
+#endif
 using NetWasm.UI.Reactive;
 using Scheduling.Calendar;
 using Scheduling.Timeline;
@@ -166,6 +168,7 @@ public sealed class BzSchedulerCalendar : Component
                 return;
             }
 
+#if NETWASM
             try
             {
                 using var handle = BrowserDom.GetHandle(r);
@@ -178,10 +181,12 @@ public sealed class BzSchedulerCalendar : Component
             catch (InvalidOperationException)
             {
             }
+#endif
         }
 
         OnMount(() =>
         {
+#if NETWASM
             try
             {
                 using var handle = BrowserDom.GetHandle(root);
@@ -190,6 +195,7 @@ public sealed class BzSchedulerCalendar : Component
             catch (InvalidOperationException)
             {
             }
+#endif
         });
         OnCleanup(() =>
         {

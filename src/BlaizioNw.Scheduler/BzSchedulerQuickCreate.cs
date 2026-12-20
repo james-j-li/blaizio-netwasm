@@ -1,7 +1,9 @@
 using System.Globalization;
 using BlaizioNw.Ui;
 using NetWasm.UI;
+#if NETWASM
 using NetWasm.UI.Browser;
+#endif
 using NetWasm.UI.Reactive;
 using Scheduling;
 using Scheduling.Timeline;

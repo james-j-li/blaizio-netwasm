@@ -5,9 +5,14 @@
     Calendar switch for the timeline's toolbar. A project of its own so that an app that shows only the timeline does not
     carry the calendar. Add it, then call chrome.UseCalendar() and make the calendar with its Create (see
     docs/website-and-scheduler.md).
+
+    Two builds, as BlaizioNw.Scheduler and the scheduler's Calendar: net10.0-netwasm (the browser's, unchanged) and net10.0
+    (a server's, to render the calendar and its toolbar per request). Print (Scheduling.Export: it draws and prints in the
+    page) and Split's drags (Scheduling.Sources: they follow the pointer) are in the browser build only; on a server
+    SchedulerCalendarPrint is absent and Split shows both views without carrying a drag between them.
   -->
   <PropertyGroup>
-    <TargetFramework>net10.0-netwasm</TargetFramework>
+    <TargetFrameworks>net10.0-netwasm;net10.0</TargetFrameworks>
     <OutputType>Library</OutputType>
     <RootNamespace>BlaizioNw.Scheduler</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -16,16 +21,22 @@
     <PackageTags>netwasm;netwasm-ui;scheduler;calendar;blaizio</PackageTags>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="NwUi.Browser" />
     <ProjectReference Include="../BlaizioNw.Scheduler/BlaizioNw.Scheduler.csproj" />
     <ProjectReference Include="../../external/netwasm-scheduler/src/Scheduling.Calendar/Scheduling.Calendar.csproj" />
+    <NwUiAsset Include="wwwroot/bz-scheduler-calendar.css" />
+    <NwUiAsset Include="bz-scheduler-calendar.mjs" Module="bz-scheduler-calendar" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' != 'net10.0-netwasm'">
+    <PackageReference Include="NwUi" />
+    <Compile Remove="CalendarChromeJs.cs;BzSchedulerCalendarPrint.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-netwasm'">
+    <PackageReference Include="NwUi.Browser" />
     <!-- The calendar's Print (CalendarPrint). Reached only through SchedulerCalendarPrint.Create / UsePrint: an app that never
          calls them carries none of it (the trimmer drops what nothing reaches). -->
     <ProjectReference Include="../../external/netwasm-scheduler/src/Scheduling.Export/Scheduling.Export.csproj" />
     <!-- Split: Scheduling.Sources carries a drag between the calendar and the timeline (ExternalDrag.Connect), reached only
          through SchedulerCalendarPart.Split. -->
     <ProjectReference Include="../../external/netwasm-scheduler/src/Scheduling.Sources/Scheduling.Sources.csproj" />
-    <NwUiAsset Include="wwwroot/bz-scheduler-calendar.css" />
-    <NwUiAsset Include="bz-scheduler-calendar.mjs" Module="bz-scheduler-calendar" />
   </ItemGroup>
 </Project>

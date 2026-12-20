@@ -1,11 +1,15 @@
 using System.Globalization;
 using BlaizioNw.Ui;
 using NetWasm.UI;
+#if NETWASM
 using NetWasm.UI.Browser;
+#endif
 using NetWasm.UI.Reactive;
 using Scheduling;
 using Scheduling.Calendar;
+#if NETWASM
 using Scheduling.Sources;
+#endif
 using Scheduling.Timeline;
 using static NetWasm.UI.Html;
 
@@ -81,7 +85,10 @@ public sealed class SchedulerCalendarPart : SchedulerChromePart, ISchedulerView,
     public Signal<bool> Splitting { get; } = new(false);
 
     private IDisposable? _sync;
+#if NETWASM
+    // The timelines whose drags Scheduling.Sources carries already (once each). Browser only: a server renders no drag.
     private static readonly HashSet<TimelineModel> s_connected = [];
+#endif
 
     /// <summary>The calendar made by <see cref="Create"/>.</summary>
     public CalendarModel? Calendar { get; private set; }
@@ -357,10 +364,12 @@ public sealed class SchedulerCalendarPart : SchedulerChromePart, ISchedulerView,
 
             Splitting.Value = true;
             // Scheduling.Sources carries a drag between them (a mouse or a pen at once, a finger after a long press).
+#if NETWASM
             if (s_connected.Add(t))
             {
                 ExternalDrag.Connect(t);
             }
+#endif
 
             // Once both are on the page and the timeline has glided to the dates: the dates in step, both ways.
             Timers.After(600, () =>
@@ -509,6 +518,7 @@ public sealed class SchedulerCalendarPart : SchedulerChromePart, ISchedulerView,
             return;
         }
 
+#if NETWASM
         try
         {
             using var handle = BrowserDom.GetHandle(_root);
@@ -517,12 +527,14 @@ public sealed class SchedulerCalendarPart : SchedulerChromePart, ISchedulerView,
         catch (InvalidOperationException)
         {
         }
+#endif
     }
 
     (double Left, double Top, double Width, double Height) ISchedulerRangeAnchor.Anchor(SelectArgs range)
     {
         if (_root is not null)
         {
+#if NETWASM
             try
             {
                 using var handle = BrowserDom.GetHandle(_root);
@@ -536,6 +548,7 @@ public sealed class SchedulerCalendarPart : SchedulerChromePart, ISchedulerView,
             catch (InvalidOperationException)
             {
             }
+#endif
         }
 
         return (range.Left, range.Top, range.Width, range.Height);
