@@ -8,7 +8,9 @@
 //   - replaces more nodes than its entry in ALLOWED below (default 0),
 //   - throws (a page error) or logs a console error,
 //   - is wider than the screen,
-//   - is a prerendered timeline page (TIMELINES below) whose HTML has no bars, or whose bars hydration did not keep.
+//   - is a prerendered timeline page (TIMELINES below) whose HTML has no bars, or whose bars hydration did not keep, or
+//     none of whose bars is in the timeline's visible box before the app starts, or whose bars in view then are not in
+//     view after the start, where they were (MOVE_PX).
 // Usage (from the repo root):
 //   dotnet publish site -c Release -o artifacts/site
 //   node tests/e2e/hydration.mjs artifacts/site [screenshots-dir] [desktop|phone]
@@ -37,6 +39,8 @@ const ALLOWED = {
 // timeline's bars, and hydration keeps every one of them (the same elements, not rebuilt). Any other page whose HTML
 // has a timeline with an initial viewport (data-initial) is held to the same.
 const TIMELINES = ['/scheduler', '/scheduler/event-dialog', '/scheduler/showcase', '/scheduler/my', '/scheduler/assistant', '/examples/dashboard'];
+// How far a bar in view may move when the app starts (rounding of the opening offset against the real scroll).
+const MOVE_PX = 2;
 const allowed = (route, mode) => {
   const a = ALLOWED[route];
   return a === undefined ? 0 : typeof a.count === 'number' ? a.count : (a.count?.[mode] ?? 0);
@@ -113,10 +117,33 @@ for (const mode of only ? [only] : ['desktop', 'phone']) {
     await route.fulfill({ response: r, body: patch(await r.text()) });
   });
   // The timeline bars the page's HTML has, before the app starts (DOMContentLoaded comes while the Wasm downloads).
-  await context.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
-    globalThis.__nwuiBars = [...document.querySelectorAll('.tl-body .bar')];
-    globalThis.__nwuiInitial = document.querySelectorAll('.tl-viewport[data-initial]').length;
-  }));
+  await context.addInitScript(() => {
+    // The bars inside a timeline's visible box (right of its names column, under its header), with where they are on
+    // screen: before the app starts and after.
+    globalThis.__nwuiInView = () => {
+      const out = [];
+      // An event on two resources has a bar in each row, with the same data-id: told apart by their order.
+      const seen = {};
+      for (const v of document.querySelectorAll('.tl-viewport')) {
+        const r = v.getBoundingClientRect();
+        const labels = v.querySelector('.tl-labels')?.getBoundingClientRect();
+        const head = v.querySelector('.tl-header')?.getBoundingClientRect();
+        const box = { left: Math.max(r.left, labels && labels.width > 0 ? labels.right : r.left), right: r.right, top: Math.max(r.top, head ? head.bottom : r.top), bottom: r.bottom };
+        for (const b of v.querySelectorAll('.tl-body .bar')) {
+          const id = v.dataset.tl + ':' + b.dataset.id + '#' + (seen[v.dataset.tl + ':' + b.dataset.id] = (seen[v.dataset.tl + ':' + b.dataset.id] ?? 0) + 1);
+          const q = b.getBoundingClientRect();
+          if (q.width > 0 && q.right > box.left + 2 && q.left < box.right - 2 && q.bottom > box.top + 2 && q.top < box.bottom - 2) out.push({ id, x: q.left, y: q.top - r.top });
+        }
+      }
+      return out;
+    };
+    document.addEventListener('DOMContentLoaded', () => {
+      globalThis.__nwuiBars = [...document.querySelectorAll('.tl-body .bar')];
+      globalThis.__nwuiInitial = document.querySelectorAll('.tl-viewport[data-initial]').length;
+      // After the stylesheets apply (the opening offset is drawn by CSS), before the app starts.
+      requestAnimationFrame(() => { globalThis.__nwuiBefore = globalThis.__nwuiInView(); });
+    });
+  });
   if (offset) {
     await context.addInitScript((off) => {
       const RealDate = Date;
@@ -143,12 +170,28 @@ for (const mode of only ? [only] : ['desktop', 'phone']) {
       errors.push(`did not hydrate: ${e.message.split('\n')[0]}`);
     }
     const misses = await page.evaluate(() => globalThis.__nwuiMisses ?? []).catch(() => []);
-    const tl = await page.evaluate(() => ({ html: globalThis.__nwuiBars?.length ?? 0, kept: globalThis.__nwuiKept ?? 0, initial: globalThis.__nwuiInitial ?? 0 })).catch(() => null);
+    const tl = await page.evaluate(() => {
+      const before = globalThis.__nwuiBefore ?? [];
+      const after = new Map(globalThis.__nwuiInView().map((b) => [b.id, b]));
+      // Of the bars in view before the start: how many are still in view after, and the furthest one moved.
+      const stayed = before.filter((b) => after.has(b.id));
+      const moved = Math.max(0, ...stayed.map((b) => Math.max(Math.abs(after.get(b.id).x - b.x), Math.abs(after.get(b.id).y - b.y))));
+      const was = new Set(before.map((b) => b.id));
+      const appeared = [...after.keys()].filter((id) => !was.has(id)).length;
+      return { html: globalThis.__nwuiBars?.length ?? 0, kept: globalThis.__nwuiKept ?? 0, initial: globalThis.__nwuiInitial ?? 0, inView: before.length, stayed: stayed.length, after: after.size, appeared, moved: Math.round(moved) };
+    }).catch(() => null);
     if (tl && (TIMELINES.includes(route) || tl.initial > 0)) {
       (bars[route] ??= {})[mode] = tl;
       if (tl.initial === 0) fail(`${mode} ${route}: the prerendered timeline has no initial viewport (data-initial): TimelineOptions.InitialViewport not set or not copied`);
       if (tl.html === 0) fail(`${mode} ${route}: the prerendered timeline has no bars in its HTML`);
       else if (tl.kept !== tl.html) fail(`${mode} ${route}: hydration kept ${tl.kept} of the HTML's ${tl.html} timeline bars`);
+      // The HTML opens where the page will be (TimelineViewport.Start): its bars are in the visible box before the app
+      // starts, and they are the bars there after, where they were.
+      // A phone's narrower box may open on a stretch with nothing in it (a weekend): then it has nothing after the start either.
+      if (tl.html > 0 && tl.inView === 0 && (mode === 'desktop' || tl.after > 0)) fail(`${mode} ${route}: none of the HTML's ${tl.html} timeline bars is inside the visible box before the app starts`);
+      else if (tl.appeared > 0) fail(`${mode} ${route}: ${tl.appeared} bar(s) came into view when the app started (the HTML opened somewhere else)`);
+      else if (tl.stayed < tl.inView) fail(`${mode} ${route}: ${tl.inView - tl.stayed} of the ${tl.inView} bars in view before the app started are out of view after it`);
+      else if (tl.moved > MOVE_PX) fail(`${mode} ${route}: a bar in view before the app started moved ${tl.moved} px when it started`);
     }
     const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth).catch(() => 0);
     (counts[route] ??= {})[mode] = replaced;
@@ -165,7 +208,7 @@ const changed = Object.entries(counts).filter(([, c]) => Object.values(c).some((
 console.log(`replaced nodes per route (${routes.length} routes${shiftDays ? `, clock +${shiftDays} days` : ''}):` + (changed.length ? '' : ' none'));
 for (const [route, c] of changed) console.log(`  ${route}: ${Object.entries(c).map(([m, n]) => `${m} ${n}`).join(', ')}`);
 console.log('timeline bars in the HTML, kept by hydration:');
-for (const [route, c] of Object.entries(bars)) console.log(`  ${route}: ${Object.entries(c).map(([m, t]) => `${m} ${t.kept} of ${t.html}`).join(', ')}`);
+for (const [route, c] of Object.entries(bars)) console.log(`  ${route}: ${Object.entries(c).map(([m, t]) => `${m} ${t.kept} of ${t.html} (in view before the start ${t.inView}, still in view after ${t.stayed} of ${t.after}, moved at most ${t.moved} px)`).join(', ')}`);
 await browser.close();
 server.close();
 console.log(process.exitCode ? 'hydration: failed' : 'hydration: ok');

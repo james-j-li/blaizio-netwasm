@@ -48,8 +48,9 @@ internal static class DashboardSchedule
             ReadOnly = true,
             Density = TimelineDensity.Compact,
             Columns = [SchedulerColumns.Name("Crew", 170)],
-            // Prerendered: the first screen's rows and bars in the HTML (the card's box is 22rem high).
-            InitialViewport = new TimelineViewport(1280, 352),
+            // Prerendered: the first screen's rows and bars in the HTML (the card's box is 22rem high), opened on today at
+            // 08:00 rather than the start of the week's work.
+            InitialViewport = new TimelineViewport(1280, 352) { Start = today.AddHours(8) },
         });
         var toolbar = chrome.Toolbar(m);
         toolbar.AriaLabel = "Schedule tools";

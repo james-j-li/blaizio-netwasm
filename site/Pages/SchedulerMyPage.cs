@@ -41,16 +41,16 @@ public static class SchedulerMyPage
         {
             ColourOf = e => e.ResourceId,
             Now = () => now,
-            // Prerendered: the planner's first rows and bars in the HTML (its box is 26rem high).
-            InitialViewport = new TimelineViewport(1280, 416),
+            // Prerendered: the planner's first rows and bars in the HTML (its box is 26rem high), opened on today at 07:00,
+            // where the page stays once it runs.
+            InitialViewport = new TimelineViewport(1280, 416) { Start = today.AddHours(7) },
         }));
-        m.SetScale(9);
+        var opening = SchedulerOpening.Zoom(m, 9, today.AddHours(7));
         if (SiteJs.Query("lang") is { Length: > 0 } lang && TimelineLocale.Find(lang) is { } locale)
         {
             m.SetLocale(locale);
         }
 
-        Timers.After(1, () => m.GoTo(today.AddHours(7)));
         var requests = new SchedulerRequests(m) { Now = () => now };
         var person = new Signal<int>(int.TryParse(SiteJs.Query("person"), out var p) && p >= 0 && p < Studio.Length ? p : 0);
         var seeded = new HashSet<int>();
@@ -105,7 +105,7 @@ public static class SchedulerMyPage
                         H2(Id("my-planner-title"), Class("m-0 text-lg font-semibold"), "The planner's timeline"),
                         P(Class("m-0 text-sm text-muted-foreground"), "The same schedule: progress, a swap given to someone else and a moved event show here at once."),
                         Div(Id("my-planner"), Class("flex h-[26rem] min-w-0 overflow-hidden rounded-xl border border-border"),
-                            Div(Class("flex min-w-0 flex-1 flex-col"), chrome.View(m))),
+                            Div(Class("flex min-w-0 flex-1 flex-col"), chrome.View(m), opening)),
                         chrome.Overlays(m)),
                     Div(Class("sm:hidden"), Links()))),
             // At the top: the app's tabs are at the foot of a phone, where a toast would cover them.

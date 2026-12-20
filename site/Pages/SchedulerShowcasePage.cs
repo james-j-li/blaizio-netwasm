@@ -44,12 +44,12 @@ public static class SchedulerShowcasePage
             ColourOf = e => e.ResourceId,
             Now = () => now,
             EditOnDoubleClick = true,
-            // Prerendered: the first screen's rows and bars in the HTML (the box below is 40rem high).
-            InitialViewport = new TimelineViewport(1280, 640),
+            // Prerendered: the first screen's rows and bars in the HTML (the box below is 40rem high), opened on today at
+            // 07:00, where the page stays once it runs.
+            InitialViewport = new TimelineViewport(1280, 640) { Start = today.AddHours(7) },
         }));
-        m.SetScale(9);
+        var opening = SchedulerOpening.Zoom(m, 9, today.AddHours(7));
         calendarPart.Create(m, new Scheduling.Calendar.CalendarOptions { View = Scheduling.Calendar.CalendarViewKind.Week, ScrollToHour = 8 });
-        Timers.After(1, () => m.GoTo(today.AddHours(7)));
 
         var requests = new SchedulerRequests(m) { Now = () => now };
         var app = new BzMySchedule
@@ -80,7 +80,7 @@ public static class SchedulerShowcasePage
                 Div(Class("flex min-w-0 flex-col"),
                     toolbar,
                     Div(Id("showcase-demo"), Class("flex h-[40rem] min-w-0 overflow-hidden rounded-xl border border-border"),
-                        Div(Class("flex min-w-0 flex-1 flex-col"), chrome.View(m))),
+                        Div(Class("flex min-w-0 flex-1 flex-col"), chrome.View(m), opening)),
                     chrome.Overlays(m)),
                 Div(Class("flex min-w-0 flex-col items-center gap-6 xl:items-stretch"),
                     Div(Id("showcase-phone"), Class("h-[720px] w-full max-w-[390px] overflow-hidden rounded-[2.25rem] border-[10px] border-foreground/85 bg-background shadow-xl"),

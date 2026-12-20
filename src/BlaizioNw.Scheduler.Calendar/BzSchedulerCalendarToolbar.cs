@@ -448,23 +448,29 @@ internal static class SchedulerCalendarCulture
 
     public static CultureInfo Of(TimelineLocale l)
     {
-        var key = l.Name + "|" + l.FirstDayOfWeek;
-        if (Made.TryGetValue(key, out var made))
+#if !NETWASM
+        // A cache filled on first use: a server renders many requests at once.
+        lock (Made)
+#endif
         {
-            return made;
-        }
+            var key = l.Name + "|" + l.FirstDayOfWeek;
+            if (Made.TryGetValue(key, out var made))
+            {
+                return made;
+            }
 
-        var c = (CultureInfo)CultureInfo.InvariantCulture.Clone();
-        var f = c.DateTimeFormat;
-        f.MonthNames = [.. l.Months, ""];
-        f.MonthGenitiveNames = [.. l.Months, ""];
-        f.AbbreviatedMonthNames = [.. l.ShortMonths, ""];
-        f.AbbreviatedMonthGenitiveNames = [.. l.ShortMonths, ""];
-        f.DayNames = l.Days;
-        f.AbbreviatedDayNames = l.ShortDays;
-        f.ShortestDayNames = l.ShortDays;
-        f.FirstDayOfWeek = l.FirstDayOfWeek;
-        Made[key] = c;
-        return c;
+            var c = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+            var f = c.DateTimeFormat;
+            f.MonthNames = [.. l.Months, ""];
+            f.MonthGenitiveNames = [.. l.Months, ""];
+            f.AbbreviatedMonthNames = [.. l.ShortMonths, ""];
+            f.AbbreviatedMonthGenitiveNames = [.. l.ShortMonths, ""];
+            f.DayNames = l.Days;
+            f.AbbreviatedDayNames = l.ShortDays;
+            f.ShortestDayNames = l.ShortDays;
+            f.FirstDayOfWeek = l.FirstDayOfWeek;
+            Made[key] = c;
+            return c;
+        }
     }
 }

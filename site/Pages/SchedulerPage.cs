@@ -232,7 +232,9 @@ public static class SchedulerPage
             // The page is prerendered: with a size to assume, its HTML has the first screen's rows, header and bars, not only
             // the frame (a page as wide as max-w-7xl, the box below 34rem high). The browser's first render is the same, so
             // hydration keeps them; a phone gets the same HTML and the scheduler's stylesheet draws its compact grid.
-            InitialViewport = new TimelineViewport(1280, 544),
+            // 0.10.0: opened on today at 08:00 (a third of the way across, as GoTo puts it), so those are the bars the page
+            // shows once it runs too, with no scroll from the start of the axis.
+            InitialViewport = new TimelineViewport(1280, 544) { Start = loading || empty ? null : today.AddHours(8) },
         }));
         m.SetRanges(Ranges(schedule, monday, shipBy));
         if (SiteJs.Query("lang") is { Length: > 0 } lang && TimelineLocale.Find(lang) is { } locale)
@@ -272,12 +274,6 @@ public static class SchedulerPage
                 m.SetMinimap(true);
             }
         });
-
-        // Open on today (the timeline opens at the project's start), once it is on the page and has a size.
-        if (!loading && !empty)
-        {
-            Timers.After(1, () => m.GoTo(today.AddHours(8)));
-        }
 
         var toolbar = chrome.Toolbar(m);
         toolbar.IdPrefix = "scheduler";
@@ -768,7 +764,7 @@ public static class SchedulerPage
             H3(Class("m-0 text-base font-semibold"), title),
             P(Class("m-0 text-sm text-muted-foreground"), body));
 
-    /// <summary>The numbers: the stress benchmark, and this site's first paint, browser only against prerendered.</summary>
+    /// <summary>The numbers: the stress benchmark, and first paint browser only, prerendered and rendered per request.</summary>
     private static Node PerformanceSection() =>
         Section(Id("scheduler-performance"), Class("mt-14 flex max-w-5xl flex-col gap-4"), Attr("aria-labelledby", "scheduler-performance-title"),
             H2(Id("scheduler-performance-title"), Class("m-0 text-2xl font-bold tracking-tight"), "Performance"),
@@ -777,7 +773,7 @@ public static class SchedulerPage
             P(Class("m-0 text-sm text-muted-foreground"), SchedulerBenchmark.StressMethod),
             H3(Class("m-0 mt-4 text-lg font-semibold"), "Server rendering against client rendering"),
             P(Class("m-0 text-muted-foreground"), SchedulerBenchmark.RenderSummary),
-            BenchTable(SchedulerBenchmark.RenderHeader, SchedulerBenchmark.RenderRows, "First paint, browser only against prerendered"),
+            BenchTable(SchedulerBenchmark.RenderHeader, SchedulerBenchmark.RenderRows, "First paint: browser only, prerendered and rendered per request"),
             P(Class("m-0 text-sm text-muted-foreground"), SchedulerBenchmark.RenderMethod));
 
     // Scrolls sideways inside its box on a phone, so the page never grows wider than the screen.

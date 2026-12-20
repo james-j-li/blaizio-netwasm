@@ -1,6 +1,8 @@
 using BlaizioNw.Ui;
 using NetWasm.UI;
+#if NETWASM
 using NetWasm.UI.Browser;
+#endif
 using NetWasm.UI.Reactive;
 using static NetWasm.UI.Html;
 
@@ -130,6 +132,7 @@ public sealed class BzSchedulerSheet : Component
         {
             var close = Close;
             var marker = Span(Attr("hidden", ""), Attr("data-scheduler-sheet-marker", ""));
+#if NETWASM
             OnMount(() =>
             {
                 try
@@ -153,6 +156,7 @@ public sealed class BzSchedulerSheet : Component
                 {
                 }
             });
+#endif
             return marker;
         }
     }

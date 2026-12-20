@@ -122,6 +122,8 @@ class Menu {
   private readonly hiddenPanels = new Set<HTMLElement>();
   private readonly hideTimers = new Map<HTMLElement, number>();
   private readonly subObserver: MutationObserver;
+  // Watches the surface's own style while the opening focus is still to be placed: see onShown.
+  private readonly shownObserver: MutationObserver;
   // Set while this instance places its own opening focus: that is not the user moving on.
   private placingFocus = false;
 
@@ -147,8 +149,34 @@ class Menu {
     this.subObserver = new MutationObserver(this.onSubRendered);
     this.subObserver.observe(this.container, { subtree: true, attributes: true, attributeFilter: ['aria-expanded'] });
 
+    this.shownObserver = new MutationObserver(this.onShown);
+    this.watchShown();
     this.focusWhenReady();
   }
+
+  /**
+   * ts/positioning.js shows the surface (visibility:visible) once its first position lands, a frame or
+   * so after this instance was created, and focusWhenReady's next try came up to a timer tick after that:
+   * 18 to 53 ms in which the menu was on screen without the keyboard. A key pressed then went to the
+   * page instead (the scheduler's timeline took an Escape as "let go of the selection" and the menu
+   * stayed open; an arrow moved the bar under it). A mutation record is delivered in the same task
+   * that changed the style, before any input event, so the focus is placed the moment the surface
+   * can be seen.
+   */
+  private watchShown(): void {
+    this.shownObserver.observe(this.container, { attributes: true, attributeFilter: ['style'] });
+  }
+
+  private onShown = (): void => {
+    if (this.focusSettled) {
+      this.shownObserver.disconnect();
+      return;
+    }
+    if (this.container.style.visibility === 'hidden') return;
+    clearTimeout(this.focusTimer);
+    this.focusWhenReady();
+    if (this.focusSettled) this.shownObserver.disconnect();
+  };
 
   /**
    * Place the opening focus once the surface can actually take it, then keep it there through a short
@@ -212,6 +240,7 @@ class Menu {
   refocus = (): void => {
     clearTimeout(this.focusTimer);
     this.focusSettled = false;
+    this.watchShown();
     this.focusWhenReady();
   };
 
@@ -823,6 +852,7 @@ class Menu {
     clearTimeout(this.graceTimer);
     cancelAnimationFrame(this.clearTimer);
     this.subObserver.disconnect();
+    this.shownObserver.disconnect();
     for (const timer of this.hideTimers.values()) clearTimeout(timer);
     this.container.removeEventListener('keydown', this.onKeyDown);
     this.container.removeEventListener('pointermove', this.onPointerMove);

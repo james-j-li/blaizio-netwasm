@@ -3,8 +3,9 @@ namespace Site;
 /// <summary>
 /// The Scheduler page's performance tables, copied in by hand: the scheduler's own stress benchmark
 /// (netwasm-scheduler bench/timeline.mjs) and this site's first paint, client-rendered against prerendered
-/// (bench/firstpaint.mjs; bench/results/scheduler-rendering-2026-12-19-initial-viewport.md). Run them again and update both,
-/// and the README, after a change that could move these numbers.
+/// (bench/firstpaint.mjs; bench/results/scheduler-rendering-2026-12-20-today.md), and the Ssr sample's schedule rendered
+/// per request (bench/ssr-schedule.mjs; bench/results/ssr-schedule-2026-12-20.md). Run them again and update them, and the
+/// README, after a change that could move these numbers.
 /// </summary>
 internal static class SchedulerBenchmark
 {
@@ -31,33 +32,40 @@ internal static class SchedulerBenchmark
         "This site is prerendered: each page's first screen is in its HTML, and the app takes it over when its WebAssembly " +
         "has loaded. Against the same site rendered in the browser only, the page shows about ten times sooner on a 4G " +
         "connection, and every scheduler page shows its schedule with it: the calendar's events, and the timeline's rows and " +
-        "bars, laid out for a desktop-sized box (TimelineOptions.InitialViewport) until the page has measured the real one. " +
-        "The HTML's timeline starts at the beginning of its axis; when the app starts it keeps those bars and scrolls to " +
-        "today. It becomes interactive at about the same time, since that still waits for the download.";
+        "bars, opened on today (TimelineViewport.Start) and laid out for a desktop-sized box until the page has measured the " +
+        "real one. The app keeps those bars where they are. It becomes interactive a little sooner, since that still waits " +
+        "for the download. The third column is the other way to put the schedule in the HTML: rendered on a server for each " +
+        "request, with that request's data. It needs a server, so it is the Ssr sample's schedule page, not this site.";
 
-    // Each cell: rendered in the browser only, then prerendered.
+    // Each row: one measure; the columns: this site rendered in the browser only, this site prerendered, and the Ssr
+    // sample's /schedule page rendered per request (with the same sample page rendered in the browser only in brackets,
+    // since its download is not the site's).
     public static readonly string[] RenderHeader =
-        ["Page, on 4G (browser only → prerendered)", "First paint", "Schedule visible", "Interactive"];
+        ["On 4G", "Browser only", "Prerendered (this site)", "Per request (Ssr sample)"];
 
     public static readonly string[][] RenderRows =
     [
-        ["Timeline (/scheduler)", "5.13 s → 0.53 s", "5.11 s → 0.51 s", "5.15 s → 5.00 s"],
-        ["Calendar", "5.16 s → 0.51 s", "5.07 s → 0.49 s", "5.18 s → 4.82 s"],
-        ["My schedule", "5.06 s → 0.52 s", "4.99 s → 0.49 s", "5.08 s → 4.80 s"],
-        ["Showcase", "5.09 s → 0.52 s", "5.06 s → 0.49 s", "5.10 s → 4.87 s"],
-        ["Timeline, phone", "6.04 s → 0.62 s", "6.02 s → 0.60 s", "6.17 s → 6.17 s"],
-        ["Calendar, phone", "5.88 s → 0.62 s", "5.78 s → 0.59 s", "5.97 s → 5.93 s"],
-        ["My schedule, phone", "5.97 s → 0.66 s", "5.95 s → 0.62 s", "6.08 s → 5.85 s"],
-        ["Showcase, phone", "5.95 s → 0.62 s", "5.93 s → 0.59 s", "6.05 s → 5.85 s"],
+        ["Timeline, first paint", "5.26 s", "0.50 s", "0.39 s (2.30 s)"],
+        ["Timeline, schedule visible", "5.24 s", "0.48 s", "0.34 s (2.50 s)"],
+        ["Timeline, interactive", "5.30 s", "4.99 s", "2.38 s (2.50 s)"],
+        ["Calendar, schedule visible", "5.21 s", "0.46 s", "not measured"],
+        ["My schedule, schedule visible", "5.13 s", "0.47 s", "not measured"],
+        ["Showcase, schedule visible", "5.27 s", "0.47 s", "not measured"],
+        ["Phone: timeline, first paint", "6.23 s", "0.60 s", "0.49 s (2.54 s)"],
+        ["Phone: timeline, schedule visible", "6.20 s", "0.57 s", "0.37 s (3.02 s)"],
+        ["Phone: timeline, interactive", "6.35 s", "6.20 s", "2.83 s (3.02 s)"],
+        ["Phone: calendar, schedule visible", "5.86 s", "0.54 s", "not measured"],
+        ["Server time per page", "none", "none (once, at publish)", "7 ms (33 ms, 10 at once)"],
+        ["HTML on the wire", "1.4 KB", "12 to 27 KB", "44 KB"],
     ];
 
     public const string RenderMethod =
-        "Median of 5 loads with an empty cache, headless Chromium, the published site served as GitHub Pages serves it. " +
-        "4G is 9 Mbps down, 1.5 Mbps up and 85 ms latency; the phone rows are a 390×844 viewport with the processor slowed " +
-        "four times. Schedule visible is the first moment a bar or an event has a size on screen. Both sites download the same " +
-        "4,400 KB (4,500 KB since the scheduler became a download of its own, which the site's other pages now skip: they " +
-        "take 2,900 KB, bench/results/site-download-2026-12-19.md); the prerendered HTML is 11 to 24 KB against 1.4 KB. " +
-        "Without throttling the first paint goes from about " +
-        "0.7 s to 0.1 s. Rendering per request on a server (NwUi.Server) is not in the table: the timeline is a browser " +
-        "assembly today, so only a publish-time prerender can draw it. Full numbers: bench/results/scheduler-rendering-2026-12-19-initial-viewport.md.";
+        "Median of 5 loads with an empty cache, headless Chromium, 20 December 2026. The site is served as GitHub Pages serves " +
+        "it; the sample from its ASP.NET Core server in Release, on the same machine. 4G is 9 Mbps down, 1.5 Mbps up and 85 ms " +
+        "latency; the phone rows are a 390×844 viewport with the processor slowed four times. Schedule visible is the first " +
+        "moment a bar or an event has a size on screen. Both builds of the site download the same 4,500 KB; the sample's page " +
+        "downloads 2,100 KB, so compare its column with its own browser-only time, in brackets. Its server time is the " +
+        "median render on a 4-core machine, one request at a time and ten at once. Without throttling the site's first paint " +
+        "goes from about 0.7 s to 0.1 s. Full numbers: bench/results/scheduler-rendering-2026-12-20-today.md and " +
+        "bench/results/ssr-schedule-2026-12-20.md.";
 }

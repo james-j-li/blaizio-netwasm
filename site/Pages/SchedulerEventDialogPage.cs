@@ -67,11 +67,12 @@ public static class SchedulerEventDialogPage
             Now = TimelineModel.LocalNow,
             BarContent = e => new BarContent(e.Name, Badge: Badge(store, e.Id)),
             EditOnDoubleClick = true,
-            // Prerendered: the first screen's rows and bars in the HTML (the box below is 26rem high).
-            InitialViewport = new TimelineViewport(1280, 416),
+            // Prerendered: the first screen's rows and bars in the HTML (the box below is 26rem high), opened on this week's
+            // Monday at 08:00, where the page stays once it runs.
+            InitialViewport = new TimelineViewport(1280, 416) { Start = monday.AddHours(8) },
         }));
-        // Hours wide enough for the names.
-        m.Scale.Value = 14;
+        // The model's first zoom (6 px an hour). This page used to set m.Scale.Value = 14, which changed the signal the
+        // toolbar reads but not the zoom the bars are drawn at (SetScale does both): what visitors saw was this zoom.
         store.Changed += () => model?.Refresh();
         if (SiteJs.Query("lang") is { Length: > 0 } lang && TimelineLocale.Find(lang) is { } locale)
         {
@@ -84,7 +85,6 @@ public static class SchedulerEventDialogPage
         series.LoadSeries(new RecurringSeries("design-review", "Design review", 1, monday.AddDays(3).AddHours(14), TimeSpan.FromHours(1),
             RecurrenceRule.Weekly([DayOfWeek.Thursday], until: monday.AddDays(56))));
         SeriesTimeline.Attach(series, m);
-        Timers.After(1, () => m.GoTo(monday.AddHours(8)));
 
         var toolbar = chrome.Toolbar(m);
         toolbar.IdPrefix = "event-dialog";

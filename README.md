@@ -147,14 +147,20 @@ Same data, same browser (headless Chromium, 4-core Xeon, **no GPU**). Scripts an
 |---|---|---|---|
 | 445 ms | 0 / 239 | 14 ms | 938 KB |
 
-Server rendering against client rendering, the scheduler pages of the website on 4G
-([results](bench/results/scheduler-rendering-2026-12-19-initial-viewport.md)). The prerendered timeline has its rows
-and bars in the HTML (`TimelineOptions.InitialViewport`), and hydration keeps them:
+Server rendering against client rendering for the scheduler on 4G: the website's pages rendered in the browser only
+and prerendered ([results](bench/results/scheduler-rendering-2026-12-20-today.md)), and the
+[Ssr sample](samples/Ssr)'s schedule rendered per request ([results](bench/results/ssr-schedule-2026-12-20.md)). The
+timeline's HTML opens on today with its rows and bars (`TimelineViewport.Start`), and hydration keeps them where they
+are. The sample's page downloads 2.1 MB against the site's 4.5 MB, so its own browser-only time is in brackets:
 
-| | First paint | Timeline's bars visible | Calendar's events visible | Interactive |
-|---|---|---|---|---|
-| Browser only | 5.1 s | 5.1 s | 5.1 s | 5.1 s |
-| **Prerendered** | **0.5 s** | **0.5 s** | **0.5 s** | 4.8 to 5.0 s |
+| | Browser only (site) | Prerendered (site) | Per request (Ssr sample) |
+|---|---|---|---|
+| First paint | 5.3 s | **0.5 s** | **0.4 s** (2.3 s) |
+| Timeline's bars visible | 5.2 s | **0.5 s** | **0.3 s** (2.5 s) |
+| Calendar's events visible | 5.2 s | **0.5 s** | not measured |
+| Interactive | 5.2 to 5.3 s | 4.9 to 5.0 s | 2.4 s (2.5 s) |
+| Phone (4x slower CPU): bars visible | 5.9 to 6.2 s | **0.5 to 0.6 s** | **0.4 s** (3.0 s) |
+| Server time per page | none | none (at publish) | 7 ms, 33 ms with 10 at once |
 
 How they get there: [docs/architecture.md](docs/architecture.md).
 
@@ -174,7 +180,9 @@ BlaizioNw runs in both of NetWasm.UI 0.22's rendering modes, with the same compo
   `NetWasmUIPrerender`, `NetWasmUIHydrate` and `NetWasmUIPrerenderShell=404.html` in
   [site/BlaizioNw.Site.csproj](site/BlaizioNw.Site.csproj), one `NetWasmUIPrerenderRoute` per page.
 - **Per-request SSR** is shown by [samples/Ssr](samples/Ssr) (not hosted): an ASP.NET Core server with
-  `MapNetWasmUI<AppRoot>()`, a dialog, a theme switch and a data grid whose orders travel with the page.
+  `MapNetWasmUI<AppRoot>()`, a dialog, a theme switch, a data grid whose orders travel with the page, and
+  `/schedule`: the scheduler with its BlaizioNw chrome and a week calendar, each team's jobs from the server's
+  store per request (`BlaizioNw.Scheduler` and `.Scheduler.Calendar` have a `net10.0` build for this).
   Run it with `dotnet run --project samples/Ssr/Ssr.Server` and open the printed URL.
 
 What the library guarantees:
@@ -192,8 +200,8 @@ What the library guarantees:
 
 Limits of the NwUi.Server preview: every response is 200 (also for unknown routes); no streaming (the
 page waits for its data, up to the render timeout); event handlers work only after the Wasm has loaded
-and hydrated; only keyed resources are transferred. The scheduler's pages are client-rendered on the
-website: its timeline starts its browser half on mount and needs a real page.
+and hydrated; only keyed resources are transferred. The scheduler's pages on the website are
+prerendered at publish time, opened on today.
 
 ## What's included
 

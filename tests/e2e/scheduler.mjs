@@ -104,6 +104,22 @@ const settled = (p) => p.waitForFunction(() => {
   window.__tlStill = at === was ? (window.__tlStill ?? 0) + 1 : 0;
   return window.__tlStill >= 3 && !v.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect?.target?.classList?.contains('bar'));
 }, null, { polling: 100 });
+// Watches the next context menu: by the time it is shown (its style turns visible) it must have the focus. It
+// used to be on screen 18 to 53 ms before it took the focus, and an Escape pressed then went to the timeline
+// and left the menu open (CI, PR 58). Read the answer with menuFocusedWhenShown.
+const watchMenuFocus = (p) => p.evaluate(() => {
+  const seen = window.__menuFocus = { focused: null };
+  const watch = new MutationObserver(() => {
+    const m = document.querySelector('[data-scheduler=menu]');
+    if (!m || m.style.visibility !== 'visible') return;
+    watch.disconnect();
+    // After every other observer of this change (the menu's own) has run, still in the same task: no key
+    // can arrive in between.
+    queueMicrotask(() => { seen.focused = m.contains(document.activeElement); });
+  });
+  watch.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] });
+});
+const menuFocusedWhenShown = (p) => p.waitForFunction(() => window.__menuFocus.focused !== null).then(() => p.evaluate(() => window.__menuFocus.focused));
 // Where a bar is now (it may have moved since it was first found).
 const barPoint = (p, id) => p.$eval(`#scheduler-demo .bar[data-id="${id}"]`, (b) => { const q = b.getBoundingClientRect(); return { x: q.left + 14, y: q.top + q.height / 2 }; });
 
@@ -218,12 +234,14 @@ await step('menu', async () => {
   // the undo: wait for it to land, and aim at where it is now.
   await settled(page);
   const again = await barPoint(page, bar.id);
+  await watchMenuFocus(page);
   await page.mouse.click(again.x, again.y, { button: 'right' });
   await page.waitForSelector('[data-scheduler=menu][role=menu]');
   await page.keyboard.press('Escape');
   await page.waitForSelector('[data-scheduler=menu]', { state: 'detached' });
   await page.waitForFunction(() => document.activeElement?.classList.contains('tl-viewport'));
   check(await page.$(`#scheduler-demo .bar.selected[data-id="${bar.id}"]`), 'menu: Escape lost the selection');
+  check(await menuFocusedWhenShown(page), 'menu: on screen before it had the focus (a key pressed then goes to the timeline)');
 
   // Empty space: a new event, four hours, named by typing.
   const empty = await page.$eval('#scheduler-demo .tl-viewport', (v) => {
