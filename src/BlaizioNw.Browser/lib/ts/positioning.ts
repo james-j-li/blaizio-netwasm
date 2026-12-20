@@ -44,6 +44,19 @@ function restartEntryAnimation(el: HTMLElement): void {
   el.style.removeProperty('animation');
 }
 
+/**
+ * Lets the surface be seen (and take focus) in this task. A theme's transition on all properties also
+ * transitions visibility, and a transition that has just started still holds the old value, hidden,
+ * until the next animation frame (even the 0.01 ms one reduced motion leaves): a menu was on screen a
+ * frame before it could take the focus, and a key pressed then went to the page. Visibility only;
+ * the entry animation plays as before.
+ */
+function showNow(el: HTMLElement): void {
+  for (const a of el.getAnimations()) {
+    if ((a as CSSTransition).transitionProperty === 'visibility') a.finish();
+  }
+}
+
 // The side the arrow sits on is opposite the placement side, so its tip points back at the anchor.
 const opposite = { top: 'bottom', right: 'left', bottom: 'top', left: 'right' } as const;
 
@@ -133,6 +146,7 @@ class Positioning {
     this.floating.style.visibility = 'visible';
     if (!this.shown) {
       this.shown = true;
+      showNow(this.floating);
       restartEntryAnimation(this.floating);
     }
 
@@ -278,7 +292,10 @@ class ItemAlignedPositioning {
     this.floating.style.top = `${Math.round(top)}px`;
     this.floating.style.left = `${Math.round(left)}px`;
     this.floating.style.visibility = 'visible';
-    if (first) restartEntryAnimation(this.floating);
+    if (first) {
+      showNow(this.floating);
+      restartEntryAnimation(this.floating);
+    }
   };
 
   dispose(): void {
