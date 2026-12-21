@@ -466,6 +466,11 @@ public sealed class BaseSelectContent : Component
 
         Element el = null!;
 
+        // A select open from its first render (DefaultOpen) attaches its behaviour once the listbox
+        // exists: the behaviour needs the element, which is still being built when When first runs.
+        var mounted = new Signal<bool>(false);
+        OnMount(() => mounted.Value = true);
+
         // The open behaviour, attached while open and released on close.
         Node Behaviour()
         {
@@ -542,7 +547,7 @@ public sealed class BaseSelectContent : Component
                 }
             }),
             ChildContent is null ? Spread() : ChildContent,
-            When(() => select.Open, Behaviour));
+            When(() => select.Open && mounted.Value, Behaviour));
         return inline ? el : Portal("body", el).Render();
     }
 }

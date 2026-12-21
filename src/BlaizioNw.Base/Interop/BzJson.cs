@@ -42,6 +42,9 @@ public sealed class BzJsonValue
 
     public int Count => _items?.Count ?? _props?.Count ?? 0;
 
+    /// <summary>The property names of an object (none for any other kind), in no set order.</summary>
+    public IEnumerable<string> Names => (IEnumerable<string>?)_props?.Keys ?? System.Array.Empty<string>();
+
     public string? AsString() => Kind == BzJsonKind.String ? _string : null;
 
     public double AsNumber(double fallback = 0) => Kind == BzJsonKind.Number ? _number : fallback;

@@ -63,6 +63,7 @@ internal static class All
         (SkeletonSection.Title, SkeletonSection.Build),
         (TableSection.Title, TableSection.Build),
         (DataTableSection.Title, DataTableSection.Build),
+        (DataTableEditSection.Title, DataTableEditSection.Build),
         (DataGridSection.Title, DataGridSection.Build),
         (TraceSection.Title, TraceSection.Build),
         (ChatSection.Title, ChatSection.Build),

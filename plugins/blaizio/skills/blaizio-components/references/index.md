@@ -28,7 +28,7 @@ Every component page on the site, by category. Read `components/<slug>.md` for t
 - **Sortable** (`sortable`): Drag to reorder or swap items.
 - **Stat Card** (`stat-card`): A key figure with its change and a sparkline.
 - **Status** (`status`): A quiet coloured dot and label.
-- **Table** (`table`): Tables, and a sortable, virtualized data table with resizable, pinned and movable columns.
+- **Table** (`table`): Tables, and a sortable, virtualized data table with resizable, pinned and movable columns and cell editing.
 - **Timeline** (`timeline`): An activity feed of events.
 - **Tree** (`tree`): A hierarchical tree view with drag and drop.
 - **Virtualizer** (`virtualizer`): Render only the items in view.

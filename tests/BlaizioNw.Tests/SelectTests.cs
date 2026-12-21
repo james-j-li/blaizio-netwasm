@@ -130,6 +130,31 @@ public class SelectTests
         }
     }
 
+    // The data table opens a pick list from its first render when typing starts an edit.
+    [Fact]
+    public void A_select_open_from_its_first_render_attaches_its_listbox_behaviour()
+    {
+        var scripts = new FakeScripts();
+        var app = new BaseSelect
+        {
+            DefaultValue = "apple",
+            DefaultOpen = true,
+            ChildContent = new Slot(() => new Content[]
+            {
+                new BaseSelectTrigger { AriaLabel = "Fruit", ChildContent = new Slot(() => new BaseSelectValue()) },
+                new BaseSelectContent
+                {
+                    Inline = true,
+                    ChildContent = new Slot(() => new Content[] { new BaseSelectItem { Value = "apple", ChildContent = new Slot(() => "Apple") } }),
+                },
+            }),
+        };
+        using var r = TestRenderer.Render(app, new Services().Add<IBzScripts>(scripts));
+
+        Assert.Null(r.Find("[role=listbox]").GetAttribute("hidden"));
+        Assert.Contains("\"initialFocus\":\"selected\"", scripts.Find("menu.createMenu").Args.ToJson());
+    }
+
     [Fact]
     public void Picking_an_option_sets_the_value_closes_and_gives_focus_back()
     {

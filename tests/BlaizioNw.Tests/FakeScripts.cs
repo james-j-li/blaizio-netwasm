@@ -100,6 +100,10 @@ public sealed class FakeScripts : IBzScripts, IBzScriptResults
         public string? Callback(string method, string argsJson = "[]") =>
             Args.CallbackObjects.Single().OnScriptCall(method, BzJsonValue.Parse(argsJson));
 
+        /// <summary>Plays the script calling back and awaiting the answer (an <see cref="IBzAsyncCallbacks"/>).</summary>
+        public Task<string?> CallbackAsync(string method, string argsJson = "[]") =>
+            ((IBzAsyncCallbacks)Args.CallbackObjects.Single()).OnScriptCallAsync(method, BzJsonValue.Parse(argsJson));
+
         public void Invoke(string method, BzArgs? args = null)
         {
             Invoked.Add(method);
