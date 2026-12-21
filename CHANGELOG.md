@@ -12,18 +12,37 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ## [0.2.0] - 2026-12-21
 
+The second release. NetWasm.UI 0.22 with server-safe start-up (the website is now prerendered and
+hydrated), the scheduler chrome as packages, Markdown and writing components, mail and release notes,
+richer AI chat, BzDataTable editing and column sizing, and the scheduler's Blaizio chrome grown to
+calendars, an assistant and a phone app.
+
+**Upgrading from 0.1.0:**
+
+- Set `"NetWasm.Sdk": "0.17.0"` under `msbuild-sdks` in `global.json`; if you reference NetWasm.UI
+  yourself, use `[0.22.0, 0.23.0)`.
+- `ThemeService.Shared`, `ToastStore.Shared` and `ToastService.Shared` are now static properties instead
+  of fields (binary-breaking, source-compatible): recompile code that uses them.
+- The chat's run states are additive: a stopped tool call now ends as `Cancelled`, not as an error.
+
+### Highlights
+
+- **NetWasm.UI 0.22 and NetWasm.Sdk 0.17.0**: the site's WebAssembly is 10 % smaller, with no slowdowns.
+- **Server rendering**: the library starts safely without a page, so apps can prerender or render per
+  request; the website is prerendered and hydrated, timelines included.
+- **Scheduler packages**: `BlaizioNw.Scheduler` and its optional parts are on NuGet, with calendar views
+  and Split, a full event editor, "Ask the schedule", My schedule for phones, sources, repeats, time zones
+  and eleven languages.
+- **Data**: BzDataTable cell editing, column sizing, pinning and moving; `GridLabels` for the grid's words.
+- **Writing and communication**: a Markdown parser, `BzMarkdown`, `BzRichTextEditor`, a mailbox and
+  release notes (`BzReleaseNotes`, `BzWhatsNew`).
+- **AI chat**: run states (stopped, skipped, rejected, guardrails), labels in any language, kept suggestions.
+- **Examples**: an ERP example app with a scripted assistant, and links to Pawtrace's AI demos.
+
 ### Added
 
-- **Scheduler chrome rendered per request on a server**: `BlaizioNw.Scheduler` and `BlaizioNw.Scheduler.Calendar` build
-  for `net10.0` too (beside `net10.0-netwasm`, whose build and size are unchanged), like the scheduler's own views since
-  0.10.0. On a server the page-reading lines do nothing, shared words and cultures are locked, and the calendar's Print
-  and Split's cross-view drag are left out. `.Data`, `.Zones`, `.Assistant` and `.MySchedule` stay browser-only (their
-  scheduler parts are). [samples/Ssr](samples/Ssr) adds `/schedule` (and `/schedule/csr`, the same page browser-only),
-  checked by its smoke script.
-- The scheduler chrome is packed: `BlaizioNw.Scheduler`, `.Assistant`, `.Calendar`, `.Data`,
-  `.EventDialog`, `.MySchedule`, `.Repeat` and `.Zones`, each depending on the `NetWasmScheduler.*`
-  packages it uses at the scheduler submodule's version (0.9.2, `>=`). **Release note: publish that
-  scheduler release to nuget.org first**, or these packages cannot be restored.
+#### Components
+
 - **Grid**: `GridLabels`, every word the grid and its chart add-on show or read out (toolbar, column menu, filters,
   status bar, context menu, edit errors, screen reader announcements, chart panel and header charts), English by
   default. Give it to `BzDataGrid.Labels`; `BzGridChartPanel.Labels` and the Chart button follow the grid's unless
@@ -53,147 +72,6 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   `BzColorImage`, `ImageFillValue`, `ImageFillFit`): choose or drop a picture, fit it (Fill, Fit, Crop, Tile),
   rotate it and grade it (exposure, contrast, saturation, temperature, tint, highlights, shadows). The picture
   stays in the browser; nothing is fetched unless the app hands in a source.
-
-### Changed
-
-- **Scheduler 0.10.1** (submodule at `d3c45b3`): a timeline that opens on a time keeps that time when it is zoomed before
-  the page has it, and a phone's first names column is a third of the timeline's box. The site's two workarounds for
-  these (`SchedulerOpening`, a rule in `bz-scheduler.css`) are removed.
-- **Scheduler 0.10.0** (submodule at `899c355`): `TimelineViewport.Start`, `Today` and `At` (the first render opens
-  on a time), and a `net10.0` build of the timeline, the calendar and the locales for rendering per request on a
-  .NET server. `BzSchedulerChrome.Options` copies the viewport whole, so the new fields come with it; the feature
-  demos are still 122.
-- **Website**: the prerendered timelines (`/scheduler`, `/scheduler/event-dialog`, `/scheduler/my`,
-  `/scheduler/assistant`, `/scheduler/showcase`, `/examples/dashboard`) open on today in their HTML
-  (`TimelineViewport.Start`) instead of at the start of the axis, and no longer scroll there smoothly when the app
-  starts; hydration keeps every bar where it was (tests/e2e/hydration.mjs now checks that bars are in the visible box
-  before start, and that none moves, leaves or appears). On phones the timeline's first layout uses its box's 34%
-  for the labels column, as the app does, instead of 34vw (it moved 12 px on start). The Scheduler page's Performance
-  table has three columns: browser only, prerendered (the site) and rendered per request (the Ssr sample's schedule,
-  labelled as such), from bench/results/scheduler-rendering-2026-12-20-today.md and ssr-schedule-2026-12-20.md.
-- **Website**: the scheduler pages and the dashboard example are a separate download
-  (`NetWasmCodeSplitting`, `site/SchedulerPiece.cs`), and the site no longer links `blaizio.css` beside
-  `site.tw.css`, which already holds it. Every other page downloads 2,900 KB instead of 4,400 KB before it is
-  interactive and is interactive about 1.4 s sooner on 4G; scheduler pages are unchanged
-  (bench/results/site-download-2026-12-19.md).
-- **ColorPicker**: the Solid / Gradient / Image tabs are 44 px tall on a touch screen.
-- **Scheduler 0.9.3** (submodule at `0ef74f3`): the feature demos are 122 (`initial-viewport` among them).
-  `BzSchedulerChrome.Options` copies the new `TimelineOptions.InitialViewport` with the other options.
-- **Website**: the prerendered timelines have their rows, header and bars in the HTML: `/scheduler`,
-  `/scheduler/event-dialog`, `/scheduler/my`, `/scheduler/assistant`, `/scheduler/showcase` and the dashboard example
-  set `InitialViewport` (1280 px wide, their box's height), and hydration keeps every one of those bars. On 4G the
-  timeline on `/scheduler` shows bars at 0.51 s instead of 4.99 s (0.60 s instead of 5.91 s on a slowed phone); the
-  Scheduler page's Performance section and the README have the new numbers
-  (bench/results/scheduler-rendering-2026-12-19-initial-viewport.md). The HTML's timeline is at the start of its axis;
-  the pages still scroll to today when the app starts. `/scheduler/data` does not set it: its events come from its
-  sources after the start, and the loader's shimmer would be in the snapshot only. `tests/e2e/hydration.mjs` fails a
-  prerendered timeline page with no bars in its HTML or whose bars hydration does not keep, and the scheduler checks
-  wait for the app's timeline (`.tl-viewport:not([data-initial])`) rather than the prerendered one.
-- **Website**: the Scheduler page has a Performance section: the scheduler's stress benchmark, and the scheduler
-  pages' first paint rendered in the browser only against prerendered (bench/results/scheduler-rendering-2026-12-19.md).
-  `bench/firstpaint.mjs` can also time a page's real content (`FP_CONTENT`) and emulate a phone (`FP_VIEWPORT`, `FP_CPU`).
-  The README's scheduler numbers are today's (0.9.2), and the page's "Use it" names the `BlaizioNw.Scheduler` package.
-- **Server-safe start-up** (for publish-time prerendering and NwUi.Server rendering): the library's
-  behind-the-scenes state is per render on a server (`RenderLocal<T>`): the default theme service,
-  toast store and service, the hover card coordinator, and the counters behind chat message, part and
-  run ids and the scheduler calendar's and assistant's ids (they now start at 1 in each render, as in
-  the browser, so hydration matches). `BrowserReadings.MatchMedia` and `.Cookie` set during a server
-  render apply to that render only. The theme, media and cookie readings go through `bridge.mjs`, which
-  answers defaults where there is no page (Node), instead of raw `globalThis.document`/`localStorage`
-  imports that could not be bound there. The theme is still read on mount only, so the first render
-  is the same on the server and in the browser.
-- Without a page (publish-time prerendering in Node), `BrowserScripts` behaves as `BzScripts.None`, and
-  `BzDataGrid`'s and `BzPlot`'s browser halves make surfaces that do nothing; the browser starts the
-  real ones when the app hydrates.
-- The website is prerendered at publish time and hydrated (`NetWasmUIPrerender`, `NetWasmUIHydrate`):
-  the landing page, the components index and every component page, /plot, /grid, every scheduler page
-  and the examples show their content from the first response (the scheduler pages since netwasm-scheduler
-  PR 26, which makes its scripts and views prerender-safe; the site's Node `Element` stub is gone).
-- **API (binary-breaking, source-compatible):** `ThemeService.Shared`, `ToastStore.Shared` and
-  `ToastService.Shared` are now static properties instead of static readonly fields. Recompile code
-  that uses them.
-- `publish.yml` packs a release with `-p:BlaizioPackVersion` instead of `-p:Version`, so the version
-  does not leak into the scheduler's project references.
-
-### Security
-
-- **Rich text editor**: a pasted remote image (from HTML or Markdown) no longer loads at once, so a pasted mail's
-  tracking pixel stays quiet. It is parked like an unsafe link (`data-src`, kept in the Markdown) and shows as a
-  dashed placeholder; tapping or clicking it loads it. Images in a document the app sets load as before.
-- **Workflows**: every action is pinned by commit SHA (the tag in a comment), `.github/dependabot.yml` proposes
-  weekly updates for the actions and the NuGet packages, and `publish.yml` and `pages.yml` pass run values
-  (the version, the NuGet key, the branch and repository names) to the shell as environment variables instead of
-  pasting them into the script.
-
-### Fixed
-
-- **Select**: a `BzSelect` / `BaseSelect` open from its first render (`DefaultOpen`, or `Open` true) threw while
-  mounting; its listbox behaviour now attaches once the listbox exists.
-- **Scheduler, repeating events in server HTML**: a calendar or timeline with repeating events drew its first range of
-  occurrences under a time budget, so a slow prerender could hold one occurrence fewer than the browser's first render
-  (a block replaced at hydration on `/scheduler/calendar`). The first range is now expanded whole (scheduler submodule
-  at `78f59e3`).
-- **Menus**: a menu is focused in the same frame it becomes visible. Under reduced motion the positioning script's
-  0.01 ms transition held `visibility: hidden` for a frame and the menu's focus retried on a 16 ms timer, so a menu was
-  on screen for 18 to 53 ms before it had the focus, and an Escape pressed then went to the page (the scheduler's
-  timeline) and left the menu open. Showing a surface now finishes its transitions at once on first placement, and
-  the menu takes the focus when its style turns visible. tests/e2e/scheduler.mjs checks it.
-- **Tests**: the browser TypeScript has Node unit tests (`tests/js`, run in CI): the rich text editor's URL checks,
-  HTML reader, writer and paste cleaning, fed hostile input, on a small DOM of the tests' own. The editor's document
-  code moved to `lib/ts/richText/doc.ts` so Node can load it.
-- **Chat**: a view card's Expand button is 44px on touch screens, like the other chat buttons.
-- **Chat**: a `ReplyEnded` or `RunEnded` handler that throws no longer ends the reply a second time or throws out of
-  `Stop()`: each handler runs on its own, the others still run, and the exception is written to `Console.Error`.
-- **Chat**: `ChatRequest.WaitForApprovalAsync` fails at once (`InvalidOperationException`) for an approval id the
-  reply never asked, and the end of a reply cancels every approval still waiting, so a wait can no longer hang.
-- **Chat**: streamed text grows in a builder and chunks that arrive together are shown as one update. Each chunk
-  used to copy the whole reply twice, so a long reply slowed down as it grew.
-- **Scheduler import**: closing the file picker without choosing a file no longer leaves a hidden `<input>` in
-  `<body>` (the `cancel` event, with a focus fallback for older browsers). The site's demo picker got the same fix.
-- **Scheduler sources**: the Sources popover and the phone's Sources sheet share each source's switch, so turning a
-  source off in one shows in the other (and when the app calls `SourceLoader.SetEnabled` itself).
-- **Hydration**: a prerendered or server-rendered page is adopted node for node by the client's first render, where
-  these components used to differ (NetWasm.UI then throws the page's nodes away and builds them again, with a
-  visible jump at times):
-  - **Select**: the trigger's label and chevron are in the first render. The trigger is built before the listbox
-    whose options register the labels, so they came one update later; `SelectContext.AddOnceBuilt` adds such
-    parts once the whole select is built.
-  - **Virtualizer**: the seed rows are in the first render (the window was seeded by an effect made after them),
-    and an `ItemsProvider` that answers at once fills it (its seed request is made before the rows are built).
-  - **Color picker**: the eye dropper button comes on mount (whether the browser has the API was read while
-    building).
-  - **Input text**: a textarea starts with its value as its text, as a prerendered page writes it.
-  - **Sidebar**: whether the viewport is a phone's is read on mount.
-  - **Grid charts**: a chart panel open from the start draws its chart in the first render, not after the debounce.
-  - **Scheduler assistant**: a panel open from the start (`StartOpen`) closes on a phone on mount, instead of the
-    phone being read when the assistant is made.
-- **Website**: every prerendered page now hydrates without a replaced node, at desktop size and on a phone
-  (`tests/e2e/hydration.mjs`, run in CI): also the Scheduler page (its grid columns no longer depend on the
-  viewport; the minimap comes on mount) and the dashboard example (its timeline is in the first render when the app
-  starts on that page). The site is rebuilt every morning (`pages.yml`), so the scheduler pages' prerendered
-  schedules, built around the build's day, stay current.
-
-The second release: NetWasm.UI 0.22, Markdown and writing components, mail and release notes,
-richer AI chat, and the scheduler's Blaizio chrome grown to calendars, an assistant and a phone app.
-
-**Upgrading from 0.1.0:** set `"NetWasm.Sdk": "0.17.0"` under `msbuild-sdks` in `global.json`, and if you
-reference NetWasm.UI yourself, use `[0.22.0, 0.23.0)`. Nothing else in 0.1.0's public API was removed; the
-chat's run states are additive (a stopped tool call now ends as `Cancelled`, not as an error).
-
-### Highlights
-
-- **NetWasm.UI 0.22 and NetWasm.Sdk 0.17.0**: the site's WebAssembly is 10 % smaller, with no slowdowns.
-- **Writing**: a Markdown parser, `BzMarkdown` and `BzRichTextEditor` that saves Markdown.
-- **Communication**: a mailbox (`BzMailbox`, `BzMailComposer`) and release notes (`BzReleaseNotes`, `BzWhatsNew`).
-- **AI chat**: run states (stopped, skipped, rejected, guardrails), labels in any language, kept suggestions.
-- **Scheduler**: calendar views and Split, a full event editor, "Ask the schedule", My schedule for
-  phones, data sources, repeats, time zones and eleven languages.
-- **Examples**: an ERP example app with a scripted assistant, and links to Pawtrace's AI demos.
-
-### Added
-
-#### Components
-
 - **Markdown** (`BlaizioNw.Base`): a hand-written parser and writer with no dependency
   (`Markdown.Parse`, `Write`, `Normalize`, `ToPlainText`), CommonMark blocks and inlines plus GFM
   tables, task lists, strikethrough and bare URLs. `Parse` never throws and handles text cut off
@@ -253,6 +131,16 @@ chat's run states are additive (a stopped tool call now ends as `Cancelled`, not
 
 #### Scheduler chrome
 
+- **Scheduler chrome rendered per request on a server**: `BlaizioNw.Scheduler` and `BlaizioNw.Scheduler.Calendar` build
+  for `net10.0` too (beside `net10.0-netwasm`, whose build and size are unchanged), like the scheduler's own views since
+  0.10.0. On a server the page-reading lines do nothing, shared words and cultures are locked, and the calendar's Print
+  and Split's cross-view drag are left out. `.Data`, `.Zones`, `.Assistant` and `.MySchedule` stay browser-only (their
+  scheduler parts are). [samples/Ssr](samples/Ssr) adds `/schedule` (and `/schedule/csr`, the same page browser-only),
+  checked by its smoke script.
+- The scheduler chrome is packed: `BlaizioNw.Scheduler`, `.Assistant`, `.Calendar`, `.Data`,
+  `.EventDialog`, `.MySchedule`, `.Repeat` and `.Zones`, each depending on the `NetWasmScheduler.*`
+  packages it uses at the scheduler submodule's version (0.9.2, `>=`). **Release note: publish that
+  scheduler release to nuget.org first**, or these packages cannot be restored.
 - **Scheduler 0.9.2** (submodule at `75f2a7b`): the feature demos are 120 in twenty groups, with the new
   Assistant and My schedule groups (the assistant demos' answers as buttons under the chart, the My schedule
   demos in a phone-wide frame on a desktop, both played by touch in `scheduler-demos.mjs`). `--tl-proposal`,
@@ -374,6 +262,64 @@ chat's run states are additive (a stopped tool call now ends as `Cancelled`, not
 
 ### Changed
 
+- **Scheduler 0.10.1** (submodule at `d3c45b3`): a timeline that opens on a time keeps that time when it is zoomed before
+  the page has it, and a phone's first names column is a third of the timeline's box. The site's two workarounds for
+  these (`SchedulerOpening`, a rule in `bz-scheduler.css`) are removed.
+- **Scheduler 0.10.0** (submodule at `899c355`): `TimelineViewport.Start`, `Today` and `At` (the first render opens
+  on a time), and a `net10.0` build of the timeline, the calendar and the locales for rendering per request on a
+  .NET server. `BzSchedulerChrome.Options` copies the viewport whole, so the new fields come with it; the feature
+  demos are still 122.
+- **Website**: the prerendered timelines (`/scheduler`, `/scheduler/event-dialog`, `/scheduler/my`,
+  `/scheduler/assistant`, `/scheduler/showcase`, `/examples/dashboard`) open on today in their HTML
+  (`TimelineViewport.Start`) instead of at the start of the axis, and no longer scroll there smoothly when the app
+  starts; hydration keeps every bar where it was (tests/e2e/hydration.mjs now checks that bars are in the visible box
+  before start, and that none moves, leaves or appears). On phones the timeline's first layout uses its box's 34%
+  for the labels column, as the app does, instead of 34vw (it moved 12 px on start). The Scheduler page's Performance
+  table has three columns: browser only, prerendered (the site) and rendered per request (the Ssr sample's schedule,
+  labelled as such), from bench/results/scheduler-rendering-2026-12-20-today.md and ssr-schedule-2026-12-20.md.
+- **Website**: the scheduler pages and the dashboard example are a separate download
+  (`NetWasmCodeSplitting`, `site/SchedulerPiece.cs`), and the site no longer links `blaizio.css` beside
+  `site.tw.css`, which already holds it. Every other page downloads 2,900 KB instead of 4,400 KB before it is
+  interactive and is interactive about 1.4 s sooner on 4G; scheduler pages are unchanged
+  (bench/results/site-download-2026-12-19.md).
+- **ColorPicker**: the Solid / Gradient / Image tabs are 44 px tall on a touch screen.
+- **Scheduler 0.9.3** (submodule at `0ef74f3`): the feature demos are 122 (`initial-viewport` among them).
+  `BzSchedulerChrome.Options` copies the new `TimelineOptions.InitialViewport` with the other options.
+- **Website**: the prerendered timelines have their rows, header and bars in the HTML: `/scheduler`,
+  `/scheduler/event-dialog`, `/scheduler/my`, `/scheduler/assistant`, `/scheduler/showcase` and the dashboard example
+  set `InitialViewport` (1280 px wide, their box's height), and hydration keeps every one of those bars. On 4G the
+  timeline on `/scheduler` shows bars at 0.51 s instead of 4.99 s (0.60 s instead of 5.91 s on a slowed phone); the
+  Scheduler page's Performance section and the README have the new numbers
+  (bench/results/scheduler-rendering-2026-12-19-initial-viewport.md). The HTML's timeline is at the start of its axis;
+  the pages still scroll to today when the app starts. `/scheduler/data` does not set it: its events come from its
+  sources after the start, and the loader's shimmer would be in the snapshot only. `tests/e2e/hydration.mjs` fails a
+  prerendered timeline page with no bars in its HTML or whose bars hydration does not keep, and the scheduler checks
+  wait for the app's timeline (`.tl-viewport:not([data-initial])`) rather than the prerendered one.
+- **Website**: the Scheduler page has a Performance section: the scheduler's stress benchmark, and the scheduler
+  pages' first paint rendered in the browser only against prerendered (bench/results/scheduler-rendering-2026-12-19.md).
+  `bench/firstpaint.mjs` can also time a page's real content (`FP_CONTENT`) and emulate a phone (`FP_VIEWPORT`, `FP_CPU`).
+  The README's scheduler numbers are today's (0.9.2), and the page's "Use it" names the `BlaizioNw.Scheduler` package.
+- **Server-safe start-up** (for publish-time prerendering and NwUi.Server rendering): the library's
+  behind-the-scenes state is per render on a server (`RenderLocal<T>`): the default theme service,
+  toast store and service, the hover card coordinator, and the counters behind chat message, part and
+  run ids and the scheduler calendar's and assistant's ids (they now start at 1 in each render, as in
+  the browser, so hydration matches). `BrowserReadings.MatchMedia` and `.Cookie` set during a server
+  render apply to that render only. The theme, media and cookie readings go through `bridge.mjs`, which
+  answers defaults where there is no page (Node), instead of raw `globalThis.document`/`localStorage`
+  imports that could not be bound there. The theme is still read on mount only, so the first render
+  is the same on the server and in the browser.
+- Without a page (publish-time prerendering in Node), `BrowserScripts` behaves as `BzScripts.None`, and
+  `BzDataGrid`'s and `BzPlot`'s browser halves make surfaces that do nothing; the browser starts the
+  real ones when the app hydrates.
+- The website is prerendered at publish time and hydrated (`NetWasmUIPrerender`, `NetWasmUIHydrate`):
+  the landing page, the components index and every component page, /plot, /grid, every scheduler page
+  and the examples show their content from the first response (the scheduler pages since netwasm-scheduler
+  PR 26, which makes its scripts and views prerender-safe; the site's Node `Element` stub is gone).
+- **API (binary-breaking, source-compatible):** `ThemeService.Shared`, `ToastStore.Shared` and
+  `ToastService.Shared` are now static properties instead of static readonly fields. Recompile code
+  that uses them.
+- `publish.yml` packs a release with `-p:BlaizioPackVersion` instead of `-p:Version`, so the version
+  does not leak into the scheduler's project references.
 - **NetWasm.UI 0.22**: the packages now need `NwUi` / `NwUi.Browser` 0.22.x and NetWasm.Sdk **0.17.0**.
   Set `"NetWasm.Sdk": "0.17.0"` under `msbuild-sdks` in your `global.json`. The site's WebAssembly is
   smaller with the new SDK (19.4 → 17.4 MB raw); see
@@ -390,8 +336,63 @@ chat's run states are additive (a stopped tool call now ends as `Cancelled`, not
   approval (Skipped on Reject, Stopped on Stop), kept suggestions, the above-prompt slot and a run
   details sheet.
 
+### Security
+
+- **Rich text editor**: a pasted remote image (from HTML or Markdown) no longer loads at once, so a pasted mail's
+  tracking pixel stays quiet. It is parked like an unsafe link (`data-src`, kept in the Markdown) and shows as a
+  dashed placeholder; tapping or clicking it loads it. Images in a document the app sets load as before.
+- **Workflows**: every action is pinned by commit SHA (the tag in a comment), `.github/dependabot.yml` proposes
+  weekly updates for the actions and the NuGet packages, and `publish.yml` and `pages.yml` pass run values
+  (the version, the NuGet key, the branch and repository names) to the shell as environment variables instead of
+  pasting them into the script.
+
 ### Fixed
 
+- **Select**: a `BzSelect` / `BaseSelect` open from its first render (`DefaultOpen`, or `Open` true) threw while
+  mounting; its listbox behaviour now attaches once the listbox exists.
+- **Scheduler, repeating events in server HTML**: a calendar or timeline with repeating events drew its first range of
+  occurrences under a time budget, so a slow prerender could hold one occurrence fewer than the browser's first render
+  (a block replaced at hydration on `/scheduler/calendar`). The first range is now expanded whole (scheduler submodule
+  at `78f59e3`).
+- **Menus**: a menu is focused in the same frame it becomes visible. Under reduced motion the positioning script's
+  0.01 ms transition held `visibility: hidden` for a frame and the menu's focus retried on a 16 ms timer, so a menu was
+  on screen for 18 to 53 ms before it had the focus, and an Escape pressed then went to the page (the scheduler's
+  timeline) and left the menu open. Showing a surface now finishes its transitions at once on first placement, and
+  the menu takes the focus when its style turns visible. tests/e2e/scheduler.mjs checks it.
+- **Tests**: the browser TypeScript has Node unit tests (`tests/js`, run in CI): the rich text editor's URL checks,
+  HTML reader, writer and paste cleaning, fed hostile input, on a small DOM of the tests' own. The editor's document
+  code moved to `lib/ts/richText/doc.ts` so Node can load it.
+- **Chat**: a view card's Expand button is 44px on touch screens, like the other chat buttons.
+- **Chat**: a `ReplyEnded` or `RunEnded` handler that throws no longer ends the reply a second time or throws out of
+  `Stop()`: each handler runs on its own, the others still run, and the exception is written to `Console.Error`.
+- **Chat**: `ChatRequest.WaitForApprovalAsync` fails at once (`InvalidOperationException`) for an approval id the
+  reply never asked, and the end of a reply cancels every approval still waiting, so a wait can no longer hang.
+- **Chat**: streamed text grows in a builder and chunks that arrive together are shown as one update. Each chunk
+  used to copy the whole reply twice, so a long reply slowed down as it grew.
+- **Scheduler import**: closing the file picker without choosing a file no longer leaves a hidden `<input>` in
+  `<body>` (the `cancel` event, with a focus fallback for older browsers). The site's demo picker got the same fix.
+- **Scheduler sources**: the Sources popover and the phone's Sources sheet share each source's switch, so turning a
+  source off in one shows in the other (and when the app calls `SourceLoader.SetEnabled` itself).
+- **Hydration**: a prerendered or server-rendered page is adopted node for node by the client's first render, where
+  these components used to differ (NetWasm.UI then throws the page's nodes away and builds them again, with a
+  visible jump at times):
+  - **Select**: the trigger's label and chevron are in the first render. The trigger is built before the listbox
+    whose options register the labels, so they came one update later; `SelectContext.AddOnceBuilt` adds such
+    parts once the whole select is built.
+  - **Virtualizer**: the seed rows are in the first render (the window was seeded by an effect made after them),
+    and an `ItemsProvider` that answers at once fills it (its seed request is made before the rows are built).
+  - **Color picker**: the eye dropper button comes on mount (whether the browser has the API was read while
+    building).
+  - **Input text**: a textarea starts with its value as its text, as a prerendered page writes it.
+  - **Sidebar**: whether the viewport is a phone's is read on mount.
+  - **Grid charts**: a chart panel open from the start draws its chart in the first render, not after the debounce.
+  - **Scheduler assistant**: a panel open from the start (`StartOpen`) closes on a phone on mount, instead of the
+    phone being read when the assistant is made.
+- **Website**: every prerendered page now hydrates without a replaced node, at desktop size and on a phone
+  (`tests/e2e/hydration.mjs`, run in CI): also the Scheduler page (its grid columns no longer depend on the
+  viewport; the minimap comes on mount) and the dashboard example (its timeline is in the first render when the app
+  starts on that page). The site is rebuilt every morning (`pages.yml`), so the scheduler pages' prerendered
+  schedules, built around the build's day, stay current.
 - **Chat**: Retry shows only under the last reply. Retrying an older one rewrote the conversation from the end
   while the button sat on an earlier answer.
 - **Ask the schedule**: a proposal card stops watching its proposal once it is approved, declined or gone, and
