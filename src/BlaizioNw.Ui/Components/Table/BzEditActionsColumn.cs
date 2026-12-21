@@ -108,13 +108,16 @@ public sealed class BzEditActionsColumn<TItem> : BzColumnBase<TItem>
                     () => Contents.Of([], new Slot(() => new Content[] { RenderPlaceholder(BzGlyphs.Check), RenderPlaceholder(BzGlyphs.X) })))));
     }
 
+    // 44px on a touch screen, the height of a row there.
+    private const string TouchSize = "pointer-coarse:size-11";
+
     // The set not in use: the same buttons, only holding their room (no name, no tooltip, no action;
     // the set around them is inert and invisible).
     private static Node RenderPlaceholder(Icon icon) => new BzButton
     {
         Variant = ButtonVariant.Ghost,
         Size = ButtonSize.IconSm,
-        Attributes = [Attr("tabindex", "-1")],
+        Attributes = [Class(TouchSize), Attr("tabindex", "-1")],
         ChildContent = new Slot(() => new BzIcon { Icon = icon }),
     }.Render();
 
@@ -134,6 +137,7 @@ public sealed class BzEditActionsColumn<TItem> : BzColumnBase<TItem>
                     OnClick = () => _ = action(),
                     Attributes =
                     [
+                        Class(TouchSize),
                         Attr("aria-label", label),
                         Attr("aria-busy", () => busy() ? "true" : null),
                         Splat(trigger.Attributes),

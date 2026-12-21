@@ -165,6 +165,21 @@
   }
 }
 
+/* A data table's edit form on a touch screen: its fields are 44px tall, and the switch and checkbox
+   of a bool field take presses from 44px around them (the fields are spaced well apart, so nothing
+   overlaps; the switch's own press area is a utility, so that rule sits in the utilities layer
+   below). The table's own row buttons get pointer-coarse:size-11 where they are drawn. */
+@layer components {
+  @media (pointer: coarse) {
+    :where(.bz-data-table-edit-form) :where(.bz-input, .bz-select-trigger, .bz-input-number, .bz-input-date, .bz-input-time):not(textarea) {
+      min-height: 2.75rem;
+    }
+    :where(.bz-data-table-edit-form) :where(.bz-input-number-button) {
+      min-width: 2.75rem;
+    }
+  }
+}
+
 /* The carousel's dots and the table of contents' 8px marks space out on a touch screen (their gaps
    are utilities, so they are overridden here).
    A badge clips its text to an ellipsis (overflow-hidden, a utility, so this has to sit in that layer
@@ -173,6 +188,11 @@
   @media (pointer: coarse) {
     .bz-carousel-dots.bz-carousel-dots { gap: 1.125rem; }
     .bz-toc[data-slot="toc"][data-variant="marks"] { gap: 1.125rem; }
+  }
+  @media (pointer: coarse) {
+    /* 18px track, 16px box: 13px and 14px each way make 44. */
+    .bz-data-table-edit-form .bz-switch::after { inset-block: -0.8125rem; }
+    .bz-data-table-edit-form .bz-checkbox::after { inset-block: -0.875rem; }
   }
   a.bz-badge {
     overflow: clip;
