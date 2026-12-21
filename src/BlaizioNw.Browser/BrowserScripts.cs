@@ -134,11 +134,57 @@ public sealed class BrowserScripts : IBzScripts, IBzScriptPreloader, IBzScriptRe
             return;   // released: a script reporting after its component went away
         }
 
+        var call = msg["call"].AsInt();
+        if (target is IBzAsyncCallbacks awaited)
+        {
+            Task<string?>? task = null;
+            Scheduler.Batch(() => task = awaited.OnScriptCallAsync(msg["method"].AsString() ?? "", msg["args"]));
+            if (task!.IsCompleted)
+            {
+                Answer(call, task);
+                return;
+            }
+
+            // The script's promise waits past this dispatch; the answer comes when the task does.
+            BridgeJs.Defer(call);
+            _ = AnswerLater(call, task);
+            return;
+        }
+
         string? result = null;
         Scheduler.Batch(() => result = target.OnScriptCall(msg["method"].AsString() ?? "", msg["args"]));
         if (result is not null)
         {
-            BridgeJs.Resolve(msg["call"].AsInt(), result);
+            BridgeJs.Resolve(call, result);
+        }
+    }
+
+    private static async Task AnswerLater(int call, Task<string?> task)
+    {
+        try
+        {
+            await task;
+        }
+        catch
+        {
+            // Answered below: a failed callback resolves with no value, so the script never waits forever.
+        }
+
+        Answer(call, task);
+    }
+
+    private static void Answer(int call, Task<string?> task)
+    {
+        if (task.Status == TaskStatus.RanToCompletion)
+        {
+            BridgeJs.Resolve(call, task.Result);
+            return;
+        }
+
+        BridgeJs.Resolve(call, null);
+        if (task.Exception is { } failure)
+        {
+            Console.Error.WriteLine("BlaizioNw: a script callback failed. " + failure.GetBaseException());
         }
     }
 

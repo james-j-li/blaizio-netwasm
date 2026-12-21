@@ -70,6 +70,36 @@ public sealed class BzCallbacks : IBzCallbacks
     public static BzCallbacks WithResult(Func<string, BzJsonValue, string?> handler) => new(handler);
 
     public string? OnScriptCall(string method, BzJsonValue args) => _handler(method, args);
+
+    /// <summary>
+    /// Callbacks that answer the script later: the task's JSON (or <see langword="null"/> for none)
+    /// resolves the script's <c>invokeMethodAsync</c> once it completes, as an awaited
+    /// <c>[JSInvokable]</c> Task does in Blazor. A task that completed at once answers at once.
+    /// </summary>
+    public static IBzAsyncCallbacks WithAsyncResult(Func<string, BzJsonValue, Task<string?>> handler) => new AsyncCallbacks(handler);
+
+    private sealed class AsyncCallbacks(Func<string, BzJsonValue, Task<string?>> handler) : IBzAsyncCallbacks
+    {
+        public Task<string?> OnScriptCallAsync(string method, BzJsonValue args) => handler(method, args);
+
+        // A host that only knows the synchronous call still gets an answer when there is one already.
+        public string? OnScriptCall(string method, BzJsonValue args)
+        {
+            var task = handler(method, args);
+            return task.Status == TaskStatus.RanToCompletion ? task.Result : null;
+        }
+    }
+}
+
+/// <summary>
+/// An <see cref="IBzCallbacks"/> whose answers may come later: the host awaits
+/// <see cref="OnScriptCallAsync"/> and resolves the script's promise with its JSON. Made with
+/// <see cref="BzCallbacks.WithAsyncResult"/>.
+/// </summary>
+public interface IBzAsyncCallbacks : IBzCallbacks
+{
+    /// <summary>Runs the named callback; the task's JSON answers the script (<see langword="null"/>: no value).</summary>
+    Task<string?> OnScriptCallAsync(string method, BzJsonValue args);
 }
 
 /// <summary>The arguments of a script call, in order.</summary>

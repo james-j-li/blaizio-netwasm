@@ -37,12 +37,20 @@ function load(name) {
 
 let dispatcher = null;
 const pending = new Map();
+// Calls C# answers later (an awaited callback, BzCallbacks.WithAsyncResult): their promise stays
+// pending past the dispatch until resolve() comes.
+const deferred = new Set();
 let nextCall = 1;
 
 /** Registers the C# dispatcher. One per app. */
 export function onDispatch(fn) {
   dispatcher = fn;
   return { dispose() { if (dispatcher === fn) dispatcher = null; } };
+}
+
+/** C# will answer this call later, with resolve(): keep its promise pending. */
+export function defer(call) {
+  if (pending.has(call)) deferred.add(call);
 }
 
 /** C# answering a callback whose result the script awaits. */
@@ -66,7 +74,7 @@ function dotNetRef(id) {
         dispatcher(JSON.stringify({ id, call, method, args }));
       } finally {
         // A void callback: C# did not resolve, so there is nothing to wait for.
-        if (pending.delete(call)) result(undefined);
+        if (!deferred.delete(call) && pending.delete(call)) result(undefined);
       }
       return promise;
     },

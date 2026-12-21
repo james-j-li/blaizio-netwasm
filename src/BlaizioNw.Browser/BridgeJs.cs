@@ -17,6 +17,9 @@ internal static class BridgeJs
     [JSImport("onDispatch", Module)]
     public static extern JSSubscription OnDispatch(Action<string> handler);
 
+    [JSImport("defer", Module)]
+    public static extern void Defer(int call);
+
     [JSImport("resolve", Module)]
     public static extern void Resolve(int call, string? json);
 

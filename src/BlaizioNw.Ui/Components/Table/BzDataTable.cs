@@ -13,9 +13,11 @@
 // - BzPropertyColumn.Property is a Func, not an Expression: compiling an expression in WebAssembly
 //   means the interpreter, once per cell read. So the Title does not fall back to the member name;
 //   give a Title (or a ColumnKey).
-// - Editing (Editable columns, EditMode Cell/Row/Dialog/Drawer, the keyboard grid of
-//   ts/dataTable.ts createGrid, BzEditActionsColumn, the editor host, form, parse errors, paste) and
-//   with it Base's CellBinding, CellParseError and TabSeparatedText: a second port.
+// - Editing (Editable columns, EditMode Cell / Row / Dialog / Drawer over ts/dataTable.ts createGrid,
+//   BzEditActionsColumn, the editor host and the form) is ported in BzDataTable.Editing.cs and the
+//   files beside it. BzPropertyColumn has no member expression to compile a setter or read
+//   DataAnnotations from: an editable column takes a Setter (without one the write is OnEdit's, as
+//   upstream does for records) and its rules in Validate.
 // - The large-list console warning (a development aid) and DispatchExceptionAsync: a failing
 //   ItemsProvider is written to Console.Error.
 // - Items is a live list (Prop<IReadOnlyList<TItem>>) instead of an IEnumerable re-read per render.
@@ -111,22 +113,58 @@ public sealed class DataTableSelection
     public int Total { get; }
 }
 
-/// <summary>What a <see cref="BzTemplateColumn{TItem}"/>'s <c>CellContent</c> receives: the row.</summary>
+/// <summary>
+/// The state of one cell as the table knows it in .NET, handed to a column's <c>CellContent</c>.
+/// The cursor is not part of it: it lives in the browser (moving it never calls .NET), and the cell
+/// shows it to CSS instead (<c>data-active</c> on the cell, styled through <c>group/table-cell</c>).
+/// </summary>
+/// <param name="IsEditing">An edit is open on the cell's row.</param>
+/// <param name="Error">Why the cell's last value was refused, or <see langword="null"/>.</param>
+/// <param name="Pending">A save of the cell's value is still running.</param>
+internal readonly record struct DataTableCellState(bool IsEditing, string? Error, bool Pending);
+
+/// <summary>
+/// What a <see cref="BzTemplateColumn{TItem}"/>'s <c>CellContent</c> receives: the row and the
+/// cell's state. A cell of an editable table also carries <c>data-active</c> while it holds the
+/// keyboard cursor and the class <c>group/table-cell</c>, so a template can follow the cursor in
+/// CSS alone, for example <c>group-data-active/table-cell:underline</c>.
+/// </summary>
 public class DataTableCell<TItem>
 {
-    internal DataTableCell(TItem item) => Item = item;
+    internal DataTableCell(TItem item, DataTableCellState state = default)
+    {
+        Item = item;
+        IsEditing = state.IsEditing;
+        Error = state.Error;
+        Pending = state.Pending;
+    }
 
     /// <summary>The row.</summary>
     public TItem Item { get; }
+
+    /// <summary>
+    /// An edit is open on the cell's row: one of its cells (Cell mode), the whole row (Row mode) or
+    /// its form (Dialog and Drawer modes).
+    /// </summary>
+    public bool IsEditing { get; }
+
+    /// <summary>Why the cell's last value was refused (a failed paste, a rejected save), or <see langword="null"/>.</summary>
+    public string? Error { get; }
+
+    /// <summary>A save of the cell's value is still running: <c>OnEdit</c> has not returned yet.</summary>
+    public bool Pending { get; }
 }
 
-/// <summary>What a <see cref="BzPropertyColumn{TItem, TProp}"/>'s <c>CellContent</c> receives: the row, the value and its text.</summary>
+/// <summary>
+/// What a <see cref="BzPropertyColumn{TItem, TProp}"/>'s <c>CellContent</c> receives: the row, the
+/// property's value (and its text as the cell shows it), and the cell's state.
+/// </summary>
 public sealed class DataTableCell<TItem, TValue> : DataTableCell<TItem>
 {
     private readonly Func<TValue, string> _format;
 
-    internal DataTableCell(TItem item, TValue value, Func<TValue, string> format)
-        : base(item)
+    internal DataTableCell(TItem item, DataTableCellState state, TValue value, Func<TValue, string> format)
+        : base(item, state)
     {
         Value = value;
         _format = format;
@@ -159,9 +197,29 @@ internal interface IGridColumn<TItem>
     DataTablePin Pinned { get; }
     bool Resizable { get; }
     bool Reorderable { get; }
-    Content RenderCell(TItem item);
+
+    /// <summary>
+    /// Whether the column's cells hold controls that act on their row's edit (Save, Cancel): the
+    /// keyboard grid treats them as part of that edit (<c>data-bz-edit-actions</c>).
+    /// </summary>
+    bool EditActions { get; }
+
+    /// <summary>Whether the column only shows while rows edit as a whole (Row, Dialog and Drawer modes): the built-in edit actions column.</summary>
+    bool RowEditsOnly { get; }
+
+    /// <summary>Extra classes for the column's cells' frame (the edit actions column is as narrow as its buttons).</summary>
+    string? FrameClass { get; }
+
+    /// <summary>Whether the column's cell template shows the cell's state (a <c>CellContent</c>), so a state change builds it again.</summary>
+    bool UsesCellState { get; }
+
+    /// <summary>Renders the cell for one row, given the cell's state (what a <c>CellContent</c> template sees).</summary>
+    Content RenderCell(TItem item, DataTableCellState state);
     int Compare(TItem a, TItem b);
     string? GetText(TItem item);
+
+    /// <summary>The column's editing surface, or <see langword="null"/> when the column is read-only.</summary>
+    IGridEditor<TItem>? Editor { get; }
 }
 
 /// <summary>
@@ -243,7 +301,12 @@ internal sealed class DataTableColumnAdapter<TItem>(DataTableColumn<TItem> def, 
     public DataTablePin Pinned => def.Pinned;
     public bool Resizable => def.Resizable;
     public bool Reorderable => def.Reorderable;
-    public Content RenderCell(TItem item) => def.Cell.With(item);
+    public bool EditActions => false;
+    public bool RowEditsOnly => false;
+    public string? FrameClass => null;
+    public bool UsesCellState => false;
+    public IGridEditor<TItem>? Editor => null;
+    public Content RenderCell(TItem item, DataTableCellState state) => def.Cell.With(item);
     public string? GetText(TItem item) => def.Text?.Invoke(item);
 
     public int Compare(TItem a, TItem b) =>
@@ -323,8 +386,11 @@ public abstract class BzColumnBase<TItem> : IGridColumn<TItem>
 
     private string? _fallbackKey;
 
+    /// <summary>The table the column belongs to, set as the table builds.</summary>
+    internal BzDataTable<TItem>? Grid { get; set; }
+
     string IGridColumn<TItem>.Key =>
-        !string.IsNullOrEmpty(ColumnKey) ? ColumnKey! : Title ?? (_fallbackKey ??= "col-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+        !string.IsNullOrEmpty(ColumnKey) ? ColumnKey! : Title ?? FallbackKey ?? (_fallbackKey ??= "col-" + Guid.NewGuid().ToString("N").Substring(0, 8));
     string? IGridColumn<TItem>.Title => Title;
     bool IGridColumn<TItem>.Sortable => Sortable && (Sort is not null || CanSort);
     bool IGridColumn<TItem>.Searchable => HasText;
@@ -332,7 +398,7 @@ public abstract class BzColumnBase<TItem> : IGridColumn<TItem>
     string IGridColumn<TItem>.Align => Align;
     string? IGridColumn<TItem>.HeaderClass => HeaderClass;
     string? IGridColumn<TItem>.CellClass => CellClass;
-    Slot? IGridColumn<TItem>.Header => HeaderContent;
+    Slot? IGridColumn<TItem>.Header => HeaderFragment;
     bool IGridColumn<TItem>.EdgeToEdge => EdgeToEdge;
     double? IGridColumn<TItem>.Width => Width;
     double? IGridColumn<TItem>.MinWidth => MinWidth;
@@ -341,11 +407,37 @@ public abstract class BzColumnBase<TItem> : IGridColumn<TItem>
     DataTablePin IGridColumn<TItem>.Pinned => Pinned;
     bool IGridColumn<TItem>.Resizable => Resizable;
     bool IGridColumn<TItem>.Reorderable => Reorderable;
-    Content IGridColumn<TItem>.RenderCell(TItem item) => RenderCell(item);
+    bool IGridColumn<TItem>.EditActions => HoldsEditActions;
+    bool IGridColumn<TItem>.RowEditsOnly => RowEditsOnly;
+    string? IGridColumn<TItem>.FrameClass => FrameClass;
+    bool IGridColumn<TItem>.UsesCellState => UsesCellState;
+    IGridEditor<TItem>? IGridColumn<TItem>.Editor => GridEditor;
+    Content IGridColumn<TItem>.RenderCell(TItem item, DataTableCellState state) => RenderCell(item, state);
     int IGridColumn<TItem>.Compare(TItem a, TItem b) => Sort is { } sort ? sort.Compare(a, b) : CanSort ? CompareCore(a, b) : 0;
     string? IGridColumn<TItem>.GetText(TItem item) => GetTextCore(item);
 
-    private protected abstract Content RenderCell(TItem item);
+    /// <summary>The column's editing surface, when it edits.</summary>
+    internal virtual IGridEditor<TItem>? GridEditor => null;
+
+    /// <summary>Whether the column's controls act on their row's edit.</summary>
+    internal virtual bool HoldsEditActions => false;
+
+    /// <summary>Whether the column only shows while rows edit as a whole.</summary>
+    internal virtual bool RowEditsOnly => false;
+
+    /// <summary>Extra classes for the cells' frame.</summary>
+    internal virtual string? FrameClass => null;
+
+    /// <summary>Whether the cell template shows the cell's state.</summary>
+    internal virtual bool UsesCellState => false;
+
+    /// <summary>The key used when the column has neither a ColumnKey nor a Title.</summary>
+    internal virtual string? FallbackKey => null;
+
+    /// <summary>The header's content, or <see langword="null"/> for the title.</summary>
+    internal virtual Slot? HeaderFragment => HeaderContent;
+
+    private protected abstract Content RenderCell(TItem item, DataTableCellState state);
     private protected abstract bool CanSort { get; }
     private protected abstract int CompareCore(TItem a, TItem b);
     private protected abstract string? GetTextCore(TItem item);
@@ -355,6 +447,10 @@ public abstract class BzColumnBase<TItem> : IGridColumn<TItem>
 /// <summary>
 /// A free-form column: the cell is whatever <see cref="ChildContent"/> renders for the row. Give
 /// <see cref="SortBy"/> (and Sortable) to sort it and <see cref="Text"/> to search it.
+/// <see cref="CellContent"/> also sees the cell's state (<c>IsEditing</c>, <c>Error</c>,
+/// <c>Pending</c>). <see cref="EditActions"/> makes the column's controls part of their row's edit:
+/// your own Edit / Save / Cancel buttons calling the table's BeginEditAsync, CommitEditAsync and
+/// CancelEditAsync.
 /// </summary>
 public sealed class BzTemplateColumn<TItem> : BzColumnBase<TItem>
 {
@@ -368,8 +464,19 @@ public sealed class BzTemplateColumn<TItem> : BzColumnBase<TItem>
 
     public Func<TItem, string?>? Text { get; set; }
 
-    private protected override Content RenderCell(TItem item) =>
-        CellContent is { } content ? content.With(new DataTableCell<TItem>(item))
+    /// <summary>
+    /// The column holds controls that act on their row's edit, such as your own Edit, Save and Cancel
+    /// buttons: in an editable table a press on one keeps the row's editors open until its click runs,
+    /// and Tab from the row's last editor reaches them (<c>data-bz-edit-actions</c> on the cells).
+    /// </summary>
+    public bool EditActions { get; set; }
+
+    internal override bool HoldsEditActions => EditActions;
+
+    internal override bool UsesCellState => CellContent is not null;
+
+    private protected override Content RenderCell(TItem item, DataTableCellState state) =>
+        CellContent is { } content ? content.With(new DataTableCell<TItem>(item, state))
         : ChildContent is { } child ? child.With(item)
         : Spread();
 
@@ -386,6 +493,12 @@ public sealed class BzTemplateColumn<TItem> : BzColumnBase<TItem>
 /// <summary>
 /// A column bound to a value of the row. Sorting and search use the value; the cell renders it
 /// (with <see cref="Format"/>), or <see cref="ChildContent"/>.
+/// <see cref="Editable"/> makes the cell editable in the table's <c>EditMode</c> with a control
+/// picked from the value's type: a text box, a number field, a pick list (an enum, or
+/// <see cref="Options"/>), a checkbox, a date or a time field. <see cref="Editor"/> picks another
+/// control where it fits (a Switch for a bool, say); <see cref="EditorContent"/> swaps in any
+/// control. Values parse in the current culture, pass <see cref="Validate"/>, then go through the
+/// <see cref="Setter"/> (without one, the table's <c>OnEdit</c> applies the change).
 /// </summary>
 public sealed class BzPropertyColumn<TItem, TProp> : BzColumnBase<TItem>
 {
@@ -395,16 +508,81 @@ public sealed class BzPropertyColumn<TItem, TProp> : BzColumnBase<TItem>
     /// <summary>A format string for <see cref="IFormattable"/> values (e.g. <c>"C"</c>, <c>"yyyy-MM-dd"</c>).</summary>
     public string? Format { get; set; }
 
-    /// <summary>Custom cell content; when unset the formatted value is rendered.</summary>
+    /// <summary>
+    /// Custom cell content; when unset the formatted value is rendered. The column keeps its sort,
+    /// search and editor: an editable column shows the template while the cell is idle, and a bool
+    /// column shows it instead of its checkbox.
+    /// </summary>
     public Slot<TItem>? ChildContent { get; set; }
 
-    /// <summary>Custom cell content with the row, the value and its text; takes the place of <see cref="ChildContent"/>.</summary>
+    /// <summary>
+    /// Custom cell content with the row, the value and its text, and the cell's state
+    /// (<c>IsEditing</c>, <c>Error</c>, <c>Pending</c>); takes the place of <see cref="ChildContent"/>.
+    /// </summary>
     public Slot<DataTableCell<TItem, TProp>>? CellContent { get; set; }
 
-    private protected override Content RenderCell(TItem item)
+    /// <summary>
+    /// Lets the table edit this column (see <c>EditMode</c> on the table) with the control
+    /// <see cref="Editor"/> names: by default a text box for text and ids, a number field for
+    /// numbers, a pick list for an enum, a checkbox for a bool, a date field for a <c>DateTime</c>
+    /// and a time field for a <c>TimeSpan</c>. Other types need an <see cref="EditorContent"/>.
+    /// </summary>
+    public bool Editable { get; set; }
+
+    /// <summary>
+    /// Writes a committed value to the row, e.g. <c>(p, v) =&gt; p.Name = v</c>: the port's stand-in
+    /// for upstream's setter compiled from the property expression. Without one (a record, an
+    /// <c>init</c> property) the table's <c>OnEdit</c> must apply the change.
+    /// </summary>
+    public Action<TItem, TProp>? Setter { get; set; }
+
+    /// <summary>
+    /// The control an <see cref="Editable"/> column edits with, in its cells, an open row and the
+    /// dialog. <see cref="DataTableEditor.Auto"/> (the default) picks it from the value's type;
+    /// name another where it fits the type, for example <see cref="DataTableEditor.Switch"/> for a
+    /// bool, or <see cref="DataTableEditor.Text"/> to type a number as plain text.
+    /// </summary>
+    public DataTableEditor Editor { get; set; }
+
+    /// <summary>
+    /// The values a pick list offers, for a column of any type: setting it makes the editor a
+    /// <see cref="DataTableEditor.Select"/>. Each option reads as its cell does (the
+    /// <see cref="Format"/>, or the value's text), and a typed or pasted value must match one.
+    /// </summary>
+    public IEnumerable<TProp>? Options { get; set; }
+
+    /// <summary>
+    /// The label of the blank option a nullable enum's pick list starts with, which empties the
+    /// cell. Defaults to "None".
+    /// </summary>
+    public string NoneLabel { get; set; } = "None";
+
+    /// <summary>
+    /// Your own editor control for this column, replacing the built-in one. Start it from
+    /// <c>context.Value</c>, write changes back to it, and spread <c>context.Attributes</c> onto it;
+    /// a pick-style control can commit as soon as it changes with <c>context.Commit()</c>. Used in
+    /// the cell, the row and the form editors alike (<c>context.InDialog</c> tells them apart).
+    /// </summary>
+    public Slot<DataTableCellEditor<TItem, TProp>>? EditorContent { get; set; }
+
+    /// <summary>
+    /// A rule the new value must pass before it is committed: return an error message, or
+    /// <see langword="null"/> when the value is fine.
+    /// </summary>
+    public Func<TProp, string?>? Validate { get; set; }
+
+    private PropertyEditor? _editor;
+    private DataTableEditor _kind;
+    private DataTableEditorOption<TProp>[] _options = [];
+
+    internal override IGridEditor<TItem>? GridEditor => Editable && Property is not null ? _editor ??= Resolve() : null;
+
+    internal override bool UsesCellState => CellContent is not null;
+
+    private protected override Content RenderCell(TItem item, DataTableCellState state)
     {
         if (CellContent is { } content && Property is { } property)
-            return content.With(new DataTableCell<TItem, TProp>(item, property(item), FormatOne));
+            return content.With(new DataTableCell<TItem, TProp>(item, state, property(item), FormatOne));
         return ChildContent is { } child ? child.With(item) : Text(FormatValue(item));
     }
 
@@ -425,6 +603,188 @@ public sealed class BzPropertyColumn<TItem, TProp> : BzColumnBase<TItem>
         return !string.IsNullOrEmpty(Format) && value is IFormattable formattable
             ? formattable.ToString(Format, CultureInfo.CurrentCulture)
             : value.ToString() ?? string.Empty;
+    }
+
+    // MARK: the editor: which control, and the options of a pick list
+
+    // Resolved once, the first time the table asks (a column is configuration: it does not change
+    // after the table builds). A misconfigured column throws here, as the table builds.
+    private PropertyEditor Resolve()
+    {
+        _kind = ResolveKind();
+        _options = BuildOptions();
+        if (_kind == DataTableEditor.Auto && EditorContent is null)
+            throw new InvalidOperationException(
+                $"The {Title ?? "property"} column is Editable, but a {CellText<TProp>.Type.Name} value has no built-in editor. Give the column an EditorContent.");
+        return new PropertyEditor(this);
+    }
+
+    private DataTableEditor ResolveKind()
+    {
+        if (Editor == DataTableEditor.Auto) return Infer();
+        if (!Fits(Editor))
+            throw new InvalidOperationException(
+                $"The {Title ?? "property"} column's Editor is {Editor}, which does not fit a {CellText<TProp>.Type.Name} value. {FitHint(Editor)}");
+        return Editor;
+    }
+
+    private DataTableEditor Infer()
+    {
+        var type = CellText<TProp>.Type;
+        if (Options is not null) return DataTableEditor.Select;
+        if (type == typeof(bool)) return DataTableEditor.Checkbox;
+        if (IsPlainEnum) return DataTableEditor.Select;
+        if (IsNumber) return DataTableEditor.Number;
+        if (type == typeof(DateTime)) return DataTableEditor.Date;
+        if (type == typeof(TimeSpan)) return DataTableEditor.Time;
+        return CellText<TProp>.Kind == CellEditorKind.None ? DataTableEditor.Auto : DataTableEditor.Text;
+    }
+
+    private bool Fits(DataTableEditor editor) => editor switch
+    {
+        DataTableEditor.Text => CellText<TProp>.Kind != CellEditorKind.None,
+        DataTableEditor.Number => IsNumber,
+        DataTableEditor.Select => Options is not null || IsPlainEnum,
+        DataTableEditor.Checkbox or DataTableEditor.Switch => CellText<TProp>.Type == typeof(bool),
+        DataTableEditor.Date => CellText<TProp>.Type == typeof(DateTime),
+        DataTableEditor.Time => CellText<TProp>.Type == typeof(TimeSpan),
+        _ => true,
+    };
+
+    private static string FitHint(DataTableEditor editor) => editor switch
+    {
+        DataTableEditor.Text => "A text box needs a value that parses from text: text, numbers, dates, times or ids.",
+        DataTableEditor.Number => "A number field takes int, long, short, float, double or decimal.",
+        DataTableEditor.Select => "A pick list takes an enum, or any type given Options.",
+        DataTableEditor.Checkbox or DataTableEditor.Switch => "It takes a bool.",
+        DataTableEditor.Date => "A date field takes DateTime.",
+        DataTableEditor.Time => "A time field takes TimeSpan.",
+        _ => "",
+    };
+
+    // GetTypeCode reports an enum as its underlying integer type: rule enums out first.
+    private static bool IsNumber =>
+        !CellText<TProp>.Type.IsEnum && System.Type.GetTypeCode(CellText<TProp>.Type) is TypeCode.Int16 or TypeCode.Int32 or TypeCode.Int64
+            or TypeCode.Single or TypeCode.Double or TypeCode.Decimal;
+
+    private static bool IsPlainEnum =>
+        CellText<TProp>.Type.IsEnum && !CellText<TProp>.Type.IsDefined(typeof(FlagsAttribute), inherit: false);
+
+    // A pick list's options: the Options given (keyed by position), or an enum's names (a nullable
+    // enum leads with a blank one).
+    private DataTableEditorOption<TProp>[] BuildOptions()
+    {
+        if (_kind != DataTableEditor.Select) return [];
+        var options = new List<DataTableEditorOption<TProp>>();
+        if (Options is { } given)
+        {
+            foreach (var value in given)
+                options.Add(new(options.Count.ToString(CultureInfo.InvariantCulture), FormatOne(value), value));
+            return options.ToArray();
+        }
+        foreach (var choice in CellText<TProp>.Choices())
+        {
+            if (choice.Length == 0)
+                options.Add(new(string.Empty, string.Empty, default!));
+            else if (CellText<TProp>.TryParse(choice, out var value, out _, choice))
+                options.Add(new(choice, choice, value));
+        }
+        return options.ToArray();
+    }
+
+    // The table's boxed view of this column's value. Reads Validate and EditorContent live.
+    private sealed class PropertyEditor(BzPropertyColumn<TItem, TProp> column) : IGridEditor<TItem>
+    {
+        public DataTableEditor Kind => column._kind;
+        public bool HasTemplate => column.EditorContent is not null;
+        public bool HasDisplayTemplate => column.ChildContent is not null || column.CellContent is not null;
+        public bool CanWrite => column.Setter is not null;
+        public Type ValueType => typeof(TProp);
+        public bool AllowsNull => !typeof(TProp).IsValueType || CellText<TProp>.AllowsNull;
+
+        public object? Read(TItem item) => column.Property!(item);
+
+        public string Format(object? value) => value is TProp typed ? CellText<TProp>.Format(typed) : string.Empty;
+
+        public bool TryParse(string? text, string displayName, Func<CellParseError, string>? messages, out object? value,
+            [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+        {
+            // A pick list over Options takes one of its options, matched by label.
+            if (column.Options is not null && column._kind == DataTableEditor.Select)
+            {
+                if (TryMatchOption(text ?? string.Empty, prefix: false, out value))
+                {
+                    error = null;
+                    return true;
+                }
+                error = new CellParseError(CellParseErrorKind.Choice, displayName, column._options.Select(o => o.Label).ToArray())
+                    .Describe(messages);
+                return false;
+            }
+
+            var ok = CellText<TProp>.TryParse(text, out var parsed, out error, displayName, messages: messages);
+            value = parsed;
+            return ok;
+        }
+
+        public bool TryMatchOption(string text, bool prefix, out object? value)
+        {
+            var wanted = text.Trim();
+            foreach (var option in column._options)
+            {
+                if (!string.Equals(option.Label, wanted, StringComparison.CurrentCultureIgnoreCase)) continue;
+                value = option.Value;
+                return true;
+            }
+            if (prefix && wanted.Length > 0)
+            {
+                foreach (var option in column._options)
+                {
+                    if (!option.Label.StartsWith(wanted, StringComparison.CurrentCultureIgnoreCase)) continue;
+                    value = option.Value;
+                    return true;
+                }
+            }
+            value = null;
+            return false;
+        }
+
+        public string? Validate(TItem item, object? value, string displayName) => column.Validate?.Invoke(Unbox(value));
+
+        public void Write(TItem item, object? value) => column.Setter!(item, Unbox(value));
+
+        public bool TryGetClearValue(out object? value)
+        {
+            var ok = CellText<TProp>.TryGetClearValue(out var cleared);
+            value = cleared;
+            return ok;
+        }
+
+        public bool ValuesEqual(object? a, object? b) => CellText<TProp>.ValuesEqual(Unbox(a), Unbox(b));
+
+        public Node RenderControl(DataTableEditorRequest request) =>
+            DataTableEditorHost<TProp>.Render(request, column._kind, column._options, CellText<TProp>.InputMode, column.NoneLabel);
+
+        public Node RenderTemplate(
+            TItem item,
+            string columnKey,
+            string? title,
+            string? error,
+            bool inDialog,
+            DataTableEditActivation activation,
+            Content[] attributes,
+            Func<object?> read,
+            Action<object?> write,
+            Func<Task> commit,
+            Func<Task> cancel)
+        {
+            var context = new DataTableCellEditor<TItem, TProp>(
+                item, columnKey, title, error, inDialog, activation, attributes,
+                () => Unbox(read()), value => write(value), commit, cancel);
+            return Contents.Of([], new Slot(() => column.EditorContent!.With(context)));
+        }
+
+        private static TProp Unbox(object? value) => value is TProp typed ? typed : default!;
     }
 }
 
@@ -600,7 +960,13 @@ public sealed partial class BzDataTable<TItem> : Component
         {
             for (var i = 0; i < Columns.Count; i++) _columns.Add(new DataTableColumnAdapter<TItem>(Columns[i], i));
         }
-        if (ChildColumns is not null) _columns.AddRange(ChildColumns);
+        if (ChildColumns is not null)
+        {
+            foreach (var column in ChildColumns) column.Grid = this;
+            _columns.AddRange(ChildColumns);
+        }
+        // Whether any column edits, settled once: a misconfigured editable column throws here.
+        _editing = _columns.Exists(c => c.Editor is not null);
         _hidden.Value = new HashSet<string>(_columns.Where(c => c.DefaultHidden).Select(c => c.Key));
         SetUpColumns();
 
@@ -612,11 +978,22 @@ public sealed partial class BzDataTable<TItem> : Component
         _visible = new Computed<List<IGridColumn<TItem>>>(() =>
         {
             var hidden = _hidden.Value;
-            return _arranged.Value.Where(c => !hidden.Contains(c.Key)).ToList();
+            // An edit actions column (BzEditActionsColumn) shows while rows edit as a whole: Row,
+            // Dialog and Drawer modes, with something to edit.
+            var rowEdits = EditMode != DataTableEditMode.Cell && _editing;
+            return _arranged.Value.Where(c => !hidden.Contains(c.Key) && (rowEdits || !c.RowEditsOnly)).ToList();
         });
 
         var items = Items;
-        _view = new Computed<IReadOnlyList<TItem>>(() => ServerDriven ? _serverRows.Value : Pipeline(items.Value, _filter.Value, _sort.Value));
+        _view = new Computed<IReadOnlyList<TItem>>(() =>
+        {
+            if (ServerDriven) return _serverRows.Value;
+            var (source, query, sort) = (items.Value, _filter.Value, _sort.Value);
+            // While OnEdit runs, the parent's new list keeps the rows where they are (BzDataTable.Editing.cs).
+            var view = KeepOrder(source) ?? Pipeline(source, query, sort);
+            _heldView = view;
+            return view;
+        });
         _pageCount = new Computed<int>(() =>
         {
             var total = ServerDriven ? _totalCount.Value : _view.Value.Count;
@@ -649,6 +1026,8 @@ public sealed partial class BzDataTable<TItem> : Component
         }
 
         var scrollId = Scrollable || Virtualize ? UseId("bz-dt-scroll") : null;
+        var editing = _editing;
+        if (editing) _gridId = UseId("bz-dt-grid");
 
         var root = Div(
             Attr("data-slot", "data-table"),
@@ -659,8 +1038,11 @@ public sealed partial class BzDataTable<TItem> : Component
                 ContainerClass = Scrollable ? "bz-table-container-scroll" : Virtualize ? "bz-table-container-virtual" : null,
                 ContainerId = Scrollable ? scrollId : null,
                 ContainerStyle = Scrollable ? $"max-height:{MaxHeight}" : null,
-                ContainerFocusable = Scrollable || Virtualize,
+                // An editable table is a keyboard grid: its cells are the tab stop (ts/dataTable.ts
+                // roves it), so the scroll container stops being one.
+                ContainerFocusable = (Scrollable || Virtualize) && !editing,
                 ContainerAriaLabel = ContainerAriaLabel,
+                Attributes = editing ? GridAttributes() : [],
                 ChildContent = new Slot(() => new Content[]
                 {
                     Caption is null ? Spread() : new BzTableCaption { ChildContent = Caption },
@@ -673,9 +1055,15 @@ public sealed partial class BzDataTable<TItem> : Component
             Paged
                 ? When(() => _pageCount.Value > 1, () => Div(Class("bz-data-table-pagination flex justify-end pt-4"), RenderPagination()))
                 : Spread(),
-            Selectable && ShowSelectionSummary ? RenderSelectionSummary() : Spread());
+            Selectable && ShowSelectionSummary ? RenderSelectionSummary() : Spread(),
+            // Edit outcomes for screen readers: a rejected value, a failed save. Always rendered, so
+            // the region exists before its text changes.
+            editing ? Div(Class("bz-data-table-live"), Attr("role", "status"), Attr("aria-live", "polite"), Text(() => _liveMessage.Value ?? "")) : Spread(),
+            editing && EditMode == DataTableEditMode.Dialog ? RenderEditDialog() : Spread(),
+            editing && EditMode == DataTableEditMode.Drawer ? RenderEditDrawer() : Spread());
 
         MountColumns(root);
+        MountGrid(root);
         var scripts = BzScripts.Current;
         if (RowsClickable)
         {
@@ -898,7 +1286,28 @@ public sealed partial class BzDataTable<TItem> : Component
     }
 
     private static string CellClass(IGridColumn<TItem> col) =>
-        Tw.Merge("bz-table-cell", col.EdgeToEdge ? "bz-table-cell-edge" : null, ColumnClass(col, header: false));
+        Tw.Merge("bz-table-cell", col.EdgeToEdge ? "bz-table-cell-edge" : null, col.FrameClass, ColumnClass(col, header: false));
+
+    // Cell mode: the hovered cell takes the row's hover tint too. One class on the body, not one per cell.
+    private bool BodyHover => _editing && EditMode == DataTableEditMode.Cell;
+
+    private Content[] GridAttributes() =>
+    [
+        Attr("role", "grid"),
+        // Only part of the rows is in the page (virtualized or paged): say how many there are.
+        Virtualize || Paged
+            ? Attr("aria-rowcount", () => ((ServerDriven ? _totalCount.Value : _view.Value.Count) + 1).ToString(CultureInfo.InvariantCulture))
+            : Spread(),
+    ];
+
+    // An editable table with no rows: the first header cell is the grid's tab stop.
+    private Content HeadTabStop(string? key) => !_editing ? Spread() : Attr("tabindex", () => HeadTabStopValue(key));
+
+    private string? HeadTabStopValue(string? key) =>
+        (Virtualize && !Paged ? _view.Value : _rendered.Value).Count == 0 &&
+        (key is null ? Selectable : !Selectable && _visible.Value.Count > 0 && _visible.Value[0].Key == key)
+            ? "0"
+            : null;
 
     private Node RenderToolbar()
     {
@@ -976,7 +1385,7 @@ public sealed partial class BzDataTable<TItem> : Component
                     Selectable ? RenderSelectAll() : Spread(),
                     Each(() => _visible.Value, c => c.Key, col => _columnLayout ? RenderLaidOutHead(col) : new BzTableHead
                     {
-                        Attributes = [Class(ColumnClass(col, header: true)), Attr("aria-sort", () => AriaSort(col))],
+                        Attributes = [Class(ColumnClass(col, header: true)), Attr("aria-sort", () => AriaSort(col)), HeadTabStop(col.Key)],
                         ChildContent = new Slot(() => RenderHeader(col)),
                     }.Render()),
                 }),
@@ -989,7 +1398,7 @@ public sealed partial class BzDataTable<TItem> : Component
         _ = new Effect(() => state.Value = SelectAllState());
         return new BzTableHead
         {
-            Attributes = [Class("bz-table-select-cell"), SelectPinAttributes(header: true)],
+            Attributes = [Class("bz-table-select-cell"), SelectPinAttributes(header: true), HeadTabStop(null)],
             ChildContent = new Slot(() => new BzCheckbox
             {
                 Checked = state,
@@ -1022,7 +1431,9 @@ public sealed partial class BzDataTable<TItem> : Component
             {
                 var identity = RowIdentity(item) ?? NullKey;
                 seen[identity] = seen.TryGetValue(identity, out var n) ? n + 1 : 0;
-                list.Add(((identity, seen[identity]), item));
+                // With a RowKey a replaced record (an edit's answer) keeps the row's place but builds
+                // its cells again, from the new record.
+                list.Add((RowKey is null ? (identity, seen[identity]) : (identity, seen[identity], (object?)item ?? NullKey), item));
             }
             return list;
         });
@@ -1036,6 +1447,7 @@ public sealed partial class BzDataTable<TItem> : Component
 
         return new BzTableBody
         {
+            Attributes = BodyHover ? [Class("bz-table-body-hover")] : [],
             ChildContent = new Slot(() => new Content[]
             {
                 When(() => _rendered.Value.Count == 0, EmptyRow),
@@ -1056,7 +1468,7 @@ public sealed partial class BzDataTable<TItem> : Component
         return Each(epoch, e => e, _ => new BzVirtualizer<TItem>
         {
             Element = "tbody",
-            Attributes = [Class("bz-table-body")],
+            Attributes = [Class(BodyHover ? "bz-table-body bz-table-body-hover" : "bz-table-body")],
             Items = new Prop<IReadOnlyList<TItem>>(() => _view.Value),
             ItemSize = itemSize,
             Dynamic = dynamic,
@@ -1093,11 +1505,14 @@ public sealed partial class BzDataTable<TItem> : Component
             Spread(virtualAttributes),
             Attr("data-slot", "table-row"),
             Selectable ? Attr("data-state", () => IsSelected(item) ? "selected" : null) : Spread(),
-            RowsClickable ? Attr("data-bz-row-index", index) : Spread(),
+            // The row index is also the keyboard grid's row address (ts/dataTable.ts).
+            _editing ? EditRowAttributes(item, index) : RowsClickable ? Attr("data-bz-row-index", index) : Spread(),
             Class(RowClass is null ? "bz-table-row" : Tw.Merge("bz-table-row", RowClass(item))),
             select,
-            Each(() => _visible.Value, c => c.Key, col => Td(Attr("data-slot", "table-cell"), Class(CellClass(col)), PinAttributes(col.Key),
-                col.EdgeToEdge ? Div(Class("bz-table-cell-fill"), col.RenderCell(item)) : col.RenderCell(item))));
+            _editing
+                ? Each(() => _visible.Value, c => c.Key, col => RenderEditableCell(item, col, index))
+                : Each(() => _visible.Value, c => c.Key, col => Td(Attr("data-slot", "table-cell"), Class(CellClass(col)), PinAttributes(col.Key),
+                    col.EdgeToEdge ? Div(Class("bz-table-cell-fill"), col.RenderCell(item, default)) : col.RenderCell(item, default))));
     }
 
     private Node EmptyRow() =>

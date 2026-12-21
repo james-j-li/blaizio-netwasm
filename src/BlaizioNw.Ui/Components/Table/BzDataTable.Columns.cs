@@ -360,8 +360,10 @@ public sealed partial class BzDataTable<TItem>
             Attr("data-resizable", () => PlaceOf(key)?.Resizable == true ? "" : null),
             Attr("data-reorderable", () => PlaceOf(key)?.Reorderable == true ? "" : null),
             Attr("data-movable", () => PlaceOf(key)?.Movable == true ? "" : null),
-            // The keys act on a focused header: one with no sort button gets a tab stop of its own.
-            Attr("tabindex", () => focusable && PlaceOf(key) is { } p && (p.Resizable || p.Reorderable) ? "0" : null),
+            // The keys act on a focused header: one with no sort button gets a tab stop of its own (an
+            // editable table's cursor reaches every header already).
+            Attr("tabindex", () => _editing ? HeadTabStopValue(key)
+                : focusable && PlaceOf(key) is { } p && (p.Resizable || p.Reorderable) ? "0" : null),
             When(() => _frame.Value?.Sized == true,
                 // A laid-out column can be narrower than its header: the title truncates inside this
                 // row, and the sort icon and the menu keep their place.
