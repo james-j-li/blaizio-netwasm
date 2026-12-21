@@ -54,6 +54,9 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ### Changed
 
+- **Scheduler 0.10.1** (submodule at `d3c45b3`): a timeline that opens on a time keeps that time when it is zoomed before
+  the page has it, and a phone's first names column is a third of the timeline's box. The site's two workarounds for
+  these (`SchedulerOpening`, a rule in `bz-scheduler.css`) are removed.
 - **Scheduler 0.10.0** (submodule at `899c355`): `TimelineViewport.Start`, `Today` and `At` (the first render opens
   on a time), and a `net10.0` build of the timeline, the calendar and the locales for rendering per request on a
   .NET server. `BzSchedulerChrome.Options` copies the viewport whole, so the new fields come with it; the feature

@@ -532,18 +532,3 @@
 /* Long words (German) wrap rather than push a label out of its box; CJK and Arabic wrap at their own places. */
 .bz-scheduler-section-title, .bz-scheduler-view-heading, .bz-scheduler-switch > span, .bz-scheduler-sheet-item-label { overflow-wrap: anywhere; }
 .bz-scheduler-switch > span { min-width: 0; }
-
-/* ---- the first render on a phone ------------------------------------------------------------- */
-
-/* Until the page has measured a timeline with an initial viewport, the scheduler's stylesheet draws the compact grid a
-   third of the SCREEN wide (34vw), but the model then makes it a third of the timeline's own box (34%, whole pixels):
-   in a page with margins the names column narrowed by about 12 px as the app started, and every bar in view moved with
-   it. Here it is a third of the box from the first frame (the box is its own size container, as the scheduler makes it
-   for an opening offset), so the start changes nothing on screen. */
-@media (max-width: 639.98px) {
-  .tl-viewport[data-initial] { container-type: inline-size; }
-  .tl-viewport.tl-viewport[data-initial]:not(.tl-narrow) {
-    --tl-grid-width: max(96px, round(down, 34cqw, 1px)) !important;
-    --tl-col-0: max(96px, round(down, 34cqw, 1px)) !important;
-  }
-}

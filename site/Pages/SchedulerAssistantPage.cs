@@ -55,7 +55,8 @@ public static class SchedulerAssistantPage
             InitialViewport = new TimelineViewport(1280, 640) { Start = monday.AddHours(8) },
         }));
         // Above the overview (canvas) threshold: the bars are elements with their names.
-        var opening = SchedulerOpening.Zoom(m, 7, monday.AddHours(8));
+        // The zoom, about the opened time (scheduler 0.10.1 keeps the opening on that time at the new scale).
+        m.SetScale(7, m.X(monday.AddHours(8)));
         calendarPart.Create(m, new Scheduling.Calendar.CalendarOptions { View = Scheduling.Calendar.CalendarViewKind.Week, ScrollToHour = 8 });
         if (SiteJs.Query("lang") is { Length: > 0 } lang && TimelineLocale.Find(lang) is { } locale)
         {
@@ -108,7 +109,7 @@ public static class SchedulerAssistantPage
                 Div(Class("w-48"), new BzSchedulerLanguagePicker { Model = m, Part = "assist-language" })),
             toolbar,
             Div(Id("assist-demo"), Class("flex h-[40rem] min-w-0 overflow-hidden rounded-xl border border-border"),
-                Div(Class("flex min-w-0 flex-1 flex-col"), chrome.View(m), opening)),
+                Div(Class("flex min-w-0 flex-1 flex-col"), chrome.View(m))),
             chrome.Overlays(m),
             new BzToastProvider { Attributes = [Id("assist-toasts")] },
             Wiring());
