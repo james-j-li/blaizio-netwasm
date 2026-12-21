@@ -10,6 +10,8 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-21
+
 ### Added
 
 - **Scheduler chrome rendered per request on a server**: `BlaizioNw.Scheduler` and `BlaizioNw.Scheduler.Calendar` build
@@ -170,8 +172,6 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   viewport; the minimap comes on mount) and the dashboard example (its timeline is in the first render when the app
   starts on that page). The site is rebuilt every morning (`pages.yml`), so the scheduler pages' prerendered
   schedules, built around the build's day, stay current.
-
-## [0.2.0] - 2026-12-19
 
 The second release: NetWasm.UI 0.22, Markdown and writing components, mail and release notes,
 richer AI chat, and the scheduler's Blaizio chrome grown to calendars, an assistant and a phone app.
