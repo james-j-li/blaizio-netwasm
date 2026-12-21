@@ -39,9 +39,10 @@ public sealed partial class BzDataTable<TItem>
     /// double-click does: the caret where you clicked, a list or calendar open, the time part under
     /// the pointer. In Row mode it opens the row's editors, in Dialog and Drawer modes the form. Off
     /// (the default), a click selects the cell, so Delete, paste and the arrow keys act on it. The
-    /// keyboard is the same either way, and a click on a checkbox or switch flips it.
+    /// keyboard is the same either way, and a click on a checkbox or switch flips it. Reactive: a
+    /// signal-backed value reaches the grid script when it changes.
     /// </summary>
-    public bool EditOnClick { get; set; }
+    public Prop<bool> EditOnClick { get; set; }
 
     /// <summary>
     /// What the built-in date and time editors say to screen readers (their segments, the calendar
@@ -1475,7 +1476,7 @@ public sealed partial class BzDataTable<TItem>
         var numberChars = "0123456789" + format.NegativeSign + format.PositiveSign + format.NumberDecimalSeparator;
         var specs = columns.Select(c => (c.Key, Kind: JsKind(c.Editor))).ToList();
         var selectable = Selectable;
-        var editOnClick = EditOnClick;
+        var editOnClick = EditOnClick.Value;
 
         void Write(BzJsonWriter w)
         {

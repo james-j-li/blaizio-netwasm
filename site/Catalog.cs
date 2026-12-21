@@ -127,7 +127,7 @@ public static class Catalog
         new("status", "Status", "A quiet coloured dot and label.", "Display", [D(StatusSection.Build, "Status")]),
         new("stepper", "Stepper", "Progress through a multi-step flow.", "Navigation", [D(StepperSection.Build, "Stepper")]),
         new("switch", "Switch", "Toggle between on and off.", "Forms", [D(SwitchSection.Build, "Switch")]),
-        new("table", "Table", "Tables, and a sortable, virtualized data table with resizable, pinned and movable columns.", "Display", [D(TableSection.Build, "Table"), D(DataTableSection.Build, "DataTable")]),
+        new("table", "Table", "Tables, and a sortable, virtualized data table with resizable, pinned and movable columns, editable in place, by row or in a dialog or drawer form.", "Display", [D(TableSection.Build, "Table"), D(DataTableSection.Build, "DataTable"), D(DataTableEditSection.Build, "DataTableEdit")]),
         new("theme-presets", "Theme Presets", "Switch between Nova and the calmer Nova Calm.", "Utilities", [D(PresetSwitcherSection.Build, "PresetSwitcher")]),
         new("thinking", "Thinking", "A thinking indicator, folded reasoning and streaming text.", "AI", [D(ThinkingSection.Build, "Thinking")]),
         new("timeline", "Timeline", "An activity feed of events.", "Display", [D(TimelineSection.Build, "Timeline")]),
