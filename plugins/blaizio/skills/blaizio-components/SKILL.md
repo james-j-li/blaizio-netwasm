@@ -351,11 +351,12 @@ Div(toolbar,
 `BzPresetSwitcher` switches it at runtime (see `references/components/theme-presets.md`); the
 `blaizio-theming` skill covers the rest.
 
-## Partial components
+## Editable tables
 
-`PORTING.md` marks a few families partial: ColorPicker has no Image surface, and BzDataTable has no
-cell editing, column sizing, pinning or reordering. Say so instead of writing code for those
-features, or use `BzDataGrid`, which has them.
+`BzDataTable` edits in place (`EditMode` Cell, Row, Dialog or Drawer; `Editable`, `Setter` and
+`Validate` on a `BzPropertyColumn`; `BzEditActionsColumn`), as upstream does with its API names. A
+column writes through its `Setter`, and rules come from `Validate`, not DataAnnotations attributes;
+see `references/components/table.md`. For a million rows, grouping or undo, use `BzDataGrid`.
 
 ## When something does not render
 
