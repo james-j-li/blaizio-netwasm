@@ -32,8 +32,21 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
   `Width`, `MinWidth`, `MaxWidth`, `Fill`, `Pinned`, `Resizable`, `Reorderable` on a column). Drag a header's edge
   or press Alt+Shift+Left/Right to size it, drag a header or press Ctrl+Shift+Left/Right to move it; pinned
   columns stay at their edge while the rows scroll sideways. On a touch screen each header has a column menu
-  (Move earlier, Move later, Wider, Narrower, Reset width), as a touch on a header scrolls. Cell editing is not
-  ported yet.
+  (Move earlier, Move later, Wider, Narrower, Reset width), as a touch on a header scrolls.
+- **BzDataTable**: cell editing, ported from upstream with its API names. `EditMode` picks one of four modes:
+  `Cell` (spreadsheet keys, typing over a cell, Delete, paste a block copied from a spreadsheet), `Row` (the row's
+  editors in place), `Dialog` and `Drawer` (the row as a form; the drawer's Previous and Next save and move on).
+  `Editable`, `Editor`, `Options`, `NoneLabel`, `Validate` and `EditorContent` on `BzPropertyColumn`;
+  `BzEditActionsColumn` (Edit, Save, Cancel); `OnEdit` with `DataTableEditEventArgs` (`Reject`), `EditOnClick`,
+  `EditorLabels` (`DataTableEditorLabels`), the `EditForm*` labels and messages, `EditParseErrorMessage`,
+  `EditDialogContent` / `EditDrawerContent` (`DataTableEditForm`), and `BeginEditAsync`, `CommitEditAsync`,
+  `CancelEditAsync`, `IsEditing`. Differences from upstream: a column writes through its `Setter` (new), rules
+  come from `Validate` rather than DataAnnotations, dates and times edit as `DateTime` and `TimeSpan`, and
+  `OnEdit` is a `Func<DataTableEditEventArgs<TItem>, Task>`. On a touch screen a double tap edits a cell and the
+  row buttons and form fields are 44px. A gallery section, a demo on the site's Table page and
+  `tests/e2e/table-edit.mjs`.
+- **Interop**: `BzCallbacks.WithAsyncResult` (`IBzAsyncCallbacks`), a script callback whose answer is a task:
+  the script's promise waits for it.
 - **ColorPicker**: the Image surface (`ShowImage`, `Image`, `OnImageChange`, `OnImageExportChange`,
   `BzColorImage`, `ImageFillValue`, `ImageFillFit`): choose or drop a picture, fit it (Fill, Fit, Crop, Tile),
   rotate it and grade it (exposure, contrast, saturation, temperature, tint, highlights, shadows). The picture
@@ -109,6 +122,8 @@ minor release (0.**x**.0) may change public APIs and a patch release (0.x.**y**)
 
 ### Fixed
 
+- **Select**: a `BzSelect` / `BaseSelect` open from its first render (`DefaultOpen`, or `Open` true) threw while
+  mounting; its listbox behaviour now attaches once the listbox exists.
 - **Scheduler, repeating events in server HTML**: a calendar or timeline with repeating events drew its first range of
   occurrences under a time budget, so a slow prerender could hold one occurrence fewer than the browser's first render
   (a block replaced at hydration on `/scheduler/calendar`). The first range is now expanded whole (scheduler submodule

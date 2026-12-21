@@ -138,7 +138,7 @@ workarounds, `JSDisconnectedException` handling, `OnParametersSet` reconciliatio
 | Sortable | done | done |
 | Spinner | — | done |
 | Switch | done | done |
-| Table | done | partial: BzDataTable has column sizing, pinning and reordering, but no cell editing |
+| Table | done | done |
 | TableOfContents | done | done |
 | Tabs | done | done |
 | ThemeSwitcher | — | done |
@@ -170,12 +170,23 @@ gallery or `site/Catalog.cs`, so the skills' component reference does not list i
 `BzDataGrid` (`src/BlaizioNw.Grid`, `src/BlaizioNw.Grid.Browser`, and the graph add-on
 `src/BlaizioNw.Grid.Charts`; README "Data Grid") is new as well: a virtualized grid for a million rows
 with sorting, filtering, grouping, editing with undo and the ARIA grid keyboard model, plus sparkline
-columns, header histograms and a chart panel. The ported `BzDataTable` stays partial: it has upstream's
+columns, header histograms and a chart panel. The ported `BzDataTable` has upstream's
 column sizing, pinning and reordering (`ResizableColumns`, `ReorderableColumns`, `Pinned`, `ColumnWidths`,
 `ColumnOrder`), plus one addition of BlaizioNw's own, a column menu (Move earlier, Move later, Wider,
 Narrower, Reset width) on each header for touch, where upstream leaves a header drag to a mouse or pen and
-a touch scrolls; it has no cell editing yet (upstream's editor host, edit form and the Cell, Row, Dialog
-and Drawer modes). Its checks: `GridTests`, `GridPipelineTests` and `GridChartsTests` (unit), `tests/js/grid.test.mjs`,
+a touch scrolls. It also has upstream's cell editing with its API names: the Cell, Row, Dialog and Drawer
+modes (`EditMode`, `EditOnClick`, `OnEdit`, `EditorLabels`, the `EditForm*` labels, `EditDialogContent` /
+`EditDrawerContent`), `Editable` / `Editor` / `Options` / `Validate` / `EditorContent` on a property
+column and `BzEditActionsColumn`, over the same grid script (`ts/dataTable.ts`). Where Blazor's model
+does not carry over it differs: a column writes through a `Setter` (the port has no expression trees to
+derive one), rules come from `Validate` rather than DataAnnotations attributes, dates and times edit as
+`DateTime` and `TimeSpan` (the Ui package targets netstandard2.1), and `OnEdit` is a
+`Func<DataTableEditEventArgs<TItem>, Task>`. On a touch screen a double tap edits a cell, and the row
+buttons and the form's fields are 44px. Its checks: `DataTableEditingTests` and `DataTableEditFormTests`
+(unit) and `tests/e2e/table-edit.mjs` (desktop keys and a phone by touch) against the gallery's
+"DataTable editing" section, with a catalog demo on the site's Table page.
+
+`BzDataGrid`'s checks: `GridTests`, `GridPipelineTests` and `GridChartsTests` (unit), `tests/js/grid.test.mjs`,
 `tests/e2e/grid.mjs` on the website's `/grid` page, and `bench/grid.mjs` against other data grids. It
 has a gallery section and a catalog entry (`data-grid`), so the component reference lists it.
 
