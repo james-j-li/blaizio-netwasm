@@ -48,7 +48,8 @@ public static class SchedulerShowcasePage
             // 07:00, where the page stays once it runs.
             InitialViewport = new TimelineViewport(1280, 640) { Start = today.AddHours(7) },
         }));
-        var opening = SchedulerOpening.Zoom(m, 9, today.AddHours(7));
+        // The zoom, about the opened time (scheduler 0.10.1 keeps the opening on that time at the new scale).
+        m.SetScale(9, m.X(today.AddHours(7)));
         calendarPart.Create(m, new Scheduling.Calendar.CalendarOptions { View = Scheduling.Calendar.CalendarViewKind.Week, ScrollToHour = 8 });
 
         var requests = new SchedulerRequests(m) { Now = () => now };
@@ -80,7 +81,7 @@ public static class SchedulerShowcasePage
                 Div(Class("flex min-w-0 flex-col"),
                     toolbar,
                     Div(Id("showcase-demo"), Class("flex h-[40rem] min-w-0 overflow-hidden rounded-xl border border-border"),
-                        Div(Class("flex min-w-0 flex-1 flex-col"), chrome.View(m), opening)),
+                        Div(Class("flex min-w-0 flex-1 flex-col"), chrome.View(m))),
                     chrome.Overlays(m)),
                 Div(Class("flex min-w-0 flex-col items-center gap-6 xl:items-stretch"),
                     Div(Id("showcase-phone"), Class("h-[720px] w-full max-w-[390px] overflow-hidden rounded-[2.25rem] border-[10px] border-foreground/85 bg-background shadow-xl"),

@@ -45,7 +45,8 @@ public static class SchedulerMyPage
             // where the page stays once it runs.
             InitialViewport = new TimelineViewport(1280, 416) { Start = today.AddHours(7) },
         }));
-        var opening = SchedulerOpening.Zoom(m, 9, today.AddHours(7));
+        // The zoom, about the opened time (scheduler 0.10.1 keeps the opening on that time at the new scale).
+        m.SetScale(9, m.X(today.AddHours(7)));
         if (SiteJs.Query("lang") is { Length: > 0 } lang && TimelineLocale.Find(lang) is { } locale)
         {
             m.SetLocale(locale);
@@ -105,7 +106,7 @@ public static class SchedulerMyPage
                         H2(Id("my-planner-title"), Class("m-0 text-lg font-semibold"), "The planner's timeline"),
                         P(Class("m-0 text-sm text-muted-foreground"), "The same schedule: progress, a swap given to someone else and a moved event show here at once."),
                         Div(Id("my-planner"), Class("flex h-[26rem] min-w-0 overflow-hidden rounded-xl border border-border"),
-                            Div(Class("flex min-w-0 flex-1 flex-col"), chrome.View(m), opening)),
+                            Div(Class("flex min-w-0 flex-1 flex-col"), chrome.View(m))),
                         chrome.Overlays(m)),
                     Div(Class("sm:hidden"), Links()))),
             // At the top: the app's tabs are at the foot of a phone, where a toast would cover them.
