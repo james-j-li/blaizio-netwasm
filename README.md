@@ -12,19 +12,19 @@ Built on [NetWasm.UI](https://github.com/matengo/NetWasm.UI): no Blazor, no Razo
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-[**Website**](https://james-j-li.github.io/blaizio-netwasm/) ·
-[Components](https://james-j-li.github.io/blaizio-netwasm/components) ·
-[Plot](https://james-j-li.github.io/blaizio-netwasm/plot) ·
-[Data grid](https://james-j-li.github.io/blaizio-netwasm/grid) ·
-[Scheduler](https://james-j-li.github.io/blaizio-netwasm/scheduler) ·
-[Scheduler demos](https://james-j-li.github.io/blaizio-netwasm/scheduler/demos) ·
-[Team calendar](https://james-j-li.github.io/blaizio-netwasm/scheduler/calendar) ·
-[Full event editor](https://james-j-li.github.io/blaizio-netwasm/scheduler/event-dialog) ·
-[Ask the schedule](https://james-j-li.github.io/blaizio-netwasm/scheduler/assistant) ·
-[My schedule](https://james-j-li.github.io/blaizio-netwasm/scheduler/my) ·
-[Everything together](https://james-j-li.github.io/blaizio-netwasm/scheduler/showcase) ·
-[Example app](https://james-j-li.github.io/blaizio-netwasm/examples/dashboard) ·
-[ERP example](https://james-j-li.github.io/blaizio-netwasm/examples/erp)
+[**Website**](https://jamesli.app/ui/) ·
+[Components](https://jamesli.app/ui/components) ·
+[Plot](https://jamesli.app/ui/plot) ·
+[Data grid](https://jamesli.app/ui/grid) ·
+[Scheduler](https://jamesli.app/ui/scheduler) ·
+[Scheduler demos](https://jamesli.app/ui/scheduler/demos) ·
+[Team calendar](https://jamesli.app/ui/scheduler/calendar) ·
+[Full event editor](https://jamesli.app/ui/scheduler/event-dialog) ·
+[Ask the schedule](https://jamesli.app/ui/scheduler/assistant) ·
+[My schedule](https://jamesli.app/ui/scheduler/my) ·
+[Everything together](https://jamesli.app/ui/scheduler/showcase) ·
+[Example app](https://jamesli.app/ui/examples/dashboard) ·
+[ERP example](https://jamesli.app/ui/examples/erp)
 
 </div>
 
@@ -88,7 +88,7 @@ public sealed class App : Component
 
 The full setup (`global.json`, `index.html`, routing, publishing) is in
 [docs/getting-started.md](docs/getting-started.md). Every component's live demo and source is on the
-[website](https://james-j-li.github.io/blaizio-netwasm/components).
+[website](https://jamesli.app/ui/components).
 
 ### Big data in a few lines
 
@@ -116,9 +116,9 @@ Same data, same browser (headless Chromium, 4-core Xeon, **no GPU**). Scripts an
 
 <table>
 <tr>
-<td width="33%"><a href="https://james-j-li.github.io/blaizio-netwasm/plot"><img src="docs/images/plot.png" alt="BzPlot with a million points"></a></td>
-<td width="33%"><a href="https://james-j-li.github.io/blaizio-netwasm/grid"><img src="docs/images/grid.png" alt="BzDataGrid with 100,000 rows and the chart panel"></a></td>
-<td width="33%"><a href="https://james-j-li.github.io/blaizio-netwasm/scheduler"><img src="docs/images/scheduler.png" alt="The scheduler timeline at Weeks zoom"></a></td>
+<td width="33%"><a href="https://jamesli.app/ui/plot"><img src="docs/images/plot.png" alt="BzPlot with a million points"></a></td>
+<td width="33%"><a href="https://jamesli.app/ui/grid"><img src="docs/images/grid.png" alt="BzDataGrid with 100,000 rows and the chart panel"></a></td>
+<td width="33%"><a href="https://jamesli.app/ui/scheduler"><img src="docs/images/scheduler.png" alt="The scheduler timeline at Weeks zoom"></a></td>
 </tr>
 <tr><td align="center"><b>BzPlot</b></td><td align="center"><b>BzDataGrid</b></td><td align="center"><b>Scheduler</b></td></tr>
 </table>
@@ -176,7 +176,7 @@ BlaizioNw runs in both of NetWasm.UI 0.22's rendering modes, with the same compo
 | Start-up | the app builds the DOM | the app hydrates the snapshot (`NetWasmUIHydrate`) | the app hydrates the server's DOM |
 | Cost | free | free | a server |
 
-- **Static prerender** is what [the website](https://james-j-li.github.io/blaizio-netwasm/) does:
+- **Static prerender** is what [the website](https://jamesli.app/ui/) does:
   `NetWasmUIPrerender`, `NetWasmUIHydrate` and `NetWasmUIPrerenderShell=404.html` in
   [site/BlaizioNw.Site.csproj](site/BlaizioNw.Site.csproj), one `NetWasmUIPrerenderRoute` per page.
 - **Per-request SSR** is shown by [samples/Ssr](samples/Ssr) (not hosted): an ASP.NET Core server with
@@ -212,7 +212,7 @@ prerendered at publish time, opened on today.
 | `BlaizioNw.Plot` | `BzPlot`: line, area, scatter and bar charts for millions of points, drawn with WebGL2. |
 | `BlaizioNw.Grid` | `BzDataGrid`: sort, filter, group, edit, select and export a million rows. |
 | `BlaizioNw.Grid.Charts` | Sparklines, header histograms and a chart panel for the grid. |
-| `BlaizioNw.Scheduler` | The scheduler timeline's toolbar (zoom, row filter, grouping, layout, footer, Level with options), bar and row menus, a tabbed event editor, link editor, conflict dialog, toasts with Undo, grid columns and loading skeleton, from Blaizio components; on a phone every surface is a bottom sheet and the menu offers the timeline's touch actions; a language picker, and its words in eleven languages (right to left mirrored). Optional parts in their own projects, so the base pulls in none of their scheduler assemblies: `BlaizioNw.Scheduler.Data` (event sources with Save and Retry, an Unplanned-work list to drag in, Export to CSV, PNG, print and .ics, and calendar import), `BlaizioNw.Scheduler.Repeat` (repeating events), `BlaizioNw.Scheduler.Zones` (time zone pickers) `BlaizioNw.Scheduler.Calendar` (day, week, month, list, year and custom-span views with their own toolbar, Print, and a Timeline / Calendar / Split switch) `BlaizioNw.Scheduler.EventDialog` (the full event editor), `BlaizioNw.Scheduler.Assistant` (Ask the schedule: a panel or phone sheet that answers questions about the schedule as cards and previews proposed changes for the person to accept; rule-based with no model, or your own model through a `ChatResponder`) and `BlaizioNw.Scheduler.MySchedule` (My schedule as a phone app for the people on the schedule, and the planner's requests inbox). Packed from the next release, each depending on the `NetWasmScheduler.*` packages it uses (the scheduler's own release, published first). See [the scheduler chrome](docs/website-and-scheduler.md#scheduler-chrome); every scheduler feature has its own [demo page](https://james-j-li.github.io/blaizio-netwasm/scheduler/demos) with the chrome around it. |
+| `BlaizioNw.Scheduler` | The scheduler timeline's toolbar (zoom, row filter, grouping, layout, footer, Level with options), bar and row menus, a tabbed event editor, link editor, conflict dialog, toasts with Undo, grid columns and loading skeleton, from Blaizio components; on a phone every surface is a bottom sheet and the menu offers the timeline's touch actions; a language picker, and its words in eleven languages (right to left mirrored). Optional parts in their own projects, so the base pulls in none of their scheduler assemblies: `BlaizioNw.Scheduler.Data` (event sources with Save and Retry, an Unplanned-work list to drag in, Export to CSV, PNG, print and .ics, and calendar import), `BlaizioNw.Scheduler.Repeat` (repeating events), `BlaizioNw.Scheduler.Zones` (time zone pickers) `BlaizioNw.Scheduler.Calendar` (day, week, month, list, year and custom-span views with their own toolbar, Print, and a Timeline / Calendar / Split switch) `BlaizioNw.Scheduler.EventDialog` (the full event editor), `BlaizioNw.Scheduler.Assistant` (Ask the schedule: a panel or phone sheet that answers questions about the schedule as cards and previews proposed changes for the person to accept; rule-based with no model, or your own model through a `ChatResponder`) and `BlaizioNw.Scheduler.MySchedule` (My schedule as a phone app for the people on the schedule, and the planner's requests inbox). Packed from the next release, each depending on the `NetWasmScheduler.*` packages it uses (the scheduler's own release, published first). See [the scheduler chrome](docs/website-and-scheduler.md#scheduler-chrome); every scheduler feature has its own [demo page](https://jamesli.app/ui/scheduler/demos) with the chrome around it. |
 | `BlaizioNw.Syntax` | Syntax highlighting for `CodeBlock`, 19 languages. |
 | `BlaizioNw.Mcp` | An MCP server for coding assistants: the component reference, demo source and guides, offline (`dnx BlaizioNw.Mcp`). |
 | [netwasm-scheduler](https://github.com/james-j-li/netwasm-scheduler) | A resource timeline and scheduling engine, in the same theme. |
@@ -228,7 +228,7 @@ dark mode and two colour presets: [docs/theming.md](docs/theming.md).
 - [How the plot and the grid are built](docs/architecture.md)
 - [The website and the scheduler](docs/website-and-scheduler.md)
 - [AI components and the MCP server](docs/ai-components.md): a chat for any model, and docs for coding assistants
-- [Pawtrace](https://github.com/james-j-li/Pawtrace), the family's AI agent UI kit on BlaizioNw: its agent flow, "Ask your data" and AI usage demos run on [its own site](https://james-j-li.github.io/Pawtrace/), linked from the site's AI category
+- [Pawtrace](https://github.com/james-j-li/Pawtrace), the family's AI agent UI kit on BlaizioNw: its agent flow, "Ask your data" and AI usage demos run on [its own site](https://jamesli.app/pawtrace/), linked from the site's AI category
 - [Porting status](PORTING.md): every Blaizio family and its gaps
 
 **Build with AI.** An MCP server gives Claude Code, Cursor, VS Code and other coding assistants the

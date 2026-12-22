@@ -4,9 +4,10 @@
 component, and one page per component with its live examples and the C# that renders them (the
 gallery's sections, shown in a Code tab). It is itself a NetWasm.UI app built on BlaizioNw.
 
-**Live: https://james-j-li.github.io/blaizio-netwasm/**
+**Live: https://jamesli.app/ui/**
 
-`.github/workflows/pages.yml` publishes it to GitHub Pages on every push. In the repository's
+`.github/workflows/container.yml` publishes it there as a container image on every push, and
+`.github/workflows/pages.yml` publishes a second copy to GitHub Pages. In the repository's
 Settings > Pages, set the Source to "GitHub Actions" once.
 
 ```sh
@@ -30,8 +31,8 @@ node tests/e2e/pawtrace.mjs artifacts/site                 # the links to Pawtra
 published gallery and site as artifacts to run these checks against.
 
 **Example apps.** Two whole apps live under `/examples`, each with its own shell (no site header):
-[`/examples/dashboard`](https://james-j-li.github.io/blaizio-netwasm/examples/dashboard), a product
-dashboard, and [`/examples/erp`](https://james-j-li.github.io/blaizio-netwasm/examples/erp), an ERP for a
+[`/examples/dashboard`](https://jamesli.app/ui/examples/dashboard), a product
+dashboard, and [`/examples/erp`](https://jamesli.app/ui/examples/erp), an ERP for a
 made-up wholesaler, Northwind Trading AS, fiscal year 2026 (`site/Pages/Examples/Erp/`). The ERP has an
 overview, the general ledger (50,000 postings in a `BzDataGrid` with the chart panel), profit and loss,
 balance sheet, cash flow (`BzPlot`), invoices, budget vs actual (editable) and a statistics page that makes
@@ -51,7 +52,7 @@ at `/scheduler`: its timeline component, live and in this theme. It is a git sub
 `external/netwasm-scheduler`, so clone with `--recurse-submodules` (or run
 `git submodule update --init` in an existing clone) before building the site or the solution.
 
-**Feature demos.** [`/scheduler/demos`](https://james-j-li.github.io/blaizio-netwasm/scheduler/demos)
+**Feature demos.** [`/scheduler/demos`](https://jamesli.app/ui/scheduler/demos)
 lists every demo of the scheduler's `Scheduling.Demos` catalog (122, in twenty groups: Editing, Look,
 Links, Rules, Rich events, Work, Engine, Grid, Navigation, Touch, Callbacks, Limits, Sources, Drag in,
 Import and export, Repeating, Time and language, Calendars, Assistant, My schedule; the calendar demos get
@@ -89,7 +90,7 @@ git add external/netwasm-scheduler && git commit -m "Sync the scheduler"
 The AI category also lists the demos of **[Pawtrace](https://github.com/james-j-li/Pawtrace)**, the
 family's AI agent UI kit (an agent flow view, a run inspector, views in chat, a usage dashboard):
 Agent Flow, Ask Your Data and AI Usage. They run on
-[Pawtrace's own site](https://james-j-li.github.io/Pawtrace/) and nothing of Pawtrace is built into
+[Pawtrace's own site](https://jamesli.app/pawtrace/) and nothing of Pawtrace is built into
 this one (no submodule, no project reference, none of its styles). Their entries in `site/Catalog.cs`
 carry `Kit = "Pawtrace"` and `Live`, the live demo's address (`site/Shell/Links.cs`). Every list
 renders such an entry as a link out, `<a target="_blank" rel="noopener">` with the external-link glyph
@@ -98,9 +99,9 @@ menu (`ComponentNav`, 44px tall in the menu), the components index, search (a cl
 link; Enter opens the tab from `SearchDialog`), the landing page and a page's previous and next
 neighbours. The headline component counts (the landing page, the index) leave them out.
 
-Their own routes, [`/components/agent-flow`](https://james-j-li.github.io/blaizio-netwasm/components/agent-flow),
-[`/components/ask-your-data`](https://james-j-li.github.io/blaizio-netwasm/components/ask-your-data) and
-[`/components/ai-usage`](https://james-j-li.github.io/blaizio-netwasm/components/ai-usage), stay for the
+Their own routes, [`/components/agent-flow`](https://jamesli.app/ui/components/agent-flow),
+[`/components/ask-your-data`](https://jamesli.app/ui/components/ask-your-data) and
+[`/components/ai-usage`](https://jamesli.app/ui/components/ai-usage), stay for the
 links people have: short pages (`site/Pages/PawtracePage.cs`) with the intro, "Open the live demo",
 the guide, a picture of the demo (`site/wwwroot/img/pawtrace/*.webp`, 1280px wide, under 80 KB), things
 to try and the code. Nothing opens by itself. `tests/e2e/pawtrace.mjs` checks every list, the three
@@ -116,10 +117,10 @@ stops NetWasm.UI's prerendering.
 [scheduler](https://github.com/james-j-li/netwasm-scheduler) timeline (0.7.0): a toolbar, a context
 menu, a row menu, an event editor, a link editor, a conflict dialog, toasts with Undo, ready-made grid columns, a loading skeleton
 and an empty state, made of Blaizio components and wired through the timeline's hooks. Live at
-[`/scheduler`](https://james-j-li.github.io/blaizio-netwasm/scheduler) (`?loading=1` shows the
+[`/scheduler`](https://jamesli.app/ui/scheduler) (`?loading=1` shows the
 skeleton, `?empty=1` the empty state, `?group=0` starts ungrouped, `?select=report` asks for a name
 and a resource after a drag on empty space), and as a read-only card on the
-[example dashboard](https://james-j-li.github.io/blaizio-netwasm/examples/dashboard). The opening week
+[example dashboard](https://jamesli.app/ui/examples/dashboard). The opening week
 of `/scheduler` holds one of each rule (a deadline, a pinned event, a start-to-start pair, an event on
 two resources, a split event, a locked event and a holiday), with a legend under the timeline that
 jumps to each.
@@ -285,7 +286,7 @@ var model = new TimelineModel(schedule, chrome.Options(new TimelineOptions { /* 
   `OnSave`, **Save changes** carries a badge of the unsaved edits (`Pending`), sends
   `SourceLoader.Changes()` and gives new events the ids the server returns (`SaveState`, `SaveError`, a
   toast with Retry when it fails). `SchedulerSourcesOptions.Hook` wires `OnSourceFailed` into your own
-  `SourceLoaderOptions`. Live at [`/scheduler/data`](https://james-j-li.github.io/blaizio-netwasm/scheduler/data)
+  `SourceLoaderOptions`. Live at [`/scheduler/data`](https://jamesli.app/ui/scheduler/data)
   (`site/Pages/SchedulerDataPage.cs`, checked by `tests/e2e/scheduler-data.mjs`).
 - **Unplanned work** (`BzSchedulerBacklog`, `UseBacklog(items, SchedulerBacklogOptions)`): a list of
   `SchedulerBacklogItem(Key, Name, Work)` (with `Detail`, `Colour`, `Tag`) beside the chart on a wide screen
@@ -343,7 +344,7 @@ var model = new TimelineModel(schedule, chrome.Options(new TimelineOptions { /* 
   `--cal-*` tokens are mapped from the theme's own colours in `bz-scheduler-calendar.css` (today's disc the
   primary, the drawn range a tint of it, the all-day strip and other months' days the muted surface), and
   Nova Calm's quieter `--tl-*` values apply to the calendar too. Live at
-  [`/scheduler/calendar`](https://james-j-li.github.io/blaizio-netwasm/scheduler/calendar) (`?view=day|month`,
+  [`/scheduler/calendar`](https://jamesli.app/ui/scheduler/calendar) (`?view=day|month`,
   `?lang=ar`, `?empty=1`, `?loading=1`) and as the switch on `/scheduler` (`?view=calendar`), checked by
   `tests/e2e/scheduler-calendar.mjs`.
 
@@ -384,7 +385,7 @@ var model = new TimelineModel(schedule, chrome.Options(new TimelineOptions { /* 
   (`Templates`, `SavedTemplates`, `OnSaveTemplate`) for New from template. `Hidden` leaves sections out
   (their data is kept), `PeopleLookup` and `AvatarOf` find people. Details beyond the engine's fields live
   in `SchedulerEventStore` (one undo step with the edit). Live at
-  [`/scheduler/event-dialog`](https://james-j-li.github.io/blaizio-netwasm/scheduler/event-dialog) and behind
+  [`/scheduler/event-dialog`](https://jamesli.app/ui/scheduler/event-dialog) and behind
   More options on `/scheduler` and `/scheduler/calendar`, checked by `tests/e2e/scheduler-event-dialog.mjs`.
 - **Ask the schedule** (`BlaizioNw.Scheduler.Assistant`, `chrome.UseAssistant(options)`, Scheduling.Assistant
   0.9.0): an **Ask** button in the toolbar (and Ctrl+/ or ⌘/) opens a panel beside the chart on a wide screen
@@ -412,7 +413,7 @@ var model = new TimelineModel(schedule, chrome.Options(new TimelineOptions { /* 
   `Call(name, json, callId)` which yields the `ChatUpdate`s, cards included); `RequireHumanAccept` is on, so
   the model's `accept_proposal` becomes the approval card and waits for the person. The library has no
   model SDK, key or network call; the page's wiring snippet posts to "your model endpoint" with a plain
-  `HttpClient`. Live at [`/scheduler/assistant`](https://james-j-li.github.io/blaizio-netwasm/scheduler/assistant)
+  `HttpClient`. Live at [`/scheduler/assistant`](https://jamesli.app/ui/scheduler/assistant)
   (`?open=0`, `?lang=de`, and `?model=demo` or its switch for a **scripted demo model**: a script, clearly
   labelled, that streams a thinking line, runs `list_conflicts`, `load_summary` and `propose_resolve` through
   `Call` and writes a summary; it lives in the site only) and as **Ask** on `/scheduler` and
@@ -433,10 +434,10 @@ var model = new TimelineModel(schedule, chrome.Options(new TimelineOptions { /* 
   **Decline**; a swap asked of anyone picks the person there. Both share one `SchedulerRequests` (the
   requests and the notes; `Asked`, `Answered` and `NoteSaved` for a host that keeps them on a server).
   Approving a swap gives the event to the other person (`Reassign`, one undo step); approved time off is
-  drawn as days off in My schedule. Live at [`/scheduler/my`](https://james-j-li.github.io/blaizio-netwasm/scheduler/my)
+  drawn as days off in My schedule. Live at [`/scheduler/my`](https://jamesli.app/ui/scheduler/my)
   (a phone frame on a desktop, the whole screen on a phone; a switcher for whose schedule, the inbox and the
   planner's timeline beside it; `?person=1`, `?tab=week`, `?lang=ar`), checked by `tests/e2e/scheduler-my.mjs`.
-- **Everything together**: [`/scheduler/showcase`](https://james-j-li.github.io/blaizio-netwasm/scheduler/showcase)
+- **Everything together**: [`/scheduler/showcase`](https://jamesli.app/ui/scheduler/showcase)
   puts the planner's chrome (timeline and calendar, the full editor, Ask), My schedule in a phone frame and
   the requests inbox on one page, over one schedule.
 
