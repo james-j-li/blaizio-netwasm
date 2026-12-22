@@ -119,8 +119,8 @@ for (const mode of only ? [only] : ['desktop', 'phone']) {
   // The timeline bars the page's HTML has, before the app starts (DOMContentLoaded comes while the Wasm downloads).
   await context.addInitScript(() => {
     // The bars inside a timeline's visible box (right of its names column, under its header), with where they are on
-    // screen: before the app starts and after.
-    globalThis.__nwuiInView = () => {
+    // screen: before the app starts and after. inset: how far inside the box a bar must reach to count.
+    globalThis.__nwuiInView = (inset) => {
       const out = [];
       // An event on two resources has a bar in each row, with the same data-id: told apart by their order.
       const seen = {};
@@ -132,7 +132,7 @@ for (const mode of only ? [only] : ['desktop', 'phone']) {
         for (const b of v.querySelectorAll('.tl-body .bar')) {
           const id = v.dataset.tl + ':' + b.dataset.id + '#' + (seen[v.dataset.tl + ':' + b.dataset.id] = (seen[v.dataset.tl + ':' + b.dataset.id] ?? 0) + 1);
           const q = b.getBoundingClientRect();
-          if (q.width > 0 && q.right > box.left + 2 && q.left < box.right - 2 && q.bottom > box.top + 2 && q.top < box.bottom - 2) out.push({ id, x: q.left, y: q.top - r.top });
+          if (q.width > 0 && q.right > box.left + inset && q.left < box.right - inset && q.bottom > box.top + inset && q.top < box.bottom - inset) out.push({ id, x: q.left, y: q.top - r.top });
         }
       }
       return out;
@@ -141,7 +141,7 @@ for (const mode of only ? [only] : ['desktop', 'phone']) {
       globalThis.__nwuiBars = [...document.querySelectorAll('.tl-body .bar')];
       globalThis.__nwuiInitial = document.querySelectorAll('.tl-viewport[data-initial]').length;
       // After the stylesheets apply (the opening offset is drawn by CSS), before the app starts.
-      requestAnimationFrame(() => { globalThis.__nwuiBefore = globalThis.__nwuiInView(); });
+      requestAnimationFrame(() => { globalThis.__nwuiBefore = globalThis.__nwuiInView(2); globalThis.__nwuiBeforeEdge = globalThis.__nwuiInView(0); });
     });
   });
   if (offset) {
@@ -170,15 +170,18 @@ for (const mode of only ? [only] : ['desktop', 'phone']) {
       errors.push(`did not hydrate: ${e.message.split('\n')[0]}`);
     }
     const misses = await page.evaluate(() => globalThis.__nwuiMisses ?? []).catch(() => []);
+    // A bar that only just reaches into the box may fall on either side of the 2 px line when it moves a fraction of a
+    // pixel (some days' schedules have one), so a bar is gone, or new, only if the other look has it nowhere in the box.
     const tl = await page.evaluate(() => {
       const before = globalThis.__nwuiBefore ?? [];
-      const after = new Map(globalThis.__nwuiInView().map((b) => [b.id, b]));
+      const seen = globalThis.__nwuiInView(2);
+      const after = new Map(globalThis.__nwuiInView(0).map((b) => [b.id, b]));
       // Of the bars in view before the start: how many are still in view after, and the furthest one moved.
       const stayed = before.filter((b) => after.has(b.id));
       const moved = Math.max(0, ...stayed.map((b) => Math.max(Math.abs(after.get(b.id).x - b.x), Math.abs(after.get(b.id).y - b.y))));
-      const was = new Set(before.map((b) => b.id));
-      const appeared = [...after.keys()].filter((id) => !was.has(id)).length;
-      return { html: globalThis.__nwuiBars?.length ?? 0, kept: globalThis.__nwuiKept ?? 0, initial: globalThis.__nwuiInitial ?? 0, inView: before.length, stayed: stayed.length, after: after.size, appeared, moved: Math.round(moved) };
+      const was = new Set((globalThis.__nwuiBeforeEdge ?? []).map((b) => b.id));
+      const appeared = seen.filter((b) => !was.has(b.id)).length;
+      return { html: globalThis.__nwuiBars?.length ?? 0, kept: globalThis.__nwuiKept ?? 0, initial: globalThis.__nwuiInitial ?? 0, inView: before.length, stayed: stayed.length, after: seen.length, appeared, moved: Math.round(moved) };
     }).catch(() => null);
     if (tl && (TIMELINES.includes(route) || tl.initial > 0)) {
       (bars[route] ??= {})[mode] = tl;
@@ -208,7 +211,7 @@ const changed = Object.entries(counts).filter(([, c]) => Object.values(c).some((
 console.log(`replaced nodes per route (${routes.length} routes${shiftDays ? `, clock +${shiftDays} days` : ''}):` + (changed.length ? '' : ' none'));
 for (const [route, c] of changed) console.log(`  ${route}: ${Object.entries(c).map(([m, n]) => `${m} ${n}`).join(', ')}`);
 console.log('timeline bars in the HTML, kept by hydration:');
-for (const [route, c] of Object.entries(bars)) console.log(`  ${route}: ${Object.entries(c).map(([m, t]) => `${m} ${t.kept} of ${t.html} (in view before the start ${t.inView}, still in view after ${t.stayed} of ${t.after}, moved at most ${t.moved} px)`).join(', ')}`);
+for (const [route, c] of Object.entries(bars)) console.log(`  ${route}: ${Object.entries(c).map(([m, t]) => `${m} ${t.kept} of ${t.html} (in view before the start ${t.inView}, ${t.stayed} of them still there after, moved at most ${t.moved} px)`).join(', ')}`);
 await browser.close();
 server.close();
 console.log(process.exitCode ? 'hydration: failed' : 'hydration: ok');
