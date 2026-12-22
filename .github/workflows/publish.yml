@@ -118,6 +118,7 @@ jobs:
       # scheduler's own packages are released from its repository, and must be on nuget.org first.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           ref: ${{ needs.prepare.outputs.sha || github.sha }}
           submodules: true
 

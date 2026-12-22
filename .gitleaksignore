@@ -1,0 +1,3 @@
+# False alarms: a keyboard shortcut in the Kbd demo ("shift+alt+arrowup") looks like a key.
+c093496efb99800fa7d39f4e3f4fba9f8d645679:plugins/blaizio/skills/blaizio-components/references/components/kbd.md:generic-api-key:57
+1a02b8f5f4ca42d414eb42e24d22dca1a200bfca:samples/Gallery/Sections/KbdSection.cs:generic-api-key:26
