@@ -12,7 +12,7 @@ one writer and one renderer, used by the chat, the release notes and the rich te
 | `BzMarkdown` (`BlaizioNw.Ui`) | Renders Markdown: typography that follows the theme, highlighted code with Copy, tables that scroll on their own, task lists, a streaming caret. |
 | `BzRichTextEditor` (`BlaizioNw.Ui`) | A formatted-text editor whose value is Markdown, with a source and a split view ([below](#the-rich-text-editor)). |
 
-Live demo: the [Markdown](https://james-j-li.github.io/blaizio-netwasm/components/markdown) page.
+Live demo: the [Markdown](https://jamesli.app/ui/components/markdown) page.
 
 ## Rendering
 
@@ -141,7 +141,7 @@ editor.Flush();
 ```
 
 The gallery's Rich text editor section (and the
-[Rich Text Editor](https://james-j-li.github.io/blaizio-netwasm/components/rich-text-editor) page)
+[Rich Text Editor](https://jamesli.app/ui/components/rich-text-editor) page)
 shows basic use, loading and exporting a `.md` file, split view, read only, and a scripted AI draft.
 
 ### Phones

@@ -8,7 +8,7 @@
     <Copyright>Copyright (c) 2026 blaizio-netwasm contributors. Portions copyright (c) 2026 Blaizio and contributors.</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/james-j-li/blaizio-netwasm</RepositoryUrl>
-    <PackageProjectUrl>https://james-j-li.github.io/blaizio-netwasm/</PackageProjectUrl>
+    <PackageProjectUrl>https://jamesli.app/ui/</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
     <!-- One version for every package, as upstream Blaizio does. publish.yml checks that the tag

@@ -19,7 +19,7 @@ a dot for the header. The bodies are Markdown, rendered by `BzMarkdown`
 | `BzChangeTag` | The coloured label of a kind of change. |
 | `BzWhatsNew` | A header button with a dot that opens the notes in a sheet. |
 
-Live demo: the [Release Notes](https://james-j-li.github.io/blaizio-netwasm/components/release-notes) page.
+Live demo: the [Release Notes](https://jamesli.app/ui/components/release-notes) page.
 
 ## The changelog
 
@@ -104,7 +104,7 @@ loads threads from its server, mirrors the actions back, and tests the logic wit
 | `BzMailThread`, `BzMailMessage` | The thread: actions, subject and labels, one collapsible card per message (Markdown body, attachments), Reply, Reply all, Forward and an `Actions` slot. |
 | `BzMailComposer` | To, Cc and Bcc as chips, a subject, a `BzRichTextEditor` body, attachments, Send, Save draft and Discard. |
 
-Live demo: the [Mail](https://james-j-li.github.io/blaizio-netwasm/components/mail) page; the ERP
+Live demo: the [Mail](https://jamesli.app/ui/components/mail) page; the ERP
 example's Mail page uses it with an assistant.
 
 ```csharp

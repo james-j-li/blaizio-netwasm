@@ -33,6 +33,6 @@ styled the same way:
 | Dashboard | `BzStatCard` (figure, change, sparkline), `BzStatus` / `BzStatusDot`, `BzBanner`, `BzDescriptionList`, `BzTimeline`, `BzSegmentedControl`, `BzFilterBar` |
 | Theme | `BzPresetSwitcher`, `ThemePresets` |
 
-The website's **[example app](https://james-j-li.github.io/blaizio-netwasm/examples/dashboard)**
+The website's **[example app](https://jamesli.app/ui/examples/dashboard)**
 (`site/Pages/Examples`) puts them together: a routed dashboard with issues, projects, activity and
 settings, on a desktop and on a phone.
