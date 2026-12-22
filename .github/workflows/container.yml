@@ -2,7 +2,7 @@ name: Container
 
 # Publishes site/ (the landing page and the component pages)
 # as a container image (ghcr.io/james-j-li/blaizio-site) for Simba's own server, next to the GitHub Pages copy
-# (pages.yml). There the site has a host name of its own, so it is published for the path /.
+# (pages.yml). There the site is at https://jamesli.app/ui/, so it is published for that path.
 # The image's digest is then written to james1.yaml on the `deploy` branch, which Argo CD on the server follows:
 # it runs the new image a few minutes later. Reverting a commit on that branch rolls the site back.
 
@@ -23,6 +23,7 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/james-j-li/blaizio-site
+  BASE: /ui/ # where the site is on the server
 
 jobs:
   publish:
@@ -37,9 +38,16 @@ jobs:
         with:
           global-json-file: global.json
 
-      # Prerendered for the path /, where pages.yml renders for /<repo>/. 404.html is the bare shell.
-      - run: dotnet publish site -c Release -o publish -p:NetWasmUIPrerenderBasePath=/
+      # Prerendered for the server's path, where pages.yml renders for /<repo>/. 404.html is the bare shell.
+      - run: dotnet publish site -c Release -o publish -p:NetWasmUIPrerenderBasePath=$BASE
       - run: test -f publish/404.html && test -f publish/components/button.html
+
+      # Routes, links and assets are all relative to the page's <base href>.
+      - name: Set the base path
+        run: |
+          find publish -name '*.html' -exec sed -i "s|<base href=\"/\" />|<base href=\"$BASE\" />|" {} +
+          grep -q "<base href=\"$BASE\" />" publish/index.html
+          grep -q "<base href=\"$BASE\" />" publish/components/button.html
 
       # The web server sends these copies instead of compressing the Wasm on every visit.
       - name: Compress
