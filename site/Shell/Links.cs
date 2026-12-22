@@ -9,9 +9,12 @@ internal static class Links
     public const string NetWasmUi = "https://github.com/matengo/NetWasm.UI";
     public const string NetWasmUiCreator = "https://github.com/matengo";
 
-    /// <summary>The family's scheduler: its repository and its own live demo.</summary>
+    /// <summary>The family's scheduler: its repository, its own site (the home page, the docs, with a slash) and the
+    /// performance demo there.</summary>
     public const string Scheduler = "https://github.com/james-j-li/netwasm-scheduler";
-    public const string SchedulerDemo = "https://james-j-li.github.io/netwasm-scheduler/";
+    public const string SchedulerSite = "https://james-j-li.github.io/netwasm-scheduler/";
+    public const string SchedulerDemo = SchedulerSite + "performance/";
+    public const string SchedulerDocs = SchedulerSite + "docs/";
 
     /// <summary>Pawtrace, the family's AI agent UI kit: its repository and its own live site (with a slash).</summary>
     public const string Pawtrace = "https://github.com/james-j-li/Pawtrace";
