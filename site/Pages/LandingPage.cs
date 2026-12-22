@@ -483,7 +483,8 @@ public static class LandingPage
                     more: Div(Id("landing-scheduler-more"), Class("flex flex-wrap gap-x-4 gap-y-1 pt-1 text-sm"),
                         Link(SchedulerAssistantPage.Href, Class(MoreLink), "Ask the schedule"),
                         Link(SchedulerMyPage.Href, Class(MoreLink), "My schedule on a phone"),
-                        Link(SchedulerShowcasePage.Href, Class(MoreLink), "Everything together"))),
+                        Link(SchedulerShowcasePage.Href, Class(MoreLink), "Everything together"),
+                        A(External.Attrs(Links.SchedulerSite), Class(MoreLink + " gap-1"), Id("landing-scheduler-site"), "The scheduler's own site and docs", External.Marker()))),
                 FamilyCard("Plot", "/plot",
                     "A chart for millions of points: line, area, scatter and bars, with smooth zoom and pan, live data " +
                     "and a navigator. C# picks what to draw, WebGL2 draws it."),
