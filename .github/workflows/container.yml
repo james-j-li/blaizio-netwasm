@@ -37,6 +37,7 @@ jobs:
       - if: ${{ !inputs.digest }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           submodules: true # external/netwasm-scheduler, for the Scheduler page
 
       # NetWasm needs SDK 10.0.303 or newer, pinned in global.json with the NetWasm.Sdk version.
