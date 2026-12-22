@@ -341,6 +341,8 @@ public static class SchedulerPage
                         RenderAs = new Slot<BzRenderProps>(p => Link(SchedulerEventDialogPage.Href, Id("scheduler-event-dialog-link"), Spread(p.Attributes), "Full event editor")),
                     }.Render(),
                     SchedulerAssistantPage.NewPages("scheduler"),
+                    LinkButton(Links.SchedulerSite, "Scheduler home page", ButtonVariant.Outline),
+                    LinkButton(Links.SchedulerDocs, "Scheduler docs", ButtonVariant.Outline),
                     LinkButton(Links.SchedulerDemo, "Full demo: 20,000 events", ButtonVariant.Outline),
                     LinkButton(Links.Scheduler, "Source on GitHub", ButtonVariant.Outline))),
             toolbar,
