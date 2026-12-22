@@ -46,6 +46,9 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: none
+          # Only what ships: not the tests, the benchmarks and the scripts that make the documentation.
+          config: |
+            paths-ignore: [tests, bench, plugins, upstream]
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           category: /language:${{ matrix.language }}
