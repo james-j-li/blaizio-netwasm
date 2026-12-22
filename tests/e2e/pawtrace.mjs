@@ -31,7 +31,7 @@ const server = createServer(async (req, res) => {
 }).listen(0);
 const base = `http://127.0.0.1:${server.address().port}`;
 
-const site = 'https://james-j-li.github.io/Pawtrace/';
+const site = 'https://jamesli.app/pawtrace/';
 const demos = [
   { slug: 'agent-flow', label: 'Agent Flow', live: site + 'flow', code: 'PtAgentWorkspace', guide: site + 'how-it-works' },
   { slug: 'ask-your-data', label: 'Ask Your Data', live: site + 'data', code: 'ChartSpec', guide: 'https://github.com/james-j-li/Pawtrace/blob/main/docs/views.md' },
@@ -68,7 +68,7 @@ async function open(path, viewport, options = {}, preset = null) {
   if (preset) await context.addInitScript((p) => localStorage.setItem('blaizio-preset', p), preset);
   // Pawtrace's site is answered here: a popup loads this instead of the network.
   const requested = [];
-  await context.route('https://james-j-li.github.io/**', (route) => {
+  await context.route('https://jamesli.app/**', (route) => {
     requested.push(route.request().url());
     return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Pawtrace (stub)</title><p>stub</p>' });
   });

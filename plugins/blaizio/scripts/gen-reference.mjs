@@ -13,7 +13,7 @@ const check = process.argv.includes("--check");
 const outDir = join(root, "plugins/blaizio/skills/blaizio-components/references");
 const uiDir = join(root, "src/BlaizioNw.Ui");
 const sectionsDir = join(root, "samples/Gallery/Sections");
-const siteBase = "https://james-j-li.github.io/blaizio-netwasm";
+const siteBase = "https://jamesli.app/ui";
 
 if (!existsSync(uiDir) || !existsSync(join(root, "site/Catalog.cs"))) {
   console.error("Run from the blaizio-netwasm repository root.");
@@ -202,9 +202,9 @@ const llms = [
   `- [Ask the schedule](${siteBase}/scheduler/assistant): BlaizioNw.Scheduler.Assistant, an Ask panel beside the timeline (a sheet on a phone) that answers questions about the schedule as cards (events, free time, load, conflicts, critical path, what changed, why) and previews proposed changes as ghosts until the person accepts; rule-based with no model, or your own model through a ChatResponder and the schedule's tools`,
   `- [My schedule](${siteBase}/scheduler/my): BlaizioNw.Scheduler.MySchedule, a person's own schedule as a phone app (today, week, month, requests; start and finish work, notes, swaps, time off, a bell of changes) and the planner's requests inbox`,
   `- [Everything together](${siteBase}/scheduler/showcase): the planner's timeline and calendar with Ask, My schedule in a phone frame and the requests inbox, over one schedule`,
-  `- [Agent Flow](https://james-j-li.github.io/Pawtrace/flow): from Pawtrace (https://github.com/james-j-li/Pawtrace), the family's AI agent UI kit on BlaizioNw, on its own site: a scripted support agent's chat beside its live flow, waterfall and replay, with an approval and guardrails`,
-  `- [Ask Your Data](https://james-j-li.github.io/Pawtrace/data): from Pawtrace, on its own site: a scripted analyst whose replies are views (a chart over 1,000,000 rows, a bar chart and a table, figures, a timeline)`,
-  `- [AI Usage](https://james-j-li.github.io/Pawtrace/usage): from Pawtrace, on its own site: the AI usage dashboard (tokens, cost, errors and latency by model, notable runs, every run with its waterfall) over 100,000 runs made in the browser`,
+  `- [Agent Flow](https://jamesli.app/pawtrace/flow): from Pawtrace (https://github.com/james-j-li/Pawtrace), the family's AI agent UI kit on BlaizioNw, on its own site: a scripted support agent's chat beside its live flow, waterfall and replay, with an approval and guardrails`,
+  `- [Ask Your Data](https://jamesli.app/pawtrace/data): from Pawtrace, on its own site: a scripted analyst whose replies are views (a chart over 1,000,000 rows, a bar chart and a table, figures, a timeline)`,
+  `- [AI Usage](https://jamesli.app/pawtrace/usage): from Pawtrace, on its own site: the AI usage dashboard (tokens, cost, errors and latency by model, notable runs, every run with its waterfall) over 100,000 runs made in the browser`,
   `- [Example app](${siteBase}/examples/dashboard): a routed dashboard built from the app layer, on a desktop and a phone`,
   `- [Source](${repo}): the repository`,
   "",

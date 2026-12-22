@@ -20,10 +20,10 @@ and wire that function to any model.
 
 They build on the ported conversation parts (`BzMessageScroller`, `BzMessage`, `BzBubble`,
 `BzAttachment`), so a custom transcript can mix both. Live demos: the
-[Chat](https://james-j-li.github.io/blaizio-netwasm/components/chat),
-[Prompt Input](https://james-j-li.github.io/blaizio-netwasm/components/prompt-input) and
-[Thinking](https://james-j-li.github.io/blaizio-netwasm/components/thinking) and
-[Tool Call](https://james-j-li.github.io/blaizio-netwasm/components/tool-call) pages; the Chat page's
+[Chat](https://jamesli.app/ui/components/chat),
+[Prompt Input](https://jamesli.app/ui/components/prompt-input) and
+[Thinking](https://jamesli.app/ui/components/thinking) and
+[Tool Call](https://jamesli.app/ui/components/tool-call) pages; the Chat page's
 "Agent run" demo shows tools, a view, an approval and usage together.
 
 ## A chat in ten lines
@@ -264,7 +264,7 @@ With no responder it answers by rule, with no model. To plug in your own, give
 model and runs each tool call through `assistant.Tools.Call(name, json, callId)` (it yields the tool
 call, the card and, for a change, an approval that waits for the person: `RequireHumanAccept` is on).
 The library makes no network call; the snippet on
-[`/scheduler/assistant`](https://james-j-li.github.io/blaizio-netwasm/scheduler/assistant) posts to your
+[`/scheduler/assistant`](https://jamesli.app/ui/scheduler/assistant) posts to your
 own endpoint with a plain `HttpClient`. See
 [the website and the scheduler](website-and-scheduler.md#scheduler-chrome).
 
@@ -278,14 +278,14 @@ It adds an agent flow view with live state and replay (`PtAgentFlow`), a run ins
 tables, figures and timelines (`Pawtrace.Views`, on BzPlot and BzDataGrid), and an AI usage dashboard
 over every run a chat session records (`PtRunRecorder`, `IChatRunStore`, `PtAiUsage`). It is a
 separate kit, an early preview not yet on NuGet. Its scripted demos run on
-[Pawtrace's own site](https://james-j-li.github.io/Pawtrace/); this site's AI category links to them
+[Pawtrace's own site](https://jamesli.app/pawtrace/); this site's AI category links to them
 (each opens in a new tab):
 
-- [Agent Flow](https://james-j-li.github.io/Pawtrace/flow): a support agent with guardrails, tools, a
+- [Agent Flow](https://jamesli.app/pawtrace/flow): a support agent with guardrails, tools, a
   sub-agent and an approval, beside its live flow, waterfall and replay;
-- [Ask Your Data](https://james-j-li.github.io/Pawtrace/data): an analyst whose replies are views,
+- [Ask Your Data](https://jamesli.app/pawtrace/data): an analyst whose replies are views,
   among them a chart over 1,000,000 rows made in the browser;
-- [AI Usage](https://james-j-li.github.io/Pawtrace/usage): tokens, cost, errors and latency by model
+- [AI Usage](https://jamesli.app/pawtrace/usage): tokens, cost, errors and latency by model
   over 100,000 runs made in the browser, every run one press from its waterfall.
 
 How the site lists them: [docs/website-and-scheduler.md](website-and-scheduler.md#pawtrace).
